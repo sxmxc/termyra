@@ -494,6 +494,74 @@ impl Play {
     ) {
         let c = &self.social;
         let home = matches!(self.scene.state, PlayState::Tavern(_));
+        if let Some(d) = &c.report {
+            let r = modal(f, area, t, 68, 20);
+            let body = panel(
+                f,
+                r,
+                t,
+                if d.confirm {
+                    "SUBMIT REPORT?"
+                } else {
+                    "REPORT PLAYER"
+                },
+                true,
+            );
+            let mut lines = vec![Line::styled(
+                format!("{} (@{})", d.target.name, d.target.username),
+                t.title,
+            )];
+            lines.push(Line::styled(
+                if d.message.is_some() {
+                    "Selected message subject to verification"
+                } else {
+                    "Player report without a message"
+                },
+                t.muted,
+            ));
+            for (i, s) in protocol::social::REASONS.iter().enumerate() {
+                if !d.confirm || d.reason == i {
+                    lines.push(t.row(
+                        format!("{} {s}", if i == d.reason { ">" } else { " " }),
+                        i == d.reason,
+                    ));
+                }
+            }
+            lines.push(Line::styled(
+                format!("Also block   {}", if d.block { "Yes" } else { "No" }),
+                t.title,
+            ));
+            lines.push(Line::styled(
+                format!("Explanation (optional)   {}", d.text),
+                t.ink,
+            ));
+            let [text, help] = Layout::vertical([Fill(1), Length(2)]).areas(body);
+            f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), text);
+            f.render_widget(
+                Paragraph::new(if d.confirm {
+                    "[Enter] Submit   [Esc] Edit"
+                } else {
+                    "[Up/Down] Reason   [Tab] Block   [Enter] Review   [Esc] Cancel"
+                })
+                .wrap(Wrap { trim: true })
+                .style(t.title),
+                help,
+            );
+            return;
+        }
+        if let Some(line) = c.selected_message() {
+            let r = modal(f, area, t, 64, 15);
+            let body = panel(f, r, t, "MESSAGE HISTORY", true);
+            f.render_widget(
+                Paragraph::new(format!(
+                    "[Up/Down] Select  [Enter] Report  [B] Block  [Esc] Back\n\n{}",
+                    line.show(c, self.settings, false)
+                ))
+                .wrap(Wrap { trim: true }),
+                body,
+            );
+            return;
+        }
         let actions = matches!(c.focus, Focus::Actions | Focus::Inspect);
         let rest = self.mode == ScreenMode::Rest && c.focus == Focus::Game;
         if !actions && !rest && (full || c.focus == Focus::Game) {
@@ -542,6 +610,7 @@ impl Play {
                     } else {
                         "Block"
                     },
+                    "Report player",
                 ];
                 let mut state = ListState::default().with_selected(Some(c.action));
                 f.render_stateful_widget(

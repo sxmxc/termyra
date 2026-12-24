@@ -55,7 +55,43 @@ impl Profile {
 }
 type Members = BTreeMap<String, Peer>;
 #[derive(Default, Clone)]
-pub(super) struct Hub(Arc<Mutex<Members>>);
+pub(super) struct Hub(
+    Arc<Mutex<Members>>,
+    Arc<Mutex<std::collections::VecDeque<Evidence>>>,
+);
+struct Evidence {
+    id: String,
+    created: std::time::Instant,
+    subject: i64,
+    sender: Player,
+    recipients: Vec<i64>,
+    original: serde_json::Value,
+}
+impl Hub {
+    pub fn expire(&self) {
+        let mut queue = self.1.lock().expect("evidence");
+        while queue
+            .front()
+            .is_some_and(|e| e.created.elapsed().as_secs() >= 1800)
+        {
+            queue.pop_front();
+        }
+    }
+    fn evidence(
+        &self,
+        id: &str,
+        owner: i64,
+        target: &str,
+    ) -> Option<(i64, Player, serde_json::Value)> {
+        self.expire();
+        self.1
+            .lock()
+            .expect("evidence")
+            .iter()
+            .find(|e| e.id == id && e.sender.id == target && e.recipients.contains(&owner))
+            .map(|e| (e.subject, e.sender.clone(), e.original.clone()))
+    }
+}
 struct Peer {
     profile: Profile,
     player: Player,
@@ -163,25 +199,91 @@ impl Membership {
         ) {
             return Ok(self.route(input));
         }
-        if !input.body.is_empty() {
+        if !input.body.is_empty()
+            && !(matches!(input.channel, Channel::Report { .. }) && safe(&input.body))
+        {
             return Ok(false);
         }
         let realm = &app.realm.realm;
         let mut tx = app.pool.begin().await?;
         let mut profile = Profile::load(&mut tx, realm, owner).await?;
-        match input.channel {
-            Channel::Preferences(s) => {
-                sqlx::query("UPDATE social_preferences SET enabled=$3,realm_chat=$4,whispers=$5 WHERE realm=$1 AND owner=$2").bind(realm).bind(owner).bind(s.enabled).bind(s.realm).bind(s.whispers).execute(&mut *tx).await?;
-                profile.settings = s;
+        let mut response = None;
+        let channel = if let Channel::Report {
+            character,
+            message,
+            reason,
+            block,
+        } = input.channel
+        {
+            if usize::from(reason) >= protocol::social::REASONS.len()
+                || message
+                    .as_ref()
+                    .is_some_and(|s| s.len() != 32 || !s.bytes().all(|b| b.is_ascii_hexdigit()))
+            {
+                return Ok(false);
             }
-            Channel::Block(id) => {
-                let Some((subject, snapshot)) = self.target(&id) else {
-                    return Ok(false);
-                };
-                if subject == owner || profile.blocked.len() >= 128 {
+            let verified = message
+                .as_ref()
+                .and_then(|id| self.hub.evidence(id, owner, &character));
+            let (subject, player, evidence) = if let Some((id, p, e)) = verified {
+                (id, p, Some(e))
+            } else {
+                if message.is_some() && input.body.trim().is_empty() {
                     return Ok(false);
                 }
-                sqlx::query(
+                let Some((id, p)) = self.target(&character) else {
+                    return Ok(false);
+                };
+                (id, p, None)
+            };
+            if owner == subject {
+                return Ok(false);
+            }
+            let reference:Option<i64>=sqlx::query_scalar("INSERT INTO social_reports(realm,reporter,subject,identity_snapshot,reason,explanation,message_id,evidence)
+ SELECT $1,$2,$3,$4::jsonb,$5,$6,$7,$8::jsonb
+ WHERE (SELECT count(*) FROM social_reports WHERE realm=$1 AND reporter=$2 AND created_at>now()-interval '1 hour')<10
+ AND NOT EXISTS(SELECT FROM social_reports WHERE realm=$1 AND reporter=$2 AND subject=$3 AND created_at>now()-interval '1 minute')
+ ON CONFLICT DO NOTHING RETURNING id")
+ .bind(realm).bind(owner).bind(subject).bind(serde_json::to_string(&player)?).bind(i16::from(reason)).bind(&input.body).bind(message).bind(evidence.as_ref().map(ToString::to_string)).fetch_optional(&mut *tx).await?;
+            let Some(reference) = reference else {
+                return Ok(false);
+            };
+            response = Some(Event::Reported {
+                reference: reference.to_string(),
+                verified: evidence.is_some(),
+            });
+            if block && !profile.blocked.contains_key(&subject) {
+                if profile.blocked.len() >= 128 {
+                    return Ok(false);
+                }
+                sqlx::query("INSERT INTO social_blocks VALUES($1,$2,$3,$4::jsonb)")
+                    .bind(realm)
+                    .bind(owner)
+                    .bind(subject)
+                    .bind(serde_json::to_string(&player)?)
+                    .execute(&mut *tx)
+                    .await?;
+                profile.blocked.insert(subject, player);
+            }
+            None
+        } else {
+            Some(input.channel)
+        };
+        match channel {
+            None => {}
+            Some(channel) => match channel {
+                Channel::Preferences(s) => {
+                    sqlx::query("UPDATE social_preferences SET enabled=$3,realm_chat=$4,whispers=$5 WHERE realm=$1 AND owner=$2").bind(realm).bind(owner).bind(s.enabled).bind(s.realm).bind(s.whispers).execute(&mut *tx).await?;
+                    profile.settings = s;
+                }
+                Channel::Block(id) => {
+                    let Some((subject, snapshot)) = self.target(&id) else {
+                        return Ok(false);
+                    };
+                    if subject == owner || profile.blocked.len() >= 128 {
+                        return Ok(false);
+                    }
+                    sqlx::query(
                     "INSERT INTO social_blocks VALUES ($1,$2,$3,$4::jsonb) ON CONFLICT DO NOTHING",
                 )
                 .bind(realm)
@@ -190,28 +292,34 @@ impl Membership {
                 .bind(serde_json::to_string(&snapshot)?)
                 .execute(&mut *tx)
                 .await?;
-                profile.blocked.insert(subject, snapshot);
-            }
-            Channel::Unblock(id) => {
-                let Some(subject) = profile
-                    .blocked
-                    .iter()
-                    .find(|(_, p)| p.id == id)
-                    .map(|(n, _)| *n)
-                else {
-                    return Ok(false);
-                };
-                sqlx::query("DELETE FROM social_blocks WHERE realm=$1 AND owner=$2 AND subject=$3")
+                    profile.blocked.insert(subject, snapshot);
+                }
+                Channel::Unblock(id) => {
+                    let Some(subject) = profile
+                        .blocked
+                        .iter()
+                        .find(|(_, p)| p.id == id)
+                        .map(|(n, _)| *n)
+                    else {
+                        return Ok(false);
+                    };
+                    sqlx::query(
+                        "DELETE FROM social_blocks WHERE realm=$1 AND owner=$2 AND subject=$3",
+                    )
                     .bind(realm)
                     .bind(owner)
                     .bind(subject)
                     .execute(&mut *tx)
                     .await?;
-                profile.blocked.remove(&subject);
-            }
-            _ => return Ok(false),
+                    profile.blocked.remove(&subject);
+                }
+                _ => return Ok(false),
+            },
         }
         tx.commit().await?;
+        if let Some(reply) = response {
+            self.token.send(reply).await.ok();
+        }
         let mut peers = self.hub.0.lock().expect("directory");
         for p in peers.values_mut().filter(|p| p.profile.owner == owner) {
             p.profile = profile.clone();
@@ -255,7 +363,17 @@ impl Membership {
             }
             *key = p.player.id.clone();
         }
+        use rand::{TryRng, rngs::SysRng};
+        let Ok(random) = SysRng.try_next_u64() else {
+            return false;
+        };
+        let Ok(second) = SysRng.try_next_u64() else {
+            return false;
+        };
+        let id = format!("{random:016x}{second:016x}");
+        let mut recipients = Vec::new();
         let event = Event::Message {
+            id: id.clone(),
             sender: me.player.clone(),
             channel: input.channel.clone(),
             body: input.body,
@@ -275,6 +393,10 @@ impl Membership {
                         p.profile.settings.whispers
                             && me.profile.allows(&p.profile)
                             && p.tx.try_send(event.clone()).is_ok()
+                            && {
+                                recipients.push(p.profile.owner);
+                                true
+                            }
                     })
                 {
                     return false;
@@ -296,10 +418,27 @@ impl Membership {
                             p.at_tavern
                         }
                 }) {
-                    let _ = p.tx.try_send(event.clone());
+                    if p.tx.try_send(event.clone()).is_ok() {
+                        recipients.push(p.profile.owner);
+                    }
                 }
             }
             _ => return false,
+        }
+        if !recipients.is_empty() {
+            let original = serde_json::json!({"sent":SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs(),"message":event});
+            let mut queue = self.hub.1.lock().expect("evidence");
+            if queue.len() == 512 {
+                queue.pop_front();
+            }
+            queue.push_back(Evidence {
+                id,
+                created: std::time::Instant::now(),
+                subject: me.profile.owner,
+                sender: me.player.clone(),
+                recipients,
+                original,
+            });
         }
         me.tx.try_send(event).is_ok()
     }
@@ -324,6 +463,38 @@ mod tests {
             channel,
             body: "test".into(),
         }
+    }
+    #[tokio::test]
+    async fn only_recipients_can_attach_whispers_before_expiry() {
+        let hub = Hub::default();
+        let sender = hub.join(
+            player("1"),
+            true,
+            Profile {
+                owner: 1,
+                ..Default::default()
+            },
+        );
+        let mut recipient = hub.join(
+            player("2"),
+            true,
+            Profile {
+                owner: 2,
+                ..Default::default()
+            },
+        );
+        assert!(sender.route(say(Channel::Whisper("2".into()))));
+        let Event::Message { id, .. } = recipient.rx.try_recv().unwrap() else {
+            panic!()
+        };
+        assert!(hub.evidence(&id, 3, "1").is_none());
+        assert!(hub.evidence(&id, 2, "3").is_none());
+        assert_eq!(
+            hub.evidence(&id, 2, "1").unwrap().2["message"]["body"],
+            "test"
+        );
+        hub.1.lock().unwrap()[0].created -= std::time::Duration::from_secs(1800);
+        assert!(hub.evidence(&id, 2, "1").is_none());
     }
     #[tokio::test]
     async fn account_boundaries_cover_all_characters_in_both_directions() {

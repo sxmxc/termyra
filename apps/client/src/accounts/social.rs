@@ -16,6 +16,7 @@ pub(super) enum Focus {
 }
 #[derive(Clone)]
 pub(super) struct ChatLine {
+    pub id: Option<String>,
     pub sender: Option<Player>,
     pub text: String,
     pub minute: u16,
@@ -23,6 +24,7 @@ pub(super) struct ChatLine {
 impl From<&str> for ChatLine {
     fn from(s: &str) -> Self {
         Self {
+            id: None,
             sender: None,
             text: s.into(),
             minute: 0,
@@ -53,6 +55,8 @@ pub(super) struct History {
 }
 #[derive(Clone, Default)]
 pub(super) struct Social {
+    pub report: Option<Report>,
+    pub history_index: Option<usize>,
     pub version: bool,
     pub participation: Option<protocol::social::Participation>,
     // Slash focuses chat without inserting a slash. Retain the prior draft
@@ -73,7 +77,77 @@ pub(super) struct Social {
     last_sender: String,
     pub targets: std::cell::RefCell<Vec<(ratatui::layout::Rect, String, String)>>,
 }
+#[derive(Clone)]
+pub(super) struct Report {
+    pub target: Player,
+    pub message: Option<String>,
+    pub reason: usize,
+    pub block: bool,
+    pub text: String,
+    pub confirm: bool,
+}
 impl Social {
+    fn start_report(&mut self, target: Player, message: Option<String>) {
+        self.report = Some(Report {
+            target,
+            message,
+            reason: 0,
+            block: false,
+            text: String::new(),
+            confirm: false,
+        });
+    }
+    pub fn selected_message(&self) -> Option<&ChatLine> {
+        self.history()?
+            .lines
+            .iter()
+            .rev()
+            .filter(|v| v.sender.as_ref().is_some_and(|s| s.id != self.me))
+            .nth(self.history_index?)
+    }
+    fn report_input(&mut self, k: KeyCode) -> Action {
+        use KeyCode::*;
+        let Some(d) = self.report.as_mut() else {
+            return Action::Stay;
+        };
+        match k {
+            Esc if d.confirm => d.confirm = false,
+            Esc => self.report = None,
+            Enter if d.confirm => {
+                let Some(d) = self.report.take() else {
+                    return Action::Stay;
+                };
+                self.serial = self.serial.wrapping_add(1).max(1);
+                let request = SendChat {
+                    social_version: 1,
+                    request: self.serial,
+                    channel: Channel::Report {
+                        character: d.target.id,
+                        message: d.message,
+                        reason: d.reason as u8,
+                        block: d.block,
+                    },
+                    body: d.text,
+                };
+                self.history_index = None;
+                self.focus = Focus::Tabs;
+                return Action::Chat(request);
+            }
+            _ if d.confirm => {}
+            Up | Down => {
+                selection::navigate(k, &mut d.reason, protocol::social::REASONS.len());
+            }
+            Tab => d.block = !d.block,
+            Char(ch) if !ch.is_control() && d.text.len() + ch.len_utf8() <= 320 => d.text.push(ch),
+            Backspace => {
+                d.text.pop();
+            }
+            Enter => d.confirm = true,
+            _ => {}
+        }
+        Action::Stay
+    }
+
     pub fn blocks(&mut self) -> Action {
         if let Some(p) = self.blocked.values().next() {
             self.selected = p.id.clone();
@@ -226,7 +300,23 @@ impl Social {
                 self.participation = Some(settings);
                 self.blocked = blocked.into_iter().map(|p| (p.id.clone(), p)).collect();
             }
+            Event::Reported {
+                reference,
+                verified,
+            } if reference.parse::<u64>().is_ok() => {
+                self.system(&format!(
+                    "Report #{reference} received. {}",
+                    if verified {
+                        "Message verified."
+                    } else {
+                        "No verified message attached."
+                    }
+                ));
+                self.tab = 3;
+                self.focus = Focus::Tabs;
+            }
             Event::Message {
+                id,
                 sender,
                 channel,
                 body,
@@ -241,7 +331,10 @@ impl Social {
                     self.remember(sender.clone())
                 }
                 let (tab, key) = match channel {
-                    Channel::Preferences(_) | Channel::Block(_) | Channel::Unblock(_) => return,
+                    Channel::Report { .. }
+                    | Channel::Preferences(_)
+                    | Channel::Block(_)
+                    | Channel::Unblock(_) => return,
                     Channel::Realm => (1, self.key(1)),
                     Channel::Tavern => (0, self.key(0)),
                     Channel::Whisper(id) => {
@@ -264,6 +357,7 @@ impl Social {
                     tab,
                     key,
                     ChatLine {
+                        id: Some(id),
                         sender: Some(sender),
                         text: body,
                         minute,
@@ -281,6 +375,41 @@ impl Social {
     pub fn input(&mut self, k: KeyCode, home: bool, lobby: bool) -> Option<Action> {
         use Focus::*;
         use KeyCode::*;
+        if self.report.is_some() {
+            return Some(self.report_input(k));
+        }
+        if let Some(index) = self.history_index {
+            match k {
+                Esc => self.history_index = None,
+                Up | Down => {
+                    let count = self.history().map_or(0, |h| {
+                        h.lines
+                            .iter()
+                            .filter(|v| v.sender.as_ref().is_some_and(|p| p.id != self.me))
+                            .count()
+                    });
+                    self.history_index = Some(if k == Up {
+                        (index + 1).min(count.saturating_sub(1))
+                    } else {
+                        index.saturating_sub(1)
+                    });
+                }
+                Enter | Char('b' | 'B') => {
+                    if let Some(line) = self.selected_message().cloned()
+                        && let Some(p) = line.sender
+                    {
+                        if k == Enter {
+                            self.start_report(p, line.id)
+                        } else {
+                            self.history_index = None;
+                            return Some(self.control(Channel::Block(p.id)));
+                        }
+                    }
+                }
+                _ => {}
+            }
+            return Some(Action::Stay);
+        }
         if self.focus == Game {
             match k {
                 Char('/') | Tab if lobby || k == Char('/') => {
@@ -296,12 +425,20 @@ impl Social {
             }
         } else {
             match (&self.focus, k) {
+                (Tabs, Char('h' | 'H')) => {
+                    self.history_index = Some(0);
+                    if self.selected_message().is_none() {
+                        self.history_index = None;
+                        self.system("No messages from other players.");
+                        self.tab = 3;
+                    }
+                }
                 (Edit, Esc) => self.focus = Tabs,
                 (Inspect, Esc) => self.focus = Actions,
                 (Actions, Esc) => self.focus = Players,
                 (_, Esc) => self.focus = Game,
                 (Actions, Up | Down) => {
-                    self.action = (self.action + if k == Up { 2 } else { 1 }) % 3
+                    self.action = (self.action + if k == Up { 3 } else { 1 }) % 4
                 }
                 (Actions, Enter) => {
                     if let Some(p) = self.chosen().cloned() {
@@ -313,6 +450,7 @@ impl Social {
                                 self.focus = Edit
                             }
                             1 => self.focus = Inspect,
+                            3 => self.start_report(p, None),
                             _ => {
                                 let channel = if self.blocked.contains_key(&p.id) {
                                     Channel::Unblock(p.id)
@@ -531,6 +669,7 @@ fn drafts_block_and_shortcuts() {
     c.blocked.insert(sender.id.clone(), sender.clone());
     c.receive(
         Event::Message {
+            id: "0".repeat(32),
             sender,
             minute: 10,
             request: 2,

@@ -22,6 +22,12 @@ impl Player {
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Channel {
+    Report {
+        character: String,
+        message: Option<String>,
+        reason: u8,
+        block: bool,
+    },
     Preferences(Participation),
     Block(String),
     Unblock(String),
@@ -37,6 +43,15 @@ pub struct SendChat {
     pub channel: Channel,
     pub body: String,
 }
+pub const REASONS: [&str; 7] = [
+    "Harassment or abuse",
+    "Hate or discrimination",
+    "Threats or disclosure of personal information",
+    "Sexual or inappropriate content",
+    "Spam or advertising",
+    "Inappropriate character or account name",
+    "Other",
+];
 pub fn public_username(s: &str) -> bool {
     (3..=24).contains(&s.len())
         && s.as_bytes()[0].is_ascii_alphabetic()
@@ -70,6 +85,10 @@ pub fn safe(body: &str) -> bool {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(tag = "social", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Event {
+    Reported {
+        reference: String,
+        verified: bool,
+    },
     Preferences {
         settings: Participation,
         blocked: Vec<Player>,
@@ -80,6 +99,7 @@ pub enum Event {
         first: bool,
     },
     Message {
+        id: String,
         sender: Player,
         channel: Channel,
         body: String,

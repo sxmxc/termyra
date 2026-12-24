@@ -70,6 +70,7 @@ impl Authority {
         let mut operation = "register";
         let mut delay = 1;
         loop {
+            self.hub.expire();
             match self.report(app, operation).await {
                 Ok(StatusCode::NO_CONTENT) => {
                     operation = "heartbeat";

@@ -58,3 +58,9 @@ Blocking hides both accounts from each other in this realm across characters and
 Chat closes with the character session.
 
 The board, exploration and combat support a chat overlay. Realm and Whisper remain available away from home. Tavern delivery ends on departure. Press <kbd>/</kbd> to chat in battle and <kbd>Esc</kbd> twice to resume your selection. Your expedition remains private even while you chat.
+
+### Reporting
+
+Select **Report player** from an adventurer’s actions. For a specific message, focus its chat tab and press <kbd>H</kbd>. Use the arrows to find a message. Press <kbd>B</kbd> to block its sender, or <kbd>Enter</kbd> to start a report. Choose a reason, type an optional explanation and use <kbd>Tab</kbd> to include a block. Review before submitting.
+
+Ordinary chat has no permanent archive. The realm can verify a selected message for up to 30 minutes, subject to a memory limit. Only the reported message is retained as evidence. If it has expired, include an explanation and report the player. Keep your private report number.

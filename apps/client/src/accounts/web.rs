@@ -597,7 +597,7 @@ impl Client {
             if let Some(i) = key
                 .strip_prefix("action:")
                 .and_then(|s| s.parse::<usize>().ok())
-                .filter(|i| *i < 3)
+                .filter(|i| *i < 4)
                 && p.social.focus == Focus::Actions
             {
                 p.social.action = i;

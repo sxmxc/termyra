@@ -296,6 +296,9 @@ impl Play {
                 ]);
             }
             Focus::Tabs | Focus::Edit => {
+                if self.social.focus == Focus::Tabs {
+                    out.push(("H", "History", false));
+                }
                 out.extend([
                     (
                         if self.social.focus == Focus::Edit {
