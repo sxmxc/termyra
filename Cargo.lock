@@ -3770,7 +3770,7 @@ dependencies = [
 
 [[package]]
 name = "termyra-client"
-version = "0.26.0"
+version = "0.26.1"
 dependencies = [
  "anyhow",
  "crossterm",
@@ -3850,7 +3850,7 @@ dependencies = [
 
 [[package]]
 name = "termyra-server"
-version = "0.28.0"
+version = "0.29.0"
 dependencies = [
  "anyhow",
  "axum",
