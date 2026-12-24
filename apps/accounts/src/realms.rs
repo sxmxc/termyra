@@ -1,14 +1,11 @@
 //! Only the configured realm identity may convert its one-use grant to a lease.
-use crate::{
-    App,
-    credentials::{digest, token},
-    sessions,
-};
+use crate::{App, sessions};
 use axum::{
     Json,
     extract::{ConnectInfo, Path, State},
     http::{HeaderMap, StatusCode},
 };
+use credentials::{digest, token};
 use protocol::{Lease, RealmInfo, Ruleset};
 use service_transport::Peer;
 use std::sync::Arc;

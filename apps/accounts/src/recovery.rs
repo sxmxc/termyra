@@ -1,9 +1,5 @@
 //! Queue before lookup so account existence and SMTP latency do not affect responses.
-use crate::{
-    App,
-    credentials::{digest, token},
-    registration::payload,
-};
+use crate::{App, registration::payload};
 use crate::{
     email::{Mailer, Purpose},
     identity::Email,
@@ -13,6 +9,7 @@ use axum::{
     extract::{State, rejection::JsonRejection},
     http::StatusCode,
 };
+use credentials::{digest, token};
 use protocol::account::{Forgot, Reset};
 use sqlx::PgPool;
 use std::sync::Arc;
@@ -74,7 +71,7 @@ pub async fn reset(
     data: Result<Json<Reset>, JsonRejection>,
 ) -> axum::response::Result<StatusCode> {
     let input = payload(data)?;
-    if !crate::credentials::valid_password(&input.password) {
+    if !credentials::valid_password(&input.password) {
         return Err(crate::registration::invalid("password").into());
     }
     app.limits.admit("reset", &input.email.to_lowercase(), 8)?;

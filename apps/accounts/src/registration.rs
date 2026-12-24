@@ -1,7 +1,4 @@
-use crate::{
-    App,
-    credentials::{digest, token},
-};
+use crate::App;
 use crate::{
     email::Purpose,
     identity::{self, Email, StorageError, Username},
@@ -12,6 +9,7 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
+use credentials::{digest, token};
 use protocol::account::{Register, Resend, Verify};
 use std::sync::Arc;
 
@@ -101,7 +99,7 @@ pub async fn register(
     let input = payload(data)?;
     let name = Username::parse(&input.username).map_err(|_| invalid("username"))?;
     let email = Email::parse(&input.email).map_err(|_| invalid("email"))?;
-    if !crate::credentials::valid_password(&input.password) {
+    if !credentials::valid_password(&input.password) {
         return Err(invalid("password").into());
     }
     app.limits

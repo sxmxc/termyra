@@ -1,15 +1,12 @@
 use crate::identity::Login as Identifier;
-use crate::{
-    App,
-    credentials::{digest, token},
-    registration::payload,
-};
+use crate::{App, registration::payload};
 use axum::{
     Json,
     extract::{State, rejection::JsonRejection},
     http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
+use credentials::{digest, token};
 use protocol::account::Login;
 use std::sync::Arc;
 const DENIED: StatusCode = StatusCode::UNAUTHORIZED;

@@ -1,4 +1,3 @@
-use credentials;
 mod email;
 mod identity;
 mod limits;
