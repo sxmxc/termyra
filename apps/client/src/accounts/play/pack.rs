@@ -470,6 +470,17 @@ impl Pack {
             match key {
                 Left | Right => self.tab = (self.tab + if key == Left { 3 } else { 1 }) % 4,
                 Enter if self.selected().is_some() => self.dialog = Some(Actions),
+                Char('s' | 'd') => {
+                    let kind = if key == Char('s') {
+                        Trade::Sell
+                    } else {
+                        Trade::Deposit
+                    };
+                    if Self::allows(self.selected()?, kind) {
+                        self.dialog = Some(Exchange(kind));
+                    }
+                }
+                Char('c') if self.selected()?.slot.is_some() => self.dialog = Some(Compare),
                 Char('u') => self.dialog = Some(Exchange(Trade::Expand)),
                 _ => {}
             }
@@ -562,7 +573,7 @@ impl Pack {
             Trade::Withdraw | Trade::Expand => 3,
         }
     }
-    fn allows(r: &Row, kind: Trade) -> bool {
+    pub(crate) fn allows(r: &Row, kind: Trade) -> bool {
         let Some(q) = &r.quote else { return false };
         if q.kind != Trade::Sell {
             return kind == q.kind;

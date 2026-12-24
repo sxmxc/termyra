@@ -23,7 +23,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
         )
         .unwrap_or("Empty");
     let (title, width, height) = match d {
-        Exchange(kind) => (format!("{kind:?}?").to_uppercase(), 62, 16),
+        Exchange(kind) => (format!("{kind:?}?").to_uppercase(), 76, 23),
         Actions => (name.to_uppercase(), 52, 14),
         Inspect => (format!("INSPECT / {}", name.to_uppercase()), 64, 18),
         Compare => (format!("COMPARE / {}", SLOTS[slot].to_uppercase()), 84, 19),
@@ -151,6 +151,54 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     t,
                     t.ink,
                 ));
+                if let Some(r) = item.filter(|_| matches!(kind, Trade::Buy | Trade::Buyback)) {
+                    if !r.properties.is_empty() {
+                        lines.push(Line::styled(r.properties.clone(), t.magic));
+                    }
+                    if let Some(v) = r.proposed.as_ref() {
+                        let old = &b.current;
+                        lines.push(Line::styled(format!("If equipped by {owner}"), t.title));
+                        for (label, before, after) in [
+                            ("Armor class", old.ac, v.ac),
+                            ("Attack", old.attack, v.attack),
+                            ("Ability", old.ability, v.ability),
+                        ] {
+                            if before != after {
+                                lines.push(pair(
+                                    label,
+                                    format!(
+                                        "{before:>3} → {after:>3}  ({:+})",
+                                        i32::from(after) - i32::from(before)
+                                    ),
+                                    w,
+                                    t,
+                                    if after > before { t.success } else { t.danger },
+                                ));
+                            }
+                        }
+                        for (skill, before, after) in &v.changes {
+                            lines.push(pair(
+                                skill,
+                                format!("{before:>3} → {after:>3}"),
+                                w,
+                                t,
+                                if after > before { t.success } else { t.danger },
+                            ));
+                        }
+                        if v.off != old.off {
+                            lines.push(Line::styled(
+                                format!("Off hand   {} → {}", old.off, v.off),
+                                t.warning,
+                            ));
+                        }
+                    }
+                    if kind == Trade::Buy {
+                        lines.push(Line::styled(
+                            "Forged stock changes after a completed expedition.",
+                            t.muted,
+                        ));
+                    }
+                }
                 action = "Confirm"
             }
             Err(reason) => lines.push(Line::styled(reason, t.danger)),

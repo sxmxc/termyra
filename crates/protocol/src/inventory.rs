@@ -159,10 +159,7 @@ impl Bag {
             self.combat && safe(name) && safe(class) && (1..=20).contains(level)
         }) && self.archived <= 8
             && self.journal.len() <= 12
-            && self
-                .journal
-                .iter()
-                .all(|s| s.len() <= 260 && !s.chars().any(char::is_control))
+            && self.journal.iter().all(|s| tactics::prose(s, 4096))
             && self
                 .member
                 .as_ref()

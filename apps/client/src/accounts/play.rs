@@ -246,6 +246,20 @@ impl Play {
             }
             out.push(("Enter", "Actions", false));
             if p.data.shop.is_some() {
+                if let Some(r) = p.selected()
+                    && p.dialog.is_none()
+                {
+                    use protocol::inventory::Trade;
+                    if pack::Pack::allows(r, Trade::Sell) {
+                        out.push(("S", "Sell", false));
+                    }
+                    if pack::Pack::allows(r, Trade::Deposit) {
+                        out.push(("D", "Store", false));
+                    }
+                    if r.slot.is_some() {
+                        out.push(("C", "Compare", false));
+                    }
+                }
                 out.extend([
                     ("W", "Compare for", false),
                     ("Left/Right", "Tabs / Qty", false),

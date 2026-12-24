@@ -325,6 +325,12 @@ impl Form {
             if ui.data.shop.is_some() && r.slot.is_some() {
                 lines.insert(2, Line::styled(fitting(r), t.warning));
             }
+            if ui.data.shop.is_some() && ui.tab == 0 && details.height >= 6 {
+                lines.push(Line::styled(
+                    "Forged stock refreshes on expedition completion.",
+                    t.muted,
+                ));
+            }
             if details.height >= 6 {
                 lines.push(Line::default());
                 lines.push(Line::styled(

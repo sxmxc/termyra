@@ -204,6 +204,21 @@ mod tests {
             favorite: false,
             deposit_limit: 0,
         });
+        let mut sale = u.clone();
+        sale.tab = 1;
+        let row = &mut sale.data.rows[0];
+        row.worn = None;
+        row.quote.as_mut().unwrap().kind = Trade::Sell;
+        for (key, kind) in [('s', Trade::Sell), ('d', Trade::Deposit)] {
+            assert!(sale.input(Char(key)).is_none());
+            assert!(matches!(sale.dialog,Some(Exchange(k)) if k==kind));
+            sale.input(Esc);
+        }
+        sale.data.rows[0].quote.as_mut().unwrap().favorite = true;
+        for key in ['s', 'd'] {
+            assert!(sale.input(Char(key)).is_none());
+            assert!(sale.dialog.is_none());
+        }
         for c in ":buy 2 rowan".chars() {
             assert!(p.input(Char(c)).is_none());
         }
