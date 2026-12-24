@@ -112,11 +112,13 @@ test("Pages prefers matching installers and falls back only to stable native pai
     { ...current, assets: pair.assets.slice(1) },
     { ...current, prerelease: true },
     { ...current, draft: true },
+    { ...current, tag_name: "termyra-client-v1.2.3-rc.1", prerelease: false },
+    { ...current, tag_name: "termyra-client-v01.2.3" },
     { ...current, tag_name: "termyra-server-v1.0.0" },
   ];
   assert.equal(availableClient(unavailable), undefined);
   assert.equal(availableClient([...unavailable, pair]), "0.0.1");
-  assert.equal(availableClient([pair, current]), sourceClient);
+  assert.equal(availableClient([pair, current]), sourceClient.includes("-") ? "0.0.1" : sourceClient);
 });
 
 test("server bundles have readable, self-contained operator guides", async () => {

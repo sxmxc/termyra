@@ -115,8 +115,8 @@ MAIL_UI_PORT={ui}
             assert b"PostgreSQL database cluster dump complete" in dump.read_bytes()
         finally:
             settings.write_bytes(configured)
-        metadata = json.loads(run("node","--input-type=module","-e",
-            'import {buildArgs} from "./scripts/lib/versions.mjs"; console.log(JSON.stringify(buildArgs()))',
+        metadata, contracts = json.loads(run("node","--input-type=module","-e",
+            'import {buildArgs,protocols} from "./scripts/lib/versions.mjs"; console.log(JSON.stringify([buildArgs(), protocols()]))',
             stdout=subprocess.PIPE))
         for name in ("accounts","realm","web"):
             build=["-f","apps/web/Dockerfile"] if name=="web" else ["-f","config/docker/Dockerfile","--target",name]
@@ -252,7 +252,7 @@ MAIL_UI_PORT={ui}
             term.expect("Create Morn Vale?","[Y] Create","Hardcore")
             os.write(term.master,b"y")
             term.expect("Morn Vale","1/5 active","Character saved.")
-            ws.send(json.dumps(dict(version=9,request=1,command=dict(type="list",archive=False,after=""))))
+            ws.send(json.dumps(dict(version=contracts["roster"],request=1,command=dict(type="list",archive=False,after=""))))
             assert json.loads(ws.recv(timeout=5))["page"]["rows"]==[]
             tool("stack","start","web")
             assert container("gateway")==proxy and address()!=previous

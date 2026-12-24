@@ -1051,6 +1051,10 @@ mod tests {
                 && !wide.contains("gabc"),
             "{wide}"
         );
+        let info = f.list.as_mut().unwrap()[0].details.as_mut().unwrap();
+        info.software.as_mut().unwrap().server = Some("1.0.0-alpha.10.dev+gabc".into());
+        let prerelease = render(&f, 100, 30);
+        assert!(prerelease.contains("1.0.0-alpha.10") && !prerelease.contains(".dev"));
         f.selected = 1;
         let narrow = render(&f, 38, 20);
         assert!(

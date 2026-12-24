@@ -7,6 +7,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { components, hasPrerelease, nextVersion, parseVersion, releaseTag } from "../scripts/lib/versions.mjs";
 import { runningBuild, verifyRealmImage } from "../scripts/lib/realm.mjs";
 
 import assert from "node:assert/strict";
@@ -337,6 +338,41 @@ test("realm verification checks the running platform when only the image index c
     () => verify(id, expected, running, descriptor, digest("d")),
     /Image mismatch/,
   );
+});
+
+test("application SemVer, registry tags and mixed bundle channels", () => {
+  for (const bad of [
+    "", "v1.0.0", "1.0", "01.0.0", "1.01.0", "1.0.01", "1.0.0-",
+    "1.0.0-RC", "1.0.0-preview", "1.0.0-alpha.", "1.0.0-rc..2",
+    "1.0.0-beta.01", "1.0.0-rc.-1", "1.0.0-rc.1.2", "1.0.0+meta",
+    "1.0.0-beta.1+meta", "18446744073709551616.0.0", "1.0.0-rc." + "1".repeat(120),
+  ]) assert.throws(() => releaseTag("client", bad), bad);
+  assert.throws(() => releaseTag("gateway", "1.0.0"));
+  assert.throws(() => releaseTag("server", "1.0.0-rc." + "1".repeat(40)));
+  const stable = { client: "1.0.0", server: "2.0.0", accounts: "0.4.1" };
+  assert.equal(hasPrerelease(stable), false);
+  for (const name of components) {
+    for (const channel of ["alpha", "beta", "rc"]) {
+      const v = "1.0.0-" + channel;
+      assert.equal(parseVersion(v).channel, channel);
+      assert.equal(releaseTag(name, v), "termyra-" + name + "-v" + v);
+      assert.equal(hasPrerelease({ ...stable, [name]: v }), true);
+      assert.equal(nextVersion(v, "prerelease"), v + ".1");
+      assert.equal(nextVersion(v + ".9", "prerelease"), v + ".10");
+      assert.equal(nextVersion(v + ".9", v + ".10"), v + ".10");
+      assert.throws(() => nextVersion(v + ".10", v + ".9"), /downgrade/);
+      assert.throws(() => nextVersion(v, channel), /prerelease/);
+      assert.throws(() => nextVersion("1.0.0", channel), /exact/);
+      for (const step of ["patch", "minor", "major"])
+        assert.throws(() => nextVersion(v, step), /stable/);
+    }
+  }
+  assert.equal(nextVersion("1.1.0-alpha.2", "rc"), "1.1.0-rc.1");
+  assert.equal(nextVersion("1.0.0", "1.0.1-rc.1"), "1.0.1-rc.1");
+  assert.equal(nextVersion("1.9.9", "1.10.0"), "1.10.0");
+  assert.equal(nextVersion("1.1.0", "2.0.0-alpha.1"), "2.0.0-alpha.1");
+  assert.throws(() => nextVersion("1.0.0-rc.1", "beta"), /downgrade/);
+  assert.throws(() => nextVersion("1.0.0", "1.0.0-rc.1"), /downgrade/);
 });
 
 test("application tags select exactly one image and match its manifest", () => {
