@@ -267,6 +267,8 @@ MAIL_UI_PORT={ui}
             os.write(term.master,b"2")
             term.expect("Blackmarsh","Realm online","Morn Vale","1/5 active")
             os.write(term.master,b"\r")
+            term.expect("DUNGEON MASTER", "Enter the Tin Bell")
+            os.write(term.master,b"\r")
             term.expect("Morn Vale","Adventure board")
             os.write(term.master,b"c")
             term.expect("Character sheet","Morn Vale","Armor class")
