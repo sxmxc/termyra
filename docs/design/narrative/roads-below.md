@@ -1,5 +1,7 @@
 # The Roads Below
 
+[Places, access and physical consequences](routes.md) · [Regional cultures](below.md) · [Biographies](cast.md#households-and-personal-histories)
+
 **Internal treatment · full spoilers.** The [five chapters](../../../content/play/campaigns/roads.json) contain nineteen playable expeditions. Here and in the [class stories](class-campaigns.md), scene direction describes the desired reading of those journeys. Added gestures, exchanges and possible staging belong to the rewrite. Use the field notes below to separate existing actions from dramatic elaboration. See the [Closing](README.md#what-happened-at-the-closing), [cast](cast.md) and [editorial cases](writing.md).
 
 The road grows familiar in both directions. First the company needs someone to show them the way down. Later a driver asks whether the turn will take a loaded cart. By the end the player knows which way to turn a stretcher at that corner and who lives in the house that would have to come down to widen it.

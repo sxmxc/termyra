@@ -2,7 +2,18 @@
 
 **Internal · full spoilers.** Start here for the world. For a scene, read the [cast](cast.md), the relevant passage in [The Roads Below](roads-below.md) or [personal campaigns](class-campaigns.md), then the [opening and dialogue guide](writing.md). The [world encyclopedia](../../src/content/docs/world/index.md) gives the public account. Its introductions are safe knowledge. Disclosures describe things a particular player may never learn.
 
-The Closing and the relationships below are established history. Travel estimates, casting suggestions, staging and sample voices guide the rewrite. They confer no knowledge or new actions. For what actually happens follow the [campaigns](../../../content/play/campaigns/), [quests](../../../content/play/quests/), [expeditions](../../../content/play/adventures/) and [conversations](../../../content/play/dialogue/) together. The [journeys](../../../crates/content/tests/campaigns.rs) exercise consequences. Use the [roadmap](../../roadmap.md#p8-01--campaign-expansion-and-progression) for pacing only.
+The Closing and the relationships below are established history. The atlas, histories and biographies establish canon. Staging and sample voices guide the rewrite. They confer no knowledge or new actions. For what actually happens follow the [campaigns](../../../content/play/campaigns/), [quests](../../../content/play/quests/), [expeditions](../../../content/play/adventures/) and [conversations](../../../content/play/dialogue/) together. The [journeys](../../../crates/content/tests/campaigns.rs) exercise consequences. Use the [roadmap](../../roadmap.md#p8-01--campaign-expansion-and-progression) for pacing only.
+
+## World bible
+
+- [Land and water](atlas.md) locates the kingdoms, travel routes, seasons, settlements and [the Tin Bell](atlas.md#inside-the-tin-bell).
+- [The two reckonings](history.md) follows the kingdoms, institutions, wars and households through the centuries.
+- [Households, belief and craft](households.md) covers all eight peoples, rites, education, magic, trade and tools.
+- [The country under the divide](below.md) connects the eight regions, food, water, work and family life.
+- [Field natural history](wild.md) follows beasts, supernatural encounters, intelligent opponents and relics.
+- [The ground under the campaigns](routes.md) follows fixed sites through changes of access, damage and custody. Read it with the [cast](cast.md), [production capabilities](../../../content/README.md#stories) and the two treatments.
+
+Preserve canon across revisions. Record an intentional revision in the owning article and reconcile its consequences here and in the encyclopedia. A proposal in a treatment grants no playable action.
 
 ## The experience
 

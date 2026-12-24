@@ -179,7 +179,7 @@ Keep NPC dialogue in [native Dramaturge YAML](content/README.md#people-and-dialo
 
 Start in [narrative design](docs/design/narrative/README.md). Apply these responsibilities together or separately.
 
-- **Continuity.** Read the cast, history and relevant campaign alongside the playable route. Establish who is present, what each person witnessed and which commitments survive withdrawal or a different order.
-- **Writing.** Give each speaker a purpose and a voice. Ground the strange in familiar life. Separate appearance, action and speech. Make choices understandable, leave feelings to the player and allow follow-up or departure.
-- **Editing.** Read the whole exchange aloud with the selected questions. Repair missing introductions, evasions without motive, unfinished anecdotes and repeated phrasing. Keep differences of voice.
+- **Continuity.** Read the world bible, location, artwork, cast and campaign alongside the playable route. Preserve canon or document an intentional revision at its source. Establish who is present, what each person witnessed and which commitments survive withdrawal or a different order.
+- **Writing.** Give each speaker a purpose and a voice. Ground the strange in familiar life. Place each participant within sight, hearing and reach of the action. Separate appearance, action and speech. Make choices understandable, leave feelings to the player and allow follow-up or departure.
+- **Editing.** Trace changed surroundings and objects through narration, exchanges, journal and returns. Read the whole exchange aloud with the selected questions. Repair missing introductions, evasions without motive, unfinished anecdotes and repeated phrasing. Keep differences of voice.
 - **Review.** Start with a newcomer’s knowledge. Take another route, leave and return, compare other witnesses and try the promised action. Cite the scene and preceding choice when reporting a break. Completion alone cannot establish narrative quality.

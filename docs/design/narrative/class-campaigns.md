@@ -1,5 +1,7 @@
 # Personal class campaigns
 
+[Places, access and physical consequences](routes.md) · [Regional cultures](below.md) · [Biographies](cast.md#households-and-personal-histories)
+
 The player character’s permanent class opens one story. The [eight commissions](../../../content/play/campaigns/founders.json) and [The Inheritance](../../../content/play/campaigns/inheritance.json) each open with one expedition. Keep the decisions made in the field separate from what happens on returning to the Bell. Penn may offer his name and the player may still leave the stone alone. The [commission outcomes](../../../content/play/quests/founders.json) and [Marr agreements](../../../content/play/quests/inheritance.json) govern those distinctions.
 
 **Internal treatment · full spoilers.** All twenty-five expeditions exist. Read the following as direction for the rewrite. The [cast](cast.md) gives each speaker a separate interest. Current field work lives in [first commissions](../../../content/play/adventures/founders.json), [columns](../../../content/play/adventures/columns.json), [voices](../../../content/play/adventures/voices.json), [trade](../../../content/play/adventures/trade.json), [the book](../../../content/play/adventures/inheritance.json) and [glass](../../../content/play/adventures/glass.json). Expanded conversations, visits and fight choreography here are staging ideas. A short work result often carries an entire rescue or performance today.

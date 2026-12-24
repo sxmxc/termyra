@@ -14,6 +14,8 @@ Try a Goblin Soldier turned Cleric. Bridge grease, a worthless pay token after t
 
 ## Across the table
 
+Read [the location](atlas.md), [regional ground](below.md) and [route](routes.md) before setting a scene. Follow the participants from the entrance. Check the illustration, light, sightlines, sound, reach and hands already occupied. Carry changes into the next passage, including the journal and return. A testimony can bridge a distance only when someone could have carried it. Keep the silver wooden sign outdoors and the cracked bell over the contracts.
+
 Introduce the person, the object in reach and the immediate business. Describe Brin’s missing finger in her portrait. Let her tap only when the player can hear it. Identify the speaker before changing hands. Use narration for things the player can perceive. Reserve a player action for what the selected words already promise. A power can move a reflection or hurt a hand. It cannot decide the player feels betrayed.
 
 Give the short route the whole offer, the danger, who benefits, and what saying yes does. On the longer route let curiosity change the subject, ask for evidence, object to a price, or come back to the point. An answer can close a small matter. If it introduces a person, a danger or a practical alternative, make room for the obvious next question. Let a refusal stand without converting it into hostility. Keep a plain way out. Resume with what is still wanted and the last thing the speaker could have learned. After a loss, let ordinary work restart awkwardly. Someone may still need a bed.
