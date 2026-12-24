@@ -189,11 +189,11 @@ pub struct Game {
     pub seconds: u64,
     opportunities: Stream,
 }
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Command {
     Arrive,
     Talk(u32),
-    Reply(u32),
+    Reply(String),
     Leave,
     Parley,
     Lead(u16),
@@ -315,7 +315,7 @@ pub struct TreatmentOutcome {
     pub cure: bool,
 }
 impl Game {
-    pub const SAVE_VERSION: u32 = 13;
+    pub const SAVE_VERSION: u32 = 14;
     pub fn acting_companion(&self) -> Option<&Member> {
         let Context::Dungeon(r) = &self.context else {
             return None;
@@ -505,17 +505,18 @@ impl Game {
             }
         }
         let command = candidate.combat_drink(command)?;
-        let (event, elapsed) = candidate.resolve(book, command, !events.is_empty())?;
+        let drinking = matches!(
+            command,
+            Command::Decide(Decision {
+                skill: Skill::Drink(_),
+                ..
+            }) | Command::Drink
+                | Command::Inventory(InventoryAction::Drink(..))
+        );
+        let (event, elapsed) = candidate.resolve(book, command.clone(), !events.is_empty())?;
         if let Context::Dungeon(r) = &mut candidate.context
             && candidate.pack.len() < self.pack.len()
-            && matches!(
-                command,
-                Command::Decide(Decision {
-                    skill: Skill::Drink(_),
-                    ..
-                }) | Command::Drink
-                    | Command::Inventory(InventoryAction::Drink(..))
-            )
+            && drinking
         {
             r.used = r.used.checked_add(1).ok_or(Error::Limit)?;
         }
@@ -1165,7 +1166,7 @@ impl Game {
                     },
                 ))
             }
-            (Context::Dungeon(run), Command::Take | Command::TakeGold)
+            (Context::Dungeon(run), command @ (Command::Take | Command::TakeGold))
                 if run.encounter.is_none() =>
             {
                 let room = run

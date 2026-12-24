@@ -57,23 +57,6 @@ fn condition(cx: &mut Cx<'_>, source: &str) -> Result<Condition, ParseError> {
     Ok(c)
 }
 
-fn mask_text(value: &mut serde_json::Value) {
-    if let Some(parts) = value.as_array_mut() {
-        for part in parts {
-            if let Some(fields) = part.as_object_mut() {
-                fields.remove("text");
-                if let Some(v) = fields.get_mut("variants").and_then(|v| v.as_array_mut()) {
-                    v.fill(serde_json::Value::Null);
-                }
-            } else {
-                *part = serde_json::Value::Null;
-            }
-        }
-    } else {
-        *value = serde_json::Value::Null;
-    }
-}
-
 /// Load one native YAML resource. Catalogue references are checked by load_play.
 pub fn load_dialogue(source: &str) -> Result<Script, String> {
     let ast: syntax::Dialogue<String, Text, StoryEffect> =
@@ -108,47 +91,21 @@ pub fn load_dialogue(source: &str) -> Result<Script, String> {
             return Err("end start with one unconditional greeting".into());
         }
     }
-    // Pin native mechanical fields by author key. The runtime graph has dense,
-    // load-local ids and must never be used to compare releases.
-    let mut pins = BTreeMap::new();
-    let mut raw = serde_json::to_value(&ast).map_err(|e| e.to_string())?;
-    for (key, node) in raw["nodes"].as_object_mut().ok_or("missing nodes")? {
-        let obj = node.as_object_mut().ok_or("invalid node")?;
-        // Keep disclosure gates on conditional passages, independent of prose.
-        for line in obj
-            .get_mut("lines")
-            .and_then(|v| v.as_array_mut())
-            .into_iter()
-            .flatten()
-        {
-            mask_text(&mut line["say"]);
+    // Only host operations have durable receipts. Speakers, destinations
+    // and menu order are local to this edition of the script.
+    let mut operations = BTreeMap::new();
+    for option in ast.nodes.iter().flat_map(|node| &node.options) {
+        let key = option.id.as_ref().ok_or("missing option id")?;
+        if !option.outcomes.then.is_empty() {
+            operations.insert(
+                key.clone(),
+                (option.when.clone(), option.outcomes.then.clone()),
+            );
         }
-        if let Some(text) = obj.get_mut("say") {
-            mask_text(text)
-        }
-        obj.remove("notes");
-        let mut options = vec![];
-        if let Some(mut choices) = obj.remove("options") {
-            for choice in choices.as_array_mut().ok_or("invalid options")? {
-                let fields = choice.as_object_mut().ok_or("invalid option")?;
-                for field in ["say", "notes"] {
-                    fields.remove(field);
-                }
-                options.push(crate::catalogue::fingerprint(choice).ok_or("invalid option")?);
-            }
-        }
-        pins.insert(
-            key.clone(),
-            (
-                crate::catalogue::fingerprint(node).ok_or("invalid node")?,
-                options,
-            ),
-        );
     }
     Ok(Script {
         id: ast.with,
-        entries: ast.start,
-        pins,
+        operations,
         graph,
         symbols,
     })
@@ -171,7 +128,7 @@ fn verify_condition(
             if !requirement(key).as_ref().is_some_and(fact)
                 && !attempt(key).is_some_and(|id| {
                     s.graph.nodes.iter().flat_map(|n| &n.options).any(|o| {
-                        s.command(o) == Some(id)
+                        s.symbols.option_key(o.id) == Some(id)
                             && effects(o).any(|e| matches!(e, StoryEffect::Check { .. }))
                     })
                 })
@@ -264,7 +221,6 @@ pub(super) fn validate(
     b: &Book,
     p: &Person,
     s: &Script,
-    ids: &mut BTreeSet<u32>,
     fact: &impl Fn(&Fact) -> bool,
     skill: &impl Fn(&String) -> bool,
     placed: bool,
@@ -317,13 +273,9 @@ pub(super) fn validate(
             }
         }
         for o in &n.options {
-            let id = s
-                .command(o)
-                .ok_or_else(|| format!("{key}: option needs stable command suffix"))?;
+            let id = s.symbols.option_key(o.id).ok_or("missing option id")?;
             let error = || format!("{key}: invalid response {id}");
-            if id == 0
-                || !ids.insert(id)
-                || !s.symbols.option_key(o.id).is_some_and(valid_key)
+            if !valid_key(id)
                 || !matches!(&o.text,DialogText::Inline(label) if engine::combat::prose(label,120)&&!label.contains('\n'))
                 || effects(o)
                     .filter(|e| !matches!(e, StoryEffect::Check { .. }))

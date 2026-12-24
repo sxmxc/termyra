@@ -29,7 +29,7 @@ nodes:
   topics_start:
     say: ''
     options:
-      - id: answer_1_4201
+      - id: use_bypass
         say: Change over to the tested bypass. I’ll hold the joint.
         when: read_head_test and visited_header and (moved_grille or outcome_12_1 or outcome_12_3
           or outcome_21_2 or companion_mage or trained_engineering or item_warhammer or outcome_21_4)
@@ -38,21 +38,21 @@ nodes:
               - 42
               - 1
         go: answer_1
-      - id: answer_2_4202
+      - id: leave_now
         say: Leave now. I’ll find water carts.
         then:
           - finish:
               - 42
               - 2
         go: answer_2
-      - id: answer_3_4203
+      - id: wait_for_crossing
         say: Stay until the crossing. I’ll come back with an answer.
         then:
           - finish:
               - 42
               - 3
         go: answer_3
-      - id: means_4290
+      - id: means
         say: How can we make the change without drowning the crew?
         go: means
   answer_1:

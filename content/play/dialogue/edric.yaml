@@ -14,33 +14,33 @@ nodes:
   topics_welcome:
     say: ''
     options:
-      - id: frost_101
+      - id: frost
         say: What cracked the bell?
         go: frost
-      - id: brown_horse_102
+      - id: brown_horse
         say: Which of those horses is yours?
         go: brown_horse
-      - id: rail_103
+      - id: rail
         say: Did you ever work down the pit?
         go: rail
-      - id: rest_104
+      - id: rest
         say: I could use a bed.
         when: tavern
         then:
           - service: rest
         go: end
-      - id: yard_112
+      - id: yard
         say: What if we get back after the kitchen shuts?
         go: yard
-      - id: empty_chair_1231
+      - id: empty_chair
         say: Have you heard from the Lanterns?
         when: discovered_100 and not (resolved_12)
         go: empty_chair
-      - id: whistle_3001
+      - id: whistle
         say: What’s that tune you keep whistling?
         when: not (active_30 or resolved_30)
         go: whistle
-      - id: pans_3003
+      - id: pans
         say: “And mind the cat that stirs the fat.”
         when: decided_learned_breakfast_line
         then:
@@ -60,17 +60,17 @@ nodes:
     say: Could’ve been the frost. Could’ve been somebody taking a poker to it when the rope came off.
       I’ve heard both from the same man.
     options:
-      - id: shift_105
+      - id: shift
         say: What did you use it for?
         go: shift
-      - id: bell_106
+      - id: bell
         say: I’d put my money on the poker.
         go: bell
   shift:
     say: End of shift. Then we had that fall. The families waited here and the keeper gave it a pull
       for every miner who walked in. You’d hear it out in the yard and run in to see who it was.
     options:
-      - id: drinks_107
+      - id: drinks
         say: Who gets to ring it now?
         go: drinks
   bell:
@@ -79,10 +79,10 @@ nodes:
   brown_horse:
     say: The brown one up on the left. Go on, you can say it.
     options:
-      - id: saddle_108
+      - id: saddle
         say: It’s a very good dog.
         go: saddle
-      - id: shoes_109
+      - id: shoes
         say: I like the ears.
         go: shoes
   saddle:
@@ -99,10 +99,10 @@ nodes:
     say: I used to lay rail down there. You’d get a stretch running sweet as cream and the floor would
       start to heave. Back you’d go with the same six lads and the same six bars.
     options:
-      - id: crew_110
+      - id: crew
         say: Do you miss the lads?
         go: crew
-      - id: sleepers_111
+      - id: sleepers
         say: Did you leave room for the floor to rise?
         when: trained_engineering
         go: sleepers
@@ -130,12 +130,12 @@ nodes:
       out of my head. Cael knew it last night, only he sang it into his pot. Will you ask him? He
       thinks I’m after the pot.
     options:
-      - id: promise_3004
+      - id: promise
         say: I’ll ask Cael.
         then:
           - accept: 30
         go: promise
-      - id: return_3005
+      - id: return
         say: You’ll have to whistle the rest for now.
         go: return
   pans:

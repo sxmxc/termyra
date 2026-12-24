@@ -351,7 +351,7 @@ impl Play {
             f.render_widget(Line::styled(help, t.muted), hint);
             let [prefix, field] = Layout::horizontal([Length(2), Fill(1)]).areas(command);
             f.render_widget(Line::styled("> ", t.title), prefix);
-            if let Some(action) = self.prompt.confirm {
+            if let Some(action) = self.prompt.confirm.clone() {
                 if let Move::Interact(slot, protocol::play::Verb::Force) = action {
                     let Some(p) = e.risks.iter().find(|p| p.slot == slot) else {
                         return;

@@ -20,7 +20,7 @@ nodes:
   topics_start:
     say: ''
     options:
-      - id: answer_1_4501
+      - id: seal
         say: Secure both wheels for a new seal.
         when: read_brakes and read_ration and visited_taps
         then:
@@ -28,7 +28,7 @@ nodes:
               - 45
               - 1
         go: answer_1
-      - id: answer_2_4502
+      - id: ward_brake
         say: Drill the crossing. Put the ward in charge of the brake.
         when: read_brakes and read_ration and visited_taps and decided_provisioned and (moved_grille
           or outcome_75_1 or outcome_65_1 or decided_tested_gate or decided_high_road or decided_selective)
@@ -37,7 +37,7 @@ nodes:
               - 45
               - 2
         go: answer_2
-      - id: answer_3_4503
+      - id: crown_keys
         say: Turn the keys over to the crown convoy.
         when: read_brakes and read_ration and visited_taps and outcome_43_2
         then:
@@ -45,22 +45,22 @@ nodes:
               - 45
               - 3
         go: answer_3
-      - id: relief_4590
+      - id: relief
         say: Put six living crews on the rota. Test the changeover.
         when: read_brakes and read_ration and visited_taps and (outcome_42_1 or outcome_69_1 or cleared_nest)
         then:
           - decide: relief_crews
         go: relief
-      - id: hands_4591
+      - id: hands
         say: Where can we find people and a spare drive?
         go: hands
-      - id: independent_4592
+      - id: independent
         say: Test the independent river drive with the fitters.
         when: visited_test and read_brakes
         then:
           - decide: tested_gate
         go: independent
-      - id: patients_4593
+      - id: patients
         say: Reserve water and separate the fever cases for the crossing.
         when: read_brakes and read_ration and visited_taps and (outcome_42_1 or outcome_42_3 or outcome_73_1
           or outcome_44_2 or outcome_12_1 or moved_grille or decided_declare or decided_tank or decided_reform)

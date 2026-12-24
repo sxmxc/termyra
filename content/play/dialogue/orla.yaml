@@ -10,22 +10,22 @@ nodes:
   topics_welcome:
     say: ''
     options:
-      - id: leak_201
+      - id: leak
         say: What’s wrong with that scabbard?
         go: leak
-      - id: rubbings_202
+      - id: rubbings
         say: May I look through your book?
         go: rubbings
-      - id: greywake_203
+      - id: greywake
         say: Where do you buy your leather?
         go: greywake
-      - id: merchant_204
+      - id: merchant
         say: Let me see your stock.
         when: tavern
         then:
           - service: merchant
         go: end
-      - id: pursuit_4900
+      - id: pursuit
         say: Where would you look for gear that suits a particular trade?
         then:
           - discover: 490
@@ -43,14 +43,14 @@ nodes:
     say: The owner says it leaks. Beautiful work on the front. Here, turn it over. What do you make
       of that seam?
     options:
-      - id: stitching_205
+      - id: stitching
         say: Looks sound to me.
         go: stitching
-      - id: repair_206
+      - id: repair
         say: Two different threads. A repair?
         when: (background_artisan or trained_perception)
         go: repair
-      - id: repair_207
+      - id: compliment
         say: You’ve got better eyes than I have.
         go: repair
   stitching:
@@ -65,10 +65,10 @@ nodes:
     say: Clean hands? Good. These are punches from Harrowden. That little pear turns up on everything
       from ladles to breastplates.
     options:
-      - id: dealers_208
+      - id: dealers
         say: One smith makes all that?
         go: dealers
-      - id: maker_209
+      - id: maker
         say: I’ve seen merchants stamp their own goods.
         when: background_merchant
         go: maker
@@ -83,7 +83,7 @@ nodes:
     say: Greywake, usually. Last lot smelt so strongly of smoked fish that Edric made me unpack in
       the yard. The price was very good.
     options:
-      - id: trade_210
+      - id: trade
         say: Did the smell come out?
         go: trade
   trade:

@@ -391,7 +391,6 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
             return Err(format!("invalid discovery {}", x.id));
         }
     }
-    let mut ids = BTreeSet::new();
     let mut linked = BTreeSet::new();
     let mut owners = BTreeSet::new();
     for p in &b.npcs {
@@ -423,7 +422,7 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
         {
             return Err(format!("invalid person {}", p.id));
         }
-        crate::dialogue::validate(b, p, dialogue, &mut ids, &fact, &skill, placed(p))
+        crate::dialogue::validate(b, p, dialogue, &fact, &skill, placed(p))
             .map_err(|e| format!("play/dialogue/{}.yaml: {e}", dialogue.id))?;
     }
     if owners.len() != b.dialogue.len() {

@@ -48,7 +48,8 @@ struct Save {
 }
 impl World {
     fn resume(&self, state: &str, release: &[u8]) -> Result<Game, Error> {
-        let game: Game = decode(state)?;
+        let mut game: Game = decode(state)?;
+        game.refresh_dialogue(&self.book);
         if release != self.digest
             || !game.valid_world(&self.book)
             || game.release != self.book.release.version
@@ -160,10 +161,13 @@ impl Session<'_> {
         if active.is_some() != matches!(game.context, Context::Dungeon(_)) {
             return Err(Error::Unavailable);
         }
+        let reading = decision.is_none();
         if let Some((expected, action)) = decision {
             if expected == rev {
                 rev = rev.checked_add(1).ok_or(Error::Unavailable)?;
+                let encoded = json(&action)?;
                 let command = scene::command(action);
+                let departing = matches!(command, Command::Depart(_) | Command::Story(_));
                 events = game
                     .apply_in_realm(book, command, hard)
                     .map_err(|_| Error::ActionUnavailable)?;
@@ -180,8 +184,8 @@ impl Session<'_> {
                 sqlx::query("INSERT INTO play_history
                     SELECT realm,owner,character_id,$4,$5::text::jsonb,$6::text::jsonb,$7::text::jsonb
                     FROM play_states WHERE realm=$1 AND owner=$2 AND character_id=$3")
-                    .bind(realm).bind(owner).bind(self.id).bind(rev).bind(json(&action)?).bind(&log)
-                    .bind((matches!(command,Command::Depart(_)|Command::Story(_)) || active.is_some() && !matches!(game.context,Context::Dungeon(_))).then_some(&state)).execute(&mut *tx).await?;
+                    .bind(realm).bind(owner).bind(self.id).bind(rev).bind(encoded).bind(&log)
+                    .bind((departing || active.is_some() && !matches!(game.context,Context::Dungeon(_))).then_some(&state)).execute(&mut *tx).await?;
                 sqlx::query("UPDATE play_states SET revision=$4,state=$5::text::jsonb,events=$6::text::jsonb WHERE realm=$1 AND owner=$2 AND character_id=$3")
                     .bind(realm).bind(owner).bind(self.id).bind(rev).bind(state).bind(log).execute(&mut *tx).await?;
             } else {
@@ -193,11 +197,11 @@ impl Session<'_> {
             }
         }
         let mut view = scene::project(book, &game, rev, &events, hard)?;
-        if decision.is_none() {
+        if reading {
             view.story.service = None;
         }
         // A read after handoff may recover public outcomes from this run only.
-        if decision.is_none()
+        if reading
             && matches!(view.state, protocol::play::PlayState::Expedition { .. })
             && !matches!(events.first(), Some(Event::Departed))
         {

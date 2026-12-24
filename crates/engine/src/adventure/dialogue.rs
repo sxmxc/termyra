@@ -50,9 +50,8 @@ pub struct Knowledge {
     pub decisions: BTreeSet<String>,
     pub quests: BTreeMap<u32, Option<u32>>,
     /// Durable gameplay receipts, independent of conversational recollections.
-    #[serde(rename = "used")]
-    pub(super) claims: BTreeSet<u32>,
-    attempts: BTreeMap<u32, bool>,
+    pub(super) claims: BTreeSet<String>,
+    attempts: BTreeMap<String, bool>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     memories: BTreeMap<u32, BTreeSet<String>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -112,13 +111,12 @@ use dramaturge::{
 };
 use tactics::Utterance;
 
-/// Only mechanical fingerprints and symbolic keys enter the realm catalogue.
+/// Only mechanical operations and symbolic keys enter the realm catalogue.
 /// Dense ids belong to this particular load of the script.
 #[derive(Debug, Serialize)]
 pub struct Script {
     pub id: String,
-    pub entries: Vec<String>,
-    pub pins: BTreeMap<String, (String, Vec<String>)>,
+    pub operations: BTreeMap<String, (Option<String>, Vec<StoryEffect>)>,
     #[serde(skip)]
     pub graph: drama::DialogueGraph<StoryEffect>,
     #[serde(skip)]
@@ -126,13 +124,8 @@ pub struct Script {
 }
 type Choice = DialogueOption<StoryEffect>;
 impl Script {
-    pub fn command(&self, o: &Choice) -> Option<u32> {
-        self.symbols
-            .option_key(o.id)?
-            .rsplit_once('_')?
-            .1
-            .parse()
-            .ok()
+    pub(super) fn receipt(&self, option: &str) -> String {
+        format!("{}.{}", self.id, option)
     }
     // Native progress is keyed by our symbolic line owner and the fragment
     // key. Reject stale references before restoring a character.
@@ -188,14 +181,24 @@ impl Book {
     pub fn script(&self, p: &Person) -> Option<&Script> {
         self.dialogue.iter().find(|s| s.id == p.dialogue)
     }
-    pub fn options(&self) -> impl Iterator<Item = (u32, &Choice)> {
+    pub fn options(&self) -> impl Iterator<Item = (&Script, &Choice)> {
         self.dialogue.iter().flat_map(|s| {
             s.graph
                 .nodes
                 .iter()
                 .flat_map(|n| &n.options)
-                .filter_map(|o| Some((s.command(o)?, o)))
+                .map(move |o| (s, o))
         })
+    }
+
+    fn claimed_option(&self, receipt: &str) -> Option<&Choice> {
+        let (owner, key) = receipt.split_once('.')?;
+        let s = self.dialogue.iter().find(|s| s.id == owner)?;
+        s.graph
+            .nodes
+            .iter()
+            .flat_map(|n| &n.options)
+            .find(|o| s.symbols.option_key(o.id) == Some(key))
     }
 }
 pub fn effects(o: &Choice) -> impl Iterator<Item = &StoryEffect> {
@@ -261,15 +264,15 @@ pub fn requirement(key: &str) -> Option<quest::Fact> {
         _ => return None,
     })
 }
-pub fn attempt(key: &str) -> Option<u32> {
-    key.strip_prefix("passed_")?.parse().ok()
+pub fn attempt(key: &str) -> Option<&str> {
+    key.strip_prefix("passed_")
 }
 
-struct Rules<'a>(&'a Game);
+struct Rules<'a>(&'a Game, &'a Script);
 impl drama::CustomHandler<DialogWorldState> for Rules<'_> {
     fn condition(&self, key: &str, _: &[drama::FactValue], _: &DialogWorldState) -> bool {
         if let Some(id) = attempt(key) {
-            return self.0.story.attempts.get(&id) == Some(&true);
+            return self.0.story.attempts.get(&self.1.receipt(id)) == Some(&true);
         }
         requirement(key).is_some_and(|f| f.holds(self.0))
     }
@@ -288,17 +291,18 @@ impl drama::HostHandler<StoryEffect, DialogWorldState> for Pending {
 pub struct Exchange<'a> {
     pub person: &'a Person,
     pub lines: Vec<Utterance>,
-    pub choices: Vec<(u32, String, Option<String>)>,
+    pub choices: Vec<(String, String, Option<String>)>,
 }
 impl Game {
-    fn runtime(
-        &self,
+    fn runtime<'a>(
+        &'a self,
+        s: &'a Script,
     ) -> drama::DefaultRuntime<
-        drama::DefaultConditionEvaluator<Rules<'_>>,
+        drama::DefaultConditionEvaluator<Rules<'a>>,
         drama::DefaultOutcomeApplier<Pending>,
     > {
         drama::DefaultRuntime::with_parts(
-            drama::DefaultConditionEvaluator::with_custom(Rules(self)),
+            drama::DefaultConditionEvaluator::with_custom(Rules(self, s)),
             drama::DefaultOutcomeApplier::with_custom(Pending::default()),
         )
     }
@@ -313,13 +317,13 @@ impl Game {
         let s = b.script(p)?;
         let mut state = s.recall(&self.story, *id)?;
         let mut cursor = DialogCursor::new(s.symbols.node(key)?);
-        let a = self.runtime().advance(&s.graph, &mut cursor, &mut state);
+        let a = self.runtime(s).advance(&s.graph, &mut cursor, &mut state);
         matches!(a.stop, drama::AdvanceStop::Choice | drama::AdvanceStop::End)
             .then_some((p, s, a, state))
     }
     pub fn conversation<'a>(&self, b: &'a Book) -> Option<Exchange<'a>> {
         let (p, s, a, state) = self.exchange(b)?;
-        let runtime = self.runtime();
+        let runtime = self.runtime(s);
         let lines = self.lines(b, p, s, &a, &state)?.0;
         if !Utterance::valid(&lines) {
             return None;
@@ -328,14 +332,18 @@ impl Game {
         if self.present(b, p) {
             let node = s.graph.node(*a.entered.last()?)?;
             for o in runtime.available_options(node, &state) {
-                let id = s.command(o)?;
-                if !self.eligible(b, id, o) {
+                let id = s.symbols.option_key(o.id)?;
+                if !self.eligible(b, &s.receipt(id), o) {
                     continue;
                 }
                 let DialogText::Inline(label) = &o.text else {
                     return None;
                 };
-                choices.push((id, label.clone(), check(o).map(|v| v.0.to_owned())));
+                choices.push((
+                    id.to_owned(),
+                    label.clone(),
+                    check(o).map(|v| v.0.to_owned()),
+                ));
             }
         }
         Some(Exchange {
@@ -354,7 +362,7 @@ impl Game {
         a: &drama::Advance,
         state: &DialogWorldState,
     ) -> Option<(Vec<Utterance>, drama::TextProgress)> {
-        let runtime = self.runtime();
+        let runtime = self.runtime(s);
         let mut progress = self
             .story
             .progress
@@ -412,8 +420,8 @@ impl Game {
         }
         Ok(())
     }
-    fn eligible(&self, b: &Book, id: u32, o: &Choice) -> bool {
-        if self.story.claims.contains(&id) {
+    fn eligible(&self, b: &Book, id: &str, o: &Choice) -> bool {
+        if self.story.claims.contains(id) {
             return false;
         }
         use StoryEffect::*;
@@ -443,13 +451,13 @@ impl Game {
     fn dialogue_check(
         &mut self,
         b: &Book,
-        id: u32,
+        id: &str,
         o: &Choice,
     ) -> Result<(bool, Option<Roll>), Error> {
         let Some((skill, dc, assist)) = check(o) else {
             return Ok((true, None));
         };
-        if let Some(previous) = self.story.attempts.get(&id) {
+        if let Some(previous) = self.story.attempts.get(id) {
             return Ok((*previous, None));
         }
         let index = *b
@@ -476,7 +484,7 @@ impl Game {
         }
         let roll = Edge::default().check(&mut self.story.checks, bonus, dc);
         let success = roll.kept + roll.bonus >= roll.target;
-        self.story.attempts.insert(id, success);
+        self.story.attempts.insert(id.to_owned(), success);
 
         Ok((success, Some(roll)))
     }
@@ -492,14 +500,14 @@ impl Game {
                 let s = b.script(p).ok_or(Error::InvalidDefinition)?;
                 let mut state = s.recall(&self.story, id).ok_or(Error::InvalidDefinition)?;
                 let first = self
-                    .runtime()
+                    .runtime(s)
                     .select_entry(&s.graph, &state)
                     .ok_or(Error::InvalidDefinition)?;
                 // Entry predicates see the previous visit. Resume at the first
                 // spoken node, after any silent entry guard, once met is true.
-                let a = self
-                    .runtime()
-                    .advance(&s.graph, &mut DialogCursor::new(first), &mut state);
+                let a =
+                    self.runtime(s)
+                        .advance(&s.graph, &mut DialogCursor::new(first), &mut state);
                 let first = a
                     .entered
                     .into_iter()
@@ -534,10 +542,13 @@ impl Game {
                     .graph
                     .node(cursor.current)
                     .ok_or(Error::InvalidDefinition)?;
-                let mut runtime = self.runtime();
+                let mut runtime = self.runtime(s);
+                let receipt = s.receipt(&id);
                 let o = runtime
                     .available_options(node, &state)
-                    .find(|o| s.command(o) == Some(id) && self.eligible(b, id, o))
+                    .find(|o| {
+                        s.symbols.option_key(o.id) == Some(&id) && self.eligible(b, &receipt, o)
+                    })
                     .cloned()
                     .ok_or(Error::Unavailable)?;
                 let target = runtime.choose_option(&o, &mut state);
@@ -549,9 +560,9 @@ impl Game {
                     return Ok(Event::Open(*service));
                 }
                 let success;
-                (success, result) = self.dialogue_check(b, id, &o)?;
+                (success, result) = self.dialogue_check(b, &receipt, &o)?;
                 if grants(&o) {
-                    self.story.claims.insert(id);
+                    self.story.claims.insert(receipt);
                 }
                 if success {
                     self.apply_effects(b, pending.iter())?;
@@ -672,6 +683,32 @@ impl Game {
 }
 
 impl Game {
+    /// On re-entry, retire obsolete presentation references only. Never
+    /// reinterpret a choice, select a new greeting or spend a check here.
+    pub fn refresh_dialogue(&mut self, b: &Book) {
+        let script = |id: &u32| {
+            b.npcs
+                .iter()
+                .find(|p| p.id == *id)
+                .and_then(|p| b.script(p))
+        };
+        let k = &mut self.story;
+        k.progress
+            .retain(|id, saved| script(id).is_none_or(|s| s.valid_progress(saved)));
+        for (id, keys) in &mut k.memories {
+            if let Some(s) = script(id) {
+                keys.retain(|key| s.symbols.memory(key).is_some());
+            }
+        }
+        if let Some((id, _)) = &k.conversation
+            && k.met.contains(id)
+            && script(id).is_some()
+            && self.conversation(b).is_none()
+        {
+            self.story.conversation = None;
+        }
+    }
+
     pub(super) fn valid_story(&self, b: &Book) -> bool {
         let k = &self.story;
         let mut unique = BTreeSet::new();
@@ -717,13 +754,12 @@ impl Game {
                 })
             })
             && k.attempts.keys().all(|id| {
-                b.options().any(|(key, o)| {
-                    key == *id && check(o).is_some() && grants(o) == k.claims.contains(id)
-                })
+                b.claimed_option(id)
+                    .is_some_and(|o| check(o).is_some() && grants(o) == k.claims.contains(id))
             })
             && k.claims.iter().all(|id| {
-                b.options().any(|(key, o)| {
-                    key == *id && grants(o) && (check(o).is_none() || k.attempts.contains_key(id))
+                b.claimed_option(id).is_some_and(|o| {
+                    grants(o) && (check(o).is_none() || k.attempts.contains_key(id))
                 })
             })
             && k.progress.iter().all(|(id, progress)| {

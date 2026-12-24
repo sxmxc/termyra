@@ -10,7 +10,7 @@ nodes:
   topics_start:
     say: ''
     options:
-      - id: answer_1_4101
+      - id: protect_register
         say: Give the register to the families under seal.
         when: read_term_tile and read_extension
         then:
@@ -18,7 +18,7 @@ nodes:
               - 41
               - 1
         go: answer_1
-      - id: answer_2_4102
+      - id: publish
         say: Hang copies on the ferry. Let every passenger read the extensions.
         when: read_term_tile and read_extension
         then:
@@ -26,7 +26,7 @@ nodes:
               - 41
               - 2
         go: answer_2
-      - id: terms_4190
+      - id: terms
         say: How long has Orin been here?
         when: read_term_tile and read_extension
         then:

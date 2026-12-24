@@ -23,13 +23,13 @@ nodes:
     say: They’ve seized my last load. Yes, I sold the missing salt. Ask the houses along the spillway
       who paid for their fever drops. Then tell me what you’d hand the king.
     options:
-      - id: brief_7200
+      - id: brief
         say: I’ll check the shipment.
         then:
           - accept: 72
           - accept: 73
         go: brief
-      - id: later_7290
+      - id: later
         say: You’re asking me to risk a customs charge.
         go: later
   later:
@@ -49,7 +49,7 @@ nodes:
         replaces: true
         text: The new toll rope stops every cart. I can still get one bag through the cut.
     options:
-      - id: close1_7301
+      - id: use_licence
         say: Use the licence to carry medicine through the cordon.
         when: outcome_72_1
         then:
@@ -58,7 +58,7 @@ nodes:
               - 1
           - xp: 80
         go: close1
-      - id: close2_7302
+      - id: keep_route
         say: Keep the route for the six households.
         then:
           - finish:
@@ -77,10 +77,10 @@ nodes:
     say: Gant came round to ask what I do with the empty bottles. I told him I keep inspectors in
       them.
     options:
-      - id: account_30722
+      - id: account
         say: How did the load pay?
         go: account
-      - id: company_32722
+      - id: company
         say: Can I sit with you a while?
         go: company
   account:

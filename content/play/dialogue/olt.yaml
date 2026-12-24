@@ -11,7 +11,7 @@ nodes:
   topics_start:
     say: ''
     options:
-      - id: answer_1_4301
+      - id: read_aloud
         say: Read all three aloud. Let the crowd hear the witnesses.
         when: read_gate_tally and read_clear_list and read_close_order
         then:
@@ -19,7 +19,7 @@ nodes:
               - 43
               - 1
         go: answer_1
-      - id: answer_2_4302
+      - id: trade_originals
         say: Trade the originals for a royal convoy.
         when: read_gate_tally and read_clear_list and read_close_order
         then:
@@ -27,7 +27,7 @@ nodes:
               - 43
               - 2
         go: answer_2
-      - id: answer_3_4303
+      - id: trust_delegates
         say: Entrust the proof to the ward delegates with independent testimony.
         when: read_gate_tally and read_clear_list and read_close_order and (outcome_40_3 or outcome_41_2
           or outcome_60_1 or outcome_70_1 or trained_history or decided_oath_copy or outcome_61_1
@@ -37,7 +37,7 @@ nodes:
               - 43
               - 3
         go: answer_3
-      - id: copy_4390
+      - id: copy
         say: Have the sister certify a copy for the ward.
         when: read_gate_tally and read_clear_list and read_close_order
         then:

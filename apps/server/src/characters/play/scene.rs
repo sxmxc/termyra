@@ -616,7 +616,7 @@ pub fn project(
                                 run.rooms.iter().find(|r| r.at == room.at.step(direction))
                         {
                             offer(
-                                action,
+                                action.clone(),
                                 format!(
                                     "{action:?} · {}",
                                     if next.visited {
@@ -1877,7 +1877,7 @@ mod tests {
                 game.apply(&book, Command::Talk(1)).unwrap();
                 game.apply(&book, Command::Leave).unwrap();
             } else if !heard {
-                game.apply(&book, command(ask)).unwrap();
+                game.apply(&book, command(ask.clone())).unwrap();
             }
         }
     }

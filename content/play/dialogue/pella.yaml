@@ -23,13 +23,13 @@ nodes:
     say: I planted onions. There’s a whole row of these where the sets should be. If you cut one open
       near a grave the roots turn towards it. I want my land back.
     options:
-      - id: brief_6800
+      - id: brief
         say: Keep one for seed. I’ll follow the roots.
         then:
           - accept: 68
           - accept: 69
         go: brief
-      - id: later_6890
+      - id: later
         say: Have you tried digging them up?
         go: later
   later:
@@ -52,7 +52,7 @@ nodes:
         text: We have onions again. The school sent a basket back with a note asking what it would
           cost to fill it.
     options:
-      - id: close1_6901
+      - id: feed_crews
         say: Sow the second field for the living pump crews.
         when: outcome_68_1
         then:
@@ -61,7 +61,7 @@ nodes:
               - 1
           - xp: 80
         go: close1
-      - id: close2_6902
+      - id: feed_school
         say: Give the next crop to the school kitchen.
         then:
           - finish:
@@ -80,10 +80,10 @@ nodes:
     say: Someone’s taught the schoolchildren to graft. I’ve got a plum tree with four kinds of pear
       on it and a label that says “guess”.
     options:
-      - id: account_30681
+      - id: account
         say: How are you feeding the school?
         go: account
-      - id: company_32681
+      - id: company
         say: Can I sit with you a while?
         go: company
   account:

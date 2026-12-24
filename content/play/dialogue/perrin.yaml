@@ -6,7 +6,7 @@ nodes:
     say: There’s a mine clerk up top counting the barrels. I could bring both carts down on the lift,
       but he’s got orders to ride with me.
     options:
-      - id: tally_1310
+      - id: tally
         say: Find out what he wants.
         then:
           - decide: driver_engaged

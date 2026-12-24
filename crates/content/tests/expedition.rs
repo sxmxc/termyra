@@ -297,7 +297,7 @@ fn every_kit_enters_combat() {
             let defend = decide(Skill::Defend);
             let cast = decide(Skill::Ability(0));
             if game.hero.points < class.cost {
-                rejected(&mut game, &book, cast);
+                rejected(&mut game, &book, cast.clone());
                 game.apply(&book, defend).unwrap();
             }
             game.apply(&book, cast).unwrap();
@@ -596,8 +596,8 @@ fn tactical_catalogue_replays_and_rejects_stale_targets() {
             let action = cmd(a.skill, targets);
             let mut replay: Game =
                 serde_json::from_str(&serde_json::to_string(&game).unwrap()).unwrap();
-            let events = game.apply(&book, action).unwrap();
-            assert_eq!(events, replay.apply(&book, action).unwrap());
+            let events = game.apply(&book, action.clone()).unwrap();
+            assert_eq!(events, replay.apply(&book, action.clone()).unwrap());
             if let Event::Combat(_, records) = &events[0]
                 && a.cost > 0
             {
@@ -844,7 +844,7 @@ fn support_respects_disclosure_and_heals_injuries() {
                 targets: [0, 0],
             });
             let mut saved: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
-            let events = g.apply(&book, command).unwrap();
+            let events = g.apply(&book, command.clone()).unwrap();
             assert_eq!(events, saved.apply(&book, command).unwrap());
             let Event::Combat(None, records) = &events[0] else {
                 panic!()
@@ -1105,7 +1105,11 @@ fn mine_blade_distinguishes_assassin_from_other_rogues() {
     )
     .unwrap();
     assert!(!g.story.discoveries.contains(&490));
-    for command in [Command::Talk(2), Command::Reply(4900), Command::Leave] {
+    for command in [
+        Command::Talk(2),
+        Command::Reply("pursuit".into()),
+        Command::Leave,
+    ] {
         g.apply(&b, command).unwrap();
     }
     assert!(g.story.discoveries.contains(&490));
@@ -1217,8 +1221,8 @@ fn seeded_room_loot_is_stable_and_recoverable() {
     );
     let k = stack.key;
     let collect = Command::Inventory(Collect(k, 1));
-    g.apply(&b, collect).unwrap();
-    rejected(&mut g, &b, collect);
+    g.apply(&b, collect.clone()).unwrap();
+    rejected(&mut g, &b, collect.clone());
     let drop = Command::Inventory(Drop(k, 1));
     g.apply(&b, drop).unwrap();
     let mut g: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
@@ -1324,11 +1328,11 @@ fn merchant_custody_quotes_and_replay() {
     let op = |k, key, n, p| Command::Inventory(InventoryAction::Trade(k, key, n, p));
     let cordial = listing("rowan");
     let buy = op(Buy, cordial, 4, 6);
-    rejected(&mut g, &book, buy);
+    rejected(&mut g, &book, buy.clone());
     g.gold = 500;
     rejected(&mut g, &book, op(Buy, cordial, 4, 1));
     rejected(&mut g, &book, op(Buy, cordial, 0, 6));
-    g.apply(&book, buy).unwrap();
+    g.apply(&book, buy.clone()).unwrap();
     assert_eq!(g.gold, 476);
     let key = TONIC_KEY + book.tonics.iter().position(|t| t.id == "rowan").unwrap() as u32;
     g.apply(&book, op(Deposit, key, 2, 0)).unwrap();
@@ -1340,20 +1344,20 @@ fn merchant_custody_quotes_and_replay() {
     g.apply(&book, op(Expand, 0, 1, 20)).unwrap();
     assert_eq!(g.inventory.account.slots(), 40);
     let rare = op(Buy, listing("graveblade"), 1, 32);
-    g.apply(&book, rare).unwrap();
+    g.apply(&book, rare.clone()).unwrap();
     rejected(&mut g, &book, rare);
     let blade = g.inventory.stacks[0].clone();
     let protect = op(Favorite, blade.key, 1, 0);
     let sell = op(Sell, blade.key, 1, 16);
-    g.apply(&book, protect).unwrap();
-    rejected(&mut g, &book, sell);
+    g.apply(&book, protect.clone()).unwrap();
+    rejected(&mut g, &book, sell.clone());
     g.apply(&book, protect).unwrap();
     g.apply(&book, sell).unwrap();
     let mut restored: Game = serde_json::from_str(&serde_json::to_string(&g).unwrap()).unwrap();
     assert_eq!(restored, g);
     let reclaim = op(Buyback, blade.key, 1, 16);
     rejected(&mut restored, &book, op(Buyback, blade.key, 1, 1));
-    restored.apply(&book, reclaim).unwrap();
+    restored.apply(&book, reclaim.clone()).unwrap();
     rejected(&mut restored, &book, reclaim);
     assert_eq!(restored.inventory.stacks, [blade]);
     assert_eq!(restored.gold, 424);
@@ -1390,8 +1394,8 @@ fn private_company_recruitment_and_formation() {
     g.apply(&b, Command::Rest).unwrap();
     assert_eq!(g.company.as_ref(), Some(&team));
     let first = Command::Company(Hire(ids[0], 0));
-    rejected(&mut other, &b, first);
-    g.apply(&b, first).unwrap();
+    rejected(&mut other, &b, first.clone());
+    g.apply(&b, first.clone()).unwrap();
     rejected(&mut g, &b, first);
     let fee = g.company.as_ref().unwrap().fee(&b).unwrap();
     assert!(fee > 0);
@@ -1587,7 +1591,7 @@ fn company_manual_turns_rescue_and_reconnect() {
         });
         let mut restored: Game = serde_json::from_str(&serde_json::to_string(&g).unwrap()).unwrap();
         assert_eq!(
-            g.apply(&b, action).unwrap(),
+            g.apply(&b, action.clone()).unwrap(),
             restored.apply(&b, action).unwrap()
         );
         assert_eq!(g, restored);
@@ -1665,7 +1669,7 @@ fn company_manual_turns_rescue_and_reconnect() {
             battle.pending.push_back(foe)
         }
         battle.pending.push_back(0);
-        trial.apply(&b, aid).unwrap();
+        trial.apply(&b, aid.clone()).unwrap();
         let mut replay: Game =
             serde_json::from_slice(&serde_json::to_vec(&trial).unwrap()).unwrap();
         let defend = Command::Decide(Decision {
@@ -1674,8 +1678,8 @@ fn company_manual_turns_rescue_and_reconnect() {
             targets: [0; 2],
         });
         assert_eq!(
-            trial.apply(&b, defend).unwrap(),
-            replay.apply(&b, defend).unwrap()
+            trial.apply(&b, defend.clone()).unwrap(),
+            replay.apply(&b, defend.clone()).unwrap()
         );
         assert_eq!(trial, replay);
         let battle = dungeon(&trial).encounter.as_ref().unwrap();
@@ -1705,7 +1709,7 @@ fn company_manual_turns_rescue_and_reconnect() {
             assert_eq!(battle.effects.get(Condition::Guard), 0);
         }
     }
-    let events = equipped.apply(&b, aid).unwrap();
+    let events = equipped.apply(&b, aid.clone()).unwrap();
     let Event::Combat(_, records) = &events[0] else {
         panic!()
     };
@@ -1746,7 +1750,7 @@ fn loan_is_unique_and_returns_on_dismissal() {
     let original = g.inventory.stacks[0].clone();
     let preview = g.outfit_preview(&b, id, original.key, Some(false)).unwrap();
     let action = Command::Inventory(InventoryAction::Outfit(id, original.key, Some(false)));
-    g.apply(&b, action).unwrap();
+    g.apply(&b, action.clone()).unwrap();
     rejected(&mut g, &b, action);
     let m = &g.company.as_ref().unwrap().members[0];
     assert_eq!((&m.hero, m.load(&b).unwrap()), (&preview.0, preview.1));
@@ -1827,7 +1831,7 @@ fn promotion_choices_resume_and_cap_every_path() {
                 let choice = if level == 5 { n as u8 } else { 0 };
                 let previous = g.hero.max_hp;
                 let action = advance(level, choice);
-                g.apply(&book, action).unwrap();
+                g.apply(&book, action.clone()).unwrap();
                 rejected(&mut g, &book, action);
                 assert_eq!(g.hero.level, level);
                 assert!(g.hero.max_hp > previous);
@@ -2152,16 +2156,16 @@ fn resource_supply_caps_and_spends_quick_once() {
     let drink = Command::Inventory(InventoryAction::Drink(n, None));
     g.pack = vec!["ember".into(); 3];
     g.hero.points = cap;
-    rejected(&mut g, &b, drink);
+    rejected(&mut g, &b, drink.clone());
     g.hero.points = cap - 1;
-    g.apply(&b, drink).unwrap();
+    g.apply(&b, drink.clone()).unwrap();
     assert_eq!(g.hero.points, cap);
     g.apply(&b, Command::Depart(0)).unwrap();
     enter_guard(&mut g, &b);
     g.hero.points = 0;
     g.hero.health.condition = Some((1, -1));
     let before = g.clone();
-    g.apply(&b, drink).unwrap();
+    g.apply(&b, drink.clone()).unwrap();
     assert!(g.hero.health.condition.is_some());
     assert_eq!(
         dungeon(&g).encounter.as_ref().unwrap().round,
@@ -2180,7 +2184,7 @@ fn resource_supply_caps_and_spends_quick_once() {
         targets: [0; 2],
     });
     let mut conserve = before;
-    conserve.apply(&b, defend).unwrap();
+    conserve.apply(&b, defend.clone()).unwrap();
     g.apply(&b, defend).unwrap();
     assert_eq!(conserve.pack.len(), g.pack.len() + 1);
 }
@@ -2303,7 +2307,7 @@ fn accord_signs_lead_to_evidence_or_witnesses_without_crossing_a_gate() {
         };
         walk(&mut game, Kind::Clue, aid);
         let assist = Command::Interact(index, verb);
-        game.apply(&book, assist).unwrap();
+        game.apply(&book, assist.clone()).unwrap();
         rejected(&mut game, &book, assist);
         let helped = dungeon(&game).helped(f);
         assert_ne!(helped, dungeon(&game).relief_failed(f));
@@ -2992,7 +2996,7 @@ fn keeper_campaign() {
             .unwrap();
         let price = shopper.inventory.account.price(l, &b.market);
         let buy = Command::Inventory(InventoryAction::Trade(Trade::Buy, i as u32, 1, price));
-        shopper.apply(&b, buy).unwrap();
+        shopper.apply(&b, buy.clone()).unwrap();
         assert_eq!(shopper.gold, g.gold - u64::from(price));
         if item != "rowan" {
             rejected(&mut shopper, &b, buy);
@@ -3219,7 +3223,7 @@ fn root_waits_for_heavy_strike_across_company_actions() {
         skill: Skill::Defend,
         targets: [0; 2],
     });
-    game.apply(&book, defend).unwrap();
+    game.apply(&book, defend.clone()).unwrap();
     game.apply(&book, defend).unwrap();
     let b = dungeon(&game).encounter.as_ref().unwrap();
     assert!(b.log.iter().any(|r| r.1 == id && r.3 == Fact::Interrupted));
@@ -3401,7 +3405,7 @@ fn trap_saves_resolve_only_the_authored_consequence() {
             }];
             let mut replay = g.clone();
             let cmd = Command::Interact(0, Verb::Open);
-            let events = g.apply(&book, cmd).unwrap();
+            let events = g.apply(&book, cmd.clone()).unwrap();
             assert_eq!(events, replay.apply(&book, cmd).unwrap());
             assert_eq!(g, replay);
             let Event::Interaction(out) = &events[0] else {
@@ -3495,7 +3499,7 @@ fn generated_patrols_pin_levels_variants_and_company_at_departure() {
             let mut restored: Game =
                 serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
             assert_eq!(
-                g.apply(&book, cmd).unwrap(),
+                g.apply(&book, cmd.clone()).unwrap(),
                 restored.apply(&book, cmd).unwrap()
             );
             assert_eq!(g, restored);
@@ -3557,17 +3561,17 @@ fn independent_force_costs_and_pure_treatments() {
         assert_eq!(preview.contains("Chill"), cost.condition.is_some());
         assert_eq!(g.hero.health.condition.map(|c| c.0), cost.condition);
         if cost.condition.is_some() {
-            g.apply(&b, drink).unwrap();
+            g.apply(&b, drink.clone()).unwrap();
             assert!(g.hero.health.condition.is_none());
         }
-        rejected(&mut g, &b, drink);
+        rejected(&mut g, &b, drink.clone());
     }
     let mut g = Game::new(h, 13, &b);
     g.pack = vec!["brine".into()];
     g.apply(&b, Command::Depart(0)).unwrap();
     enter_guard(&mut g, &b);
     g.hero.hp = g.hero.max_hp;
-    rejected(&mut g, &b, drink);
+    rejected(&mut g, &b, drink.clone());
     g.hero.health.contract(&b, 2).unwrap();
     g.apply(&b, drink).unwrap();
     assert!(g.hero.health.condition.is_none() && g.pack.is_empty());
@@ -3729,7 +3733,7 @@ fn world_routes_replay_and_settle_once() {
                 let cmd = Command::Interact(n, v);
                 let mut saved: Game =
                     serde_json::from_slice(&serde_json::to_vec(g).unwrap()).unwrap();
-                let result = g.apply(&book, cmd).unwrap();
+                let result = g.apply(&book, cmd.clone()).unwrap();
                 assert_eq!(result, saved.apply(&book, cmd).unwrap());
                 assert_eq!(*g, saved);
                 assert!(saved.valid_world(&book), "{seed} {:?} {v:?}", s.goal);
@@ -4580,7 +4584,7 @@ fn field_loans_follow_the_find_through_displacement_and_settlement() {
     g.apply(&b, Command::Depart(0)).unwrap();
     rejected(&mut g, &b, Command::Company(CompanyAction::Reserve(id)));
     let rank = Command::Company(CompanyAction::Rank(id));
-    g.apply(&b, rank).unwrap();
+    g.apply(&b, rank.clone()).unwrap();
     let mut found = original.clone();
     found.key += 1;
     found.found = true;
@@ -4609,7 +4613,7 @@ fn field_loans_follow_the_find_through_displacement_and_settlement() {
     }
     for action in [Command::Abandon, Command::Extract] {
         let mut end = g.clone();
-        end.apply(&b, action).unwrap();
+        end.apply(&b, action.clone()).unwrap();
         assert_eq!(
             end.inventory.stacks.as_slice(),
             std::slice::from_ref(&original)
@@ -4637,7 +4641,7 @@ fn defend_uses_only_the_strongest_worn_ward_once() {
         targets: [0, 0],
     });
     let mut replay: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
-    let events = g.apply(&b, cmd).unwrap();
+    let events = g.apply(&b, cmd.clone()).unwrap();
     assert_eq!(events, replay.apply(&b, cmd).unwrap());
     let Event::Combat(_, records) = &events[0] else {
         panic!()
@@ -4715,8 +4719,8 @@ fn companion_curse_returns_pact_charge_to_its_source_after_reload() {
         let mut restored: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
         let strike = act(Skill::Weapon, [target, 0]);
         let before_strike = g.clone();
-        let events = g.apply(&b, strike).unwrap();
-        assert_eq!(events, restored.apply(&b, strike).unwrap());
+        let events = g.apply(&b, strike.clone()).unwrap();
+        assert_eq!(events, restored.apply(&b, strike.clone()).unwrap());
         assert_eq!(g, restored);
         let credit = (source, source, Fact::Points(1));
         let credited = |r: &Record| (r.1, r.2, r.3) == credit;
@@ -4744,7 +4748,7 @@ fn companion_curse_returns_pact_charge_to_its_source_after_reload() {
             let mut state = serde_json::to_value(&run.encounter).unwrap();
             state["reclaimed"] = serde_json::json!([used]);
             run.encounter = serde_json::from_value(state).unwrap();
-            let events = another.apply(&b, strike).unwrap();
+            let events = another.apply(&b, strike.clone()).unwrap();
             assert_eq!(
                 another.company.as_ref().unwrap().members[0].hero.points,
                 expected
@@ -4788,7 +4792,7 @@ fn guild_rebuilds_each_member_once_without_restoring_or_losing_ownership() {
         };
         rejected(&mut g, &b, train(key, plan));
         g.apply(&b, Command::Talk(5)).unwrap();
-        g.apply(&b, Command::Reply(599)).unwrap();
+        g.apply(&b, Command::Reply("retrain".into())).unwrap();
         rejected(&mut g, &b, train(key, invalid));
         g.hero.points = 0;
         g.hero.hp = 1;
@@ -4815,9 +4819,9 @@ fn guild_rebuilds_each_member_once_without_restoring_or_losing_ownership() {
                 ..Default::default()
             },
         );
-        rejected(&mut g, &b, again);
+        rejected(&mut g, &b, again.clone());
         g.gold = 60;
-        g.apply(&b, again).unwrap();
+        g.apply(&b, again.clone()).unwrap();
         assert_eq!(g.gold, 0);
         let mut expected = subject(&before);
         expected.retrained = true;

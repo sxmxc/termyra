@@ -14,7 +14,7 @@ nodes:
   topics_tide:
     say: ''
     options:
-      - id: merchant_546
+      - id: merchant
         say: Show me your wares.
         when: tavern
         then:
@@ -23,7 +23,7 @@ nodes:
   rope:
     say: Did you see the rope?
     options:
-      - id: cross_540
+      - id: cross
         say: Yes.
         when: discovered_510
         then:

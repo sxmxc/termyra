@@ -26,7 +26,7 @@ nodes:
         text: You’ve worked a deck. You know how far a voice will carry over water. Sing that answer
           here and somebody will tell them which boat it came from.
     options:
-      - id: word1_7001
+      - id: hide_singer
         say: Sing the reply from behind the curtain. Leave the singer unnamed.
         when: read_drum and visited_answer
         then:
@@ -34,7 +34,7 @@ nodes:
               - 70
               - 1
         go: word1
-      - id: word2_7002
+      - id: credit_family
         say: Give the family credit on stage.
         when: visited_answer
         then:
@@ -42,7 +42,7 @@ nodes:
               - 70
               - 2
         go: word2
-      - id: word3_7003
+      - id: seven_verses
         say: Play the seven verses Keel paid for.
         when: read_drum
         then:

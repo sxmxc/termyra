@@ -21,7 +21,7 @@ nodes:
         text: See where the drill jumps? My old tutor in the mountain shops used to stop a shift for
           less. There are eighty men here on day wages. What does the recorder say?
     options:
-      - id: word1_7401
+      - id: stop
         say: Stop now. Isolate the branch and publish the readings.
         when: read_output and read_readout and visited_governor
         then:
@@ -29,7 +29,7 @@ nodes:
               - 74
               - 1
         go: word1
-      - id: word2_7402
+      - id: limit_cut
         say: Limit the cut and give the company first use of the readings.
         when: read_output and read_readout
         then:

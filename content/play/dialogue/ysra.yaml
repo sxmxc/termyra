@@ -9,22 +9,22 @@ nodes:
   topics_welcome:
     say: ''
     options:
-      - id: buckle_501
+      - id: buckle
         say: Will that strap hold?
         go: buckle
-      - id: formation_502
+      - id: formation
         say: How do you choose who goes first?
         go: formation
-      - id: loss_503
+      - id: loss
         say: Why did you retire?
         go: loss
-      - id: recruit_504
+      - id: recruit
         say: Who’s looking for a company?
         when: tavern
         then:
           - service: recruit
         go: end
-      - id: retrain_599
+      - id: retrain
         say: The guild sent me for retraining. Can you go over our drills?
         when: tavern
         then:
@@ -45,13 +45,13 @@ nodes:
   buckle:
     say: It’ll hold. Now see if you can get it off. One hand. Pretend the other one’s pinned.
     options:
-      - id: stitches_505
+      - id: stitches
         say: I can’t get a finger under it.
         go: stitches
-      - id: reach_506
+      - id: reach
         say: I’d cut it.
         go: reach
-      - id: length_507
+      - id: length
         say: On a boat we’d leave a long loop.
         when: background_sailor
         go: length
@@ -69,23 +69,23 @@ nodes:
     say: Depends what’s ahead. In a strange passage I want somebody who’ll stop and listen when the
       last person in line calls out.
     options:
-      - id: counting_508
+      - id: counting
         say: I’d take the front myself.
         go: counting
-      - id: rear_509
+      - id: look_back
         say: What does the last person see?
         go: rear
-      - id: sight_510
+      - id: sight
         say: I’m trained to guard a line. I’d stay back.
         when: path_guardian
         go: sight
   counting:
     say: Good. Who’s counting heads at the back?
     options:
-      - id: rear_511
+      - id: admit_surprise
         say: I hadn’t thought that far.
         go: rear
-      - id: ask_512
+      - id: ask
         say: I’d ask our scout.
         when: (companion_rogue or companion_ranger)
         go: ask
@@ -105,10 +105,10 @@ nodes:
         say: I came back alone. The rest of my company died on our last job together. I’ve had enough
           of going out.
     options:
-      - id: thanks_513
+      - id: thanks
         say: I’m sorry, Ysra.
         go: thanks
-      - id: flat_514
+      - id: flat
         say: Shall I hold the buckle?
         go: flat
   thanks:

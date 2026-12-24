@@ -23,13 +23,13 @@ nodes:
     say: Six toes. They come up by the hundreds now. The grower will pay for skins. I’d rather know
       why they’ve left good cover for open ground.
     options:
-      - id: brief_6400
+      - id: brief
         say: I’ll walk the trail.
         then:
           - accept: 64
           - accept: 65
         go: brief
-      - id: later_6490
+      - id: later
         say: What do you pay for a skin?
         go: later
   later:
@@ -48,7 +48,7 @@ nodes:
         text: Bel sent meat. The rest of the herd is scattering into the cuts. Where do we send the
           beaters?
     options:
-      - id: close1_6501
+      - id: watch_pass
         say: Keep the pass quiet and post a watcher.
         when: outcome_64_1
         then:
@@ -57,7 +57,7 @@ nodes:
               - 1
           - xp: 80
         go: close1
-      - id: close2_6502
+      - id: guard_barns
         say: Guard the barns until the new grass comes.
         then:
           - finish:
@@ -76,10 +76,10 @@ nodes:
     say: Bel sent me a length of salt crust with six little holes punched through it. I thought it
       was a flute. Go on, have your laugh.
     options:
-      - id: account_30642
+      - id: account
         say: Has anyone seen the doe since?
         go: account
-      - id: company_32642
+      - id: company
         say: Can I sit with you a while?
         go: company
   account:

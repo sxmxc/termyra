@@ -37,7 +37,7 @@ The realm binds one canonical creation catalogue by digest. Keep IDs stable with
 
 Use the [Director guide](../docs/product/dungeon-master.md) for incident selection, objectives, evidence, witness placement, danger, pressure and referrals. Family JSON owns rooms, routes and traps. The play release owns board tiers. Keep identifiers stable and increment the release when changing behavior.
 
-[play/release.json](play/release.json) pins play release 28 to creation version 1. Keep it separate from character releases. Directories under play contain JSON arrays except for [dialogue](#people-and-dialogue). The same file limits, ID syntax and stable ordering as creation apply. Run `cargo test --locked -p termyra-content` after edits.
+[play/release.json](play/release.json) pins play release 29 to creation version 1. Keep it separate from character releases. Directories under play contain JSON arrays except for [dialogue](#people-and-dialogue). The same file limits, ID syntax and stable ordering as creation apply. Run `cargo test --locked -p termyra-content` after edits.
 
 - [The Tin Bell](play/tavern.json) supplies the only hub ID, name and description. Keep its ID stable. Every realm uses this definition.
 - [Disciplines](play/disciplines/starting.json) reference class IDs and supply hit dice, two saves, resource limits, costs, ability dice, attack attribute and flat healing. The signature occupies slot zero. Use three initial techniques, two class unlocks at 3 and 11 and one pair of path actions at the first two path levels (5 and 10) for each specialization. A path action requires a rider from the shared vocabulary. Give each additional skill a stable numeric ID, name, aim, cost, quick flag and effect. Damaging skills also need dice and an element. Keep a free attack available. See the [catalogue](https://sxmxc.github.io/termyra/playing/combat/). [Gear](play/gear/weapons.json) references existing grants. Current packages must have exactly one weapon. No item is granted on load.
@@ -47,17 +47,17 @@ Use the [Director guide](../docs/product/dungeon-master.md) for incident selecti
 
 ### Play compatibility
 
-Application versions identify independently released binaries. Protocol numbers decide which operations clients and realms can exchange. Play release 27 defines how rules and references are interpreted. Save format 13 defines the stored game structure. PostgreSQL verifies the complete digest of the registered definitions. Startup validates the entire incoming book and compares its mechanics with that baseline.
+Application versions identify independently released binaries. Protocol numbers decide which operations clients and realms can exchange. Play release 29 defines how rules and references are interpreted. Save format 14 defines the stored game structure. PostgreSQL verifies the complete digest of the registered definitions. Startup validates the entire incoming book and compares its mechanics with that baseline.
 
 | Change | Operator action |
 | --- | --- |
 | Reworded dialogue, tavern or entity names, incident titles, room descriptions, equipment flavor, technique messages, ability display labels or Rust narration | Rebuild the affected application. New interactions use the new wording. Saved journal text can retain the original. |
 | Market prices, resale, hiring and storage upgrade fees | Rebuild realms. New quotes use current prices. Buyback keeps the recorded price. Use the original build for exact historical trade replay. |
-| Fresh independent NPCs with dialogue, independent employer postings, standalone quests, campaigns or appended chapters and chapter entries using only new quests, adventures, optional appended replies and new nodes, or previously unused enemy or equipment IDs outside existing pools | Rebuild realms. Startup registers the added IDs and updates save references atomically. Removing them later is incompatible. |
+| Fresh independent NPCs with dialogue, independent employer postings, standalone quests, campaigns or appended chapters and chapter entries using only new quests, adventures, new gameplay options, or previously unused enemy or equipment IDs outside existing pools | Rebuild realms. Startup registers the added IDs and updates save references atomically. Removing them later is incompatible. |
 | Added or removed entity reading, entity dialogue, blocked interactions, proposals, inscriptions or accords, new adventure pools, changed weights, enemy stats, ability costs, rewards or existing item effects | Change the play release and coordinate rules and content. Ordered draws, issued contracts, active encounters and replay depend on these definitions. The current loader also fixes the skill count and unlock slots. |
 | Renamed or removed persistent references, changed ID meanings or incompatible save structures | Change the play release or save format as appropriate. Use matching software and data or [fresh initialization](../docs/src/content/docs/hosting/updates.md#fresh-initialization-for-incompatible-development-builds) for incompatible realms. |
 
-Play 28 accepts the shipped play 27 dialogue catalogue with matching non-dialogue mechanics. It pins the native choices and their destinations by stable author key and checks the ordered options. Prose edits leave the pin unchanged. A new option can append to an existing menu. A new entry path or a changed gate requires review. See the [upgrade procedure](../docs/src/content/docs/hosting/updates.md#independent-updates) for customized catalogues, earlier versions and rollback.
+Play 29 uses symbolic replies and save 14. Reorder responses, rewrite greetings, split speeches and replace ordinary branches freely. The catalogue compares each host operation list and its immediate condition by option within the script. Keep eligibility on the consequential choice itself. Test the whole route after changing earlier gates. See [upgrades](../docs/src/content/docs/hosting/updates.md#independent-updates).
 
 A new release number alone cannot convert an existing game. Incompatible changes currently require fresh realm data to adopt. Each family object needs an `observation` of at most 86 bytes for first sight, separate from closer `detail`. Keep these and incident descriptions independent of placement. They are editorial. Keep the forge tuning block complete. Keep adventure names used by issued offers, trap names, object names and aliases stable. Saves store resolved generated equipment. Changes to prose and prices leave those rolls, inventory, RNG and the active expedition untouched. Keep matching builds with backups.
 
@@ -164,7 +164,7 @@ nodes:
   welcome:
     say: The press is broken.
     options:
-      - id: labels_20
+      - id: labels
         say: What do you print?
         remember: [asked]
         go: labels
@@ -179,7 +179,7 @@ nodes:
 
 Dramaturge tries `start` in order before recording the meeting. Finish with an unconditional entry. For a first-visit test that depends on the absence of a meeting, use a silent entry (`say: ''`) with `next` pointing to the actual greeting. See [Nett](play/dialogue/nett.yaml). Only the entry needs that guard. The conversation sees the new meeting. The People journal reads the same meeting record.
 
-Use `go` for an option’s destination and `next` for automatic continuation. `next: end` leaves the final line on screen. Keep automatic chains within twelve steps and their destinations unconditional. Use a spoken node as the destination of a question. To revisit a topic, point the choice back to its named node. Put common options on a silent node and point several exchanges at it, as in [Edric](play/dialogue/edric.yaml). An empty filtered menu still permits leaving. Keep option labels within 120 bytes and use at most twelve options. End each descriptive option ID with an underscore and its globally unique positive command number. Preserve that number, the full key and the destination across edits. Append new options and their new nodes in the same file.
+Use `go` for an option’s destination and `next` for automatic continuation. `next: end` leaves the final line on screen. Keep automatic chains within twelve steps and their destinations unconditional. Use a spoken node as the destination of a question. To revisit a topic, point the choice back to its named node. Put common options on a silent node and point several exchanges at it, as in [Edric](play/dialogue/edric.yaml). An empty filtered menu still permits leaving. Keep option labels within 120 bytes and use at most twelve options. Use a meaningful option key unique within the file, up to 48 lowercase ASCII letters, digits or underscores. Keep the key for a check or grant even if you move it. For example, Brin’s `join_supper` can coexist with another speaker’s `join_supper`. Keep a node key to resume visits there. Removing it closes the exchange on next load. Keep personal memory keys and variant owners stable to retain those recollections and readings.
 
 Use native `when` expressions with `and`, `or`, `not` and parentheses. Write the [game facts](#undertakings-and-facts) as `class_bard`, `trained_survival`, `active_21`, `outcome_20_1`, `companion_bard`, `tavern` or `not tavern`. Use `member_bard` for a hired Bard including reserves, and `companion_bard` for a deployed one. Keep NPC availability and permanent knowledge in their existing systems. Use `remember` on a choice for a personal recollection and `not remembers(printer, asked)` to hide a one-time question. A memory by itself leaves a question repeatable. Each NPC recalls its own subjects for that character. A mechanical grant such as an item or discovery uses a durable receipt. Put a repeatable question and a one-time reward on separate choices.
 
@@ -202,7 +202,7 @@ bound:
 [The workshop](../crates/content/tests/fixtures/conversation/dialogue/printer.yaml) checks the press with this choice.
 
 ```yaml
-- id: fault_22
+- id: fault
   say: Show me the press.
   when: active_2
   then:
@@ -210,12 +210,12 @@ bound:
   go: fault
 ```
 
-Start `then` with the skill and DC (1–30). Add `assist: true` to use the best bonus among the founder and conscious deployed companions. The same command always uses the recorded result. Gate text and follow-ups on `passed_22` and `not passed_22`. See [Iven](play/dialogue/iven.yaml) for a success-only discovery and two different continuations. A check with a mechanical grant spends its opportunity on either result. A rejected exchange spends nothing.
+Start `then` with the skill and DC (1–30). Add `assist: true` to use the best bonus among the founder and conscious deployed companions. The same command always uses the recorded result. Gate text and follow-ups on `passed_fault` and `not passed_fault`. See [Iven](play/dialogue/iven.yaml) for a success-only discovery and two different continuations. A check with a mechanical grant spends its opportunity on either result. A rejected exchange spends nothing.
 
 Keep mechanical changes on deliberate choices. The typed `then` list uses the [operations below](#undertakings-and-facts). To open a service, use one operation and end the exchange, as in [Ada](../crates/content/tests/fixtures/crossing/dialogue/ada.yaml).
 
 ```yaml
-- id: merchant_546
+- id: merchant
   say: Show me your wares.
   when: tavern
   then: [{service: merchant}]
@@ -226,7 +226,7 @@ Services include `board`, `rest`, `sheet`, `merchant`, `recruit`, `retrain` and 
 
 ### Undertakings and facts
 
-A [quest](play/quests/breakfast.json) supplies its own title (80 bytes), optional requirements and 1–16 outcomes with local IDs and text (100 bytes). No chapter is required. A [campaign](play/campaigns/) groups quest IDs into chapters and can gate participation with founder facts. Express progression through requirements and explicit choices. In the [workshop](../crates/content/tests/fixtures/conversation/), response 21 accepts quest 2. A failed investigation offers a mechanic. A follow-up quest could require `{"when":{"all":[{"outcome":[2,2]}]}}` to offer work with that mechanic only after hiring them. Both campaign and quest conditions apply to acceptance. Each quest proceeds independently from unknown to active to one outcome. Use outcomes of final quests for endings. A `decide` effect or an adventure’s `completed` or `returned` field declares a persistent decision key. Conditions use `decided` with that key. Put journal entries in the relevant quest or adventure’s `discoveries` list. Give each a globally unique positive ID and text (100 bytes). A dialogue effect can record that discovery even before acceptance. Room arrivals and unique recoveries can do the same. Use the resulting `discovered` fact directly when knowledge is sufficient. Limits are 16 campaigns, 64 quests, 512 decisions and 64 discoveries.
+A [quest](play/quests/breakfast.json) supplies its own title (80 bytes), optional requirements and 1–16 outcomes with local IDs and text (100 bytes). No chapter is required. A [campaign](play/campaigns/) groups quest IDs into chapters and can gate participation with founder facts. Express progression through requirements and explicit choices. In the [workshop](../crates/content/tests/fixtures/conversation/), response `thanks` accepts quest 2. A failed investigation offers a mechanic. A follow-up quest could require `{"when":{"all":[{"outcome":[2,2]}]}}` to offer work with that mechanic only after hiring them. Both campaign and quest conditions apply to acceptance. Each quest proceeds independently from unknown to active to one outcome. Use outcomes of final quests for endings. A `decide` effect or an adventure’s `completed` or `returned` field declares a persistent decision key. Conditions use `decided` with that key. Put journal entries in the relevant quest or adventure’s `discoveries` list. Give each a globally unique positive ID and text (100 bytes). A dialogue effect can record that discovery even before acceptance. Room arrivals and unique recoveries can do the same. Use the resulting `discovered` fact directly when knowledge is sufficient. Limits are 16 campaigns, 64 quests, 512 decisions and 64 discoveries.
 
 Outside YAML, a `when` object takes optional `all`, `any` and `none` arrays, up to 24 facts total. Require every all fact, at least one if any is nonempty and no excluded fact. Write one key per fact. For example, `{"all":[{"level":3}],"any":[{"class":"bard"},{"trained":"investigation"}],"none":[{"decided":"printer_helped"}]}`.
 
@@ -243,7 +243,7 @@ Outside YAML, a `when` object takes optional `all`, `any` and `none` arrays, up 
 
 List up to eight ordered effects as single-key objects. Use `accept` with a quest ID, `finish` with a quest and outcome pair, `discover` with a discovery ID or `decide` with a stable key. A single choice can update a given quest once. Use separate choices for acceptance and completion. Payment and exchanges require a tavern contact. If they can appear in the field too, require `tavern` in the option’s `when`. `gold` and `xp` grant positive amounts up to 65535 to the founder. `take` and `give` use one ordinary non-tonic good by ID. Take requires an unworn, unrolled, secured, non-favorite item from the pack. Put it before give to free capacity. A failed exchange leaves the whole choice unchanged.
 
-Use one person ID across rooms and the tavern. Link at most one person per entity. Write the introduction and visible description without revealing undisclosed names. Give failed checks and interrupted exchanges a reachable continuation on reentry. In the lesson, response 103 excludes `active_80` and 102 excludes `outcome_81_2`. Verify both acceptance orders. Validation catches direct contradictions and cycles, but cannot prove every path.
+Use one person ID across rooms and the tavern. Link at most one person per entity. Write the introduction and visible description without revealing undisclosed names. Give failed checks and interrupted exchanges a reachable continuation on reentry. In the lesson, response `stalls` excludes `active_80` and `lead` excludes `outcome_81_2`. Verify both acceptance orders. Validation catches direct contradictions and cycles, but cannot prove every path.
 
 ### Explicit expeditions
 

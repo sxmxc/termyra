@@ -1,16 +1,33 @@
-//! Gameplay v34 identifies additional speakers in scripted exchanges.
+//! Gameplay v35 uses script-local symbolic replies.
 fn initial_level() -> u8 {
     1
 }
 use super::*;
 pub use tactics::Utterance;
-pub const PLAY_VERSION: u16 = 34;
-#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+fn valid_reply(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 48
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+}
+
+fn reply_key<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+    let key = String::deserialize(d)?;
+    if valid_reply(&key) {
+        Ok(key)
+    } else {
+        Err(serde::de::Error::custom("invalid reply key"))
+    }
+}
+
+pub const PLAY_VERSION: u16 = 35;
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
     Arrive,
     Talk(u32),
-    Reply(u32),
+    Reply(#[serde(deserialize_with = "reply_key")] String),
     Leave,
     Parley,
     Lead(u16),
@@ -310,7 +327,20 @@ mod tests {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 34);
+        assert_eq!(PLAY_VERSION, 35);
+        let reply = Move::Reply("join_supper".into());
+        assert_eq!(
+            serde_json::to_string(&reply).unwrap(),
+            r#"{"reply":"join_supper"}"#
+        );
+        for key in [
+            serde_json::json!(1102),
+            serde_json::json!(""),
+            serde_json::json!("bad\n"),
+            serde_json::json!("a".repeat(49)),
+        ] {
+            assert!(serde_json::from_value::<Move>(serde_json::json!({"reply":key})).is_err());
+        }
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#
@@ -791,7 +821,7 @@ pub struct Dialogue {
     pub speaker: String,
     pub lines: Vec<Utterance>,
     pub roll: Option<(i16, i16, i16, bool)>,
-    pub responses: Vec<(u32, String, Option<String>)>,
+    pub responses: Vec<(String, String, Option<String>)>,
 }
 impl StoryView {
     fn valid(&self) -> bool {
@@ -876,7 +906,7 @@ impl StoryView {
                         .iter()
                         .enumerate()
                         .all(|(i, (id, label, skill))| {
-                            *id > 0
+                            valid_reply(id)
                                 && text(label, 120)
                                 && skill.as_ref().is_none_or(|s| text(s, 48))
                                 && !d.responses[..i].iter().any(|r| r.0 == *id)

@@ -15,16 +15,16 @@ nodes:
   topics_welcome:
     say: ''
     options:
-      - id: tapping_1101
+      - id: tapping
         say: What’s that rhythm?
         then:
           - discover: 107
         go: tapping
-      - id: supper_1102
+      - id: join_supper
         say: Join the Lanterns for supper. The Broken Culvert closes tonight.
         when: met_10 and not (active_1101)
         go: supper
-      - id: work_1103
+      - id: work
         say: Where do you take your work?
         go: work
   return:
@@ -56,10 +56,10 @@ nodes:
     say: Mara needs that culvert cleared before we eat. If you want the job, go to the board now.
       Staying? Tell us the worst thing you’ve had to eat on the road.
     options:
-      - id: earthquake_1104
+      - id: earthquake
         say: Boot leather. The stew was thin and the sole came loose.
         go: earthquake
-      - id: return_1105
+      - id: return
         say: I’ll spare you till after supper.
         go: return
   earthquake:
@@ -73,10 +73,10 @@ nodes:
       - speaker: brin
         say: Earthquake. Get clear of the chimney!
     options:
-      - id: bench_1106
+      - id: bench
         say: Pull the bench clear. Make room for the people coming down.
         go: bench
-      - id: door_1107
+      - id: door
         say: Get the door open before the frame twists.
         go: door
   bench:
@@ -85,7 +85,7 @@ nodes:
   topics_bench:
     say: ''
     options:
-      - id: departure_1108
+      - id: departure
         say: Stay with the Lanterns until dawn.
         then:
           - accept: 10
@@ -115,10 +115,10 @@ nodes:
   topics_back:
     say: ''
     options:
-      - id: shaft_1190
+      - id: shaft
         say: What did you see on the other side?
         go: shaft
-      - id: answer_tap_1198
+      - id: answer_tap
         say: Tap twice and scrape under the table.
         when: resolved_46 and discovered_107
         go: answer_tap

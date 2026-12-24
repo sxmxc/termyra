@@ -20,7 +20,7 @@ nodes:
   topics_talk:
     say: ''
     options:
-      - id: word1_6001
+      - id: testify
         say: Bring the whole cloth to a hearing with your testimony.
         when: read_hem and visited_drill
         then:
@@ -28,7 +28,7 @@ nodes:
               - 60
               - 1
         go: word1
-      - id: word2_6002
+      - id: conceal_roll
         say: Return the hem without the roll of names.
         when: read_hem
         then:
@@ -36,7 +36,7 @@ nodes:
               - 60
               - 2
         go: word2
-      - id: detail_6098
+      - id: detail
         say: Reconstruct the line of defence from the cuts.
         then:
           - check:
@@ -54,7 +54,7 @@ nodes:
     say:
       - We cut the braces while the officers pushed the door shut. Walk the drill floor north of the
         rail. You’ll see where I stood.
-      - when: not passed_6098
+      - when: not passed_detail
         replaces: true
         text: Hard to tell one cut from another on wet oak. Walk the drill floor. You can tell which
           way the men were facing from the side they struck.

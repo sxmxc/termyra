@@ -6,7 +6,7 @@ nodes:
     say: I know you. You pass the shop on the corner most mornings. I used to watch for you when the
       little one kept me up.
     options:
-      - id: shop_4801
+      - id: shop
         say: The one with the red shutters?
         then:
           - decide: gutter

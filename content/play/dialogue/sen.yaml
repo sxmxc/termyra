@@ -9,14 +9,14 @@ nodes:
   topics_desk:
     say: ''
     options:
-      - id: winter_4701
+      - id: winter
         say: Who took the first empty shift?
         go: winter
-      - id: mill_4702
+      - id: mill
         say: Let the mill family show you their ticket.
         when: visited_volunteers
         go: mill
-      - id: child_4703
+      - id: child
         say: Whose signature put a child on this board?
         go: child
   winter:

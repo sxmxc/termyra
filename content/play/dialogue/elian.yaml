@@ -32,15 +32,15 @@ nodes:
   topics_welcome:
     say: ''
     options:
-      - id: surgeon_1001
+      - id: surgeon
         say: Which of you is the surgeon?
         when: not (discovered_100)
         go: surgeon
-      - id: finger_1002
+      - id: finger
         say: How did Brin lose that finger?
         when: not (discovered_100)
         go: finger
-      - id: alone_1003
+      - id: alone
         say: Show me where to go. I’ll go ahead alone.
         when: active_11
         then:
@@ -50,7 +50,7 @@ nodes:
           - accept: 12
           - discover: 105
         go: alone
-      - id: contacts_1004
+      - id: contacts
         say: Who could get supplies down there?
         when: active_11
         go: contacts
@@ -77,17 +77,17 @@ nodes:
       - speaker: elian
         say: Avarren silver. I watched them strike it yesterday. They wanted to pay me.
     options:
-      - id: shaft_1005
+      - id: shaft
         say: Where are the others?
         go: shaft
-      - id: letter_1006
+      - id: letter
         say: What do the sick need?
         go: letter
   shaft:
     say: Beyond the fan house. The shaft came down between us. We heard picks for a while. Then the
       coughing got so bad I couldn’t hear anything else.
     options:
-      - id: letter_1007
+      - id: offer_help
         say: What can I do?
         go: letter
   letter:
@@ -101,7 +101,7 @@ nodes:
         say: Sella wrote it. She made me swear I wouldn’t bring the mine men to her door. I can’t
           promise that and take their carts.
     options:
-      - id: contacts_1008
+      - id: ask_trust
         say: Let me help. Who can we trust?
         then:
           - finish:
@@ -128,7 +128,7 @@ nodes:
     when: completed_100 and active_12
     say: Sit down first. You’ve still got grit in your eyelashes. What did Sella decide?
     options:
-      - id: clerk_1021
+      - id: clerk
         say: The lift is running. The owners have a clerk on it.
         when: discovered_108
         then:
@@ -136,7 +136,7 @@ nodes:
               - 12
               - 1
         go: clerk
-      - id: sisters_1022
+      - id: sisters
         say: Your healers are on watch.
         when: discovered_109
         then:
@@ -144,7 +144,7 @@ nodes:
               - 12
               - 2
         go: sisters
-      - id: parcel_1023
+      - id: parcel
         say: Nett found a way round the gate.
         when: discovered_110
         then:
@@ -152,7 +152,7 @@ nodes:
               - 12
               - 3
         go: parcel
-      - id: rations_1024
+      - id: rations
         say: They’re rationing water for the sick.
         when: discovered_111
         then:
@@ -160,7 +160,7 @@ nodes:
               - 12
               - 4
         go: rations
-      - id: rescue_1025
+      - id: rescue
         say: Two fitters went after Brin.
         when: discovered_112
         then:
@@ -178,7 +178,7 @@ nodes:
         text: She’s asleep upstairs between meals. I put a chair across the door to stop her taking
           another job. She climbed over it.
     options:
-      - id: stores_1030
+      - id: stores
         say: How are you fixed for medicine?
         go: stores
   clerk:
@@ -201,12 +201,12 @@ nodes:
     say: Down to the last bottle. The infirmary has lost a shipment. They’ll let me keep half if we
       get it back. Will you take the job for Sella?
     options:
-      - id: need_1031
+      - id: need
         say: Yes. Put the particulars on the board.
         then:
           - accept: 31
         go: need
-      - id: no_1032
+      - id: decline_stores
         say: I can’t promise you that.
         go: 'no'
   need:

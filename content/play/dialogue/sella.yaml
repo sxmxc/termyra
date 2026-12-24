@@ -15,50 +15,50 @@ nodes:
         say: Fan stopped when the ground shook. Then the main split. My fitters are carrying water
           by hand while their children cough blood. I can spare them for one job.
     options:
-      - id: lift_1301
+      - id: lift
         say: Put the fitters on the lift. Let the clerk keep his tally.
         when: decided_driver_engaged
         then:
           - discover: 108
         go: lift
-      - id: rest_1302
+      - id: rest
         say: Give the sisters the watch. Send the families home to rest.
         when: decided_sisters_engaged
         then:
           - discover: 109
         go: rest
-      - id: rope_1303
+      - id: rope
         say: Put someone on the drain with a rope for Nett.
         when: decided_courier_engaged
         then:
           - discover: 110
         go: rope
-      - id: signal_1304
+      - id: signal
         say: I saw a lamp. Listen for Brin’s signal before you commit anyone.
         when: discovered_106 and discovered_107
         go: signal
-      - id: ration_1305
+      - id: ration
         say: Can the houses spare water until the fan turns again?
         go: ration
-      - id: eldest_1306
+      - id: eldest
         say: Where did the Grey Lanterns go?
         go: eldest
   ration:
     say: One jug per house for the whole night. They’ll give it. I’d hoped I wouldn’t have to ask.
     options:
-      - id: copper_1307
+      - id: copper
         say: Ask them. Put the fitters on the fan.
         then:
           - discover: 111
         go: copper
-      - id: ward_1308
+      - id: wait
         say: Wait. There may be another way.
         go: ward
   eldest:
     say: Through the fan house with my eldest. He’s nineteen. If I send men after him while these
       beds are full, I need more to go on than a mother’s bad feeling.
     options:
-      - id: ward_1309
+      - id: ward
         say: Back to the ward.
         go: ward
   signal:
@@ -74,12 +74,12 @@ nodes:
       - speaker: sella
         say: Oh, thank you. I can send the fitters that way if the fan waits.
     options:
-      - id: fitters_1311
+      - id: fitters
         say: Send them after the Lanterns.
         then:
           - discover: 112
         go: fitters
-      - id: ward_1312
+      - id: keep_fitters
         say: Let the fitters stay.
         go: ward
   lift:
@@ -91,7 +91,7 @@ nodes:
   topics_rest:
     say: ''
     options:
-      - id: witnesses_1335
+      - id: witnesses
         say: Did anyone here see the terms Iven’s mother signed?
         when: discovered_109 and discovered_203 and outcome_20_2 and active_21 and not (discovered_207)
         then:

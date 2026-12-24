@@ -21,7 +21,7 @@ nodes:
         text: You’ve tied a shroud before. Undo the knot at my feet, please. I want to stay until
           my husband can find his way round the house. He’s losing his sight.
     options:
-      - id: word1_6601
+      - id: wait_until_spring
         say: Ask Fen alone and set her next hearing for spring.
         when: read_rite and visited_marks
         then:
@@ -29,7 +29,7 @@ nodes:
               - 66
               - 1
         go: word1
-      - id: word2_6602
+      - id: release_today
         say: Complete the family rite and release Fen today.
         when: visited_marks and visited_niche
         then:

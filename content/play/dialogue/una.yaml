@@ -5,7 +5,7 @@ nodes:
   bags:
     say: My sister’s gone to fetch our bags. Where do they put the ones who can’t breathe lying down?
     options:
-      - id: night_1320
+      - id: night
         say: Show her the washhouse on Elian’s map.
         then:
           - decide: sisters_engaged

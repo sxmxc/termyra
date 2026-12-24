@@ -16,7 +16,7 @@ nodes:
         text: Sella sent her fitters. Clear the beam and they can use the ladder. Check the duct and
           the plate before we pull.
     options:
-      - id: answer_1_4001
+      - id: haul
         say: Haul the cradle first. We’ll work the bellows by hand.
         when: read_fan_plate and visited_duct
         then:
@@ -24,7 +24,7 @@ nodes:
               - 40
               - 1
         go: answer_1
-      - id: answer_2_4002
+      - id: turn_vanes
         say: Turn the vanes. The ward needs air.
         when: read_fan_plate and visited_duct
         then:
@@ -32,7 +32,7 @@ nodes:
               - 40
               - 2
         go: answer_2
-      - id: answer_3_4003
+      - id: send_fitters
         say: Send the fitters down the cleared ladder while the drum turns the fan.
         when: read_fan_plate and visited_duct and moved_beam and (outcome_12_5 or outcome_12_3 or
           companion_warrior or trained_engineering)

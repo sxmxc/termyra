@@ -331,7 +331,7 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
         if matches!(cmd, Command::Extract) {
             result["ending"] = json!(d.ending(b));
         }
-        match g.apply(b, cmd) {
+        match g.apply(b, cmd.clone()) {
             Err(e) => {
                 step["error"] = json!(format!("{e:?}"));
                 steps.push(step);

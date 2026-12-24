@@ -180,7 +180,7 @@ fn verb_name(v: Verb) -> &'static str {
         Verb::Loot => "loot",
     }
 }
-fn choice_name(m: Move) -> Option<&'static str> {
+fn choice_name(m: &Move) -> Option<&'static str> {
     Some(match m {
         Move::North => "north",
         Move::South => "south",
@@ -269,7 +269,7 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
         words.extend(
             choices
                 .iter()
-                .filter_map(|c| choice_name(c.action))
+                .filter_map(|c| choice_name(&c.action))
                 .filter(|s| !matches!(*s, "abandon" | "return"))
                 .map(str::to_owned),
         );
@@ -293,7 +293,7 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
         .chain(
             choices
                 .iter()
-                .filter_map(|c| choice_name(c.action).map(str::to_owned)),
+                .filter_map(|c| choice_name(&c.action).map(str::to_owned)),
         )
         .collect();
     if choices
@@ -372,7 +372,7 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
     }
     if prefix == "go" || prefix.starts_with("go ") {
         for c in choices {
-            if let Some(dir @ ("north" | "south" | "east" | "west")) = choice_name(c.action) {
+            if let Some(dir @ ("north" | "south" | "east" | "west")) = choice_name(&c.action) {
                 words.push(format!("go {dir}"))
             }
         }
@@ -566,7 +566,7 @@ impl Play {
             }
             return None;
         }
-        if let Some(action) = self.prompt.confirm {
+        if let Some(action) = self.prompt.confirm.clone() {
             if selection::scroll(key, &self.prompt.confirmation_scroll) {
                 return None;
             }

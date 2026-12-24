@@ -23,13 +23,13 @@ nodes:
     say: Brother Cael has three bodies and two names. Our family is waiting to bury the last. They
       said a Cleric could tell who still answered.
     options:
-      - id: brief_6600
+      - id: brief
         say: I’ll ask at the bier.
         then:
           - accept: 66
           - accept: 67
         go: brief
-      - id: later_6690
+      - id: later
         say: I can’t promise a burial.
         go: later
   later:
@@ -48,7 +48,7 @@ nodes:
         text: Father broke his wrist that winter. Now the bishop wants his mark on a term of service.
           Cael brought us the form.
     options:
-      - id: close1_6701
+      - id: private_rite
         say: Give Cael the old rubric. Ask in private.
         when: outcome_66_1
         then:
@@ -57,7 +57,7 @@ nodes:
               - 1
           - xp: 80
         go: close1
-      - id: close2_6702
+      - id: withdraw
         say: Have the family refuse further terms together.
         then:
           - finish:
@@ -76,10 +76,10 @@ nodes:
     say: My aunt wants to know whether a bishop’s boots cost more than a burial. I think she means
       to find out.
     options:
-      - id: account_30661
+      - id: account
         say: What did the family make of the vigil?
         go: account
-      - id: company_32661
+      - id: company
         say: Can I sit with you a while?
         go: company
   account:

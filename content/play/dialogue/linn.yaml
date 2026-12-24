@@ -44,54 +44,54 @@ nodes:
   topics_table:
     say: ''
     options:
-      - id: brief_40_4040
+      - id: enter_duct
         say: I’ll go down the return duct.
         when: completed_100 and tavern
         then:
           - accept: 40
         go: brief_40
-      - id: brief_41_4041
+      - id: visit_court
         say: Take me to the burial court.
         when: completed_401 and tavern and completed_404
         then:
           - accept: 41
         go: brief_41
-      - id: brief_42_4042
+      - id: hear_pump_hand
         say: I’ll hear the pump hand.
         when: completed_411 and tavern and completed_412
         then:
           - accept: 42
         go: brief_42
-      - id: brief_43_4043
+      - id: present_records
         say: I’ll put the gate records before the hearing.
         when: completed_421 and tavern and completed_423
         then:
           - accept: 43
         go: brief_43
-      - id: brief_44_4044
+      - id: follow_toll_road
         say: I’ll go to the toll road.
         when: completed_431 and tavern and completed_432
         then:
           - accept: 44
         go: brief_44
-      - id: brief_45_4045
+      - id: last_shift
         say: Let me take the last shift.
         when: completed_441 and tavern and completed_443
         then:
           - accept: 45
         go: brief_45
-      - id: brief_46_4046
+      - id: call_delegates
         say: Call the delegates. We have to settle the crossing.
         when: completed_451 and tavern
         then:
           - accept: 46
         go: brief_46
-      - id: settle_4090
+      - id: settle
         say: Who is still at the wheel? Let me see our choices.
         when: active_46 and not (decided_mandate_1 or decided_mandate_2 or decided_mandate_3 or decided_mandate_4
           or decided_mandate_5 or decided_mandate_6 or decided_mandate_7)
         go: settle
-      - id: boots_4091
+      - id: boots
         say: How did the rescue end?
         when: completed_401
         go: boots
@@ -113,28 +113,28 @@ nodes:
         text: Orin is still pumping. You promised him an answer. A new term would let him refuse.
           Freeing the crews together would let him leave tonight.
     options:
-      - id: promised_4601
+      - id: seal
         say: Send the pin back in the sealing position.
         when: active_46 and outcome_45_1 and not (outcome_44_3 or decided_mandate_1 or decided_mandate_2
           or decided_mandate_3 or decided_mandate_4 or decided_mandate_5 or decided_mandate_6 or decided_mandate_7)
         then:
           - decide: mandate_1
         go: promised
-      - id: promised_4602
+      - id: delegate
         say: Give the pin to the ward delegates. Open the road.
         when: active_46 and outcome_45_2 and not (decided_mandate_1 or decided_mandate_2 or decided_mandate_3
           or decided_mandate_4 or decided_mandate_5 or decided_mandate_6 or decided_mandate_7)
         then:
           - decide: mandate_2
         go: promised
-      - id: promised_4603
+      - id: crown
         say: Hand the crossings to the royal engineers.
         when: active_46 and outcome_45_3 and not (decided_mandate_1 or decided_mandate_2 or decided_mandate_3
           or decided_mandate_4 or decided_mandate_5 or decided_mandate_6 or decided_mandate_7)
         then:
           - decide: mandate_3
         go: promised
-      - id: promised_4604
+      - id: hearings
         say: Give each worker a private hearing and a term they can refuse.
         when: active_46 and (outcome_41_1 or outcome_22_1 or outcome_67_1 or outcome_22_3) and not
           (outcome_45_3 or decided_mandate_1 or decided_mandate_2 or decided_mandate_3 or decided_mandate_4
@@ -142,21 +142,21 @@ nodes:
         then:
           - decide: mandate_4
         go: promised
-      - id: promised_4605
+      - id: free_and_seal
         say: Free the crews. Keep the seal set while living crews take over.
         when: active_46 and outcome_45_1 and decided_relief_crews and not (decided_mandate_1 or decided_mandate_2
           or decided_mandate_3 or decided_mandate_4 or decided_mandate_5 or decided_mandate_6 or decided_mandate_7)
         then:
           - decide: mandate_5
         go: promised
-      - id: promised_4606
+      - id: free_and_open
         say: Open the road and release the crews together.
         when: active_46 and outcome_45_2 and decided_relief_crews and not (decided_mandate_1 or decided_mandate_2
           or decided_mandate_3 or decided_mandate_4 or decided_mandate_5 or decided_mandate_6 or decided_mandate_7)
         then:
           - decide: mandate_6
         go: promised
-      - id: promised_4607
+      - id: evacuate
         say: Count the families in the sheds, then seal behind them.
         when: active_46 and outcome_45_1 and outcome_44_3 and not (decided_mandate_1 or decided_mandate_2
           or decided_mandate_3 or decided_mandate_4 or decided_mandate_5 or decided_mandate_6 or decided_mandate_7)
@@ -170,40 +170,40 @@ nodes:
   topics_after:
     say: ''
     options:
-      - id: orin_4092
+      - id: orin
         say: What happened to Orin?
         go: orin
-      - id: sick_4093
+      - id: sick
         say: How are the sick?
         go: sick
-      - id: lanterns_4094
+      - id: lanterns
         say: And the Lanterns?
         go: lanterns
-      - id: ending_1_47001
+      - id: read_sealed_letter
         say: Read the letter from the gate.
         when: outcome_46_1
         go: ending_1
-      - id: ending_2_47002
+      - id: read_delegates_letter
         say: Read the letter from the gate.
         when: outcome_46_2
         go: ending_2
-      - id: ending_3_47003
+      - id: read_crown_letter
         say: Read the letter from the gate.
         when: outcome_46_3
         go: ending_3
-      - id: ending_4_47004
+      - id: read_hearings_letter
         say: Read the letter from the gate.
         when: outcome_46_4
         go: ending_4
-      - id: ending_5_47005
+      - id: read_crews_letter
         say: Read the letter from the gate.
         when: outcome_46_5
         go: ending_5
-      - id: ending_6_47006
+      - id: read_open_letter
         say: Read the letter from the gate.
         when: outcome_46_6
         go: ending_6
-      - id: ending_7_47007
+      - id: read_evacuation_letter
         say: Read the letter from the gate.
         when: outcome_46_7
         go: ending_7

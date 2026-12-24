@@ -12,18 +12,18 @@ nodes:
   topics_welcome:
     say: ''
     options:
-      - id: seat_101
+      - id: seat
         say: Save me a seat.
         then:
           - accept: 81
         go: seat
-      - id: seat_102
+      - id: lead
         say: I can lead.
         when: not (outcome_81_2)
         then:
           - accept: 80
         go: seat
-      - id: final_103
+      - id: stalls
         say: In the stalls.
         when: not (active_80)
         then:
@@ -31,7 +31,7 @@ nodes:
               - 81
               - 2
         go: final
-      - id: final_104
+      - id: stage
         say: On stage.
         then:
           - finish:

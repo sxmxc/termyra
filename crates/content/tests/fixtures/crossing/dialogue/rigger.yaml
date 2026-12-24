@@ -8,7 +8,7 @@ nodes:
   topics_tools:
     say: ''
     options:
-      - id: trade_545
+      - id: trade
         say: Trade the dirk for a spear.
         when: tavern and possession_555 and completed_550
         then:

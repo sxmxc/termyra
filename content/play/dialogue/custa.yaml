@@ -23,13 +23,13 @@ nodes:
     say: Our new sister takes her oath tomorrow. Tradition says she must touch the old blade. The
       last custodian had it buried with a traitor. Bring me its words if the iron won’t come free.
     options:
-      - id: brief_6200
+      - id: brief
         say: I’ll look for the blade.
         then:
           - accept: 62
           - accept: 63
         go: brief
-      - id: later_6290
+      - id: later
         say: I should hear the words we use now first.
         go: later
   later:
@@ -49,7 +49,7 @@ nodes:
         text: They granted Lia six places. There are nine people outside. They’ll stay together or
           go hungry together.
     options:
-      - id: close1_6301
+      - id: open_house
         say: Open the chapter house on my authority.
         when: outcome_62_1
         then:
@@ -58,7 +58,7 @@ nodes:
               - 1
           - xp: 80
         go: close1
-      - id: close2_6302
+      - id: camp
         say: Put the families in my care outside the gate.
         then:
           - finish:
@@ -76,10 +76,10 @@ nodes:
     when: completed_622
     say: Lia’s washing those gloves in my soup kettle. You can tell her I did notice.
     options:
-      - id: account_30622
+      - id: account
         say: What are you doing about the next wagon?
         go: account
-      - id: company_32622
+      - id: company
         say: Can I sit with you a while?
         go: company
   account:

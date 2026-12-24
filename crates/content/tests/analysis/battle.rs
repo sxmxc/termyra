@@ -205,7 +205,7 @@ fn fight(mut g: Game, b: &Book, strategy: &str, row: &mut Value) -> Game {
             status = "blocked".into();
             break;
         };
-        match g.apply(b, cmd) {
+        match g.apply(b, cmd.clone()) {
             Err(e) => {
                 status = format!("rejected {e:?}");
                 break;

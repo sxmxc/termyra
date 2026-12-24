@@ -19,7 +19,7 @@ nodes:
   topics_talk:
     say: ''
     options:
-      - id: word1_6201
+      - id: first_oath
         say: Swear the first oath. I’ll defend you before Vera.
         when: read_blade_oath
         then:
@@ -27,7 +27,7 @@ nodes:
               - 62
               - 1
         go: word1
-      - id: word2_6202
+      - id: petition
         say: Keep the present wording and ask the order to widen admission.
         when: read_blade_oath
         then:
@@ -35,7 +35,7 @@ nodes:
               - 62
               - 2
         go: word2
-      - id: detail_6298
+      - id: detail
         say: Recite the answer to the old oath.
         then:
           - check:
@@ -53,7 +53,7 @@ nodes:
     say:
       - “And let the last through take my place.” That’s why we wear the gloves in pairs. I wondered
         what the spare pair was for.
-      - when: not passed_6298
+      - when: not passed_detail
         replaces: true
         text: That’s the answer they teach us now. I want to know what Rell promised. Have you read
           the blade?

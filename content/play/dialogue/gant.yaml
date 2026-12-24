@@ -24,7 +24,7 @@ nodes:
   topics_talk:
     say: ''
     options:
-      - id: word1_7201
+      - id: license
         say: License the medicine route and declare each stop.
         when: read_manifest and visited_spillway
         then:
@@ -32,7 +32,7 @@ nodes:
               - 72
               - 1
         go: word1
-      - id: word2_7202
+      - id: bypass
         say: Leave the carriers off the return and use the side culvert.
         when: visited_spillway and moved_grille
         then:
@@ -40,7 +40,7 @@ nodes:
               - 72
               - 2
         go: word2
-      - id: word3_7203
+      - id: tender
         say: Surrender the accounts for a public tender.
         when: read_manifest
         then:
@@ -48,7 +48,7 @@ nodes:
               - 72
               - 3
         go: word3
-      - id: detail_7298
+      - id: detail
         say: Work out what the duty would buy at the old rate.
         then:
           - check:
@@ -69,7 +69,7 @@ nodes:
     say:
       - Two carts a month, even after paying the drivers. You can see why the office would rather
         put it out to tender.
-      - when: not passed_7298
+      - when: not passed_detail
         replaces: true
         text: You’re counting the same salt going both ways. Look at the stops on the spillway. That’s
           where you’ll see what the money bought.

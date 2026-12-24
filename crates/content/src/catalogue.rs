@@ -103,7 +103,8 @@ fn mechanical(mut book: Value) -> Option<Value> {
     Some(book)
 }
 
-pub(crate) fn fingerprint(v: &Value) -> Option<String> {
+#[cfg(test)]
+fn fingerprint(v: &Value) -> Option<String> {
     use sha2::{Digest, Sha256};
     serde_json::to_vec(v).ok().map(|bytes| {
         Sha256::digest(bytes)
@@ -114,28 +115,14 @@ pub(crate) fn fingerprint(v: &Value) -> Option<String> {
     })
 }
 
-// The published play 27 dialogue array and its reviewed replacement. The
-// former is opaque: no retired dialogue parser is needed for this transition.
-const PLAY_27_DIALOGUE: &str = "acfd64cdae46ad703c00a4cebcdad15c8c9331be740c9b7fde7dca6460f076e3";
-const PLAY_28_DIALOGUE: &str = "ade97ab02a420e0c33c5ab4c395200e598357f48b27e2882cb3273fe2957a7b6";
-
 // Only new lookup keys may be ignored. Keep relative enemy order because
 // weighted draws iterate the filtered book. Never add effects to owned goods.
 /// None rejects a change. True requires repinning the catalogue before use.
 pub fn compatible_play(old: Value, new: Value) -> Option<bool> {
-    let mut old = mechanical(old)?;
+    let old = mechanical(old)?;
     let mut new = mechanical(new)?;
     if old["release"]["version"] != new["release"]["version"] {
-        if old["release"]["version"] != 27
-            || new["release"]["version"] != 28
-            || fingerprint(&old["dialogue"])? != PLAY_27_DIALOGUE
-            || fingerprint(&new["dialogue"])? != PLAY_28_DIALOGUE
-        {
-            return None;
-        }
-        old["release"]["version"] = 28.into();
-        old["dialogue"] = new["dialogue"].clone();
-        return (old == new).then_some(true);
+        return None;
     }
     let mut repin = extend_narrative(&old, &mut new)?;
     // Independent postings never participate in the ordinary employer draw.
@@ -236,19 +223,10 @@ fn extend_narrative(old: &Value, new: &mut Value) -> Option<bool> {
         .iter()
         .zip(new["dialogue"].as_array_mut()?)
     {
-        let prior = before["pins"].as_object()?;
-        let nodes = after["pins"].as_object_mut()?;
-        added |= nodes.len() != prior.len();
-        nodes.retain(|key, _| prior.contains_key(key));
-        for (key, pin) in nodes {
-            let previous = prior.get(key)?[1].as_array()?;
-            let choices = pin[1].as_array_mut()?;
-            if !choices.starts_with(previous) {
-                return None;
-            }
-            added |= choices.len() != previous.len();
-            choices.truncate(previous.len());
-        }
+        let prior = before["operations"].as_object()?;
+        let operations = after["operations"].as_object_mut()?;
+        added |= operations.len() != prior.len();
+        operations.retain(|key, _| prior.contains_key(key));
     }
     Some(added)
 }
@@ -322,12 +300,8 @@ mod tests {
         let book = crate::load_play("../../content", creation.data()).unwrap();
         let original = serde_json::to_value(book).unwrap();
         assert_eq!(
-            fingerprint(&original["dialogue"]).unwrap(),
-            PLAY_28_DIALOGUE
-        );
-        assert_eq!(
             fingerprint(&mechanical(original.clone()).unwrap()).unwrap(),
-            "ef26fd6c22552d2cef2786011422f9b2291c14f79278cb6b6416450d93191049",
+            "2d51c024c597d6374c439eb22f799d17d410ab4691b7dc7a68bb68d07511f488",
             "review the populated upgrade before changing the shipped mechanics"
         );
         assert_eq!(

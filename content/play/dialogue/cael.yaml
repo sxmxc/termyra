@@ -9,42 +9,42 @@ nodes:
   topics_welcome:
     say: ''
     options:
-      - id: verse_401
+      - id: verse
         say: What are you singing?
         go: verse
-      - id: road_402
+      - id: road
         say: Where does your road take you?
         go: road
-      - id: missing_403
+      - id: missing
         say: What if we can’t bring someone home?
         go: missing
-      - id: graves_404
+      - id: graves
         say: I’ve tended graves. Who sees to the ground here?
         when: background_gravekeeper
         go: graves
-      - id: names_1211
+      - id: names
         say: Let Cael read the names of the sick.
         when: active_11
         then:
           - decide: cael_read_names
         go: names
-      - id: names_1212
+      - id: ask_healers
         say: Can the healers leave today?
         when: active_11 and decided_cael_read_names
         go: names
-      - id: cat_3002
+      - id: cat
         say: How does Edric’s breakfast song go after “up, my lads”?
         when: active_30
         then:
           - decide: learned_breakfast_line
         go: cat
-      - id: register_3010
+      - id: register
         say: Iven Marr needs a witness. Did anyone record his mother’s release?
         when: active_21 and outcome_20_2 and not (discovered_202)
         then:
           - discover: 206
         go: register
-      - id: moor_6691
+      - id: moor
         say: Who can answer for the unnamed body?
         when: active_66
         go: moor
@@ -61,14 +61,14 @@ nodes:
     say: A burial verse. I learnt it at Saint Orra’s Rest with a long last note. The family here come
       in with the next line while I’m still holding it.
     options:
-      - id: sing_405
+      - id: sing
         say: Could you sing it their way?
         go: sing
-      - id: harmony_406
+      - id: harmony
         say: I could take the lower part.
         when: (class_bard or trained_performance)
         go: harmony
-      - id: silence_407
+      - id: silence
         say: Do you always sing?
         go: silence
   sing:
@@ -82,7 +82,7 @@ nodes:
         say: Would you? Just the first two lines. Then keep going when I hold the note. I want to
           hear where we meet.
     options:
-      - id: river_408
+      - id: river
         say: Once more?
         go: river
   silence:
@@ -97,10 +97,10 @@ nodes:
     say: If you can, mark where they lie. Bring a good account of the place. And tell me what you’ve
       already said to the family.
     options:
-      - id: search_409
+      - id: search
         say: I wouldn’t know what to say.
         go: search
-      - id: prayers_410
+      - id: prayers
         say: I can give the rites myself.
         when: (class_cleric or class_paladin)
         go: prayers
@@ -124,7 +124,7 @@ nodes:
       the prayers and someone to show them the way. The younger one walks in her sleep. Give her the
       inside bunk.
     options:
-      - id: sisters_1213
+      - id: sisters
         say: Draw a map for the sisters. They can keep the list.
         then:
           - finish:
@@ -133,7 +133,7 @@ nodes:
           - accept: 12
           - discover: 103
         go: sisters
-      - id: whole_street_1214
+      - id: whole_street
         say: Leave the names out of the prayers for now.
         go: whole_street
   sisters:

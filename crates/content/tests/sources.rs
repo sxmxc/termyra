@@ -881,19 +881,32 @@ fn private_conversation_replay_and_editorial_limits() {
         g.apply(&book, Talk(5)).unwrap();
         assert_eq!(g.story.conversation, Some((5, "welcome".into())));
         let before = g.clone();
-        for cmd in [Reply(24), Reply(22), Depart(board[0].id)] {
+        for cmd in [
+            Reply("fix_screw".into()),
+            Reply("fault".into()),
+            Depart(board[0].id),
+        ] {
             assert!(g.apply(&book, cmd).is_err());
             assert_eq!(g, before);
         }
-        for cmd in [Reply(20), Reply(20), Reply(21), Leave, Talk(5)] {
+        for cmd in [
+            Reply("labels".into()),
+            Reply("labels".into()),
+            Reply("thanks".into()),
+            Leave,
+            Talk(5),
+        ] {
             g.apply(&book, cmd).unwrap();
         }
         assert_eq!(g.story.conversation, Some((5, "return".into())));
         let mut copy: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
-        assert_eq!(g.apply(&book, Reply(22)), copy.apply(&book, Reply(22)));
+        assert_eq!(
+            g.apply(&book, Reply("fault".into())),
+            copy.apply(&book, Reply("fault".into()))
+        );
         assert_eq!(g, copy);
         let exchange = g.conversation(&book).unwrap();
-        let success = exchange.choices[0].0 == 24;
+        let success = exchange.choices[0].0 == "fix_screw";
         assert_eq!(exchange.choices.len(), 1);
         assert_eq!(
             exchange.lines[0].text(),
@@ -904,12 +917,19 @@ fn private_conversation_replay_and_editorial_limits() {
             }
         );
         let attempts = g.story.clone();
-        for cmd in [Leave, Talk(5), Reply(22)] {
+        for cmd in [Leave, Talk(5), Reply("fault".into())] {
             g.apply(&book, cmd).unwrap();
         }
         assert_eq!(attempts, g.story);
-        let commit = Reply(if success { 24 } else { 25 });
-        g.apply(&book, commit).unwrap();
+        let commit = Reply(
+            if success {
+                "fix_screw"
+            } else {
+                "call_mechanic"
+            }
+            .into(),
+        );
+        g.apply(&book, commit.clone()).unwrap();
         let expected = if success { 1 } else { 2 };
         outcomes.insert(expected);
         assert_eq!(g.story.quests[&2], Some(expected));
@@ -917,7 +937,7 @@ fn private_conversation_replay_and_editorial_limits() {
         g.apply(&book, Leave).unwrap();
         g.apply(&book, Talk(5)).unwrap();
         let before = g.clone();
-        for cmd in [commit, Reply(21), Reply(22)] {
+        for cmd in [commit, Reply("thanks".into()), Reply("fault".into())] {
             assert!(g.apply(&book, cmd).is_err());
             assert_eq!(g, before);
         }
@@ -926,7 +946,7 @@ fn private_conversation_replay_and_editorial_limits() {
                 .unwrap()
                 .choices
                 .iter()
-                .any(|r| r.0 == 23),
+                .any(|r| r.0 == "open"),
             success
         );
         g.apply(&book, Leave).unwrap();
@@ -1004,7 +1024,7 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     for _ in 0..2 {
         game.apply(&book, Talk(521)).unwrap();
         assert_eq!(game.story.conversation, Some((521, "tide".into())));
-        game.apply(&book, Reply(546)).unwrap();
+        game.apply(&book, Reply("merchant".into())).unwrap();
         assert!(game.story.conversation.is_none());
     }
     game.apply(&book, Story(550)).unwrap();
@@ -1032,7 +1052,7 @@ fn explicit_layout_dialogue_custody_and_settlement() {
         Story(550),
         Walk(East),
         Talk(521),
-        Reply(540),
+        Reply("cross".into()),
         Leave,
     ] {
         stored.apply(&book, cmd).unwrap();
@@ -1063,8 +1083,8 @@ fn explicit_layout_dialogue_custody_and_settlement() {
             .count(),
         1
     );
-    assert!(retry.apply(&book, Reply(546)).is_err());
-    retry.apply(&book, Reply(540)).unwrap();
+    assert!(retry.apply(&book, Reply("merchant".into())).is_err());
+    retry.apply(&book, Reply("cross".into())).unwrap();
     assert!(retry.route(&book).is_some());
     retry.apply(&book, Leave).unwrap();
     retry.apply(&book, Inventory(Op::Drop(key, 1))).unwrap();
@@ -1095,7 +1115,7 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     combat.apply(&book, Walk(South)).unwrap();
     assert!(matches!(&combat.context,Context::Dungeon(r) if r.encounter.is_some()));
     assert!(combat.apply(&book, Talk(521)).is_err());
-    for cmd in [Walk(East), Talk(521), Reply(540), Leave, Take] {
+    for cmd in [Walk(East), Talk(521), Reply("cross".into()), Leave, Take] {
         game.apply(&book, cmd).unwrap();
         game = serde_json::from_value(json!(game)).unwrap();
         assert!(game.valid_world(&book));
@@ -1167,9 +1187,9 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     protected.inventory.account.favorites.push(key);
     let before = protected.clone();
     assert!(protected.conversation(&book).unwrap().choices.is_empty());
-    assert!(protected.apply(&book, Reply(545)).is_err());
+    assert!(protected.apply(&book, Reply("trade".into())).is_err());
     assert_eq!(protected, before);
-    game.apply(&book, Reply(545)).unwrap();
+    game.apply(&book, Reply("trade".into())).unwrap();
     assert!(
         game.inventory
             .stacks
@@ -1178,7 +1198,7 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     );
     assert!(!game.inventory.stacks.iter().any(|s| s.item == "dirk"));
     let delivered = game.clone();
-    assert!(game.apply(&book, Reply(545)).is_err());
+    assert!(game.apply(&book, Reply("trade".into())).is_err());
     assert_eq!(game, delivered);
     other.apply(&book, Talk(522)).unwrap();
     assert!(other.conversation(&book).unwrap().choices.is_empty());
@@ -1291,7 +1311,7 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     other.apply(&book, Leave).unwrap();
     for path in [
         vec![Interact(0, Verb::Read)],
-        vec![Talk(521), Reply(540), Leave],
+        vec![Talk(521), Reply("cross".into()), Leave],
     ] {
         let mut g = other.clone();
         for cmd in [Story(550), Walk(East), Interact(0, Verb::Examine)] {
@@ -1375,7 +1395,7 @@ fn independent_lesson_and_rearranged_expedition() {
                 v["nodes"]["topics_length"]["options"]
                     .as_array_mut()
                     .unwrap()
-                    .push(json!({"id":"break_108","say":"Any breaks?","go":"break"}));
+                    .push(json!({"id":"break","say":"Any breaks?","go":"break"}));
                 v["nodes"]["break"] = json!({"say":"One.","next":"end"});
             });
         }
@@ -1403,10 +1423,10 @@ fn independent_lesson_and_rearranged_expedition() {
             g.apply(&book, Talk(73)).unwrap();
             let before = g.clone();
             for _ in 0..2 {
-                g.apply(&book, Reply(105)).unwrap();
+                g.apply(&book, Reply("length".into())).unwrap();
             }
             if !original {
-                g.apply(&book, Reply(108)).unwrap();
+                g.apply(&book, Reply("break".into())).unwrap();
             }
             g.apply(&book, Leave).unwrap();
             g.apply(&book, Talk(73)).unwrap();
@@ -1418,39 +1438,43 @@ fn independent_lesson_and_rearranged_expedition() {
                 class.id == eligible
             );
             if class.id == eligible {
-                for [first, second, last] in [[101, 102, 103], [101, 103, 102], [102, 101, 103]] {
+                for [first, second, last] in [
+                    ["seat", "lead", "stalls"],
+                    ["seat", "stalls", "lead"],
+                    ["lead", "seat", "stalls"],
+                ] {
                     let mut branch = g.clone();
                     for cmd in [
-                        Reply(first),
+                        Reply(first.into()),
                         Leave,
                         Talk(70),
-                        Reply(second),
+                        Reply(second.into()),
                         Leave,
                         Talk(70),
                     ] {
                         branch.apply(&book, cmd).unwrap();
                     }
                     let before = branch.clone();
-                    assert!(branch.apply(&book, Reply(last)).is_err());
+                    assert!(branch.apply(&book, Reply(last.into())).is_err());
                     assert_eq!(branch, before);
-                    if last == 103 {
-                        branch.apply(&book, Reply(104)).unwrap();
+                    if last == "stalls" {
+                        branch.apply(&book, Reply("stage".into())).unwrap();
                     }
                     assert_ne!(branch.story.quests.get(&80), Some(&None));
                 }
             }
-            g.apply(&book, Reply(101)).unwrap();
+            g.apply(&book, Reply("seat".into())).unwrap();
             if class.id == eligible {
-                g.apply(&book, Reply(102)).unwrap();
+                g.apply(&book, Reply("lead".into())).unwrap();
                 assert_eq!(g.story.quests.len(), 2);
-                g.apply(&book, Reply(104)).unwrap();
+                g.apply(&book, Reply("stage".into())).unwrap();
                 assert_eq!(g.story.quests[&80], Some(1));
                 assert_eq!(g.story.quests[&81], Some(3));
             } else {
                 let before = g.clone();
-                assert!(g.apply(&book, Reply(102)).is_err());
+                assert!(g.apply(&book, Reply("lead".into())).is_err());
                 assert_eq!(g, before);
-                g.apply(&book, Reply(103)).unwrap();
+                g.apply(&book, Reply("stalls".into())).unwrap();
                 assert_eq!(g.story.quests[&81], Some(2));
             }
             g.apply(&book, Leave).unwrap();
@@ -1542,7 +1566,13 @@ fn tin_bell_meetings_and_new_replies() {
             let script = book.script(exchange.person).unwrap();
             let mut navigated = false;
             for (topic, _, _) in exchange.choices {
-                let (_, o) = book.options().find(|(i, _)| *i == topic).unwrap();
+                let o = script
+                    .graph
+                    .nodes
+                    .iter()
+                    .flat_map(|n| &n.options)
+                    .find(|o| script.symbols.option_key(o.id) == Some(&topic))
+                    .unwrap();
                 let mut branch = g.clone();
                 branch.apply(&book, Reply(topic)).unwrap();
                 if let dramaturge::DialogTarget::Node(target) = o.target {
@@ -1553,7 +1583,7 @@ fn tin_bell_meetings_and_new_replies() {
                     assert_eq!(line.person.id, id);
                     if key == "verse" {
                         assert_eq!(
-                            line.choices.iter().any(|r| r.0 == 406),
+                            line.choices.iter().any(|r| r.0 == "harmony"),
                             class.id == "bard" || branch.hero.trained("performance")
                         )
                     }
@@ -1577,7 +1607,7 @@ fn tin_bell_meetings_and_new_replies() {
             .unwrap()
             .choices
             .iter()
-            .any(|r| r.0 == 404)
+            .any(|r| r.0 == "graves")
     );
     g.apply(&book, Leave).unwrap();
     fs::write(
@@ -1588,8 +1618,8 @@ fn tin_bell_meetings_and_new_replies() {
     .unwrap();
     tree.edit("play/dialogue/edric.yaml",|v|{
         v["nodes"]["topics_welcome"]["options"].as_array_mut().unwrap().push(json!(
-            {"id":"table_9901","say":"A table for two.","when":"met_2","then":[{"accept":91}],"go":"table"}));
-        v["nodes"]["table"]=json!({"say":"By the window?","options":[{"id":"booked_9902","say":"Yes.","go":"booked","then":[{"finish":[91,1]},{"decide":"table_booked"}]}]});
+            {"id":"table","say":"A table for two.","when":"met_2","then":[{"accept":91}],"go":"table"}));
+        v["nodes"]["table"]=json!({"say":"By the window?","options":[{"id":"booked","say":"Yes.","go":"booked","then":[{"finish":[91,1]},{"decide":"table_booked"}]}]});
         v["nodes"]["booked"]=json!({"say":"Done.","next":"end"});
     });
     assert_eq!(
@@ -1601,18 +1631,18 @@ fn tin_bell_meetings_and_new_replies() {
         *say=json!([say,{"when":"decided_table_booked","replaces":true,"text":"I’ll meet you by the window."}]);
     });
     let expanded = read();
-    assert!(termyra_content::compatible_play(json!(book), json!(expanded)).is_none());
+    assert!(termyra_content::compatible_play(json!(book), json!(expanded)).is_some());
     assert!(g.valid_world(&expanded));
     g.apply(&expanded, Talk(1)).unwrap();
-    assert!(g.apply(&expanded, Reply(9901)).is_err());
+    assert!(g.apply(&expanded, Reply("table".into())).is_err());
     for cmd in [
-        Reply(101),
+        Reply("frost".into()),
         Leave,
         Talk(2),
         Leave,
         Talk(1),
-        Reply(9901),
-        Reply(9902),
+        Reply("table".into()),
+        Reply("booked".into()),
         Leave,
         Talk(3),
     ] {
@@ -1636,11 +1666,11 @@ fn exchanges_reserve_every_copy_and_check_capacity_before_rolling() {
     tree.fixture("crossing");
     tree.edit("play/dialogue/ada.yaml",|v|{
         let rows=v["nodes"]["topics_tide"]["options"].as_array_mut().unwrap();
-        for (id,effects) in [(901,json!([{"gold":2},{"take":"dirk"},{"take":"dirk"}])),
-            (902,json!([{"gold":2},{"give":"warhammer"},{"give":"warhammer"},{"give":"warhammer"},{"give":"warhammer"},{"give":"warhammer"},{"give":"warhammer"},{"give":"warhammer"}])),
-            (903,json!([{"take":"dirk"},{"gold":2}]))] {
-            let mut row=json!({"id":format!("trade_{id}"),"say":"Trade","go":"tide","when":"tavern","then":effects});
-            if id!=903{row["then"].as_array_mut().unwrap().insert(0,json!({"check":{"skill":"investigation","dc":10}}));}
+        for (id,effects) in [("sell_pair",json!([{"gold":2},{"take":"dirk"},{"take":"dirk"}])),
+            ("overload",json!([{"gold":2},{"give":"warhammer"},{"give":"warhammer"},{"give":"warhammer"},{"give":"warhammer"},{"give":"warhammer"},{"give":"warhammer"},{"give":"warhammer"}])),
+            ("sell_dirk",json!([{"take":"dirk"},{"gold":2}]))] {
+            let mut row=json!({"id":id,"say":"Trade","go":"tide","when":"tavern","then":effects});
+            if id!="sell_dirk"{row["then"].as_array_mut().unwrap().insert(0,json!({"check":{"skill":"investigation","dc":10}}));}
             rows.push(row);
         }
     });
@@ -1665,7 +1695,7 @@ fn exchanges_reserve_every_copy_and_check_capacity_before_rolling() {
     assert!(game.capacity() < 49);
     game.apply(&b, Talk(521)).unwrap();
     let before = game.clone();
-    for id in [901, 902] {
+    for id in ["sell_pair", "overload"] {
         assert!(
             !game
                 .conversation(&b)
@@ -1674,15 +1704,15 @@ fn exchanges_reserve_every_copy_and_check_capacity_before_rolling() {
                 .iter()
                 .any(|r| r.0 == id)
         );
-        assert!(game.apply(&b, Reply(id)).is_err());
+        assert!(game.apply(&b, Reply(id.into())).is_err());
         assert_eq!(game, before);
     }
-    game.apply(&b, Reply(903)).unwrap();
+    game.apply(&b, Reply("sell_dirk".into())).unwrap();
     assert_eq!(game.gold, before.gold + 2);
     assert_eq!(game.inventory.stacks.len(), 1);
     assert!(game.inventory.stacks[0].worn.is_some());
     let after = game.clone();
-    assert!(game.apply(&b, Reply(903)).is_err());
+    assert!(game.apply(&b, Reply("sell_dirk".into())).is_err());
     assert_eq!(game, after);
 }
 
@@ -1750,7 +1780,7 @@ fn one_dialogue_owner_and_valid_fact_references() {
         (
             "dialogue/cael",
             "/nodes/topics_welcome/options/0",
-            json!({"id":"ask_401","say":"Ask","when":"decided_absent","go":"welcome"}),
+            json!({"id":"ask","say":"Ask","when":"decided_absent","go":"welcome"}),
         ),
         (
             "adventures/relief",
@@ -1833,14 +1863,14 @@ fn independent_employers_share_a_survey_without_changing_prior_offers() {
     let mut prior = company(0);
     for cmd in [
         Talk(1),
-        Reply(3001),
-        Reply(3004),
+        Reply("whistle".into()),
+        Reply("promise".into()),
         Leave,
         Talk(4),
-        Reply(3002),
+        Reply("cat".into()),
         Leave,
         Talk(1),
-        Reply(3003),
+        Reply("pans".into()),
     ] {
         prior.apply(&base, cmd).unwrap();
     }
@@ -1866,7 +1896,7 @@ fn independent_employers_share_a_survey_without_changing_prior_offers() {
     let job = active.postings(&first).pop().unwrap();
     active.apply(&first, Depart(job.id)).unwrap();
     tree.edit("play/dialogue/edric.yaml",|v|{
-        v["nodes"]["topics_welcome"]["options"].as_array_mut().unwrap().push(json!({"id":"survey_9908","say":"Send me the survey work.","go":"return","then":[{"decide":"ask_survey"}]}));
+        v["nodes"]["topics_welcome"]["options"].as_array_mut().unwrap().push(json!({"id":"survey","say":"Send me the survey work.","go":"return","then":[{"decide":"ask_survey"}]}));
     });
     add(
         json!({"source":101,"npc":1,"request":"Two of my lodgers work there.","bonus":3,"goals":goals,"when":{"all":[{"met":1},{"decided":"ask_survey"}]}}),
@@ -1889,7 +1919,7 @@ fn independent_employers_share_a_survey_without_changing_prior_offers() {
         assert!(other.postings(&both).is_empty());
         g.apply(&both, Talk(1)).unwrap();
         assert_eq!(g.postings(&both).len(), 1);
-        g.apply(&both, Reply(9908)).unwrap();
+        g.apply(&both, Reply("survey".into())).unwrap();
         g.apply(&both, Leave).unwrap();
         assert_eq!(ordinary, g.board().unwrap());
         let offers = g.postings(&both);
@@ -2089,7 +2119,7 @@ nodes:
   first:
     say: Which one?
     options:
-      - id: blue_99101
+      - id: blue
         say: The blue book.
         when: class_bard
         remember: [blue]
@@ -2108,8 +2138,8 @@ nodes:
     say:
       - {key: visits, mode: cycle, variants: ["Still blue?", "Blue again?"]}
     options:
-      - {id: again_99102, say: Again., remember: [repeated], go: later}
-      - id: promise_99103
+      - {id: again, say: Again., remember: [repeated], go: later}
+      - id: promise
         say: Keep it.
         when: not remembers(binder, promised)
         remember: [promised]
@@ -2129,7 +2159,7 @@ nodes:
     let mut g = Game::new(hero, 43, &b);
     let mut other = g.clone();
     g.apply(&b, Talk(990)).unwrap();
-    g.apply(&b, Reply(99101)).unwrap();
+    g.apply(&b, Reply("blue".into())).unwrap();
     let lines = g.conversation(&b).unwrap().lines;
     assert_eq!(lines.len(), 6);
     assert_eq!(
@@ -2140,7 +2170,7 @@ nodes:
     g.apply(&b, Talk(990)).unwrap();
     assert_eq!(g.conversation(&b).unwrap().lines[0].text(), "Still blue?");
     for _ in 0..2 {
-        g.apply(&b, Reply(99102)).unwrap();
+        g.apply(&b, Reply("again".into())).unwrap();
     }
     let bytes = serde_json::to_vec(&g).unwrap();
     let mut corrupt = json!(g);
@@ -2157,13 +2187,13 @@ nodes:
         )
         .replace(
             "  bound:\n",
-            "      - {id: extra_99104, say: Another., remember: [extra], go: extra}\n  bound:\n",
+            "      - {id: extra, say: Another., remember: [extra], go: extra}\n  bound:\n",
         );
-    fs::write(&file, expanded).unwrap();
+    fs::write(&file, &expanded).unwrap();
     let updated = read().unwrap();
     assert_eq!(
         termyra_content::compatible_play(json!(b), json!(updated)),
-        Some(true)
+        Some(false)
     );
     let mut g: Game = serde_json::from_slice(&bytes).unwrap();
     assert!(g.valid_world(&updated));
@@ -2174,23 +2204,49 @@ nodes:
     let mut full = g.clone();
     full.gold = u64::MAX;
     let before = full.clone();
-    assert!(full.apply(&updated, Reply(99103)).is_err());
+    assert!(full.apply(&updated, Reply("promise".into())).is_err());
     assert_eq!(full, before);
-    g.apply(&updated, Reply(99103)).unwrap();
+    g.apply(&updated, Reply("promise".into())).unwrap();
     assert_eq!(g.gold, 1);
     assert_eq!(
         g.conversation(&updated).unwrap().lines[0].text(),
         "Blue again?"
     );
     let before = g.clone();
-    assert!(g.apply(&updated, Reply(99103)).is_err());
+    assert!(g.apply(&updated, Reply("promise".into())).is_err());
     assert_eq!(g, before);
     other.apply(&updated, Talk(990)).unwrap();
     assert_eq!(
         other.conversation(&updated).unwrap().lines[0].text(),
         "Which one?"
     );
-    other.apply(&updated, Reply(99104)).unwrap();
+    other.apply(&updated, Reply("extra".into())).unwrap();
+    // Drop a branch during a visit, split a speech and reorder a menu.
+    let edited = source
+        .replace("say: One moment.", "say: Please wait.")
+        .replace(
+            "      - {speaker: player,",
+            "      - {speaker: edric, say: Sit here.}\n      - {speaker: player,",
+        );
+    fs::write(&file, edited).unwrap();
+    tree.edit("play/dialogue/binder.yaml", |v| {
+        v["nodes"]["later"]["options"]
+            .as_array_mut()
+            .unwrap()
+            .reverse()
+    });
+    let revised = read().unwrap();
+    assert_eq!(
+        termyra_content::compatible_play(json!(updated), json!(revised)),
+        Some(false)
+    );
+    let mut restored: Game = serde_json::from_value(json!(other)).unwrap();
+    restored.refresh_dialogue(&revised);
+    assert!(restored.story.conversation.is_none() && restored.valid_world(&revised));
+    g.refresh_dialogue(&revised);
+    assert!(g.story.conversation.is_some() && g.valid_world(&revised));
+    assert!(g.apply(&revised, Reply("promise".into())).is_err());
+    assert_eq!(g.gold, 1);
     for bad in [
         "with: [",
         "with: binder\nstart: [loop]\nnodes: {loop: {say: Trouble, next: loop}}",

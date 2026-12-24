@@ -8,7 +8,7 @@ nodes:
   topics_length:
     say: ''
     options:
-      - id: length_105
+      - id: length
         say: How long is the piece?
         go: length
   listen:

@@ -82,7 +82,7 @@ pub(super) async fn handle<'a>(
         let decision = match (revision, action) {
             (None, None) => None,
             (Some(s), Some(a)) => match s.parse::<i64>() {
-                Ok(n) if n >= 0 && n.to_string() == *s => Some((n, *a)),
+                Ok(n) if n >= 0 && n.to_string() == *s => Some((n, a.clone())),
                 _ => return fail(CharacterError::Invalid),
             },
             _ => return fail(CharacterError::Invalid),

@@ -771,10 +771,12 @@ impl dialogue::Knowledge {
         b.adventures
             .iter()
             .any(|a| self.finished.contains(&a.id) && a.rooms.iter().any(|r| r.unique == Some(id)))
-            && b.options().any(|(choice, option)| {
-                !self.claims.contains(&choice)
-                    && dialogue::effects(option)
-                        .any(|e| matches!(e, StoryEffect::Deliver(k) if *k == id))
+            && b.options().any(|(script, option)| {
+                dialogue::effects(option).any(|e| matches!(e, StoryEffect::Deliver(k) if *k == id))
+                    && script
+                        .symbols
+                        .option_key(option.id)
+                        .is_some_and(|key| !self.claims.contains(&script.receipt(key)))
             })
     }
 }

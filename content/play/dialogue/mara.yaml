@@ -10,28 +10,28 @@ nodes:
   topics_welcome:
     say: ''
     options:
-      - id: clients_301
+      - id: clients
         say: Who brings you work?
         go: clients
-      - id: goods_302
+      - id: goods
         say: What did you cross out?
         go: goods
-      - id: dispute_303
+      - id: dispute
         say: Do you take sides in a dispute?
         go: dispute
-      - id: board_304
+      - id: board
         say: What work is going?
         when: tavern
         then:
           - service: board
         go: end
-      - id: register_1201
+      - id: register
         say: Show Mara the letter from Harrowden.
         when: active_11
         then:
           - decide: mara_read_letter
         go: register
-      - id: register_1202
+      - id: resume_convoy
         say: About that relief convoy…
         when: active_11 and decided_mara_read_letter
         go: register
@@ -51,10 +51,10 @@ nodes:
   goods:
     say: ‘Recover the goods.’ I asked him which goods. He said the ones he’d lost.
     options:
-      - id: linen_305
+      - id: linen
         say: Did you ever get a list?
         go: linen
-      - id: journey_306
+      - id: journey
         say: I’d have sent him home.
         go: journey
   linen:
@@ -68,10 +68,10 @@ nodes:
     say: I do when I’ve got the agreement in front of me. Harder when somebody adds a little job on
       the way out of town.
     options:
-      - id: additional_work_307
+      - id: additional_work
         say: What sort of little job?
         go: additional_work
-      - id: price_308
+      - id: price
         say: I’d want that in writing too.
         go: price
   additional_work:
@@ -92,7 +92,7 @@ nodes:
       - speaker: mara
         say: I can forget what I read if you take it away now.
     options:
-      - id: convoy_1203
+      - id: convoy
         say: Give her the route. File the request.
         then:
           - finish:
@@ -101,7 +101,7 @@ nodes:
           - accept: 12
           - discover: 102
         go: convoy
-      - id: sums_1204
+      - id: sums
         say: Take back the letter.
         go: sums
   convoy:

@@ -9,15 +9,15 @@ nodes:
   topics_welcome:
     say: ''
     options:
-      - id: labels_20
+      - id: labels
         say: What do you print?
         go: labels
-      - id: thanks_21
+      - id: thanks
         say: I can help.
         then:
           - accept: 2
         go: thanks
-      - id: fault_22
+      - id: fault
         say: Show me the press.
         when: active_2
         then:
@@ -25,7 +25,7 @@ nodes:
               skill: investigation
               dc: 13
         go: fault
-      - id: open_23
+      - id: open
         say: How is the repair going?
         when: discovered_3
         go: open
@@ -42,13 +42,13 @@ nodes:
   fault:
     say:
       - What did you find?
-      - when: not passed_22
+      - when: not passed_fault
         replaces: true
         text: Any ideas?
     options:
-      - id: open_24
+      - id: fix_screw
         say: The screw is bent.
-        when: passed_22
+        when: passed_fault
         then:
           - discover: 3
           - finish:
@@ -56,9 +56,9 @@ nodes:
               - 1
           - gold: 2
         go: open
-      - id: open_25
+      - id: call_mechanic
         say: Let's call a mechanic.
-        when: not passed_22
+        when: not passed_fault
         then:
           - decide: printer_helped
           - finish:

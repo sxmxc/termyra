@@ -23,13 +23,13 @@ nodes:
     say: I want the old song for the veterans’ dinner. Seven verses. A singer from the ferry says
       I owe her mother an eighth. Find out what she means before we fill the hall.
     options:
-      - id: brief_7000
+      - id: brief
         say: I’ll learn it from her.
         then:
           - accept: 70
           - accept: 71
         go: brief
-      - id: later_7090
+      - id: later
         say: I won’t take a commission until I know who gets paid.
         go: later
   later:
@@ -50,7 +50,7 @@ nodes:
         replaces: true
         text: Someone broke a window on the ferry. Linnet sent the glass to me in my silver case.
     options:
-      - id: close1_7101
+      - id: invite_witnesses
         say: Give Linnet the stage and let her invite witnesses.
         when: outcome_70_1
         then:
@@ -59,7 +59,7 @@ nodes:
               - 1
           - xp: 80
         go: close1
-      - id: close2_7102
+      - id: end_commission
         say: Keep the lament on the water. End the commission.
         then:
           - finish:
@@ -79,10 +79,10 @@ nodes:
     say: The veterans have voted to pay the boat singer. Mind you, they voted to pay her out of my
       purse.
     options:
-      - id: account_30702
+      - id: account
         say: What did you hear from the back of the hall?
         go: account
-      - id: company_32702
+      - id: company
         say: Can I sit with you a while?
         go: company
   account:

@@ -458,7 +458,7 @@ async fn expedition_resume(pool: PgPool) {
     .unwrap();
     let command = Some((0, Move::Depart(tavern.board.contracts[0].id)));
     let (a, b) = tokio::join!(
-        play(&first, &world, id, command),
+        play(&first, &world, id, command.clone()),
         play(&first, &world, id, command)
     );
     let room = a.unwrap();
@@ -479,8 +479,8 @@ async fn expedition_resume(pool: PgPool) {
     let protocol::play::PlayState::Expedition { choices, .. } = &room.state else {
         panic!()
     };
-    let next = Some((1, choices[0].action));
-    assert!(play(&first, &world, id, next).await.is_err());
+    let next = Some((1, choices[0].action.clone()));
+    assert!(play(&first, &world, id, next.clone()).await.is_err());
     let resumed = play(&replacement, &world, id, None).await.unwrap();
     assert_eq!(
         serde_json::to_value(&resumed).unwrap(),
@@ -565,7 +565,7 @@ async fn expedition_resume(pool: PgPool) {
         }),
     ));
     assert!(matches!(
-        play(&replacement, &world, id, attack).await,
+        play(&replacement, &world, id, attack.clone()).await,
         Err(Error::Storage(_))
     ));
     let retry = play(&replacement, &world, id, None).await.unwrap();
@@ -592,7 +592,7 @@ async fn expedition_resume(pool: PgPool) {
         }),
     ));
     let (a, b) = tokio::join!(
-        play(&replacement, &world, id, drink),
+        play(&replacement, &world, id, drink.clone()),
         play(&replacement, &world, id, drink)
     );
     let after = a.unwrap();
@@ -713,8 +713,8 @@ async fn expedition_settlement(pool: PgPool) {
             .unwrap();
         let cmd = Some((1, action));
         let (x, y) = tokio::join!(
-            play(&session, &world, id, cmd),
-            play(&session, &world, id, cmd)
+            play(&session, &world, id, cmd.clone()),
+            play(&session, &world, id, cmd.clone())
         );
         let result = if realm == "west" {
             let result = x.unwrap();
@@ -865,7 +865,7 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
     );
     let search = Some((1, Move::Interact(n, Verb::Search)));
     let (a, b) = tokio::join!(
-        play(&session, &world, id, search),
+        play(&session, &world, id, search.clone()),
         play(&session, &world, id, search)
     );
     let outcome = a.unwrap();
@@ -963,7 +963,10 @@ async fn expedition_inventory(pool: PgPool) {
     assert!(!load_expedition(&pool).await.inventory.stacks.is_empty());
     let k = bag.rows.iter().find(|r| r.worn == Some(0)).unwrap().key;
     let remove = Some((0, Move::Inventory(Remove(k))));
-    let (x, y) = tokio::join!(play(&a, &world, id, remove), play(&a, &world, id, remove));
+    let (x, y) = tokio::join!(
+        play(&a, &world, id, remove.clone()),
+        play(&a, &world, id, remove)
+    );
     assert_eq!(x.unwrap().revision, "1");
     assert_eq!(y.unwrap().revision, "1");
     let b = roster.enter(id).await.unwrap();
@@ -1028,7 +1031,10 @@ async fn expedition_merchant(pool: PgPool) {
         }
     }
     assert!(buy.is_some());
-    let (left, right) = tokio::join!(play(&a, &world, id, buy), play(&a, &world, id, buy));
+    let (left, right) = tokio::join!(
+        play(&a, &world, id, buy.clone()),
+        play(&a, &world, id, buy.clone())
+    );
     assert_eq!(left.unwrap().revision, "1");
     assert_eq!(right.unwrap().revision, "1");
     let b = roster.enter(id).await.unwrap();
@@ -1085,7 +1091,10 @@ async fn expedition_company(pool: PgPool) {
         assert!(sheet.valid());
         assert_eq!(sheet.name, prospect.name);
         let hire = Some((rev, Move::Company(Hire(prospect.key, data.fee))));
-        let (x, y) = tokio::join!(play(&a, &world, id, hire), play(&a, &world, id, hire));
+        let (x, y) = tokio::join!(
+            play(&a, &world, id, hire.clone()),
+            play(&a, &world, id, hire)
+        );
         assert_eq!(x.unwrap().revision, y.unwrap().revision);
     }
     let g = load_expedition(&pool).await;
@@ -1117,7 +1126,7 @@ async fn expedition_company(pool: PgPool) {
     let PlayState::Expedition { choices, .. } = room.state else {
         panic!()
     };
-    let action = choices[0].action;
+    let action = choices[0].action.clone();
     let direction = match action {
         Move::North => Direction::North,
         Move::South => Direction::South,
@@ -1199,7 +1208,7 @@ async fn expedition_advanced_sheets(pool: PgPool) {
                 if level == 6 { 20 } else { level },
                 Default::default(),
             ));
-            let next = play(&session, &world, id, Some((rev, action)))
+            let next = play(&session, &world, id, Some((rev, action.clone())))
                 .await
                 .unwrap();
             assert_eq!(
@@ -1335,7 +1344,7 @@ async fn story_recovery_and_duplicate_settlement(pool: PgPool) {
     let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
     let first = roster.enter(id).await.unwrap();
     play(&first, &world, id, None).await.unwrap();
-    for (revision, action) in [Story(550), East, Talk(521), Reply(540)]
+    for (revision, action) in [Story(550), East, Talk(521), Reply("cross".into())]
         .into_iter()
         .enumerate()
     {
@@ -1345,7 +1354,7 @@ async fn story_recovery_and_duplicate_settlement(pool: PgPool) {
     }
     let before = load_expedition(&pool).await;
     assert!(
-        play(&first, &world, id, Some((2, Reply(540))))
+        play(&first, &world, id, Some((2, Reply("cross".into()))))
             .await
             .is_err()
     );
@@ -1363,7 +1372,7 @@ async fn story_recovery_and_duplicate_settlement(pool: PgPool) {
     play(&resumed, &world, id, Some((5, Take))).await.unwrap();
     let finish = Some((6, Extract));
     let (a, b) = tokio::join!(
-        play(&resumed, &world, id, finish),
+        play(&resumed, &world, id, finish.clone()),
         play(&resumed, &world, id, finish)
     );
     assert_eq!(a.unwrap().revision, "7");
@@ -1415,7 +1424,7 @@ async fn additive_dialogue_preserves_two_companies(pool: PgPool) {
         let yaml = include_str!("../../../content/play/dialogue/edric.yaml").replace(
             "  return:\n",
             &format!(
-                "      - {{id: round_99001, say: 'Another round?', go: {destination}}}\n  return:\n"
+                "      - {{id: round, say: 'Another round?', go: {destination}}}\n  return:\n"
             ),
         );
         *b.dialogue.iter_mut().find(|d| d.id == "edric").unwrap() =
@@ -1447,14 +1456,16 @@ async fn additive_dialogue_preserves_two_companies(pool: PgPool) {
                     .unwrap()
                     .responses
                     .iter()
-                    .any(|r| r.0 == 99001)
+                    .any(|r| r.0 == "round")
             );
         } else {
             assert!(scene.story.dialogue.is_none());
         }
     }
     assert_eq!(before, snapshot().await.unwrap());
-    let invalid = extend("return");
+    let mut invalid = extend("return");
+    World::load(&pool, "west", extend("return")).await.unwrap();
+    invalid.release.version += 1;
     assert!(matches!(
         World::load(&pool, "west", invalid).await,
         Err(Error::Content(_))
@@ -1478,32 +1489,32 @@ async fn promised_contract_survives_concurrent_departure_and_catalogue_addition(
         Talk(10),
         Leave,
         Talk(11),
-        Reply(1102),
-        Reply(1104),
-        Reply(1107),
-        Reply(1108),
+        Reply("join_supper".into()),
+        Reply("earthquake".into()),
+        Reply("door".into()),
+        Reply("departure".into()),
         Leave,
         Talk(10),
-        Reply(1006),
-        Reply(1008),
+        Reply("letter".into()),
+        Reply("ask_trust".into()),
         Leave,
         Talk(10),
-        Reply(1003),
+        Reply("alone".into()),
         Leave,
         Story(100),
         East,
         East,
         Talk(12),
-        Reply(1305),
-        Reply(1307),
+        Reply("ration".into()),
+        Reply("copper".into()),
         Leave,
         Extract,
         Talk(10),
-        Reply(1024),
+        Reply("rations".into()),
         Leave,
         Talk(10),
-        Reply(1030),
-        Reply(1031),
+        Reply("stores".into()),
+        Reply("need".into()),
         Leave,
     ] {
         scene = play(
@@ -1531,7 +1542,7 @@ async fn promised_contract_survives_concurrent_departure_and_catalogue_addition(
     let revision = scene.revision.parse::<i64>().unwrap();
     let command = Some((revision, Depart(job.id)));
     let (a, b) = tokio::join!(
-        play(&session, &world, id, command),
+        play(&session, &world, id, command.clone()),
         play(&session, &world, id, command)
     );
     assert_eq!(a.unwrap().revision, (revision + 1).to_string());
@@ -1694,18 +1705,18 @@ async fn harvest_gate_and_additive_upgrade_preserve_saved_decisions(pool: PgPool
                 Talk(10),
                 Leave,
                 Talk(11),
-                Reply(1101),
-                Reply(1102),
-                Reply(1104),
-                Reply(1106),
-                Reply(1108),
+                Reply("tapping".into()),
+                Reply("join_supper".into()),
+                Reply("earthquake".into()),
+                Reply("bench".into()),
+                Reply("departure".into()),
                 Leave,
                 Talk(10),
-                Reply(1006),
-                Reply(1008),
+                Reply("letter".into()),
+                Reply("ask_trust".into()),
                 Leave,
                 Talk(68),
-                Reply(6800),
+                Reply("brief".into()),
                 Leave,
                 Story(680),
                 East,
@@ -1719,11 +1730,11 @@ async fn harvest_gate_and_additive_upgrade_preserve_saved_decisions(pool: PgPool
                 Interact(0, Verb::Force),
                 East,
                 Talk(69),
-                Reply(6801),
+                Reply("redirect".into()),
                 Leave,
                 Extract,
                 Talk(68),
-                Reply(if i == 4 { 6901 } else { 6902 }),
+                Reply(if i == 4 { "feed_crews" } else { "feed_school" }.into()),
                 Leave,
             ]);
         }
@@ -1732,40 +1743,74 @@ async fn harvest_gate_and_additive_upgrade_preserve_saved_decisions(pool: PgPool
             // across an additive update and rejected changes to the gate.
             path.extend([
                 Talk(3),
-                Reply(1201),
-                Reply(1203),
+                Reply("register".into()),
+                Reply("convoy".into()),
                 Leave,
                 Story(100),
                 East,
                 Talk(13),
-                Reply(1310),
+                Reply("tally".into()),
                 Leave,
                 East,
                 Talk(12),
-                Reply(1301),
+                Reply("lift".into()),
                 Leave,
                 Extract,
                 Talk(10),
-                Reply(1021),
+                Reply("clerk".into()),
                 Leave,
             ]);
             let read = Interact(0, Verb::Read);
             for (quest, route, answer) in [
-                (40, vec![East, read, North, South, East, East], 4001),
-                (41, vec![South, read, East, East, read, West, North], 4101),
-                (42, vec![West, read, South, East, South], 4203),
+                (
+                    40,
+                    vec![East, read.clone(), North, South, East, East],
+                    "haul",
+                ),
+                (
+                    41,
+                    vec![South, read.clone(), East, East, read.clone(), West, North],
+                    "protect_register",
+                ),
+                (
+                    42,
+                    vec![West, read.clone(), South, East, South],
+                    "wait_for_crossing",
+                ),
                 (
                     43,
-                    vec![North, read, West, read, East, East, read, North],
-                    4301,
+                    vec![
+                        North,
+                        read.clone(),
+                        West,
+                        read.clone(),
+                        East,
+                        East,
+                        read.clone(),
+                        North,
+                    ],
+                    "read_aloud",
                 ),
-                (44, vec![South, East, North, read, South, East], 4401),
+                (
+                    44,
+                    vec![South, East, North, read.clone(), South, East],
+                    "isolate",
+                ),
                 (
                     45,
                     vec![
-                        East, read, North, West, read, North, South, East, East, North,
+                        East,
+                        read.clone(),
+                        North,
+                        West,
+                        read.clone(),
+                        North,
+                        South,
+                        East,
+                        East,
+                        North,
                     ],
-                    4501,
+                    "seal",
                 ),
             ] {
                 let action = |v| Interact(0, v);
@@ -1854,19 +1899,34 @@ async fn harvest_gate_and_additive_upgrade_preserve_saved_decisions(pool: PgPool
                     ]),
                     _ => {}
                 }
-                path.extend([Talk(40), Reply(4000 + quest), Leave, Story(10 * quest + 1)]);
+                path.extend([
+                    Talk(40),
+                    Reply(
+                        [
+                            "enter_duct",
+                            "visit_court",
+                            "hear_pump_hand",
+                            "present_records",
+                            "follow_toll_road",
+                            "last_shift",
+                        ][(quest - 40) as usize]
+                            .into(),
+                    ),
+                    Leave,
+                    Story(10 * quest + 1),
+                ]);
                 path.extend(route);
                 path.push(Talk(quest + 1));
                 if quest == 45 {
-                    path.push(Reply(4590));
+                    path.push(Reply("relief".into()));
                 }
-                path.extend([Reply(answer), Leave, Extract]);
+                path.extend([Reply(answer.into()), Leave, Extract]);
             }
             path.extend([
                 Talk(40),
-                Reply(4046),
-                Reply(4090),
-                Reply(4605),
+                Reply("call_delegates".into()),
+                Reply("settle".into()),
+                Reply("free_and_seal".into()),
                 Leave,
                 Story(461),
                 Interact(0, Verb::Secure),
@@ -1891,7 +1951,7 @@ async fn harvest_gate_and_additive_upgrade_preserve_saved_decisions(pool: PgPool
             ]);
         }
         for (rev, action) in path.into_iter().enumerate() {
-            play(&session, &old, id, Some((rev as i64, action)))
+            play(&session, &old, id, Some((rev as i64, action.clone())))
                 .await
                 .unwrap_or_else(|err| panic!("{action:?}: {err:?}"));
         }
@@ -1966,7 +2026,10 @@ async fn forged_stock_survives_restart_and_concurrent_purchase(pool: PgPool) {
         3,
         Move::Inventory(InventoryAction::Trade(Trade::Buy, piece.key, 1, *price)),
     ));
-    let (left, right) = tokio::join!(play(&b, &reopened, id, buy), play(&b, &reopened, id, buy));
+    let (left, right) = tokio::join!(
+        play(&b, &reopened, id, buy.clone()),
+        play(&b, &reopened, id, buy)
+    );
     assert_eq!(left.unwrap().revision, "4");
     assert_eq!(right.unwrap().revision, "4");
     let after = load_expedition(&pool).await;

@@ -282,7 +282,7 @@ impl Play {
                         selection::navigate(key, &mut self.reading.reply, d.responses.len().max(1));
                         return None;
                     }
-                    Move::Reply(d.responses.get(self.reading.reply)?.0)
+                    Move::Reply(d.responses.get(self.reading.reply)?.0.clone())
                 }
             }
         } else {

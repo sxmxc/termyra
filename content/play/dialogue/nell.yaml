@@ -10,7 +10,7 @@ nodes:
   topics_start:
     say: ''
     options:
-      - id: answer_1_4401
+      - id: isolate
         say: Use the chapel yard for isolation. Give the sisters the well.
         when: visited_sheds and read_linen and visited_isolation
         then:
@@ -18,7 +18,7 @@ nodes:
               - 44
               - 1
         go: answer_1
-      - id: answer_2_4402
+      - id: guard
         say: Keep the cordon. Pass supplies under guard.
         when: visited_sheds and read_linen
         then:
@@ -26,7 +26,7 @@ nodes:
               - 44
               - 2
         go: answer_2
-      - id: answer_3_4403
+      - id: move_families
         say: Move families into the sheds under watch before the ground gives.
         when: visited_sheds and read_linen and (disabled_charge or outcome_12_2 or outcome_31_1 or
           outcome_62_1 or outcome_72_1 or outcome_63_1 or outcome_73_1)
@@ -35,7 +35,7 @@ nodes:
               - 44
               - 3
         go: answer_3
-      - id: drain_4490
+      - id: drain
         say: What would make an early crossing safe?
         when: read_linen
         then:

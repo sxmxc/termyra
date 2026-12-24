@@ -12,20 +12,20 @@ nodes:
   topics_welcome:
     say: ''
     options:
-      - id: miller_601
+      - id: miller
         say: Are you playing both sides?
         go: miller
-      - id: route_602
+      - id: route
         say: How do you find people in Dunwarren?
         go: route
-      - id: reading_603
+      - id: reading
         say: Do you ever read the letters?
         go: reading
-      - id: stair_604
+      - id: stair
         say: Edric says the third stair tips.
         when: met_1
         go: stair
-      - id: parcel_1221
+      - id: parcel
         say: Could you carry medicine past the mine office?
         when: active_11
         go: parcel
@@ -42,16 +42,16 @@ nodes:
     say: Neither. A miller in Briarholt’s playing a wheelwright in Dunwarren. I carry a move each
       way. That’s the miller there, in bone.
     options:
-      - id: winters_605
+      - id: winters
         say: How long have they been playing?
         go: winters
-      - id: wheelwright_606
+      - id: wheelwright
         say: Your miller’s in trouble.
         go: wheelwright
-      - id: rate_607
+      - id: rate
         say: What do they pay you?
         go: rate
-      - id: both_sides_613
+      - id: both_sides
         say: I could remember a whole game of moves.
         when: trait_iron_memory
         go: both_sides
@@ -61,10 +61,10 @@ nodes:
   wheelwright:
     say: You see it too? The wheelwright hasn’t spotted it yet. I’ve had to sit on my hands twice.
     options:
-      - id: saddle_608
+      - id: saddle
         say: You could give a hint.
         go: saddle
-      - id: spoil_609
+      - id: spoil
         say: I wouldn’t spoil it either.
         go: spoil
   rate:
@@ -77,10 +77,10 @@ nodes:
     say: I start at the market and ask who’s seen them. Half my letters say ‘by the steps’. There
       are nine flights down from the market alone.
     options:
-      - id: hard_part_610
+      - id: hard_part
         say: What’s it like carrying letters underground?
         go: hard_part
-      - id: elbows_611
+      - id: elbows
         say: Ever get sent to the wrong level?
         when: race_goblin
         go: elbows
@@ -124,7 +124,7 @@ nodes:
     say: The salts got here dry. More than I can say for the courier. Found a drain that runs right
       under the weighbridge.
     options:
-      - id: rope_1330
+      - id: rope
         say: Could you make another trip?
         then:
           - decide: courier_engaged
@@ -137,7 +137,7 @@ nodes:
     say: Depends how ill they are. I can take salts. I can take a little lint. If you want a barrel,
       you’ll have to teach it to crawl.
     options:
-      - id: sent_1222
+      - id: sent
         say: Tell Nett the route. Keep the letter here.
         then:
           - finish:
@@ -146,7 +146,7 @@ nodes:
           - accept: 12
           - discover: 104
         go: sent
-      - id: barrel_1223
+      - id: barrel
         say: We may need the barrel.
         go: barrel
   sent:
