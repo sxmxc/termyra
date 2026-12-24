@@ -82,3 +82,5 @@ After you complete a job, check the top of Orla’s Buy tab for up to two forged
 *Favorite prevents sale, deposit and dropping. Choose Favorite again to remove protection.*
 
 [Inventory and Equipment screens](/termyra/interface/inventory/) · [Merchant and Storage screens](/termyra/interface/merchant/)
+
+At the merchant, highlight a spare item and use **S** to review a sale or **D** to review storage. **C** opens a comparison for equipment. Check the wearer, displaced equipment and price before confirming. **Esc** cancels.

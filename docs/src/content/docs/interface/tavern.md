@@ -12,7 +12,7 @@ The Tin Bell is a safe location. <kbd>Left</kbd> / <kbd>Right</kbd> switches bet
 *The Adventure board is selected. <kbd>Enter</kbd> opens it.*
 
 1. **Location.** Read the name of the inn and the safety indicator along the border.
-2. **Services and People.** Use <kbd>Up</kbd> / <kbd>Down</kbd> to choose a service or [talk to someone](/termyra/interface/conversations/). The description changes with your selection.
+2. **Services and People.** Use <kbd>Up</kbd> / <kbd>Down</kbd> to choose a service or [talk to someone](/termyra/interface/conversations/). Check the visiting count before you leave. Some people move on as the story changes.
 3. **Character.** Check HP, class resource, armor class (AC), gold, company and tonics before leaving.
 4. **Chat.** Press <kbd>/</kbd> to write. The bracketed channel shows who will hear you.
 5. **Adventurers.** Press <kbd>P</kbd> to select another player for a whisper, inspection or block. **You** marks your own entry.

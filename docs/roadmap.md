@@ -103,7 +103,7 @@ Solo and company routes reach levels 16–20 without mandatory procedural work. 
 
 ### P8-02 — Procedural variety, equipment, economy and balance
 
-The owner accepted and closed P8-02 after independent review of play 27. Acceptance covers procedural assignment and employer selection, fewer repeated encounter compositions, campaign-dependent opportunities, five additional inhabitants, equipment generation and optional exploration, rotating forged stock, personal campaign XP and personal adventure improvements. The review includes save compatibility and verification. P8-03 is in progress.
+The owner accepted and closed P8-02 after independent review of play 27. Acceptance covers procedural assignment and employer selection, fewer repeated encounter compositions, campaign-dependent opportunities, five additional inhabitants, equipment generation and optional exploration, rotating forged stock, personal campaign XP and personal adventure improvements. The review includes save compatibility and verification. P8-03 awaits owner review.
 
 Give players reasons to choose a particular employer, family or optional room during and after the campaign. Build on P8-01 decisions in later offers. Tune the existing Director, encounter generation and reusable content across all five families. New inhabitants and enemy combinations should change tactics. Renaming enemies or inflating health adds little variety.
 
@@ -114,6 +114,8 @@ Make desirable equipment easier to pursue while preserving surprise. Explain sou
 ### P8-03 — Player experience, accessibility and social safety
 
 Carry the visual style of the [Dusk menu](engineering/interface.md#signed-out-menu) into play with original terminal illustrations and a consistent visual language for rolls, combat and comparisons. Extend the [shared interface](design/gameplay/README.md) on both clients so players can follow P8-01 stories in a journal of what they know, judge P8-02 equipment and advance a company without repeated confirmations. Keep recruitment at the tavern, company management in the sheet and storage with the merchant.
+
+The journal has Active, Completed, Discoveries, People and Bestiary tabs. Keep its contents scoped to established character knowledge. Support long, plain-text paragraphs and retain compact navigation. The separate narrative rewrite remains outside this milestone.
 
 Help players find invitations and conversations, act on described objects and manage unwanted gear. Keep choices deliberate and tactical information readable from 80×24 through larger layouts, with or without artwork, motion or color.
 

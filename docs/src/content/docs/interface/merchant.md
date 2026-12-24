@@ -12,7 +12,7 @@ Press <kbd>M</kbd> at the Tin Bell. [Trade and storage](/termyra/playing/equipme
 
 1. **Tabs.** <kbd>Left</kbd> / <kbd>Right</kbd> switches between Buy, Sell / Store, Buyback and Storage.
 2. **Stock.** Highlight a row and read the available quantity, weight and unit price.
-3. **Properties.** Read what the item does before buying it.
+3. **Properties.** Read what the item does before buying it. Use **C** for equipment comparisons. Review the wearer and any item that would be displaced.
 4. **Wearer.** <kbd>W</kbd> cycles comparisons through the company. Review the selected loadout.
 5. **Totals.** Check weight and saved gold. A purchase goes to your pack.
 6. **Actions.** <kbd>Enter</kbd> opens choices. Adjust quantity with <kbd>Left</kbd> / <kbd>Right</kbd> and check the total before confirming.

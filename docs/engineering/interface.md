@@ -66,3 +66,9 @@ The [approved study](../design/gameplay/README.md) governs cell roles. Use Ratat
 Use the shared [Settings editor](https://sxmxc.github.io/termyra/interface/#settings-and-playback) for device preferences. Keep a draft for preview and write only on Apply. Platform adapters own storage and wakeups. Pause the presentation while reading combat history, editing settings or chatting. Consume playback controls before evaluating gameplay input. Keep outcome dialogs readable until dismissed.
 
 Name the actor and target. Group a cost with the action and reveal damage, healing and conditions with the corresponding meters. Keep full calculations in expanded history. Distinguish witness speech, observable events and available commands. Describe payment, optional work and losses separately.
+
+## Reading and social controls
+
+Keep long material in a scrollable reading area. Reserve room for responses and navigation. Preserve the selected journal section and individual list positions while browsing. At compact widths open a separate detail view. The server selects known entries, outcomes and combat traits. Avoid fixed scaled statistics in permanent records.
+
+Use badges from the realm for staff identity. A selected message can be reported or blocked. Keep staff actions separate from public chat. Administrator input uses a masked field and never enters draft history.

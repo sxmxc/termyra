@@ -8,7 +8,7 @@ The Tin Bell in Lastbridge is your home in every realm. Each realm has its own p
 
 ## Services and People
 
-Switch with <kbd>Left</kbd> and <kbd>Right</kbd>. Edric offers a bed, Orla trades and stores gear, Mara has the board and Ysra introduces recruits. Brother Cael and Nett have time for a conversation. Visitors come and go. The [inn’s history](/termyra/world/tin-bell/) introduces the regulars.
+Switch with <kbd>Left</kbd> and <kbd>Right</kbd>. Edric offers a bed, Orla trades and stores gear, Mara has the board and Ysra introduces recruits. Brother Cael and Nett have time for a conversation. The People tab counts visitors who may leave. Look for **Visiting** beside their names. Ask around before taking a choice that closes an opportunity. At the start, talk to Brin and Elian about supper. The [inn’s history](/termyra/world/tin-bell/) introduces the regulars.
 
 | Task | Key |
 | --- | --- |
@@ -64,3 +64,5 @@ The board, exploration and combat support a chat overlay. Realm and Whisper rema
 Select **Report player** from an adventurer’s actions. For a specific message, focus its chat tab and press <kbd>H</kbd>. Use the arrows to find a message. Press <kbd>B</kbd> to block its sender, or <kbd>Enter</kbd> to start a report. Choose a reason, type an optional explanation and use <kbd>Tab</kbd> to include a block. Review before submitting.
 
 Ordinary chat has no permanent archive. The realm can verify a selected message for up to 30 minutes, subject to a memory limit. Only the reported message is retained as evidence. If it has expired, include an explanation and report the player. Keep your private report number.
+
+Staff have **[MOD]** or **[ADMIN]** badges. **[SERVER]** marks an operational notice. These notices remain available with social participation off. A silence limits sending across your characters in this realm. A ban prevents entry. Use the operator’s published support contact for appeals.
