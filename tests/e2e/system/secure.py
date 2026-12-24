@@ -540,6 +540,7 @@ def inspect_directory(name,password,last):
         page.keyboard.press("l")
         assert page.evaluate("document.activeElement.autocomplete==='username' && !document.activeElement.value")
         page.get_by_label("Username or email").fill(name)
+        press(page, "Tab")
         field=page.locator('input[type="password"]')
         field.fill(password)
         with page.expect_response(ORIGIN+"/api/v1/auth/login") as login:

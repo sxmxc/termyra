@@ -168,6 +168,11 @@ def remembered(name,password):
         raise AssertionError("Expired remember credential accepted")
 def realm_checks(cookie):
     from websockets.sync.client import connect
+    contracts = json.loads(subprocess.check_output([
+        "node", "--input-type=module", "-e",
+        'import {protocols} from "./scripts/lib/versions.mjs"; console.log(JSON.stringify(protocols()))',
+    ]))
+    entry, character, roster = (contracts[k] for k in ("entry", "character", "roster"))
     with urlopen(Request(ORIGIN+"/api/v1/realms",headers={"Cookie":cookie}),context=TLS,timeout=8) as response:
         directory=sorted(json.load(response),key=lambda item:item["name"])
         assert [entry["id"] for entry in directory]==["local-normal","local-hardcore"]
@@ -182,11 +187,11 @@ def realm_checks(cookie):
     def connection(realm):
         return connect(f"wss://{ORIGIN[8:]}/realms/{realm}/ws", ssl=TLS, origin=ORIGIN, open_timeout=5)
 
-    def redeem(ws, secret, version=3):
+    def redeem(ws, secret, version=entry):
         ws.send(json.dumps({"version": version, "ticket": secret}))
         return json.loads(ws.recv(timeout=6))["type"]
 
-    def enter(realm, secret, version=3):
+    def enter(realm, secret, version=entry):
         with connection(realm) as ws:
             return redeem(ws, secret, version)
 
@@ -207,12 +212,12 @@ def realm_checks(cookie):
     # Disconnect after entry. A fresh ticket is required even after an unclean close.
     interrupted=ticket()
     with connect(directory[0]["endpoint"],ssl=TLS,origin=ORIGIN,open_timeout=5) as ws:
-        ws.send(json.dumps({"version":3,"ticket":interrupted}))
+        ws.send(json.dumps({"version":entry,"ticket":interrupted}))
         assert json.loads(ws.recv(timeout=6))["type"]=="entered"
         # Leave an unconfirmed draft behind. Its token must die with the socket.
         for index,cmd in enumerate([{"type":"recommend","race":0,"class":0},
                                     {"type":"review","name":"Winter Rain","pronouns":None}],1):
-            ws.send(json.dumps(dict(version=4,request=index,command=cmd)))
+            ws.send(json.dumps(dict(version=character,request=index,command=cmd)))
             draft=json.loads(ws.recv(timeout=6))
             if index==1:
                 assert draft["build"]["details"]["training"]
@@ -222,9 +227,9 @@ def realm_checks(cookie):
     assert enter("normal",interrupted)=="rejected"
     token=ticket()
     with connection("normal") as ws:
-        ws.send(json.dumps({"version":3,"ticket":token}))
+        ws.send(json.dumps({"version":entry,"ticket":token}))
         assert json.loads(ws.recv(timeout=6))["type"]=="entered"
-        for version,after,error in [(1,"","incompatible"),(9,"-1","invalid"),(9,"",None)]:
+        for version,after,error in [(1,"","incompatible"),(roster,"-1","invalid"),(roster,"",None)]:
             ws.send(json.dumps(dict(version=version,request=42,command=dict(type="list",archive=False,after=after))))
             result=json.loads(ws.recv(timeout=5))
             if error:
@@ -232,7 +237,7 @@ def realm_checks(cookie):
             else:
                 assert result==dict(type="roster",request=42,page=dict(slots=5,used=0,archive=False,rows=[],more=False))
         def command(connection,kind,**fields):
-            connection.send(json.dumps(dict(version=9 if kind=="list" else 4,request=43,command=dict(type=kind,**fields))))
+            connection.send(json.dumps(dict(version=roster if kind=="list" else character,request=43,command=dict(type=kind,**fields))))
             reply=json.loads(connection.recv(timeout=6))
             assert reply["request"]==43
             return reply
@@ -249,7 +254,7 @@ def realm_checks(cookie):
         assert command(ws,"list",archive=False,after="")["page"]["used"]==1
         key=saved["id"]
         with connect(directory[0]["endpoint"],ssl=TLS,origin=ORIGIN,open_timeout=5) as other:
-            other.send(json.dumps(dict(version=3,ticket=ticket())))
+            other.send(json.dumps(dict(version=entry,ticket=ticket())))
             assert json.loads(other.recv(timeout=6))["type"]=="entered"
             assert command(other,"confirm",token=review["token"])["code"]=="stale"
             pending=command(ws,"prepare",id=key,change="delete")
