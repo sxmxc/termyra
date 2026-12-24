@@ -411,9 +411,12 @@ impl Play {
                 self.sheet_tab = 6;
                 let mut cmd = self.inspect();
                 if let CharacterCommand::Character { plan, .. } = &mut cmd {
-                    *plan = Some(protocol::company::Development {
-                        retrain: true,
-                        ..Default::default()
+                    *plan = Some(protocol::inspection::Review {
+                        base: protocol::company::Development {
+                            retrain: true,
+                            ..Default::default()
+                        },
+                        edit: None,
                     });
                 }
                 return Some(cmd);

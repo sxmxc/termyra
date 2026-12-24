@@ -59,7 +59,7 @@ Moths distract, sentinels brace before crushing and acolytes heal. An Echo sings
 
 The [play policy](../../content/play/progression.json) pins cumulative thresholds, class features and specialization benefits with each release. Encounters pay 12 XP on victory. Significant discoveries and successful techniques pay 6 once per object. Completion pays 50, 80, 115, 155, 205 or 275 XP by tier on extraction. Rescued companies retain earned encounter and discovery XP. Active members receive the total and each reserve gets half rounded down once per settlement. At settlement each retained member has at least the threshold two earned levels behind the player. Newly generated prospects start at this same floor and take automatic levels only up to the first decision. For example, at 3,885 player XP the floor is 3,220 XP (level 18). Switching a reserve into the lineup keeps its build.
 
-Review one member’s full plan at safety. Defaults favor the primary attribute, then Constitution, Dexterity, Strength, Wisdom, Intelligence and Charisma, skipping capped scores. Training favors the strongest governing attribute. Other decisions follow author order. Changing a decision resets later selections. Confirm once or leave without spending XP or applying any benefit.
+Review one member’s full plan at safety. Defaults favor the primary attribute, then Constitution, Dexterity, Strength, Wisdom, Intelligence and Charisma, skipping capped scores. Training favors the strongest governing attribute. Other decisions follow author order. Later choices carry forward where eligible. Review any replacements. Plans without choices apply with one press of Enter. Confirm once or leave without spending XP or applying any benefit.
 
 | Levels | Development |
 | --- | --- |

@@ -717,34 +717,7 @@ impl Live {
                 for gain in &s.gains {
                     detail.push_str(&format!(" · {gain}"))
                 }
-                let mut note = if s.options.is_empty() {
-                    String::new()
-                } else {
-                    format!(
-                        "{} / {} · {}{}",
-                        index + 1,
-                        s.options.len(),
-                        if index == 0 { "Default · " } else { "" },
-                        label
-                    )
-                };
-                for (j, technique) in s.techniques.iter().enumerate() {
-                    let target = if s.options.is_empty() {
-                        &mut detail
-                    } else {
-                        &mut note
-                    };
-                    let title = if s.mastery {
-                        if j == 0 {
-                            "Current".into()
-                        } else {
-                            "After mastery".into()
-                        }
-                    } else {
-                        format!("Lv {} {}", technique.level, technique.name)
-                    };
-                    target.push_str(&format!(" · {title} · {}", technique_details(technique)));
-                }
+                let note = if s.options.is_empty() { "" } else { label };
                 Entry::new(
                     [label, &s.level.to_string(), &s.hp[1].to_string()],
                     &progress,
@@ -757,7 +730,7 @@ impl Live {
     }
 }
 
-fn technique_details(t: &protocol::company::TechniquePreview) -> String {
+pub(super) fn technique_details(t: &protocol::company::TechniquePreview) -> String {
     let target = match t.aim {
         Aim::One => "one foe",
         Aim::Pair => "two living foes required",

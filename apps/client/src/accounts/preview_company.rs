@@ -312,6 +312,28 @@ mod tests {
     }
 
     #[test]
+    fn automatic_training_applies_in_one_action() {
+        let mut f = fixture(30);
+        let r = f.roster.as_mut().unwrap();
+        let roster::Mode::Play(p) = &r.mode else {
+            panic!()
+        };
+        let l = r.live.as_mut().unwrap();
+        let a = l.data.advancement.as_mut().unwrap();
+        a.steps.truncate(1);
+        a.steps[0].options.clear();
+        assert!(l.automatic());
+        assert!(matches!(
+            l.management(KeyCode::Enter, p),
+            Some(CharacterCommand::Play {
+                action: Some(protocol::play::Move::Company(
+                    protocol::company::CompanyAction::Advance(0, _, _)
+                )),
+                ..
+            })
+        ));
+    }
+    #[test]
     fn advancement_is_private_and_requires_review() {
         let mut f = fixture(30);
         let r = f.roster.as_mut().unwrap();
@@ -324,7 +346,7 @@ mod tests {
         assert!(matches!(
             l.management(KeyCode::Char('r'), p),
             Some(CharacterCommand::Character { plan: Some(plan), .. })
-                if plan.picks.iter().all(|&pick| pick == 0)
+                if plan.base.picks.iter().all(|&pick| pick == 0)
         ));
         let party = l.party.as_ref().unwrap();
         assert!(party.members().flatten().all(|id| {

@@ -69,6 +69,16 @@ impl Feature {
         }
     }
 }
+// Local to a single edit of one member's plan against one book. Never persisted.
+#[derive(PartialEq)]
+enum Pick {
+    Attribute(usize),
+    Path(usize),
+    Direction(String, u8),
+    Mastery(u8, usize),
+    Training(String),
+}
+
 impl Progression {
     pub fn thresholds(&self) -> [u32; 20] {
         self.thresholds
@@ -316,6 +326,15 @@ impl Progression {
         }
     }
     pub(super) fn raise(&self, h: &mut Hero, pick: u8, b: &Book) -> Result<Promotion, Error> {
+        self.raise_with_options(h, pick, b, |_| {})
+    }
+    fn raise_with_options(
+        &self,
+        h: &mut Hero,
+        pick: u8,
+        b: &Book,
+        mut option: impl FnMut(Pick),
+    ) -> Result<Promotion, Error> {
         let level = h
             .level
             .checked_add(1)
@@ -346,6 +365,7 @@ impl Progression {
             }
             order.retain(|&j| h.attributes[j] < 20);
             for &j in &order {
+                option(Pick::Attribute(j));
                 let score = h.attributes[j];
                 let new = (score + 2).min(20);
                 let name = ["STR", "DEX", "CON", "INT", "WIS", "CHA"][j];
@@ -359,7 +379,8 @@ impl Progression {
             h.attributes[j] = (h.attributes[j] + 2).min(20);
             h.dexterity = h.attributes[1];
         } else if level == first {
-            for path in &school.paths {
+            for (index, path) in school.paths.iter().enumerate() {
+                option(Pick::Path(index));
                 let mut label = format!(
                     "{} · {} · {} +2 · {} · L{second} {} · L{fork} {} or {} · L{cap} {} and {}",
                     path.id.replace('_', " "),
@@ -390,6 +411,7 @@ impl Progression {
                     && !h.mastery.contains_key(&s.id)
             }) {
                 for (j, m) in skill.mastery.iter().enumerate() {
+                    option(Pick::Mastery(skill.id, j));
                     if options.len() == i {
                         selected = Some((skill.id, j as u8));
                         techniques.push(self.preview(skill, class));
@@ -431,6 +453,7 @@ impl Progression {
                 std::cmp::Reverse(b.guide.attributes.get(k).map(|&j| h.attributes[j]))
             });
             for k in &eligible {
+                option(Pick::Training(k.clone()));
                 options.push(format!(
                     "{} · {title} · training +{} → +{}",
                     k.replace('_', " "),
@@ -459,6 +482,9 @@ impl Progression {
                 features.push(path.late)
             }
             if level == fork {
+                for n in 0..2 {
+                    option(Pick::Direction(path.id.clone(), n));
+                }
                 gains.push(format!("{} +2", path.skill));
                 options.extend(
                     path.directions
@@ -506,16 +532,14 @@ impl Progression {
             options,
         })
     }
-    /// Both the read-only review and the locked command project from the same original hero.
-    pub fn project(
+    fn start(
         &self,
         h: &Hero,
-        kit: &Inventory,
-        xp: u64,
         b: &Book,
+        xp: u64,
         target: u8,
-        plan: Development,
-    ) -> Result<(Hero, Advancement), Error> {
+        retrain: bool,
+    ) -> Result<(Hero, u64), Error> {
         let mut next = h.clone();
         let c = b
             .classes
@@ -523,7 +547,7 @@ impl Progression {
             .find(|c| c.id == h.class)
             .ok_or(Error::InvalidDefinition)?;
         let mut fee = 0;
-        if plan.retrain {
+        if retrain {
             if target != h.level || !(2..=h.level).any(|l| self.decision(l)) {
                 return Err(Error::Unavailable);
             }
@@ -549,6 +573,71 @@ impl Progression {
         if target <= next.level || target > self.earned(xp) {
             return Err(Error::Unavailable);
         }
+        Ok((next, fee))
+    }
+
+    /// Rebuild the old and edited paths in lockstep. A valid index can mean a
+    /// different skill after an edit, so compare the identity at each level.
+    /// The returned plan still requires normal projection and locked validation.
+    pub fn revise(
+        &self,
+        h: &Hero,
+        b: &Book,
+        xp: u64,
+        mut plan: Development,
+        level: u8,
+        choice: u8,
+    ) -> Result<(Development, Vec<u8>), Error> {
+        let target = if plan.retrain {
+            h.level
+        } else {
+            self.earned(xp)
+        };
+        let (mut old, _) = self.start(h, b, xp, target, plan.retrain)?;
+        if level <= old.level || level > target || !self.decision(level) {
+            return Err(Error::Unavailable);
+        }
+        let mut new = old.clone();
+        let mut replaced = Vec::new();
+        for n in old.level + 1..=target {
+            let pick = &mut plan.picks[usize::from(n - 2)];
+            let mut keys = Vec::new();
+            self.raise_with_options(&mut old, *pick, b, |key| keys.push(key))?;
+            if n == level {
+                *pick = choice;
+            } else if n > level
+                && let Some(key) = keys.get(usize::from(*pick))
+            {
+                let mut eligible = Vec::new();
+                // Probe the same authoritative alternatives on a scratch hero.
+                self.raise_with_options(&mut new.clone(), 0, b, |key| eligible.push(key))?;
+                *pick = if let Some(index) = eligible.iter().position(|k| k == key) {
+                    u8::try_from(index).map_err(|_| Error::Limit)?
+                } else {
+                    replaced.push(n);
+                    0
+                };
+            }
+            self.raise(&mut new, *pick, b)?;
+        }
+        Ok((plan, replaced))
+    }
+    /// Both the read-only review and the locked command project from the same original hero.
+    pub fn project(
+        &self,
+        h: &Hero,
+        kit: &Inventory,
+        xp: u64,
+        b: &Book,
+        target: u8,
+        plan: Development,
+    ) -> Result<(Hero, Advancement), Error> {
+        let (mut next, fee) = self.start(h, b, xp, target, plan.retrain)?;
+        let c = b
+            .classes
+            .iter()
+            .find(|c| c.id == h.class)
+            .ok_or(Error::InvalidDefinition)?;
         let mut steps = vec![];
         for (i, &pick) in plan.picks.iter().enumerate() {
             let level = i as u8 + 2;

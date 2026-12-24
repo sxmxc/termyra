@@ -141,6 +141,14 @@ impl Live {
             && self.data.advancement.is_some()
             && self.party.as_ref().is_some_and(|p| !p.ui.field)
     }
+    pub fn automatic(&self) -> bool {
+        self.can_advance()
+            && self
+                .data
+                .advancement
+                .as_ref()
+                .is_some_and(|a| !a.plan.retrain && a.steps.iter().all(|s| s.options.is_empty()))
+    }
     pub fn tabs(&self) -> usize {
         if self.party.is_some() { 9 } else { 6 }
     }
@@ -210,9 +218,12 @@ impl Live {
                     };
                     let member = party.members().nth((party.position()? + step) % n)?;
                     return Some(CharacterCommand::Character {
-                        plan: p.retraining.then_some(protocol::company::Development {
-                            retrain: true,
-                            ..Default::default()
+                        plan: p.retraining.then_some(protocol::inspection::Review {
+                            base: protocol::company::Development {
+                                retrain: true,
+                                ..Default::default()
+                            },
+                            edit: None,
                         }),
                         id: p.sheet.id.clone(),
                         revision: Some(p.scene.revision.clone()),
@@ -225,7 +236,7 @@ impl Live {
         }
         if self.can_advance() {
             let a = self.data.advancement.as_ref()?;
-            if self.popup && key == Enter {
+            if (self.popup || self.automatic()) && key == Enter {
                 self.popup = false;
                 return Some(CharacterCommand::Play {
                     id: p.sheet.id.clone(),
@@ -239,10 +250,13 @@ impl Live {
                     )),
                 });
             }
-            if !self.popup && matches!(key, Char('[' | ']' | 'r' | 'R')) {
-                let mut plan = a.plan;
+            if !self.automatic() && !self.popup && matches!(key, Char('[' | ']' | 'r' | 'R')) {
+                let mut plan = protocol::inspection::Review {
+                    base: a.plan,
+                    edit: None,
+                };
                 if matches!(key, Char('r' | 'R')) {
-                    plan.picks.fill(0)
+                    plan.base.picks.fill(0)
                 } else {
                     let step = a.steps.get(self.selected())?;
                     let n = step.options.len();
@@ -250,10 +264,10 @@ impl Live {
                         return None;
                     }
                     let j = usize::from(step.level - 2);
-                    plan.picks[j] = ((usize::from(plan.picks[j])
+                    let choice = ((usize::from(a.plan.picks[j])
                         + if key == Char('[') { n - 1 } else { 1 })
                         % n) as u8;
-                    plan.picks[j + 1..].fill(0);
+                    plan.edit = Some((step.level, choice));
                 }
                 return Some(CharacterCommand::Character {
                     plan: Some(plan),

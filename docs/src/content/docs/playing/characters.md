@@ -59,7 +59,7 @@ When the company earns levels, choose a member to advance or leave it for later.
 Deployed members earn full expedition XP and reserves half, with a floor two earned levels behind you. New prospects start at that floor.
 
 1. Move through earned levels with <kbd>Up</kbd> / <kbd>Down</kbd>. Use <kbd>[</kbd> and <kbd>]</kbd> to compare alternatives. The plan starts with the first choice at each step.
-2. Work from the earliest decision forward. Changing one restores defaults for later choices. <kbd>R</kbd> restores the whole plan. Use <kbd>Page Up</kbd> / <kbd>Page Down</kbd> to read longer descriptions.
+2. Work from the earliest decision forward. Later choices carry forward where eligible. Review any replacements. Plans without choices apply with one press of Enter. <kbd>R</kbd> restores the whole plan. Use <kbd>Page Up</kbd> / <kbd>Page Down</kbd> to read longer descriptions.
 3. Press <kbd>Enter</kbd> to review every level for this member. <kbd>Esc</kbd> goes back. A second <kbd>Enter</kbd> commits the plan. <kbd>Space</kbd> speeds up the reveal and <kbd>X</kbd> finishes it.
 
 [![Level two raises Neris’s maximum HP to 15 and improves ability attacks](/termyra/screens/level.webp)](/termyra/screens/level.webp)

@@ -22,7 +22,7 @@ impl Roster<'_> {
     pub async fn member_report(
         &self,
         member: Option<u64>,
-        plan: Option<protocol::company::Development>,
+        plan: Option<protocol::inspection::Review>,
         world: &World,
         id: CharacterId,
         session: Option<&Session<'_>>,
@@ -114,7 +114,8 @@ impl Roster<'_> {
             && let Some(g) = game.as_ref().filter(|g| g.context == Context::Home)
         {
             let policy = &world.book.progression;
-            let plan = plan.unwrap_or_default();
+            let review = plan.unwrap_or_default();
+            let mut plan = review.base;
             if plan.retrain && !g.story.tutor {
                 return Err(Error::Unavailable);
             }
@@ -124,6 +125,11 @@ impl Roster<'_> {
                 policy.earned(g.xp)
             };
             if target > g.hero.level || plan.retrain && (2..=target).any(|l| policy.decision(l)) {
+                if let Some((level, choice)) = review.edit {
+                    (plan, data.replaced) = policy
+                        .revise(&g.hero, &world.book, g.xp, plan, level, choice)
+                        .map_err(|_| Error::Unavailable)?;
+                }
                 data.advancement = Some(
                     policy
                         .project(&g.hero, &g.inventory, g.xp, &world.book, target, plan)
@@ -209,6 +215,7 @@ fn subject_report(
         .display_name
         .clone();
     let mut r = Report {
+        replaced: vec![],
         class_id: build.class.clone(),
         advancement: None,
         id: s.id.0.to_string(),

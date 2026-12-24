@@ -295,7 +295,7 @@ def exercise_people(page, term, restart, reconnect):
             if advance:
                 web("Enter", "ADVANCEMENT")
                 timed("ordinary-level", "Tarin · training after settlement")
-                web("Enter", "Confirm all")
+                assert "[Enter] Apply" in page.locator("pre").text_content()
                 web("Enter", "TRAINING COMPLETE")
                 timed("ordinary-result", "Tarin · earned level two")
                 web("Enter", "Safe location")
@@ -503,7 +503,7 @@ def exercise_people(page, term, restart, reconnect):
     web("Enter", "LEVEL UP · EARNED")
     web("Enter", "ADVANCEMENT")
     timed("companion", "Companion · level two")
-    web("Enter", "Confirm all")
+    assert "[Enter] Apply" in page.locator("pre").text_content()
     web("Enter", "TRAINING COMPLETE")
     web("x", "TRAINING COMPLETE")
     web("Enter", "Safe location")

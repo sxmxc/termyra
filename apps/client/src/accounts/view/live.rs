@@ -142,18 +142,71 @@ impl Form {
                     t.title,
                 ));
                 text.push(t.divider(content.width.into()));
-                if p.reveal >= 1 {
-                    text.push(Line::styled(row.body.clone(), t.success))
-                }
-                if p.reveal >= 2 && !row.note.is_empty() {
-                    text.push(Line::default());
-                    text.push(Line::styled("YOUR CHOICE", t.title));
-                    for (i, part) in row.note.split(" · ").enumerate() {
-                        if i <= 2 || p.reveal == 3 {
+                if let Some(a) = &d.advancement
+                    && let Some(s) = a.steps.get(l.selected())
+                {
+                    text.push(Line::styled(
+                        format!("{} · Applied level {}", row.summary, d.level),
+                        t.muted,
+                    ));
+                    for level in &d.replaced {
+                        text.push(Line::styled(format!("Level {level} · Previous choice unavailable. Review the new default."),t.magic));
+                    }
+                    if p.reveal >= 1 || l.automatic() {
+                        for (name, [before, after]) in [
+                            ("Max HP", s.hp.map(i32::from)),
+                            ("Proficiency", s.proficiency.map(i32::from)),
+                            ("Capacity", s.capacity.map(i32::from)),
+                        ] {
                             text.push(Line::styled(
-                                part.to_owned(),
-                                if i == 1 { t.magic } else { t.ink },
-                            ))
+                                format!(
+                                    "{name:<16} {before:>4} → {after:>4}   {:+}",
+                                    after - before
+                                ),
+                                t.success,
+                            ));
+                        }
+                        for gain in &s.gains {
+                            text.push(Line::styled(gain.clone(), t.ink));
+                        }
+                    }
+                    if p.reveal >= 2 || l.automatic() {
+                        let index = usize::from(a.plan.picks[usize::from(s.level - 2)]);
+                        if !s.options.is_empty() {
+                            text.push(Line::styled(
+                                format!("YOUR CHOICE   {} / {}", index + 1, s.options.len()),
+                                t.title,
+                            ));
+                            for (i, opt) in s.options.iter().enumerate() {
+                                text.push(Line::styled(
+                                    format!(
+                                        "{} {}. {}{}",
+                                        if i == index { ">" } else { " " },
+                                        i + 1,
+                                        opt,
+                                        if i == 0 { " (Default)" } else { "" }
+                                    ),
+                                    if i == index { t.magic } else { t.ink },
+                                ));
+                            }
+                        }
+                        if p.reveal >= 3 || l.automatic() {
+                            for (j, technique) in s.techniques.iter().enumerate() {
+                                let title = if s.mastery {
+                                    if j == 0 {
+                                        "Current".into()
+                                    } else {
+                                        "After mastery".into()
+                                    }
+                                } else {
+                                    format!("Lv {} {}", technique.level, technique.name)
+                                };
+                                text.push(Line::styled(title, t.title));
+                                text.push(Line::styled(
+                                    entries::technique_details(technique),
+                                    t.ink,
+                                ));
+                            }
                         }
                     }
                 }
@@ -164,7 +217,7 @@ impl Form {
             } else if done {
                 "[Enter] Continue"
             } else {
-                "[Q/E] Member   [PgUp/Dn] Read   Changing a choice resets later picks."
+                "[Q/E] Member   [PgUp/Dn] Read   Valid later choices carry forward."
             };
             f.render_widget(
                 Paragraph::new(help)

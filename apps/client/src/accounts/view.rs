@@ -96,6 +96,17 @@ impl Form {
                     return vec![("Enter", "Continue", false), ("PgUp/Dn", "Scroll", false)];
                 }
                 if !l.popup && l.can_advance() {
+                    if l.automatic() {
+                        let mut hints = vec![("Enter", "Apply", false), ("Esc", "Later", false)];
+                        if l.data
+                            .advancement
+                            .as_ref()
+                            .is_some_and(|a| a.steps.len() > 1)
+                        {
+                            hints.insert(0, ("Up/Down", "Level", false));
+                        }
+                        return hints;
+                    }
                     return vec![
                         ("Up/Down", "Level", false),
                         ("[ ]", "Change", false),

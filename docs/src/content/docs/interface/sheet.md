@@ -26,5 +26,5 @@ Press <kbd>C</kbd> at the Tavern, type `score` while exploring or use <kbd>S</kb
 1. **Member.** Confirm the name before planning levels.
 2. **Level.** <kbd>Up</kbd> / <kbd>Down</kbd> moves between earned steps.
 3. **Improvements.** Compare HP and training. When alternatives appear, use <kbd>[</kbd> and <kbd>]</kbd> to change a choice.
-4. **Plan.** Changing an earlier choice resets later picks. <kbd>R</kbd> restores defaults.
+4. **Plan.** Later choices carry forward where eligible. Review any replacements. Plans without choices apply with one press of Enter. <kbd>R</kbd> restores defaults.
 5. **Review.** <kbd>Enter</kbd> shows the whole plan. <kbd>Enter</kbd> again commits it. <kbd>Esc</kbd> goes back.

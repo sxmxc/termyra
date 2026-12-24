@@ -308,7 +308,7 @@ impl Form {
             .roster
             .as_ref()
             .and_then(|r| r.live.as_ref())
-            .is_some_and(|l| l.can_advance() || !l.summary.is_empty());
+            .is_some_and(|l| l.can_advance() && !l.automatic() || !l.summary.is_empty());
         let Some(p) = self.play_mut() else { return 0 };
         p.revealing = (leveling || p.announcement.is_some() && p.playback.is_none())
             && p.reveal < p.reveal_end();

@@ -60,7 +60,7 @@ pub enum CharacterCommand {
     },
     Character {
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        plan: Option<tactics::Development>,
+        plan: Option<crate::inspection::Review>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         member: Option<u64>,
         id: String,

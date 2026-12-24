@@ -1782,6 +1782,18 @@ fn promotion_choices_resume_and_cap_every_path() {
         game.initialize_company(&book, engine::CharacterId(9.try_into().unwrap()))
             .unwrap();
         game.xp = 4000;
+        let old = engine::combat::Development::at(15, 1);
+        let (new, replaced) = policy
+            .revise(&game.hero, &book, game.xp, old, 5, 1)
+            .unwrap();
+        assert_eq!(new.picks[3], 1);
+        assert_eq!(new.picks[13], 0);
+        assert!(replaced.contains(&15));
+        assert!(
+            policy
+                .revise(&game.hero, &book, game.xp, old, 5, 255)
+                .is_err()
+        );
         for (n, path) in c.specializations.iter().enumerate() {
             let mut g = game.clone();
             for level in 2..=20 {

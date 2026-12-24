@@ -3,9 +3,18 @@ use crate::play::{Condition, OptionView};
 use serde::{Deserialize, Serialize};
 
 pub const VERSION: u16 = 20;
+/// A revision-bound preview. Only the resulting validated plan can be applied.
+#[derive(Clone, Copy, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Review {
+    pub base: tactics::Development,
+    pub edit: Option<(u8, u8)>,
+}
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Report {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub replaced: Vec<u8>,
     pub class_id: String,
     pub advancement: Option<tactics::Advancement>,
     pub id: String,
@@ -111,34 +120,43 @@ impl Report {
     pub fn valid(&self) -> bool {
         let safe =
             |s: &str| !s.trim().is_empty() && s.len() <= 512 && !s.chars().any(char::is_control);
-        self.advancement.as_ref().is_none_or(|a| {
-            (1..=19).contains(&a.steps.len())
-                && a.steps.iter().enumerate().all(|(j, s)| {
-                    let start = if a.plan.retrain { 1 } else { self.level };
-                    usize::from(s.level) == usize::from(start) + j + 1
-                        && (2..=20).contains(&s.level)
-                        && s.hp[0] > 0
-                        && s.hp[1] > s.hp[0]
-                        && s.proficiency.iter().all(|v| (2..=6).contains(v))
-                        && s.capacity.iter().all(|v| (1..=30).contains(v))
-                        && (!s.mastery || s.techniques.len() == 2)
-                        && s.techniques.len() <= 16
-                        && s.techniques.iter().all(|t| {
-                            safe(&t.name)
-                                && safe(&t.resource)
-                                && (1..=20).contains(&t.level)
-                                && t.damage.as_ref().is_none_or(|(v, _)| safe(v))
-                                && t.rider.is_none_or(tactics::Rider::valid)
-                        })
-                        && s.options.len() <= 64
-                        && usize::from(a.plan.picks[usize::from(s.level - 2)])
-                            < s.options.len().max(1)
-                        && s.gains.len() <= 16
-                        && s.options.iter().chain(&s.gains).all(|v| {
-                            !v.is_empty() && v.len() <= 1024 && !v.chars().any(char::is_control)
-                        })
+        self.replaced.len() <= 19
+            && self.replaced.iter().all(|level| {
+                self.advancement.as_ref().is_some_and(|a| {
+                    a.steps
+                        .iter()
+                        .any(|step| step.level == *level && !step.options.is_empty())
                 })
-        }) && safe(&self.class_id)
+            })
+            && self.advancement.as_ref().is_none_or(|a| {
+                (1..=19).contains(&a.steps.len())
+                    && a.steps.iter().enumerate().all(|(j, s)| {
+                        let start = if a.plan.retrain { 1 } else { self.level };
+                        usize::from(s.level) == usize::from(start) + j + 1
+                            && (2..=20).contains(&s.level)
+                            && s.hp[0] > 0
+                            && s.hp[1] > s.hp[0]
+                            && s.proficiency.iter().all(|v| (2..=6).contains(v))
+                            && s.capacity.iter().all(|v| (1..=30).contains(v))
+                            && (!s.mastery || s.techniques.len() == 2)
+                            && s.techniques.len() <= 16
+                            && s.techniques.iter().all(|t| {
+                                safe(&t.name)
+                                    && safe(&t.resource)
+                                    && (1..=20).contains(&t.level)
+                                    && t.damage.as_ref().is_none_or(|(v, _)| safe(v))
+                                    && t.rider.is_none_or(tactics::Rider::valid)
+                            })
+                            && s.options.len() <= 64
+                            && usize::from(a.plan.picks[usize::from(s.level - 2)])
+                                < s.options.len().max(1)
+                            && s.gains.len() <= 16
+                            && s.options.iter().chain(&s.gains).all(|v| {
+                                !v.is_empty() && v.len() <= 1024 && !v.chars().any(char::is_control)
+                            })
+                    })
+            })
+            && safe(&self.class_id)
             && crate::roster::character_key(&self.id).is_some()
             && (1..=20).contains(&self.level)
             && self
