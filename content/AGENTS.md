@@ -8,4 +8,4 @@ Keep presence in npcs, exchanges in dialogue, independent objectives in quests, 
 
 Validate the whole tree with cargo test --locked -p termyra-content. Verify affected creation combinations, current release validation and failure diagnostics. Document schema changes. Preserve current owned items. Never reissue grants on load. See README.md for authoring examples.
 
-For narrative edits apply the [editorial responsibilities](../AGENTS.md#narrative-work) and [scene guidance](../docs/design/narrative/writing.md). Treat proposed staging as direction for writing. Verify every playable claim against current conditions and effects.
+For narrative edits follow the [delegation guidance](../AGENTS.md#narrative-work) and [scene guidance](../docs/design/narrative/writing.md). Treat proposed staging as direction for writing. Verify every playable claim against current conditions and effects.

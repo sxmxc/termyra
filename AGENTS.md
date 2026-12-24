@@ -177,9 +177,17 @@ Keep NPC dialogue in [native Dramaturge YAML](content/README.md#people-and-dialo
 
 ## Narrative work
 
-Start in [narrative design](docs/design/narrative/README.md). Apply these responsibilities together or separately.
+Aim for a personable, experienced tabletop game master. Ground dark fantasy in ordinary work, companionship, warmth and dry humour. Let distinct people and cultures pursue their own ends amid supernatural discovery, danger and horror. Use clear language that fits the setting. Give the player a history and meaningful choices while leaving personality and judgment open. Judge enjoyment as well as correctness.
 
-- **Continuity.** Read the world bible, location, artwork, cast and campaign alongside the playable route. Preserve canon or document an intentional revision at its source. Establish who is present, what each person witnessed and which commitments survive withdrawal or a different order.
-- **Writing.** Give each speaker a purpose and a voice. Ground the strange in familiar life. Place each participant within sight, hearing and reach of the action. Separate appearance, action and speech. Make choices understandable, leave feelings to the player and allow follow-up or departure.
-- **Editing.** Trace changed surroundings and objects through narration, exchanges, journal and returns. Read the whole exchange aloud with the selected questions. Repair missing introductions, evasions without motive, unfinished anecdotes and repeated phrasing. Keep differences of voice.
-- **Review.** Start with a newcomer’s knowledge. Take another route, leave and return, compare other witnesses and try the promised action. Cite the scene and preceding choice when reporting a break. Completion alone cannot establish narrative quality.
+Use [narrative design](docs/design/narrative/README.md) for canon and creative direction. Check proposed staging against [authored play](content/play/), [mechanics](docs/product/mechanics.md) and the engine. Compare relevant creation passages, [illustrations](apps/client/assets/illustrations.json), [shared views](apps/client/src/accounts/view/gameplay/) and [public articles](docs/src/content/docs/world/). Surface discrepancies. Neither a defect nor a proposal establishes canon.
+
+For substantial narrative work, delegate in order to the [project agents](.codex/agents/). Use actual named executions and disclose unavailable roles. Never present a self-review as independent.
+
+1. Ask `narrative_continuity` for sourced constraints and route conflicts. Recheck complex branches or staging after edits as needed.
+2. Give `narrative_writer` the assigned resources, constraints and approved direction.
+3. Have `narrative_editor` read independently and edit the assigned scenes.
+4. Give `narrative_reviewer` a fresh context with the playable route and starting state. Withhold explanations and prior findings until after the first impression.
+
+The coordinator owns scope, integration, conflict resolution and verification. Use the full sequence for a campaign rewrite and direct edits for typos. Parallelize independent work only with disjoint writes. Resolve substantive findings and finish when the work is ready.
+
+Codex inherits the parent sandbox. For enforced read-only continuity and review, delegate from `codex --sandbox read-only`. Use `codex --sandbox workspace-write` for authorized writing and editing. In a writable session the no-edit instructions alone cannot enforce isolation.
