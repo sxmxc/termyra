@@ -157,6 +157,8 @@ Follow [ADR 005](docs/decisions/005-deployment.md) and [ADR 007](docs/decisions/
 
 ## Verification matrix
 
+Normally use `just check` while editing and `just verify changed` before completion. The latter includes static checks for any nonempty selection. Avoid repeating identical checks on unchanged inputs. Inspect `just verify changed --dry-run` and add direct gameplay, deployment, documentation, security, migration or diagnostic evidence where warranted. Use [comprehensive verification](docs/testing/checks.md#change-verification) for broad changes, releases and explicit requests.
+
 Select the smallest [checks](docs/testing/checks.md) for the changed behavior. T0 static, T1 behavior, T2 boundaries, T3 clients and T4 infrastructure are independent. Reuse existing coverage and test enduring guarantees. Keep one-off diagnostics in private OS temporary directories. Avoid unnecessary dependencies. Use preview, capture and review for the canonical gallery. Gameplay and visual acceptance require owner review.
 
 Never verify against a working installation. Use owned disposable projects for mutations including setup, mail, sessions, migrations, restarts and outages. Validate selectors, endpoints, ports, mounts, images and cleanup ownership before starting. Fail closed on uncertainty. Preserve developer data, credentials, CA, inbox and availability.

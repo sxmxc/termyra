@@ -172,11 +172,13 @@ Run service-free Rust behavior tests including shared preview tests. Choose a pa
 
 ### just verify
 
+Run `just verify changed` to check committed and working changes. Use `just verify changed origin/main --dry-run` to inspect a plan without executing it. The [change matrix](../docs/testing/checks.md#change-verification) explains prerequisites, fallback and hosted checks.
+
 Use `just verify --help` for modes. Choose tools for Node configuration, PKI and safety tests or wasm for adapter syntax and WASM Clippy. Use build-web for optimized packaging. Neither lint nor packaging launches Chromium.
 
 For [Linux journey prerequisites](../docs/testing/checks.md), use `just verify people` for the production Tin Bell cast, campaign decisions and connected gallery at artifacts/review/people/index.html. Use `just verify story` for private dialogue and an explicit expedition with disposable content. Open artifacts/review/story/index.html. Select gameplay for focused cross-client play, characters for creation and roster management, auth for account, session and narrow browser directory checks, or social for three-account communication. Use e2e for the broader authenticated journey and review for that journey with captures.
 
-Use `just verify ci` to run static and tooling checks, Clippy, browser and native builds, migrations and Rust workspace tests with disposable PostgreSQL and Mailpit. Hosted Verify runs lint in parallel with `node scripts/check.mjs --ci-system`. Client journeys and deployment are separate local commands.
+Use `just verify ci` to run static and tooling checks, Clippy, browser and native builds, migrations and Rust workspace tests with disposable PostgreSQL and Mailpit. This command is independent of change detection. Manual and scheduled Verify runs also cover live journeys, deployment, documentation and hygiene.
 
 ### just test-integration
 
@@ -235,6 +237,7 @@ Use Node to remove only `target/debug/incremental` and `target/release/increment
 | scripts/stack.mjs · operator | doctor, up, down, restart, status, logs, build, rebuild, db-status, db-backup, clean | Yes. Node and configured Compose except doctor and clean. Explicit operator changes and data exports described below. |
 | scripts/dev.mjs · developer | dev, dev-web, dev-accounts, dev-realm, cli, ca, db-migrate | Yes. Native Cargo processes, private HTTPS static preview, host Caddy or Docker CA copy. Startup may migrate and register bindings. |
 | scripts/check.mjs · developer and CI | check, test, verify, check-full, test-integration, test-deployment | Yes. Node dispatches static checks or owns disposable Docker fixtures. No running game needed. |
+| scripts/lib/verification.mjs | internal | Compare Git trees and select local and hosted checks. |
 | scripts/lib/account-types.mjs · API maintainer | generate | Yes. Node compares or writes Rust requests used on both targets from OpenAPI. |
 | scripts/web.mjs · developer and CI | build-web | Install or validate WASM tooling and package the static site. |
 | scripts/lib/config.mjs · launchers | internal | Import only. Loads directory and bindings, parses .env, constructs scoped URLs and strips credentials. |
