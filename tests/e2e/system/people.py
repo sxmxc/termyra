@@ -110,15 +110,17 @@ def exercise_people(page, term, restart, reconnect):
     capture("house", "People · 120×40", True)
     for name in cast[1:] + ["Elian Voss"]:
         native(b"\x1b[B", "> " + name)
-    native(b"\r", "stitches")
+    native(b"\r", "plum stone")
     capture("lanterns", "Elian · Supper with the Grey Lanterns", True)
     native(b"\x1b", "[People]")
     native(b"\x1b[B", "> Brin Tallow")
-    native(b"\r", "down holes")
-    native(b"2", "worst thing")
-    native(b"1", "chimney")
+    native(b"\r", "Stay for supper")
+    native(b"2", "The Broken Culvert")
+    native(b"1", "Boot leather")
+    native(b"1", "Pull the bench")
+    native(b"\x1b", "Give them a clear way")
     native(b"1", "glass")
-    native(b"1", "Three nights")
+    native(b"1", "At first light")
     capture("quake", "Brin · The earthquake", True)
     native(b"\x1b", "[People]")
     for name in reversed(cast + ["Elian Voss", "Dame Keel"]):
@@ -128,7 +130,7 @@ def exercise_people(page, term, restart, reconnect):
         (100, 30, "Have you brought", b"2", "Clean hands", b"1", "three dealers"),
         (120, 40, "welcome to sit", b"2", "which goods", b"1", "undyed linen"),
         (160, 48, "Forgive the noise", b"1", "burial verse", b"2", "first two lines"),
-        (100, 30, "Hold that buckle", b"3", "came back alone", b"2", "Flat against"),
+        (100, 30, "Hold that buckle", b"1", "came back alone", b"2", "Flat against"),
         (80, 24, "I carry letters", b"1", "wheelwright", b"2", "You see it too"),
     ]
     for i, (w, h, opening, topic, answer, reply, last) in enumerate(meetings):
@@ -140,7 +142,10 @@ def exercise_people(page, term, restart, reconnect):
             capture("compact", "People · 80×24", True)
         exchange = []
         body = []
-        for key, expected in [(b"\r", opening), (topic, answer), (reply, last)]:
+        steps = [(b"\r", opening), (topic, answer), (reply, last)]
+        if cast[i] == "Ysra Dain":
+            steps.insert(1, (b"3", "out again"))
+        for key, expected in steps:
             if exchange:
                 number = key.decode() + ". "
                 line = next(row for row in body if row.removeprefix("> ").startswith(number))
@@ -214,10 +219,22 @@ def exercise_people(page, term, restart, reconnect):
     web("2", "first two lines")
     web("1", "extra syllable")
     page.set_viewport_size({"width": 360, "height": 600})
-    web("PageUp", "PgUp/Dn")
-    screen(page, "Once more?")
-    web("PageDown", re.compile(r"extra[\s│║█]+syllable"))
+    screen(page, "PgUp/Dn")
+    response = re.compile(r"extra[\s│║█]+syllable")
+    for _ in range(12):
+        if "grins." in page.locator("pre").text_content():
+            break
+        web("PageDown", "PgUp/Dn")
+    screen(page, "grins.")
+    web("PageUp", "Once more?")
+    web("PageDown", response)
     capture("song", "Cael · Bard response and earlier conversation")
+    question = button(page, "1. What are you singing these days?")
+    bounds = question.bounding_box()
+    short = button(page, "2. Which parishes do you visit?").bounding_box()
+    assert bounds and short and bounds["height"] > 1.9 * short["height"]
+    question.click(position={"x": 12, "y": bounds["height"] - 3})
+    screen(page, "Can you sing it their way?")
     page.set_viewport_size({"width": 1440, "height": 900})
     web("Escape", "[People]")
     button(page, "Nett · Goblin courier · Visiting").click()
@@ -308,9 +325,9 @@ def exercise_people(page, term, restart, reconnect):
         web("ArrowRight", "[People]")
 
     def request():
-        meet("Elian Voss", "What do the sick need")
-        web("2", "Let me help")
-        web("1", "Mara can fill")
+        meet("Elian Voss", "What do you need")
+        web("2", "Let’s see who")
+        web("1", "Mara can put")
 
     request()
     web("Escape", "[People]")
@@ -523,7 +540,7 @@ def exercise_people(page, term, restart, reconnect):
         time.sleep(1.1)
         if "[People]" not in page.locator("pre").text_content():
             web("ArrowRight", "[People]")
-        meet(services[-1][0], "guild sent me")
+        meet(services[-1][0], "Bring your friend")
         web("5", f"RETRAIN · {fee} gold")
         web("x", "RETRAIN")
         web("End", "→ 20 ")
@@ -553,13 +570,14 @@ def exercise_people(page, term, restart, reconnect):
             assert sql("""UPDATE play_states SET state=jsonb_set(state,'{story,checks}','3')
                          WHERE revision=1 RETURNING 1""",normal=True) == "1"
         web("ArrowRight", "[People]")
-        meet("Elian Voss", "stitches")
+        meet("Elian Voss", "plum stone")
         web("Escape", "[People]")
-        meet("Brin Tallow · Visiting", "down holes")
-        web("2", "worst thing")
-        web("1", "chimney")
+        meet("Brin Tallow · Visiting", "Stay for supper")
+        web("2", "The Broken Culvert")
+        web("1", "Boot leather")
+        web("1", "Pull the bench")
         web("1", "glass")
-        web("1", "Three nights")
+        web("1", "At first light")
         web("Escape", "[People]")
         if hero == "Tarin":
             request()

@@ -1802,12 +1802,32 @@ fn lastbridge_visits_and_interruptions() {
             visit(&mut g, 5, "retired loss flat");
             visit(&mut g, 6, "miller wheelwright saddle");
         }
-        visit(
-            &mut g,
-            10,
-            "shaft hear home hurt people letter promise ask_trust alone",
-        );
-        assert_eq!(g.story.quests[&11], Some(4));
-        play(&mut g, &b, &[Story(102)]);
+        if job.is_some() {
+            visit(
+                &mut g,
+                10,
+                "shaft hear home hurt people letter promise ask_trust alone",
+            );
+            assert_eq!(g.story.quests[&11], Some(4));
+            play(&mut g, &b, &[Story(102)]);
+        } else {
+            visit(&mut g, 10, "letter ask_trust consult");
+            visit(&mut g, 3, "register hide sums");
+            visit(&mut g, 4, "names clean wait");
+            visit(&mut g, 6, "parcel office barrel");
+            assert_eq!(g.story.quests[&11], None);
+            println!("# Alternative endings to the same visit\n");
+            for (person, keys, outcome) in [
+                (3, "resume_convoy convoy", 1),
+                (4, "ask_healers sisters", 2),
+                (6, "parcel sent", 3),
+                (10, "alone", 4),
+            ] {
+                let mut route = g.clone();
+                visit(&mut route, person, keys);
+                assert_eq!(route.story.quests[&11], Some(outcome));
+                play(&mut route, &b, &[Story(102)]);
+            }
+        }
     }
 }
