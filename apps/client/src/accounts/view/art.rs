@@ -8,11 +8,11 @@ use std::{collections::BTreeMap, sync::OnceLock};
 
 #[derive(serde::Deserialize)]
 struct Cells {
-    palette: Vec<(char, String, String)>,
+    palette: Vec<(char, String)>,
     rows: Vec<Vec<usize>>,
 }
 pub(in crate::accounts) struct Art {
-    palette: Vec<(char, Color, Color)>,
+    palette: Vec<(char, Color)>,
     rows: Vec<Vec<usize>>,
     width: u16,
     height: u16,
@@ -31,15 +31,11 @@ impl Art {
         let palette = c
             .palette
             .into_iter()
-            .map(|(ch, fg, bg)| {
+            .map(|(ch, fg)| {
                 if !ch.is_ascii_graphic() && ch != ' ' {
                     return None;
                 }
-                Some((
-                    ch,
-                    format!("#{fg}").parse().ok()?,
-                    format!("#{bg}").parse().ok()?,
-                ))
+                Some((ch, format!("#{fg}").parse().ok()?))
             })
             .collect::<Option<_>>()?;
         Some(Self {
@@ -78,12 +74,16 @@ impl Art {
         let buf = f.buffer_mut();
         for (y, row) in self.rows.iter().enumerate() {
             for (x, &i) in row.iter().enumerate() {
-                let (ch, fg, bg) = self.palette[i];
+                let (ch, fg) = self.palette[i];
                 let cell = &mut buf[(area.x + x as u16, area.y + y as u16)];
-                cell.set_char(ch).set_fg(dusk::shade(t, fg, false));
-                if matches!(t.depth, theme::Depth::Rgb | theme::Depth::Indexed) {
-                    cell.set_bg(dusk::shade(t, bg, false));
-                }
+                // ANSI blue can vanish against a dark panel. Use terminal ink
+                // for limited palettes and for light terminal backgrounds.
+                let ink = if t.light || matches!(t.depth, theme::Depth::Basic) {
+                    t.ink
+                } else {
+                    dusk::shade(t, fg, false)
+                };
+                cell.set_char(ch).set_fg(ink);
             }
         }
     }
@@ -126,6 +126,45 @@ impl Art {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn every_picture_preserves_the_panel_including_spaces() {
+        use ratatui::{Terminal, backend::TestBackend};
+        let source: BTreeMap<String, Cells> =
+            serde_json::from_str(include_str!("../../../assets/illustrations.json")).unwrap();
+        let mut t = Theme::detect();
+        let mut terminal = Terminal::new(TestBackend::new(64, 24)).unwrap();
+        for depth in [
+            theme::Depth::Rgb,
+            theme::Depth::Indexed,
+            theme::Depth::Basic,
+            theme::Depth::Mono,
+        ] {
+            t.depth = depth;
+            for key in source.keys() {
+                let art = &Art::all()[key];
+                let frame = terminal
+                    .draw(|f| {
+                        let area = f.area();
+                        f.buffer_mut()
+                            .set_style(area, Style::default().bg(Color::Magenta));
+                        art.draw(f, area, &t);
+                    })
+                    .unwrap();
+                assert!(
+                    frame.buffer.content.iter().all(|c| c.bg == Color::Magenta),
+                    "{key}"
+                );
+                assert!(
+                    frame.buffer.content.iter().any(|c| c.symbol() != " "),
+                    "{key}"
+                );
+                if matches!(depth, theme::Depth::Mono) {
+                    assert!(frame.buffer.content.iter().all(|c| c.fg == Color::Reset));
+                }
+            }
+        }
+    }
+
     #[test]
     fn every_production_family_and_opponent_fits() {
         for (folder, prefix, w, h) in [("families", "family", 60, 21), ("enemies", "enemy", 43, 16)]
