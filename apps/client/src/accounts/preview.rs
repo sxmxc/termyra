@@ -1264,7 +1264,7 @@ mod tests {
             }
             let p = f.play_mut().unwrap();
             let before = serde_json::to_string(&p.scene).unwrap();
-            let pending = p.prompt.confirm.unwrap();
+            let pending = p.prompt.confirm.clone().unwrap();
             assert!(p.input(KeyCode::Esc).is_none());
             assert_eq!(before, serde_json::to_string(&p.scene).unwrap());
             assert!(p.prompt.confirm.is_none());
