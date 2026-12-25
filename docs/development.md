@@ -61,7 +61,7 @@ Generate only where indicated. Commands below use just unless prefixed with anot
 | Compose | review resolved names privately | up, rebuild for build inputs | status, affected isolation or outage probes |
 | Account API | generate, restart consumers | rebuild accounts and web, rebuild CLI locally | check and affected clients against HTTP |
 
-Use `just check` while editing and `just verify changed` before handoff. [Preview coverage](testing/checks.md#change-verification) with `just verify changed --dry-run`. Use `just check-full` for unconditional workspace coverage or `just verify ci` to include migration checks. See [command reference](../scripts/README.md).
+Use `just check` while editing and `just verify changed` before handoff. [Preview coverage](testing/checks.md#change-verification) with `just verify changed --dry-run`. Use `just verify ci` for static checks and Clippy or `just check-full` for workspace tests and migrations. See [command reference](../scripts/README.md).
 
 The [private PKI commands](src/content/docs/hosting/certificates.md) require OpenSSL 3. Keep deployment state outside target and source control.
 

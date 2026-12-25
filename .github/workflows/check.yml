@@ -4,8 +4,6 @@ on:
   push:
     branches: ['**']
   workflow_dispatch:
-  schedule:
-    - cron: '23 3 * * *'
 permissions:
   contents: read
   actions: read
@@ -13,12 +11,10 @@ concurrency:
   group: verify-${{ github.event_name }}-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
-# One required job shares the checkout, target directory and built clients.
-# Only the scheduled no-change case and empty diffs skip execution.
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 30
     env:
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_DEV_DEBUG: '0'
@@ -45,33 +41,8 @@ jobs:
         with:
           cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - uses: actions/cache@v6
-        if: contains(steps.plan.outputs.checks, 'ci') || contains(steps.plan.outputs.checks, 'versions')
-        with:
-          path: ~/.cargo/termyra/cargo-edit-*
-          key: cargo-edit-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/version.mjs', 'rust-toolchain.toml') }}
-      - uses: actions/cache@v6
-        if: contains(steps.plan.outputs.checks, 'ci') || contains(steps.plan.outputs.checks, 'client')
-        with:
-          path: ~/.cargo/termyra/[0-9]*
-          key: wasm-bindgen-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/web.mjs', 'Cargo.lock') }}
-      - run: node scripts/web.mjs setup
-        if: contains(steps.plan.outputs.checks, 'ci') || contains(steps.plan.outputs.checks, 'client')
-      - run: npm ci --prefix docs
-        if: contains(steps.plan.outputs.checks, 'docs')
-      - name: Prepare disposable journeys
-        if: contains(steps.plan.outputs.checks, 'e2e') || contains(steps.plan.outputs.checks, 'deployment')
-        run: |
-          python3 -m venv "$RUNNER_TEMP/clients"
-          source "$RUNNER_TEMP/clients/bin/activate"
-          echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
-          python3 -m pip install -r tests/requirements.txt
-          python3 -m playwright install --with-deps chromium
-          sudo apt-get install -y libnss3-tools
-          image=$(awk '/image: caddy:/{print $2}' compose.yaml)
-          id=$(docker create "$image")
-          trap 'docker rm -v "$id"' EXIT
-          docker cp "$id:/usr/bin/caddy" "$VIRTUAL_ENV/bin/caddy"
+      - run: rustup target add wasm32-unknown-unknown
+        if: steps.plan.outputs.rust == 'true'
       - name: Run selected checks
         if: steps.plan.outputs.checks != '[]'
         env:

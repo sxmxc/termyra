@@ -178,7 +178,7 @@ Use `just verify --help` for modes. Choose tools for Node configuration, PKI and
 
 For [Linux journey prerequisites](../docs/testing/checks.md), use `just verify people` for the production Tin Bell cast, campaign decisions and connected gallery at artifacts/review/people/index.html. Use `just verify story` for private dialogue and an explicit expedition with disposable content. Open artifacts/review/story/index.html. Select gameplay for focused cross-client play, characters for creation and roster management, auth for account, session and narrow browser directory checks, or social for three-account communication. Use e2e for the broader authenticated journey and review for that journey with captures.
 
-Use `just verify ci` to run static and tooling checks, Clippy, browser and native builds, migrations and Rust workspace tests with disposable PostgreSQL and Mailpit. This command is independent of change detection. Manual and scheduled Verify runs also cover live journeys, deployment, documentation and hygiene.
+Use `just verify ci` for static checks and locked workspace and WASM Clippy. Install the target with `rustup target add wasm32-unknown-unknown`. Run **System tests** manually in Actions for the complete suite.
 
 ### just test-integration
 
@@ -186,7 +186,7 @@ Use `just verify ci` to run static and tooling checks, Clippy, browser and nativ
 
 ### just check-full
 
-Run static checks, workspace and WASM Clippy, browser syntax and build checks, then a locked debug build and workspace tests with disposable database and mail services. Requires the fast-check tools, Clippy and Docker. Writes build output under `target` and `apps/web/dist`. Run client journeys and deployment separately when affected.
+Run static checks, workspace and WASM Clippy, browser syntax and build checks, then a locked debug build, migrations and workspace tests with disposable database and mail services. Requires the fast-check tools, Clippy and Docker. Writes build output under `target` and `apps/web/dist`. Run client journeys and deployment separately when affected.
 
 ### just test-deployment
 
@@ -259,7 +259,7 @@ See [daily operations](../docs/development.md) for stack examples.
 
 `node scripts/dev.mjs [COMMAND]` defaults to cli. cli accepts --server HTTPS, --ca PEM and --save-server. ca copies .runtime/gateway-root.crt. accounts or a directory slug runs a service. Append migrate to exit after migration. --realm SERVICE restricts selection to realms. migrate alone migrates all configured databases. web launches a private static preview and proxy runs native Caddy. Example `just dev-realm hardcore`. Use Ctrl+C to end foreground sessions.
 
-`node scripts/check.mjs` defaults to check-full. See `just verify --help` and [verification](#verification). Unset Docker, Compose and database selectors for stateful tests. The [workflow](../.github/workflows/check.yml) supplies Linux dependencies.
+`node scripts/check.mjs` defaults to check-full. See `just verify --help` and [verification](#verification). Unset Docker, Compose and database selectors for stateful tests. The [workflow](../.github/workflows/tests.yml) supplies Linux dependencies.
 
 `node scripts/lib/account-types.mjs [--check]` writes Rust by default. Pass --check to compare without writing. Native Rust services build with `cargo build --workspace --locked`.
 

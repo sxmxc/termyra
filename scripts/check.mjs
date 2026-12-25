@@ -20,9 +20,9 @@ const help = `Usage: node scripts/check.mjs [MODE [package [filter]]]
 --e2e  authenticated system journey including character lifecycle and gameplay
 --review  system journey with captures under artifacts/review/journey
 --deployment  Compose builds and outage probes
-Default: static, tooling, lint, browser packaging and isolated Rust workspace.
---ci-system  hosted browser build, migrations and Rust workspace tests
---ci  default plus migration checks
+Default: static, tooling, lint, browser packaging, migrations and isolated Rust workspace.
+--ci  static checks and workspace and WASM Clippy
+--test-all  workspace, migrations, docs, live journeys, deployment and hygiene
 Real clients need Docker, Python test dependencies, Chromium, Caddy and certutil on Linux.
 Unset Docker/Compose and database overrides for isolated runs.`;
 const [mode, pkg, filter, ...extra] = process.argv.slice(2);
@@ -43,7 +43,7 @@ if (mode === "--changed" || mode === "--plan") {
   const { checks, reason } = selectChecks(comparison.paths, comparison.reason);
   console.log("TERMYRA   Change verification");
   if (comparison.base) console.log("Compared with", comparison.base);
-  if (reason) console.log("Comprehensive verification —", reason);
+  if (reason) console.log("Verification —", reason);
   if (!checks.length) console.log("No changes to verify.");
   else {
     const components = new Set(comparison.paths.map(path => {
@@ -54,23 +54,16 @@ if (mode === "--changed" || mode === "--plan") {
     console.log("Selected checks:", checks.join(", "));
   }
   if (hosted) {
-    const rust = checks.some((name) => !["fast", "agents", "tools"].includes(name));
+    const rust = checks.includes("ci");
     appendFileSync(env.GITHUB_OUTPUT, `checks=${JSON.stringify(checks)}\nrust=${rust}\n`);
   } else if (checks.length && !process.argv.includes("--dry-run"))
     run("node", "scripts/check.mjs", "--selected", JSON.stringify(checks));
   process.exit(0);
 }
 const checks = mode === "--selected" ? JSON.parse(pkg) : [];
-const supported = ["ci", "agents", "docs", "e2e", "deployment", "hygiene", "fast",
-  "tools", "versions", "preview", "accounts", "server", "client", "content"];
+const supported = ["fast", "ci", "agents"];
 if (mode === "--selected" && (!Array.isArray(checks) || !checks.length ||
     checks.some(name => !supported.includes(name)))) throw Error(help);
-const has = (name) => checks.includes(name);
-const selected = ["accounts", "server", "client", "content"].filter(has);
-if (has("content")) selected.push("engine");
-if (has("preview")) selected.push("client");
-const targets = selected.flatMap((name) => ["-p", "termyra-" + name]);
-const services = has("accounts") || has("server");
 const packages = new Map(
   Object.entries({
     engine: "termyra-engine",
@@ -94,7 +87,7 @@ const modes = [
   "--review",
   ...focused,
   "--deployment",
-  "--ci-system",
+  "--test-all",
   "--ci",
 ];
 if (
@@ -114,32 +107,34 @@ if (
 )
   throw Error(help);
 
-const full = !mode || mode === "--ci" || has("ci");
-const system = mode === "--ci" || mode === "--ci-system" || has("ci");
+const allTests = mode === "--test-all";
+const full = !mode || allTests;
+const ci = mode === "--ci" || checks.includes("ci");
+const staticChecks = full || ci || checks.includes("fast") || mode === "--fast";
 const journey = ["--e2e", "--review", ...focused].includes(mode);
 const deploy = mode === "--deployment";
 const env =
-  full || system || services || journey || deploy || mode === "--integration"
+  full || journey || deploy || mode === "--integration"
     ? testEnvironment(process.env)
     : {};
-if (full || has("fast") || mode === "--fast") {
+if (staticChecks) {
   run("node", "--test", "tests/static.test.mjs");
   run("node", "scripts/lib/account-types.mjs", "--check");
   run("cargo", "fmt", "--all", "--check");
 }
-if (full || has("fast") || mode === "--fast" || mode === "--wasm")
+if (staticChecks || mode === "--wasm")
   run("node", "--check", "apps/web/public/platform.js");
-if (has("agents"))
+if (allTests || checks.includes("agents"))
   run(process.platform === "win32" ? "python" : "python3", "-B", "tests/agents.py");
 // Version rehearsals use Cargo offline in a temporary workspace. Prime the
 // locked dependency graph even when the runner has no registry cache.
-if (full || has("versions")) run("cargo", "tree", "--locked", "--workspace", "--depth", "0");
-if (full || has("tools") || mode === "--tools")
+if (full) run("cargo", "tree", "--locked", "--workspace", "--depth", "0");
+if (full || mode === "--tools")
   run(
     "node",
     "--test",
     "tests/verification.test.mjs",
-    ...(full || has("versions") ? ["tests/versions.test.mjs"] : []),
+    ...(full ? ["tests/versions.test.mjs"] : []),
     "tests/config.test.mjs",
     "tests/tooling.test.mjs",
     "tests/release.test.mjs",
@@ -157,7 +152,7 @@ if (mode === "--unit") {
     "--", "--skip", "canonical_identity", "--skip", "mailpit_accepts_both_purposes",
   );
 }
-if (full || has("client") || mode === "--wasm" || mode === "--lint")
+if (full || ci || mode === "--wasm" || mode === "--lint")
   run(
     "cargo",
     "clippy",
@@ -171,11 +166,11 @@ if (full || has("client") || mode === "--wasm" || mode === "--lint")
     "-D",
     "warnings",
   );
-if (full || targets.length || mode === "--lint")
+if (full || ci || mode === "--lint")
   run(
     "cargo",
     "clippy",
-    ...(targets.length ? targets : ["--workspace"]),
+    "--workspace",
     "--all-targets",
     "--locked",
     "--",
@@ -185,35 +180,26 @@ if (full || targets.length || mode === "--lint")
 function stage(name) {
   if (process.env.GITHUB_ACTIONS === "true") console.log("::notice::" + name);
 }
-if (full || system || journey || has("client")) {
+if (full || journey) {
   stage("Package browser");
   run("node", "scripts/web.mjs", "build");
-}
-if (full || system || journey || services || has("client")) {
   stage("Build native binaries");
-  const binaries = ["accounts", "server", "client"].filter(has);
-  run("cargo", "build", "--locked", ...(binaries.length
-    ? binaries.flatMap(name => ["-p", "termyra-" + name])
-    : ["--workspace"]));
+  run("cargo", "build", "--locked", "--workspace");
 }
 Object.assign(env, { PYTHONPATH: "tests", PYTHONDONTWRITEBYTECODE: "1" });
 if (env.TEST_KEYRING !== "1")
   env.DBUS_SESSION_BUS_ADDRESS = "unix:path=/nonexistent";
-const testArgs = targets.length
-  ? [...targets, ...(selected.includes("client") ? ["--features", "termyra-client/preview"] : [])]
-  : mode === "--integration" && pkg
+if (full || mode === "--integration") {
+  const testArgs = pkg
     ? ["-p", "termyra-" + pkg, ...(filter ? [filter] : [])]
     : ["--workspace", "--features", "termyra-client/preview"];
-if (targets.length && !services) run("cargo", "test", "--locked", ...testArgs);
-if (full || system || services || mode === "--integration") {
   stage("Disposable services, migrations and workspace tests");
   await isolated(env, async (execute) => {
-    if (system || has("accounts")) {
+    if (full) {
       env.ACCOUNT_DATABASE_URL = env.ACCOUNTS_TEST_URL;
       await execute("target/debug/termyra-accounts", "migrate");
       delete env.ACCOUNT_DATABASE_URL;
-    }
-    if (system || has("server")) {
+
       const bootstrap = env.DATABASE_URL;
       for (const name of ["normal", "hardcore", "normal"]) {
         env.DATABASE_URL = env[name.toUpperCase() + "_TEST_URL"];
@@ -226,9 +212,9 @@ if (full || system || services || mode === "--integration") {
     await execute("cargo", "test", "--locked", ...testArgs);
   });
 }
-if (has("docs")) run("npm", "--prefix", "docs", "run", "build");
+if (allTests) run("npm", "--prefix", "docs", "run", "build");
 // Each scenario needs fresh databases but can reuse the native and browser builds.
-const scenarios = has("e2e") ? ["--e2e", "--gameplay", "--story", "--people", "--social"]
+const scenarios = allTests ? ["--e2e", "--gameplay", "--story", "--people", "--social"]
   : journey ? [mode] : [];
 for (const scenario of scenarios) {
   stage(scenario);
@@ -236,7 +222,7 @@ for (const scenario of scenarios) {
   clean.PYTHONPATH = "tests";
   clean.PYTHONDONTWRITEBYTECODE = "1";
   if (clean.TEST_KEYRING !== "1") clean.DBUS_SESSION_BUS_ADDRESS = "unix:path=/nonexistent";
-  clean.TERMYRA_CAPTURE = has("e2e") ? "temporary" : scenario === "--review" ? "1" : "0";
+  clean.TERMYRA_CAPTURE = allTests ? "temporary" : scenario === "--review" ? "1" : "0";
   clean.TERMYRA_JOURNEY = scenario.slice(2);
   await isolated(clean, async (execute) => {
     if (!focused.includes(scenario)) await execute("python3", "tests/e2e/system/lifecycle.py");
@@ -244,8 +230,8 @@ for (const scenario of scenarios) {
     await execute("python3", "-m", "e2e.system");
   });
 }
-if (has("deployment")) run("node", "scripts/check.mjs", "--deployment");
-if (has("hygiene")) run("node", "scripts/stack.mjs", "hygiene");
+if (allTests) run("node", "scripts/check.mjs", "--deployment");
+if (allTests) run("node", "scripts/stack.mjs", "hygiene");
 if (checks.length) console.log("Verification passed.");
 if (deploy) {
   const clean = testEnvironment(process.env);

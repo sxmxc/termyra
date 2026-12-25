@@ -6,38 +6,14 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { hostedChanges, localChanges, selectChecks } from "../scripts/lib/verification.mjs";
 
-test("select the union of affected consumers without repeating checks", () => {
-  const checks = (...paths) => selectChecks(paths).checks;
-  assert.deepEqual(checks(), []);
-  assert.deepEqual(checks("README.md"), ["fast"]);
-  for (const path of ["apps/client/AGENTS.md", ".codex/agents/engine-developer.toml"])
-    assert.deepEqual(checks(path), ["fast", "agents"]);
-  for (const path of ["content/play/dialogue/brin.yaml", "content/backgrounds/artisan.json",
-    "content/items/weapons.json", "content/play/enemies/rat.json"]) {
-    const plan = checks(path);
-    assert.ok(plan.includes("content"), path);
-    assert.ok(!plan.some(x => ["ci", "tools", "deployment", "accounts", "server"].includes(x)));
-  }
-  assert.ok(checks("content/classes/mage/class.json").includes("preview"));
-  assert.ok(checks("content/play/dialogue/edric.yaml").includes("server"));
-  assert.ok(checks("scripts/version.mjs").includes("versions"));
-  assert.deepEqual(checks("docs/development.md"), ["fast"]);
-  for (const [group, paths] of Object.entries({
-    docs: ["docs/src/content/docs/index.md", "crates/content/examples/reference.rs"],
-    client: ["apps/web/public/platform.js", "apps/client/src/main.rs"],
-    accounts: ["apps/accounts/src/main.rs"],
-    server: ["apps/server/src/lib.rs", "migrations/001.sql"],
-    deployment: ["Caddyfile", "compose.yaml", "scripts/setup.mjs", "apps/web/Dockerfile", "apps/web/nginx.conf"],
-    tools: ["scripts/release.mjs", ".github/workflows/images.yml"],
-    ci: ["crates/engine/src/lib.rs"],
-  })) for (const path of paths) assert.ok(checks(path).includes(group), path);
-  assert.deepEqual(checks("apps/web/public/index.html", "apps/client/src/main.rs",
-    "apps/server/src/main.rs"), ["fast", "client", "server"]);
-  for (const path of ["Cargo.lock", "apps/server/Cargo.toml", "crates/protocol/src/lib.rs",
-    "crates/game-types/src/lib.rs", ".github/workflows/check.yml", "unknown/input"]) {
-    const plan = selectChecks(["README.md", path]);
-    assert.ok(plan.reason && plan.checks.includes("ci") && plan.checks.includes("deployment"), path);
-  }
+test("verification stays static even for shared inputs and missing history", () => {
+  assert.deepEqual(selectChecks([]).checks, []);
+  assert.deepEqual(selectChecks(["README.md"]).checks, ["fast"]);
+  assert.deepEqual(selectChecks(["apps/client/AGENTS.md"]).checks, ["fast", "agents"]);
+  assert.deepEqual(selectChecks([], "missing history").checks, ["ci", "agents"]);
+  for (const path of ["Cargo.lock", "compose.yaml", "apps/server/src/lib.rs",
+    "tests/e2e/system/characters.py", "unknown/input"])
+    assert.deepEqual(selectChecks(["README.md", path]).checks, ["ci"], path);
 });
 
 function repository(t) {
@@ -96,7 +72,7 @@ test("verified ancestors cover cancelled and failed commits, PR merges and API f
   write("apps/server/src/store.rs");
   const first = commit();
   write("README.md", "docs");
-  const head = commit();
+  commit();
   runs = [{ ...run, head_sha: first, conclusion: "cancelled" },
     { ...run, head_sha: first, conclusion: "failure" }, run];
   const push = await hosted();
@@ -111,11 +87,7 @@ test("verified ancestors cover cancelled and failed commits, PR merges and API f
     runs = [{ ...run, ...override }];
     assert.ok((await hosted()).reason);
   }
-  runs = [{ ...run, event: "schedule", head_sha: head }];
-  assert.deepEqual((await hosted({ event: "schedule" })).paths, []);
   assert.ok((await hosted({ event: "workflow_dispatch" })).reason);
-  runs[0].conclusion = "failure";
-  assert.ok((await hosted({ event: "schedule" })).reason);
   api.mock.mockImplementation(async () => new Response("", { status: 503 }));
   assert.ok((await hosted()).reason);
   api.mock.mockImplementation(async () => { throw Error("offline"); });

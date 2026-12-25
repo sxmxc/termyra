@@ -36,24 +36,11 @@ Targets guide optimization only. Preserve timeouts and assertions. Use native fi
 
 Run `just check` for quick feedback while editing. Before handoff preview `just verify changed --dry-run` and run `just verify changed`. Every nonempty selection includes the static checks, so a separate check on the same tree is redundant. Include direct evidence for important behavior even when the selection is small.
 
-The [selector](../../scripts/lib/verification.mjs) compares HEAD with the merge base of origin/main (the tracked upstream when there is no origin) or an explicit revision such as `just verify changed HEAD~2`. It adds staged, unstaged and nonignored untracked paths, including deletions and both names of moves. It never fetches. Check that your local base is current. An empty comparison exits successfully. Unknown paths, unavailable history and invalid revisions select comprehensive verification.
+The [selector](../../scripts/lib/verification.mjs) compares HEAD with the merge base of origin/main (the tracked upstream when there is no origin) or an explicit revision such as `just verify changed HEAD~2`. It adds staged, unstaged and nonignored untracked paths, including deletions and both names of moves. It never fetches. Check that your local base is current. An empty comparison exits successfully. Prose changes run static checks. Agent instructions also trigger agent validation. Other changes, unknown paths and unavailable history select `just verify ci`, which adds locked workspace and WASM Clippy. Install the browser target with `rustup target add wasm32-unknown-unknown`.
 
-| Input | Additional checks |
-| --- | --- |
-| Contributor prose or agent instructions | Agent definitions also get Python 3.11+ TOML validation |
-| Wiki sources and tooling | Catalogue reference, Starlight and search output |
-| Dialogue and catalogue | Content, campaigns, engine and wiki. JSON adds native previews. Loader and embedded upgrade fixtures add realm tests |
-| Client and web | Native tests, Clippy on both targets and browser packaging |
-| Accounts or realm | Package lint, build, migrations and tests with disposable services |
-| Deployment or distribution | Tooling tests plus deployment rehearsal or release and version tests |
-| Engine | Workspace CI and wiki |
-| Shared contracts, manifests, toolchain or uncertain impact | Comprehensive verification |
+[Verify](../../.github/workflows/check.yml) uses the same selection for pushes and pull requests. Pull requests compare the base tree with the tested merge. Pushes compare with a successful ancestor on the same branch. Failed and cancelled runs cannot establish a baseline. Manual Verify runs check the workspace and agent definitions.
 
-Install WASM prerequisites with `node scripts/web.mjs setup`, [wiki dependencies](../website.md) for site builds and [Linux prerequisites](#linux-client-lifecycle) for live tests. The version rehearsal uses the pinned cargo-edit tool and a temporary workspace. Keep large deterministic studies manual with `just analyze`.
-
-[Verify](../../.github/workflows/check.yml) uses one required `check` job. Pull requests compare the base tree with the tested merge. A push compares with a successful ancestor from the same repository, workflow and branch. Superseded runs cancel within each PR or branch. Failed and cancelled runs cannot establish a baseline. Missing or divergent history and API errors trigger comprehensive coverage. The [Documentation workflow](../../.github/workflows/docs.yml) publishes main separately with live stable installer resolution.
-
-Choose **Actions → Verify → Run workflow** for unconditional comprehensive coverage. At 03:23 UTC the scheduled run checks the default branch and skips revisions already successful on that schedule. Failures remain eligible for retry. Comprehensive coverage combines `just verify ci`, agent validation, wiki build, connected e2e (including authentication and character management), gameplay, story, people, social, deployment and hygiene. Automatic galleries are disposable. Run the focused commands above to keep captures. Before release verify the candidate comprehensively and rehearse populated upgrades, rollback, restore and platform distribution.
+For comprehensive testing choose **Actions → System tests → Run workflow**. This separate [workflow](../../.github/workflows/tests.yml) runs tooling and Rust tests, migrations, browser packaging, wiki generation, connected journeys, deployment and hygiene on demand. Use the focused commands above for individual scenarios. Before release also rehearse populated upgrades, rollback, restore and platform distribution.
 
 Never run raw SQLx suites against an existing stack. Use `node scripts/check.mjs --integration accounts mailpit` or substitute server and a test filter. Local Docker with Compose reset support is required. Unset database and Compose selectors and Docker host/context overrides. The harness checks a random project, selects private loopback ports and fresh credentials, addresses the exact DB container for expiration tests, and tears down only its fixtures. After a hard kill inspect labels and establish ownership before manual cleanup. Never prune. Explicit operator shutdown is separate.
 
