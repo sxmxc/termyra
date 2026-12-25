@@ -233,7 +233,7 @@
     "id": 411,
     "name": "Washing day",
     "description": "Siv Fell takes families across the Thread to visit their dead. She needs someone to compare a promise made at a burial with a council order hanging in the flooded court.",
-    "objective": "Read Orin’s blue tile in the visiting stalls and the order under the arch. Decide with Siv at the court ferry who can see the register.",
+    "objective": "Read Orin’s family tile in the visiting stalls and the order under the arch. Decide with Siv at the court ferry who can see the register.",
     "level": 7,
     "threat": 2,
     "bounty": 18,
@@ -286,7 +286,7 @@
       {
         "id": "visits",
         "name": "Visiting stalls",
-        "description": "The hall smells of hot soap and orange peel. A white-haired man is arguing with his sister over whose turn it is to dry their mother’s hair.\n\n“I did it last time.”\n\n“You did one side, then you went to see about the boat.”\n\nTheir mother, who looks about thirty, takes the towel through the screen. “Give it here. How long have we got?”\n\nBoth her children look up at the bell. The man says she’s been dead sixty years and she still thinks they get the whole afternoon.\n\nA blue tile beside the last stall bears Orin’s name.",
+        "description": "The hall smells of hot soap and orange peel. A white-haired man is arguing with his sister over whose turn it is to dry their mother’s hair.\n\n“I did it last time.”\n\n“You did one side, then you went to see about the boat.”\n\nTheir mother, who looks about thirty, takes the towel through the screen. “Give it here. How long have we got?”\n\nBoth her children look up at the bell. The man says she’s been dead sixty years and she still thinks they get the whole afternoon.\n\nThe family tile beside the last stall bears Orin’s name in blue glaze.",
         "at": [
           0,
           1
@@ -303,7 +303,7 @@
                 }
               ]
             },
-            "text": "The blue tile is set low enough for a child to read. In the next stall the woman rubs her hair dry while her children keep an eye on the bell."
+            "text": "The family tile is set low enough for a child to read. In the next stall the woman rubs her hair dry while her children keep an eye on the bell."
           }
         ]
       },

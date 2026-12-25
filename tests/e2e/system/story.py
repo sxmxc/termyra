@@ -1,5 +1,6 @@
 """Noncanonical catalogue loaded only by the disposable realm processes."""
 import os
+import re
 import time
 from pathlib import Path
 
@@ -73,9 +74,12 @@ def exercise_story(page, term, restart):
     button(page, "Neris").press("Enter")
     screen(page, "Show me the press.")
     page.set_viewport_size({"width": 360, "height": 740})
-    screen(page, "Show me the press.")
+    # The entire numbered reply wraps in place, including the skill.
+    reply = re.compile(r"2\. \[investigation\] Show me the[\s│║█]+press\.")
+    screen(page, reply)
     press(page, "ArrowDown")
-    screen(page, "[investigation]")
+    screen(page, re.compile("> " + reply.pattern))
+    assert len(reply.findall(page.locator("pre").text_content())) == 1
     page.screenshot(path=out / "narrow.png")
     page.set_viewport_size({"width": 1280, "height": 720})
     screen(page, "Show me the press.")

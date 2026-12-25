@@ -777,7 +777,7 @@
       ]
     },
     "description": "Tern holds half the brake pin. Take the other half through the engine galleries and carry out the promise you made at the Bell.",
-    "objective": "Secure the staging floor. Follow your orders into the works and complete the handover at the outer gate.",
+    "objective": "Carry out the mandate from the staging floor to the outer gate. Get the bearers under cover, fit the pin and signal Tern when the work is done.",
     "destination": "outer",
     "requires": {
       "all": [

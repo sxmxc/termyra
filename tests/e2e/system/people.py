@@ -421,7 +421,7 @@ def exercise_people(page, term, restart, reconnect):
         ("move stranded wagon", "Neighbours chalk"), ("south", "Ward receiving"),
         ("help unloading crew", "last ounce")], "cart")
     road("Washing day", "burial court", "daughters", "Orin", "Boat hook", [
-        ("south", "Visiting stalls"), ("read tile", "Seven winters"),
+        ("south", "Visiting stalls"), ("read family tile", "Seven winters"),
         ("east", "Flooded court"), ("east", "Decrees arch"),
         ("read order", "All expired"), ("west", "Flooded court"),
         ("north", "Court ferry"), ("talk to Siv Fell", "mourners")], "dry loft")
@@ -477,7 +477,7 @@ def exercise_people(page, term, restart, reconnect):
     web("1", "Send the pin back")
     web("1", "the runner your word")
     web("Escape", "[People]")
-    field("The Crossing", "Secure the staging", "Staging floor", [
+    field("The Crossing", "Carry out the mandate", "Staging floor", [
         ("secure bearer position", "woman sets"), ("east", "Engine gallery"),
         ("east", "Freight bend"), ("read half pin", "teeth mesh"),
         ("west", "Engine gallery"), ("south", "Maintenance stair"),

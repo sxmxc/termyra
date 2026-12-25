@@ -458,19 +458,26 @@ nodes:
         go: stores
   clerk:
     say: Then I’ll go down on the next cart. Sella deserves to hear from me why I broke my word.
-    next: end
+    next: baker
   sisters:
     say: Good. One of them snores like a sawmill. It’ll do Sella good to hear somebody asleep.
-    next: end
+    next: baker
   parcel:
     say: That little bag of his. I once saw him get three live hens out of it. I’ll cut the sheets
       to fit.
-    next: end
+    next: baker
   rations:
     say: I washed my hands in half a cup down there and felt extravagant. We’ll need barrels.
-    next: end
+    next: baker
   rescue:
     say: She’d give me hell for sending fitters away from a broken fan. I’m glad you did.
+    next: baker
+  baker:
+    speaker: action
+    say: Elian points out a woman with a loaf in a lidded pot.
+    lines:
+      - speaker: elian
+        say: Linn Vale. She helped Sella get that letter out. She’s heard something from the fan house. Go and talk to her, will you?
     next: end
   stores:
     say: Down to the last bottle. The infirmary has lost a shipment. They’ll let me keep half if we
