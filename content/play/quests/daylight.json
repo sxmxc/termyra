@@ -74,7 +74,7 @@
       },
       {
         "id": 3,
-        "text": "Orin is still at the wheel. I promised to return before the crossing."
+        "text": "I asked Orin to keep the wheel turning until we settled the crossing."
       }
     ],
     "discoveries": [
@@ -105,7 +105,7 @@
     "discoveries": [
       {
         "id": 431,
-        "text": "All 612 at Lime Gate were healthy when the surface ordered the gate sealed."
+        "text": "The returns cleared all 612 waiting at Lime Gate. The seals show the surface authorities knew that when they ordered the gate shut."
       }
     ]
   },
@@ -130,7 +130,7 @@
     "discoveries": [
       {
         "id": 441,
-        "text": "Plague blisters have appeared on the surface at the toll house."
+        "text": "People at the surface toll house have blisters. No one has established whether this illness is the old plague."
       }
     ]
   },
@@ -165,36 +165,36 @@
   },
   {
     "id": 46,
-    "title": "Return to Linn. Agree what becomes of the road and the bound crews.",
+    "title": "Agree a mandate with Linn at the Bell. Carry it out in The Crossing, then signal Tern at the outer gate.",
     "when": {},
     "outcomes": [
       {
         "id": 1,
-        "text": "The Second Closing. Tern sealed the lower road."
+        "text": "The Second Closing. We recovered the maintenance party. The road is sealed. Nine days of barley remained below."
       },
       {
         "id": 2,
-        "text": "The Open Road. The people below control the crossing."
+        "text": "The Open Road. Stretchers can pass under ward guard. The dead still work the chain."
       },
       {
         "id": 3,
-        "text": "The Crown Below. Soldiers took charge of crossings and relief."
+        "text": "The Crown Below. The convoy got through. Royal engineers hold the keys and even Linn needs a pass."
       },
       {
         "id": 4,
-        "text": "The Last Service. Families witness fixed terms with a right to refuse."
+        "text": "The Last Service. A worker walked free after refusing in private. Those who stay can set an end date."
       },
       {
         "id": 5,
-        "text": "The Unbinding. The dead are free. Living crews have taken their places."
+        "text": "The Unbinding. Living crews keep the low cisterns working. The high streets went dark and Tern closed the gate."
       },
       {
         "id": 6,
-        "text": "The Open Road and the Unbinding. Living crews carry the first free crossing."
+        "text": "The Open Road and the Unbinding. The living hold the crossing. Lastbridge gave up its schoolrooms for beds."
       },
       {
         "id": 7,
-        "text": "The Second Closing after evacuation. The rope sheds have become a village."
+        "text": "The Second Closing after evacuation. We found the missing child. The sheds are becoming a village. The seal cuts off the remaining crews."
       }
     ],
     "discoveries": []

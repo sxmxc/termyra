@@ -9,28 +9,59 @@ nodes:
       - when: not ((active_46 and (decided_mandate_1 or decided_mandate_2 or decided_mandate_3 or
           decided_mandate_4 or decided_mandate_5 or decided_mandate_6 or decided_mandate_7)) or (completed_451)
           or (completed_441) or (completed_431) or (completed_421) or (completed_411) or (completed_401))
-        text: Linn cuts a slice thin enough to see the light through.
+        text: Linn Vale, a baker from Aven, cuts a slice thin enough to see the light through.
     lines:
       - speaker: linn
         say:
-          - We sent the letter with Elian. I came up to buy flour and find somebody willing to go
-            after the rest of her company. We can hear a knocking beyond the fan.
-          - when: completed_401
+          - when: not completed_401 and not resolved_40
+            text: I helped Sella get that letter out. Now I’ve come for flour and somebody to go after her boy and Brin. There’s knocking in the return duct beyond the fan. The air’s bad right through to the bedrooms.
+          - when: resolved_40 and not completed_401
             replaces: true
-            text: They’re taking the boats into the burial court today. Do you know what a term of
-              service is?
-          - when: completed_411
+            text: Your job in the return duct is still open. Go back to Hal at the windlass and finish up there. I need a proper account to take to the families.
+          - when: completed_401 and not completed_421
             replaces: true
-            text: A man at the pumps wants to stop. I’ve been putting off his family all week.
+            text: First the Bread Gardens. My apprentice came back without an ounce of flour. The mirrors have slipped and the crops are burning. He’ll show you the way.
+          - when: completed_402 and not completed_421
+            replaces: true
+            text: We need a cart road to Aven. Look for the Long Descent on the board. Don’t trust the numbers in those empty flats. They built the stairs from both ends.
+          - when: completed_403 and not completed_421
+            replaces: true
+            text: The first cart’s ready. Please go with the driver. I want to see how much of that load gets as far as our kitchens.
+          - when: completed_404 and not completed_421
+            replaces: true
+            text: We can take the boat into the burial court now. It’s washing day and the families will be there. Have you ever visited somebody after they died?
+          - when: completed_411 and not completed_421
+            replaces: true
+            text: There’s trouble at the House of Rest. A family have come to take a woman home for her funeral. They can’t get her away from the laundry.
+          - when: completed_412 and not completed_421
+            replaces: true
+            text: Orin, the pump hand, wants to stop. I’ve been putting off his family all week.
+      - speaker: linn
+        say:
           - when: completed_421
             replaces: true
-            text: A clerk from Lime Gate came to see me. Two sets of seals on the same order, he said.
+            text: They’ve made beds for a whole street in the high bath. Find out where the water went in the Silent District.
+          - when: completed_422
+            replaces: true
+            text: There’s an old evacuation road to Lime Gate. See how far the wagons got before the gate came down. I grew up hearing about that queue.
+          - when: completed_423
+            replaces: true
+            text: A clerk from Lime Gate came to see me. Two sets of seals on the same order, he said. They’ll hear the gate records at noon.
           - when: completed_431
+            replaces: true
+            text: They’re searching the ferry stairs. I need you down by the river before the witnesses start coming home.
+          - when: completed_432
             replaces: true
             text: The toll road is shut. They’re burning the bedding up there.
           - when: completed_441
             replaces: true
-            text: The foundations have gone at the east end. We need to test the crossing now.
+            text: The foundations have gone at the east end of Sella’s ward. The floor’s giving way under the beds.
+          - when: completed_442
+            replaces: true
+            text: The Keeper of Vacancies is still calling for workers. Follow the dispatch chains. We need to know who can countermand a call.
+          - when: completed_443
+            replaces: true
+            text: We’ve lost the foundations at the ward. Time to see if the crossing can take us. Tern needs help on the last shift.
           - when: completed_451
             replaces: true
             text: Tern is waiting at the brake. Everybody here wants to be the one who tells him what
@@ -38,8 +69,7 @@ nodes:
           - when: active_46 and (decided_mandate_1 or decided_mandate_2 or decided_mandate_3 or decided_mandate_4
               or decided_mandate_5 or decided_mandate_6 or decided_mandate_7)
             replaces: true
-            text: Your half of the pin is here. The Crossing is on the board. They’re waiting for
-              you.
+            text: We gave our word. Take the pin back to Tern and finish the Crossing. It’s still on the board.
     next: topics_table
   topics_table:
     say: ''
@@ -92,26 +122,151 @@ nodes:
           or decided_mandate_5 or decided_mandate_6 or decided_mandate_7)
         go: settle
       - id: boots
-        say: How did the rescue end?
+        say: How’s Sella’s boy?
         when: completed_401
         go: boots
+      - id: delay
+        say: Why have you kept Orin’s family waiting?
+        when: completed_412 and not resolved_42
+        go: delay
+      - id: flour
+        say: How much will you need for Aven?
+        when: completed_402 and not completed_404
+        go: flour
+      - id: life
+        say: Tell me about life in Aven.
+        go: life
+  life:
+    say: We live over the ovens. On baking days the floor gets hot enough to curl the corners of the rugs. On washing days the whole street brings us their socks.
+    options:
+      - id: ovens
+        say: What do you call your country?
+        go: ovens
+      - id: family
+        say: How do you know Sella?
+        go: family
+      - id: rain
+        say: I saw a patch of blue sky in the Gardens.
+        when: completed_402 and not remembers(linn, weather)
+        go: rain
+      - id: time
+        say: How do you tell the time down there?
+        go: time
+  ovens:
+    say: At market I’d say I’m Lin of Third Fire. That’s my oven. On a boat, I’m from Aven. To you? I suppose I’d say the Kept Towns.
+    options:
+      - id: kept
+        say: Who keeps you?
+        go: kept
+      - id: kingdom
+        say: What about Avarren?
+        go: kingdom
+  kept:
+    say: That’s exactly what they ask at Rusk Hollow. Then they tell you how much fish oil they sent us the year the barley failed. An oven kept alight all winter is a kept oven. That’s all it means.
+    next: topics_table
+  kingdom:
+    say: My eldest still calls herself Avarren. There are thirty thousand of us between the towns and the villages, give or take. You’ll get a good many answers.
+    next: topics_table
+  time:
+    say: Four watches make a round. A basin fills and tips at the end of each watch. If you’re too far from the market to hear it, look at the lamps. Blue to get up, two watches of clear glass to work in, amber for bed.
+    lines:
+      - speaker: linn
+        say: Except bakers. We get up in the dark like sensible people.
+    next: topics_table
+  family:
+    say: When my girls were little, I had to name somebody to take them if I died. I picked Sella. Then I had to tell her.
+    lines:
+      - speaker: linn
+        say: She didn’t speak to me for two days. On the third she turned up with her boys and a bundle of their clothes to keep at my place.
+    next: topics_table
+  rain:
+    say: The big leaves over the barley? My youngest wants to know how you can tell when it’s going to rain. She knows the clouds go dark. What if it’s dark already?
+    options:
+      - id: smell
+        say: You can smell it sometimes, before it reaches you.
+        remember: [weather]
+        go: smell
+      - id: sound
+        say: In Lastbridge you can hear it coming across the river.
+        remember: [weather]
+        go: sound
+      - id: soaked
+        say: Usually I find out by getting wet.
+        remember: [weather]
+        go: soaked
+  smell:
+    say: Like the first ladle over a hot stone? Or the soil when we open the water gates? You’ll have to tell her yourself. She’ll want it very exact.
+    next: topics_table
+  sound:
+    say: She’ll like that. We sit and listen to the first watering some mornings. You can tell which beds are in leaf with your eyes shut.
+    next: topics_table
+  soaked:
+    say: Oh, good. I was beginning to think you all had some sort of gift.
+    next: topics_table
+  flour:
+    say:
+      - Enough to feed the ward till the next cutting. My apprentice can carry a sack. He’d have to make a hundred trips.
+      - when: decided_greens
+        replaces: true
+        text: Seed first. If we grind everything we bring down we’ll have an empty field where the cabbages were.
+    next: topics_table
+  delay:
+    say: A thousand kitchens draw from his wheel. Twice his daughters have come to me. Twice I’ve said I’d see what I could do.
+    options:
+      - id: did
+        say: And what did you do?
+        go: did
+      - id: understand
+        say: I’d be afraid to lose the water too.
+        go: understand
+  did:
+    say: I sent for a man who knows the bypass. Then I let him go to the ovens instead. We were a day away from shutting down.
+    lines:
+      - speaker: action
+        say: Linn cuts three identical slices. She starts a fourth and lays the knife down.
+      - speaker: linn
+        say: I haven’t told them that.
+    next: topics_table
+  understand:
+    say: I was hoping you’d say that. Now I wish you hadn’t.
+    next: topics_table
   boots:
     say:
-      - The searchers brought Sella’s boy out alone. Elian still counts the boots at the coach.
+      - He wanted to go back for Brin. Sella gave him the bed by the door so he’d hear when someone came with news.
       - when: (outcome_40_1 or outcome_40_3)
         replaces: true
-        text: Brin came up leaning on the boy. Elian took one look at her feet and fetched the cobbler.
-          Two brass heels to replace.
+        text: He told his little brother how far he carried Brin. The little one went along with a bit of string to measure it.
+      - when: completed_442
+        replaces: true
+        text: He came up the flight carrying a woman twice his weight. His mother took one look at him and gave him the rest of her shift. She’s asleep at last.
     next: topics_table
   settle:
     say:
-      - You can only turn the pin the way you drilled it. Royal keys belong to the convoy. A release
-        needs six drilled crews. Hearings need private witnesses and civilian control. If families
-        crossed early, count them before sealing. The vote stands even if you turn back.
-      - when: outcome_42_3
-        replaces: true
-        text: Orin is still pumping. You promised him an answer. A new term would let him refuse.
-          Freeing the crews together would let him leave tonight.
+      - when: outcome_45_1
+        text: Tern has set both wheels to seal. We can shut out the mine men. We’ll shut out the next flour cart too. Nobody’s drilled a safe passage for beds.
+      - when: outcome_45_1 and outcome_44_3
+        text: Nell has families in the sheds already. Before a plain sealing we must find out who’s missing on the road.
+      - when: outcome_45_2
+        text: The ward can get a stretcher round the bend now. We can keep the road open under our own guard. We’ve given up the chance to seal it.
+      - when: outcome_45_3
+        text: The engineers hold the keys. We can get food through under guard. The Crown will decide who passes and who works. There’s no way to hold a private hearing under those eyes.
+      - when: not outcome_45_3
+        text: The Crown has no keys here.
+    lines:
+      - speaker: linn
+        say:
+          - when: not outcome_45_3 and decided_relief_crews
+            text: Six living crews have taken the weight. We can free the dead if we keep those crews fed.
+          - when: not outcome_45_3 and not decided_relief_crews
+            text: We never tested six living crews together. Let everyone go at once and the water stops.
+          - when: not outcome_45_3 and (outcome_41_1 or outcome_22_1 or outcome_67_1 or outcome_22_3)
+            text: We can also call independent witnesses. Hear each worker in private and let them refuse, even if a wheel stands idle.
+          - when: not outcome_45_3 and not (outcome_41_1 or outcome_22_1 or outcome_67_1 or outcome_22_3)
+            text: Nobody can guarantee an independent witness. I won’t call that a fair hearing.
+          - when: outcome_42_3
+            text: Orin wants to leave. He’s still pumping while we talk.
+      - speaker: linn
+        say: Once I send your answer down it stands, even if you turn back.
     options:
       - id: seal
         say: Send the pin back in the sealing position.
@@ -165,7 +320,15 @@ nodes:
         go: promised
   after:
     when: resolved_46
-    say: I’ve been getting letters. Whose news do you want?
+    speaker: action
+    say: Edric has cleared his carving from the quiet end of the table. Linn sits there with a packet of letters and a plate of untouched bread.
+    lines:
+      - speaker: linn
+        say:
+          - I’ve been getting letters. Whose news do you want?
+          - when: outcome_46_1 or outcome_46_5 or outcome_46_7
+            replaces: true
+            text: These came up before they shut the gate. It’s all I’ve got. Whose news do you want?
     next: topics_after
   topics_after:
     say: ''
@@ -180,33 +343,51 @@ nodes:
         say: And the Lanterns?
         go: lanterns
       - id: read_sealed_letter
-        say: Read the letter from the gate.
+        say: What news from the gate?
         when: outcome_46_1
         go: ending_1
       - id: read_delegates_letter
-        say: Read the letter from the gate.
+        say: What news from the gate?
         when: outcome_46_2
         go: ending_2
       - id: read_crown_letter
-        say: Read the letter from the gate.
+        say: What news from the gate?
         when: outcome_46_3
         go: ending_3
       - id: read_hearings_letter
-        say: Read the letter from the gate.
+        say: What news from the gate?
         when: outcome_46_4
         go: ending_4
       - id: read_crews_letter
-        say: Read the letter from the gate.
+        say: What news from the gate?
         when: outcome_46_5
         go: ending_5
       - id: read_open_letter
-        say: Read the letter from the gate.
+        say: What news from the gate?
         when: outcome_46_6
         go: ending_6
       - id: read_evacuation_letter
-        say: Read the letter from the gate.
+        say: What news from the gate?
         when: outcome_46_7
         go: ending_7
+      - id: home
+        say: And you, Linn? Do you have somewhere to sleep?
+        go: home
+  home:
+    say:
+      - Edric’s put me up. I keep coming down too early and waking the kitchen.
+      - when: outcome_46_3
+        replaces: true
+        text: I’ve a bed here. I’ve a better one at home. They’ve stamped my pass for market days only.
+      - when: outcome_46_7
+        replaces: true
+        text: In the rope sheds, next to a family with twins. One of them wakes up hungry just as I’m getting the oven going. I rather like the company.
+    lines:
+      - speaker: action
+        say: She breaks a heel off the loaf and wraps it in a clean square of cloth.
+      - speaker: linn
+        say: Here. Would you take that to whoever’s on the door?
+    next: topics_after
   orin:
     say:
       - His daughters took down the blue tile. One of them keeps it on her windowsill.
@@ -216,7 +397,7 @@ nodes:
           up the stair.
       - when: outcome_42_3 and not (outcome_46_4 or outcome_46_5 or outcome_46_6)
         replaces: true
-        text: A note from the wheel. Just two words in wet charcoal. “Still here.”
+        text: His last note from the wheel. Just two words in wet charcoal. “Still here.”
     next: topics_after
   sick:
     say:
@@ -237,12 +418,11 @@ nodes:
         text: Brin teaches the porters her signal now. I hear it every time the coach unloads.
     next: topics_after
   brief_40:
-    say: Hal winds the rescue line. He can haul a cradle or turn the vanes, but he has only one drum.
+    say: Hal Pike winds the rescue line. He can haul a cradle or turn the vanes, but he has only one drum.
       Check the plate and the prints before you spend his strength.
     next: topics_table
   brief_41:
-    say: My daughters used to wash their grandfather’s face there every week. When they got too tall
-      to sit on my shoulders we had to take a boat. Look for a blue tile and the order across the
+    say: I used to carry my daughters down to the ferry on my shoulders to wash their grandfather’s face. He’d been dead eight years when the younger one was born. Look for a blue tile and the order across the
       water. Then ask Siv who still gets a funeral.
     next: topics_table
   brief_42:
@@ -260,12 +440,12 @@ nodes:
       what’s on the sheets. Look at the sheds too. We may need them.
     next: topics_table
   brief_45:
-    say: The stone has started to give. Tern needs someone on the staging floor to test the water
+    say: The foundations have started to give. Tern needs someone on the staging floor to test the water
       and check the grain and the brakes. There are pins behind the grille. His crew can rig a crossing
       or set the seal. Find out who will take the next shift.
     next: topics_table
   brief_46:
-    say: Tern sent up his half of the brake pin. He won’t move until he gets it back. Ask about the
+    say: Tern sent up half of the brake pin. He’s kept the other half down there. He won’t move until he gets it back. Ask about the
       people you’ll be leaving at the wheel before you give it to anyone.
     next: topics_table
   ending_1:
@@ -277,7 +457,7 @@ nodes:
           the stone. The ward has nine days of barley before it must live on its own beds again. The
           mine has lost the road. The people below have lost daylight.
       - speaker: linn
-        say: I’ll keep the table. People are going to come looking for names.
+        say: If anybody asks for news from below tomorrow, please don’t send them to me alone. Sit here with me a while.
     next: topics_after
   ending_2:
     speaker: narration
@@ -288,7 +468,7 @@ nodes:
           counts people out in batches while the bound crews keep the chain moving. The ward council
           holds the keys. Lastbridge has to find another winter’s food.
       - speaker: linn
-        say: I’ll keep the table. People are going to come looking for names.
+        say: I can get my girls up here now. The man who winds the chain for them has to stay at his post.
     next: topics_after
   ending_3:
     speaker: narration
@@ -299,7 +479,7 @@ nodes:
           gets through intact. On the second day Linn needs a signed pass to see her own neighbours.
           The crown takes over the crews’ terms along with the engines.
       - speaker: linn
-        say: I’ll keep the table. People are going to come looking for names.
+        say: I held out my hands to the sentry. He could smell the bread on them. I still had to fetch a man to say I baked it.
     next: topics_after
   ending_4:
     speaker: narration
@@ -310,18 +490,18 @@ nodes:
           who stay name their last day. Families keep the release keys. By nightfall half the engines
           are standing idle and the living have put their names down for double shifts.
       - speaker: linn
-        say: I’ll keep the table. People are going to come looking for names.
+        say: My eldest put her hand up for a second shift. I had to ask her who she thought was going to mind the oven.
     next: topics_after
   ending_5:
     speaker: narration
     say: The Unbinding
     lines:
       - speaker: narration
-        say: The first thing we hear after the chains stop is coughing. Six shifts of living workers
+        say: When the chains stop, the people on the landing can hear each other cough. Six shifts of living workers
           go down with oil and bread. The dead leave their tools where they fall. Tern shuts the outer
           gate and abandons the high streets to keep the low cisterns running.
       - speaker: linn
-        say: I’ll keep the table. People are going to come looking for names.
+        say: One woman came down from the high streets with a whole doorpost on her back. Her father had cut the children’s heights into the frame.
     next: topics_after
   ending_6:
     speaker: narration
@@ -332,18 +512,18 @@ nodes:
           through last with a basket of empty work shoes. The ward elects its own gate crew. By morning
           Lastbridge has given up its schoolrooms for beds.
       - speaker: linn
-        say: I’ll keep the table. People are going to come looking for names.
+        say: Edric’s given Elian’s sister the long table in the mornings. She’s asking us to leave the multiplication on it till Friday.
     next: topics_after
   ending_7:
     speaker: narration
-    say: The Second Closing
+    say: The Second Closing after evacuation
     lines:
       - speaker: narration
         say: Nell counts the last child twice. Only then does Tern let the brake go. The rope makers
           lend their sheds for a winter. Behind the stone the remaining households must feed the pump
           crews without another cart from above.
       - speaker: linn
-        say: I’ll keep the table. People are going to come looking for names.
+        say: They’ve put numbers on the shed doors. The post came this morning. A little boy ran ahead of the carrier calling them out.
     next: topics_after
   promised:
     say: I’ve given the runner your word. Take the pin down to the Crossing. If you turn back, I’ll

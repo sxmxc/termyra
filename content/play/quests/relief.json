@@ -19,7 +19,7 @@
     "outcomes": [
       {
         "id": 1,
-        "text": "A foot of grey waste drains away from a polished stair."
+        "text": "We braced the mine and drained the sump. Far below the stair someone was shaking out a tablecloth."
       }
     ]
   },
@@ -29,11 +29,11 @@
     "outcomes": [
       {
         "id": 1,
-        "text": "The seed trays float clear. Dinner is bread and onions."
+        "text": "We saved the seed trays. The ward lost its greens and still needs flour."
       },
       {
         "id": 2,
-        "text": "The outer leaves uncurl as the flood takes the trays."
+        "text": "The ward had greens for supper. The flood washed away the seed for the next planting."
       }
     ]
   },
@@ -43,11 +43,11 @@
     "outcomes": [
       {
         "id": 1,
-        "text": "Your knot holds. A driver can follow the line even with a lamp out."
+        "text": "We marked a supply route through the deserted flats above Aven."
       },
       {
         "id": 2,
-        "text": "The first cart rolls as far as the mark."
+        "text": "We repaired the broken rail line and marked the transfer point for the ward’s supplies."
       }
     ]
   },
@@ -57,7 +57,7 @@
     "outcomes": [
       {
         "id": 1,
-        "text": "She weighs out the last ounce, shakes the sack and folds it small."
+        "text": "Linn weighed out the first delivery in Aven. Ask her at the Tin Bell about the burial court."
       }
     ]
   }

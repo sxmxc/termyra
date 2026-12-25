@@ -16,6 +16,18 @@ nodes:
         replaces: true
         text: Dry taps. I’ve sent the water carts back for a second load. Check the brakes and grain.
           We can seal the road but need help to move patients.
+    lines:
+      - speaker: action
+        say: Tern shifts his feet. A hand made of smoke slips along the bar to make room for his.
+      - speaker: tern
+        say:
+          - Once we set the brake you can’t drill another crew here. Do your practising first.
+          - when: decided_sen
+            text: Sen’s kept a gallery clear. I’ve had three women up here from the laundry asking how much longer.
+          - when: decided_local
+            text: Your new runners made the change on time. First one through asked me for Sen’s chair.
+          - when: decided_broken_drive
+            text: With that stair under water we’ll have to bring the oil round by the pit or run a line across.
     next: topics_start
   topics_start:
     say: ''
@@ -67,6 +79,52 @@ nodes:
         then:
           - decide: provisioned
         go: patients
+      - id: hands_on
+        say: Show me what that other hand does.
+        go: hands_on
+      - id: preparation
+        say: What am I committing us to?
+        go: preparation
+      - id: deeper
+        say: How far down have you been?
+        go: deeper
+  deeper:
+    say: Past the warm galleries, once. There’s a cold draught behind the old gauges. We paid out thirty fathoms of new rope through a hole there.
+    lines:
+      - speaker: action
+        say: Tern measures a length along his forearm.
+      - speaker: tern
+        say: This much of the end came back dry. Dust in the twist and everything. Above that, soaking wet.
+    options:
+      - id: knot
+        say: Could it have caught on a ledge?
+        go: knot
+      - id: explore
+        say: What did you find down there?
+        go: explore
+  knot:
+    say: That was my guess. So we put a weight on the end. Lost the weight, lost the line. My mother took it out of my pay.
+    next: topics_start
+  explore:
+    say: We stayed where we were. A survey crew brought back a bit of glass with a tiny shell inside. My niece wants to learn glasswork so she can make one.
+    lines:
+      - speaker: tern
+        say: She’s got as far as asking the divers at Rusk for a shell that turns the right way. Still waiting.
+    next: topics_start
+  hands_on:
+    say: Put your thumb there. Feel it kick? Now watch.
+    lines:
+      - speaker: action
+        say: Tern lifts his hand. Smoke thickens round the bar. For three strokes the chain runs without a tremor. On the fourth he puts his whole weight back on it.
+      - speaker: tern
+        say: My two apprentices can do that between them. Four hours at a stretch. Then they need a meal and somebody else to take the bar.
+    next: topics_start
+  preparation:
+    say: Pin the wheels and Linn can close the road. Set the ward to running stretchers and she can open it. Give the engineers the keys and you’ll need a soldier’s leave to get through.
+    lines:
+      - speaker: tern
+        say: If you mean to let all the dead go, I need to see six living crews take the weight before you choose. A name on the grain board won’t turn that wheel.
+    next: topics_start
   answer_1:
     say: The inner pins go in first. Tell Linn she can shut the road. If she wants terms for the workers
       instead, send them down before I turn the outer wheel.
@@ -79,8 +137,14 @@ nodes:
     say: Olt’s already set a guard on the bins. Tell Linn the troops are waiting on her word.
     next: end
   relief:
-    say: The living have it. Six crews, four hours each. They’ll want feeding even if the barley runs
-      out.
+    say: Six crews, four hours each. Let’s see the first change.
+    lines:
+      - speaker: player_action
+        say: You take the strain while the second pair find their footing. One slips. The bar jumps a whole inch against your palms before they get it level again.
+      - speaker: tern
+        say: Again. And this time put the tall one on the low side.
+      - speaker: narration
+        say: By the sixth change you can lift your hands clear.
     next: topics_start
   hands:
     say: A working bypass frees the bucket crews. Otherwise we need food or a safe chain pit. For

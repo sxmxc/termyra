@@ -3,8 +3,39 @@
     "id": 45,
     "dialogue": "nell",
     "name": "Nell Vey",
-    "description": "The toll keeper wears a boiled apron over her uniform.",
+    "description": "An Orc in a boiled apron over her toll uniform. A knot in her counting string catches on a chip in her right tusk.",
     "tavern": false,
-    "when": {}
+    "when": {},
+    "journal": [
+      {
+        "source": {
+          "discovery": 441
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            44,
+            1
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            44,
+            2
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            44,
+            3
+          ]
+        }
+      }
+    ]
   }
 ]

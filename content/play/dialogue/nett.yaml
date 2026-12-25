@@ -42,6 +42,21 @@ nodes:
       - id: circuit
         say: How far do you walk in a day?
         go: circuit
+      - id: below
+        say: How would you deliver a letter to a house with the door under water?
+        when: resolved_41 and not remembers(nett, heard_below)
+        remember: [heard_below]
+        go: below
+  below:
+    say: How far under?
+    lines:
+      - speaker: player
+        say: You can get a boat to the balcony.
+      - speaker: nett
+        say: Then put the balcony on the outside of the letter. Colour of the rail, nearest landing, who lives either side. Same as giving directions to a friend.
+      - speaker: action
+        say: He unfolds the corner of an envelope. Under the address somebody has drawn a very small dog.
+    next: topics_welcome
   return:
     when: met_6
     say:

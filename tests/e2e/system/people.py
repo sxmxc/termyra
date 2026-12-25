@@ -220,7 +220,7 @@ def exercise_people(page, term, restart, reconnect):
     web("2", "first two lines")
     web("1", "extra syllable")
     page.set_viewport_size({"width": 360, "height": 600})
-    screen(page, "PgUp/Dn")
+    screen(page, re.compile(r"PgUp/Dn +[0-9]+-[0-9]+/[0-9]+"))
     response = re.compile(r"extra[\s│║█]+syllable")
     for _ in range(12):
         if "grins." in page.locator("pre").text_content():
@@ -325,12 +325,18 @@ def exercise_people(page, term, restart, reconnect):
         screen(page,"The Tin Bell")
         web("ArrowRight", "[People]")
 
-    def request():
+    def request(*, history=False):
         meet("Elian Voss", "What do you need")
+        if history:
+            screen(page, "Avarren silver")
+            capture("coin", "Elian · Three nights later")
+            web("6", re.compile(r"red[\s│║█]+chalk"))
+            web("7", "hammer")
+            web("1", "boat home")
         web("2", "Let’s see who")
         web("1", "Mara can put")
 
-    request()
+    request(history=True)
     web("Escape", "[People]")
     meet(services[2][0], "Show Mara")
     web("5", "hospital sundries")
@@ -378,14 +384,28 @@ def exercise_people(page, term, restart, reconnect):
         ("north", "Return duct"), ("south", "Vane spindle"),
         ("east", "Hoist platform"), ("east", "Windlass"),
         ("talk to Hal Pike", "spare cable")], "brass heel")
+    meet("Brin Tallow · Visiting", "How did Elian")
+    web("1", "You were limping")
+    capture("reunion", "Brin and Elian · Back at the Bell")
+    web("1", "price of boots")
+    web("Escape", "[People]")
+
     def field(title, objective, entry, steps, slug):
         web("Escape", "[Services]")
         web("b", "ADVENTURE BOARD")
         web("s", title)
         web("Enter", objective)
         web("d", entry)
+        if slug == "bread":
+            screen(page, "daylight")
+            capture("gardens", "The Glass Gardens · Mirror wells")
         for action, observation in steps:
             command(action, observation)
+            if action == "talk to Sen":
+                web("2", "grandad")
+                web("2", "gran was")
+                capture("mill", "The mill family · Sen’s desk")
+                resume()
         settle(slug, conversation=False)
 
     field("The Bread Gardens", "Cool the shutters", "Mirror wells", [
@@ -444,7 +464,8 @@ def exercise_people(page, term, restart, reconnect):
     field("The Keeper of Vacancies", "Catch the counterweight", "Dispatch chains", [
         ("repair counterweight", "chain stops"), ("east", "Keeper’s desk"),
         ("north", "Vacant station"), ("help living shift", "gauge holds"),
-        ("south", "Keeper’s desk"), ("secure staggered relief", "Sen clears")], "keeper")
+        ("south", "Keeper’s desk"), ("talk to Sen", "mill family"),
+        ("secure staggered relief", "Sen clears")], "keeper")
     road("The last shift", "last shift", "foundations", "brake settings", "Turnstile", [
         ("east", "Granary"), ("read board", "Nine days"),
         ("north", "Staging floor"), ("west", "Engine bed"),

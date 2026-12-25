@@ -6,6 +6,11 @@ nodes:
   start:
     say: My sister washed those sheets. She says the blisters came before the fever. Look at the tags
       and walk the sheds before you ask me to lift this rope.
+    lines:
+      - speaker: action
+        say: Nell slides the knots on a cord back through her fingers and counts the waiting carts again.
+      - speaker: nell
+        say: If we close the road I can still pass flour and water under guard. The sisters can nurse people apart if we give them the chapel yard. Or we can get families up into the rope sheds while the road holds.
     next: topics_start
   topics_start:
     say: ''
@@ -41,6 +46,33 @@ nodes:
         then:
           - discover: 441
         go: drain
+      - id: sister
+        say: How’s your sister?
+        go: sister
+      - id: plague
+        say: Is this what they had at the Closing?
+        go: plague
+      - id: well
+        say: How do we keep the drinking water clear of the wash?
+        when: visited_isolation
+        go: well
+  sister:
+    say: She sent me her apron and a message to tell me I’d missed a cart. I did, too. Never could add up with her watching.
+    lines:
+      - speaker: action
+        say: She starts to count again, stops at the third knot and puts the string away.
+      - speaker: nell
+        say: Nobody’s brought me anything since.
+    next: topics_start
+  plague:
+    say: I’ve got two sick women and a boy who heard a sermon about open graves. I’m taking the women seriously.
+    next: topics_start
+  well:
+    say: There’s a gate each side. Have the water cart draw on the road side. I’ll take the wash buckets round the back.
+    lines:
+      - speaker: action
+        say: She has the drivers back up just far enough for a woman with a yoke to squeeze between them.
+    next: topics_start
   answer_1:
     say: I’ll move the toll post to the far wall. We can pass soup over it. The sisters will need
       every bowl you have.
@@ -49,8 +81,10 @@ nodes:
     say: Put your mark on the first cart. If the next watch turns it back I want a name to shout.
     next: end
   answer_3:
-    say: The first six families are in. Give me another pair of boots and I’ll walk the line till
-      morning.
+    say: The first six families are in. Two to a hearth. You can let go of the rope now.
+    lines:
+      - speaker: narration
+        say: A child in a nightshirt comes back for a bowl left on the cart. Nell walks him all the way to the sheds, one finger on the last knot.
     next: end
   drain:
     say: Healers, medicine or a safe way past the toll post. Someone has rigged a charge in the culvert
@@ -58,5 +92,12 @@ nodes:
     next: topics_start
   settled:
     when: resolved_44
-    say: Wash your hands again before you go back to the Bell. Up to the elbows.
+    say:
+      - The sisters took the yard. You can leave the bowls on the wall.
+      - when: outcome_44_2
+        replaces: true
+        text: The flour’s through. Tell the waiting families the road is still shut, please.
+      - when: outcome_44_3
+        replaces: true
+        text: Six families in the sheds. Counted them twice. I’ll take the night watch.
     next: end

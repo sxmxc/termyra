@@ -62,6 +62,19 @@ nodes:
       - id: terms
         say: How do I get paid?
         go: terms
+      - id: below
+        say: Sen signed renewals for people who’d asked to leave. Who would you go after?
+        when: resolved_1443 and not remembers(mara, heard_below)
+        remember: [heard_below]
+        go: below
+  below:
+    say: Who took delivery?
+    lines:
+      - speaker: action
+        say: Mara clears a space between two piles of bills.
+      - speaker: mara
+        say: Start with a sack of flour. Somewhere there’ll be a man who can tell you to the penny how much cheaper that sack got when the mill had an extra crew. I’d like to hear him explain the saving.
+    next: topics_welcome
   return:
     when: met_3
     say:

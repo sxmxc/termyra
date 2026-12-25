@@ -3,8 +3,26 @@
     "id": 61,
     "dialogue": "penn",
     "name": "Penn",
-    "description": "An old soldier wears his coat inside out.",
+    "description": "An old soldier in an inside-out coat, leaning on the rail to spare a bad hip. Every button on the lining shines.",
     "tavern": false,
-    "when": {}
+    "when": {},
+    "journal": [
+      {
+        "source": {
+          "outcome": [
+            60,
+            1
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            60,
+            2
+          ]
+        }
+      }
+    ]
   }
 ]

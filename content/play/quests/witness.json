@@ -5,15 +5,15 @@
     "outcomes": [
       {
         "id": 1,
-        "text": "She puts them on herself. Her brother has had them soled twice."
+        "text": "We covered the laundry shift. Her brother got his sister back for the funeral and the ward kept its wash."
       },
       {
         "id": 2,
-        "text": "One man asks for another hour to hear the children wake."
+        "text": "We stopped the whole laundry. The ward lost clean linen. One man wanted to stay to hear the children wake."
       },
       {
         "id": 3,
-        "text": "Her brother folds a napkin over the shoes. He leaves her a plate."
+        "text": "The overseer refused her release. We brought the funeral meal home while she worked on."
       }
     ]
   },
@@ -23,15 +23,15 @@
     "outcomes": [
       {
         "id": 1,
-        "text": "The first bath in months lasts until the lamps burn out."
+        "text": "The high bath has a working pump again. The families stayed. We have no spare drive for the crossing."
       },
       {
         "id": 2,
-        "text": "The last gear comes loose in your hands."
+        "text": "We took the spare drive for the crossing. The bath households still need help getting out."
       },
       {
         "id": 3,
-        "text": "A carpenter brings Tern a tooth worn smooth in eleven weeks."
+        "text": "The bath families left with us. Their carpenter brought a wooden tooth worn smooth in eleven weeks to show the crews."
       }
     ]
   },
@@ -41,15 +41,15 @@
     "outcomes": [
       {
         "id": 1,
-        "text": "She sits down beside the buttons and begins to sort them by colour."
+        "text": "We took the tally from the bound attendant. She left her post. The wedges show the gate was sealed from above."
       },
       {
         "id": 2,
-        "text": "She marks the safe side of the stair in chalk."
+        "text": "The attendant stayed to guide the next crossing. The wedges show the gate was sealed from above."
       },
       {
         "id": 3,
-        "text": "“I’ll tell them about the queue. I never saw who gave the order.”"
+        "text": "The gate was sealed from above. The attendant agreed to speak about the queue at the hearing. She never saw who gave the order."
       }
     ]
   },
@@ -59,35 +59,35 @@
     "outcomes": [
       {
         "id": 1,
-        "text": "The old man wakes to the sound of a choir rehearsing."
+        "text": "The witnesses took shelter in the chapel’s sick beds. Their names are still public."
       },
       {
         "id": 2,
-        "text": "Six hands lift the litter. The names are still public."
+        "text": "The family escaped in a carrier’s cart. The guard still has the witnesses’ names."
       },
       {
         "id": 3,
-        "text": "Two sentries exchange passwords."
+        "text": "The flour got through. The escort and the Crown share the watch at the ferry."
       },
       {
         "id": 4,
-        "text": "The chain goes up. Nobody on the landing cheers."
+        "text": "The flour got through. We took the ferry from the escort for the Crown."
       },
       {
         "id": 5,
-        "text": "Olt keeps his convoy. The crew keep their boat."
+        "text": "We withdrew with the flour convoy. The ferry crew got away with their boat."
       },
       {
         "id": 6,
-        "text": "The laundry bench will be empty."
+        "text": "The ward kept the papers private. The laundry delegate stayed with the bags and will miss the first sitting."
       },
       {
         "id": 7,
-        "text": "They copy the first page and wave you through."
+        "text": "The delegates got through with the originals. The toll men copied the first page."
       },
       {
         "id": 8,
-        "text": "Every delegate lands dry."
+        "text": "The delegates took the dry approach past the search. All can speak at the hearing."
       }
     ]
   }

@@ -50,6 +50,30 @@ nodes:
       - id: awl
         say: Who taught you to mend tack?
         go: awl
+      - id: below
+        say: We had one drum at the fan and people waiting at both ends of the rope.
+        when: resolved_40 and not remembers(ysra, heard_below)
+        remember: [heard_below]
+        go: below
+  below:
+    say: Tell me who came out.
+    lines:
+      - speaker: player
+        say:
+          - Sella’s son. Brin’s still missing.
+          - when: outcome_40_1 or outcome_40_3
+            replaces: true
+            text: Brin and Sella’s son.
+      - speaker: ysra
+        say:
+          - Does Elian have someone to sit with her? I can take the first watch.
+          - when: outcome_40_1
+            replaces: true
+            text: And somebody’s turning the fan by hand? Send them fresh arms before the first lot start dropping.
+          - when: outcome_40_3
+            replaces: true
+            text: You had people on the ladder too, then. Who was the last one up? That’s the one I’d ask about the state of it.
+    next: topics_welcome
   return:
     when: met_5
     say:

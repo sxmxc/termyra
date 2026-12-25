@@ -89,8 +89,8 @@
           {
             "id": "oats",
             "verb": "help",
-            "name": "wet oats",
-            "hint": "The grain will sprout in the sacks. There’s dry ground up on the road.",
+            "name": "grain porters",
+            "hint": "Help the porters spread the wet oats on the road before they sprout in the sacks.",
             "result": "You slit the sacks and rake the oats thin across the warm road. Brin holds out her hat to catch the last handful. “That’s breakfast. Who’s bringing the onions?”",
             "when": {
               "all": [
@@ -120,7 +120,7 @@
                 }
               ]
             },
-            "text": "The ditcher has both boots on and a blanket over his shoulders. Wet oats cover the bank. There’s time to save some before you settle up here."
+            "text": "The ditcher has both boots on and a blanket over his shoulders. Two porters struggle up the steps with a dripping sack of oats between them. There’s time to save some grain before you settle up here."
           },
           {
             "when": {
@@ -257,7 +257,7 @@
             "id": "plank",
             "verb": "open",
             "name": "side sluice",
-            "hint": "Float him down the main channel on the plank. Opening the sluice will soak the grain at the outfall.",
+            "hint": "Or float him down the main channel on the plank instead. Opening the sluice will soak the grain at the outfall.",
             "result": "He lies flat on the plank and takes hold of the edges. You heave up the gate. For a moment he goes nowhere. Then the water picks him up and shoots him under the arch. Brin catches him in a great brown froth of oats.",
             "when": {
               "none": [
@@ -423,8 +423,8 @@
         }
       ]
     },
-    "description": "Go before assigning Sella’s fitters at the pump stairs. Two miners are missing at the powder door. Men with chisels are stripping brass off the casualty tubs.",
-    "objective": "Brace the gallery with timber or the ore cart. Reach the stair under the sump.",
+    "description": "Two men missing beyond the haulage line at Harrowden. The powder door was still standing when the last tub came up. Bring a light you can cover.\n\nTake this job before assigning Sella’s fitters at the pump stairs.",
+    "objective": "Follow the casualty tubs past the gallery and powder door to the sump. Find where the old stair leads.",
     "destination": "old_steps",
     "requires": {
       "all": [
@@ -437,7 +437,7 @@
       {
         "id": "cage",
         "name": "Winding cage",
-        "description": "“Three weeks’ wages,” says the man with the chisel. “Count it if you like.”",
+        "description": "The cage comes up full of men from the wrong shift. A woman at the rail leans out so far to see the faces that the winding man has to catch her by the skirt.\n\n“Two more at the powder door,” a miner calls. “Straight down the line east.”\n\nA loaded casualty tub sits across the rails. Two men have chiselled the brass runners off the bottom. One holds up his share. “Three weeks’ wages. Count it if you like.”",
         "at": [
           0,
           0
@@ -448,7 +448,7 @@
             "verb": "secure",
             "name": "brass runners",
             "hint": "Confiscate the runners and slide a miner clear.",
-            "result": "He spits grit and draws the turn for the next driver on your sleeve.",
+            "result": "You take the runners and lay them side by side. Between you, the men get the tub along them and into the cage. The miner inside borrows a bit of chalk and draws the turn for the next driver on your sleeve.",
             "when": {
               "none": [
                 {
@@ -465,7 +465,7 @@
             "verb": "help",
             "name": "tub fitters",
             "hint": "Pay 3 gold to refit the tubs.",
-            "result": "Both men bend to the rivets. The tub rolls straight and true.",
+            "result": "One man holds the brass while the other drives the rivets home. The tub slides so easily the winding man has to put a foot out to stop it.",
             "when": {
               "none": [
                 {
@@ -483,7 +483,7 @@
             "verb": "pull",
             "name": "haul rope",
             "hint": "Haul by hand and let the brass go. The tubs will ride bare.",
-            "result": "Six hands pull on the rope. The casualty tub scores two deep grooves.",
+            "result": "The men leave with the brass. Six hands on the rope, a shout together and the tub goes up into the cage. Two deep grooves mark its passage.",
             "when": {
               "none": [
                 {
@@ -495,12 +495,44 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "brass"
+                }
+              ]
+            },
+            "text": "The injured miner is clear of the rails. A driver studies the chalk mark on your sleeve."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "bare"
+                }
+              ]
+            },
+            "text": "The empty tub scrapes past on its way back for another load. A boy follows it down, greasing the track."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "refit"
+                }
+              ]
+            },
+            "text": "The fitters take turns at the hammer. A tub slides past them and into the cage."
+          }
         ]
       },
       {
         "id": "haul",
         "name": "Haulage line",
-        "description": "The roof ticks. Timber lies north, beyond the beetles.",
+        "description": "A row of boot nails driven into the roof ends above your head. Beyond the last nail a beam ticks like a cooling stove. Each tick brings a little dust down.\n\nAn ore cart stands under the split. There’s sound timber in the yard north, if you can get past the beetles. The powder door is east.",
         "at": [
           1,
           0
@@ -524,7 +556,7 @@
             "verb": "brace",
             "name": "ore cart",
             "hint": "Wedge the cart under the beam. Freight will need new rails.",
-            "result": "The springs flatten. The ticking stops.",
+            "result": "You run the cart forward the last few inches. The springs flatten. The ticking stops. Underneath, both rails peel up out of the ground.",
             "when": {
               "none": [
                 {
@@ -533,12 +565,34 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "props"
+                }
+              ]
+            },
+            "text": "Two oak props hold up the split beam. The cart has a clear run to the powder door east."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "prop_cart"
+                }
+              ]
+            },
+            "text": "The roof has settled onto the cart. A crooked rail points up at the powder door to the east."
+          }
         ]
       },
       {
         "id": "timber",
         "name": "Timber yard",
-        "description": "Iron beetles have eaten the nails clean out of a stack of oak.",
+        "description": "A stack of oak shifts. A nail comes out of the wood, head first, in the jaws of a beetle. There are dozens more working their way along the row.",
         "at": [
           1,
           -1
@@ -550,7 +604,7 @@
             "verb": "take",
             "name": "oak props",
             "hint": "Set these under the gallery roof.",
-            "result": "The cart can run again.",
+            "result": "You drag two lengths south and drive them in under the split. The loose dust comes down in a rush. After that, nothing. The cart can run again.",
             "when": {
               "none": [
                 {
@@ -560,12 +614,24 @@
             }
           }
         ],
-        "victory": "defeated_timber"
+        "victory": "defeated_timber",
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "defeated_timber"
+                }
+              ]
+            },
+            "text": "The beetles have left little heaps of iron filings around the nail holes. The oak itself is sound."
+          }
+        ]
       },
       {
         "id": "powder",
         "name": "Powder door",
-        "description": "A voice asks if you could possibly put that lamp out.",
+        "description": "“Would you mind putting that light away?”\n\nA man sits with his back to the powder door. Black grains spill through a split in the boards. Beyond him, water pours into the sump to the east.\n\n“My mate was going for the tools in the store. North of here. Can you see him?”",
         "at": [
           2,
           0
@@ -579,12 +645,24 @@
               "decided": "props"
             }
           ]
-        }
+        },
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "visited": "store"
+                }
+              ]
+            },
+            "text": "An old shirt plugs the split in the powder door. The two miners sit on the steps, working out how to get a man with a bad ankle back to the cage. Water roars in the sump to the east."
+          }
+        ]
       },
       {
         "id": "store",
         "name": "Dark store",
-        "description": "The second miner crawls out. He leaves his tool chest open.",
+        "description": "Two barrels lie on their sides. Behind them a man is splinting his ankle with the handle of a hammer. His tool chest lies open. “Has my mate got sense enough to keep folk away from that door with lights?”",
         "at": [
           2,
           -1
@@ -602,7 +680,7 @@
       {
         "id": "sump",
         "name": "Sump",
-        "description": "A hot pipe sounds twice. A scrape. Then silence.",
+        "description": "The last yard is a squeeze. Beyond it, your light barely reaches the opposite wall. A whole course of stone runs across it without a visible seam. Mine water piles up against a projecting lip. It leaks away south.\n\nTap. Tap. A long scrape. The sound comes from a pipe too hot to hold.",
         "at": [
           3,
           0
@@ -612,8 +690,8 @@
             "id": "answer_pipe",
             "verb": "move",
             "name": "hot pipe",
-            "hint": "Answer with Brin’s signal.",
-            "result": "Two answers come back, one from the stair and one from under your feet.",
+            "hint": "Use the buckle to move the pipe against the wall. Give Brin’s signal.",
+            "result": "You shift the hot pipe a finger’s width with your buckle. Two taps and a scrape against the stone.\n\nFrom the east, two taps and a scrape. You’re still listening when you hear it again, directly under your feet.",
             "when": {
               "all": [
                 {
@@ -626,8 +704,8 @@
             "id": "sump_open",
             "verb": "open",
             "name": "stone throat",
-            "hint": "Slide the familiar joint or break through the mortar.",
-            "result": "A foot of grey waste drains away from a polished stair.",
+            "hint": "Push the joint sideways or prise it free where the mortar is soft. Stand clear of the water.",
+            "result": "The whole block tilts towards you. Water and a foot of grey waste pour down a throat in the stone. A polished stair comes into view on the eastern side. Some of the steps have been mended with brick.",
             "when": {
               "any": [
                 {
@@ -668,21 +746,88 @@
               "failure": "The tongue sticks. Follow the water south to reach the soft mortar."
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "sump_open"
+                }
+              ]
+            },
+            "text": "Water swirls down the open throat. Under a fringe of grey slime the top step shines like black glass. The staircase goes east."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "quiet_drain"
+                }
+              ]
+            },
+            "text": "The tongue has come loose. Open the stone throat to let the water out."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "answer_pipe"
+                },
+                {
+                  "decided": "joint"
+                }
+              ]
+            },
+            "text": "The pipe has gone quiet. Under it the stone lip has the same sliding joint you found under the coach road."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "answer_pipe"
+                }
+              ]
+            },
+            "text": "The pipe has gone quiet. Water seeps under the stone to the south."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "joint"
+                }
+              ]
+            },
+            "text": "Tap. Tap. A long scrape runs along the hot pipe. Water is rising against a stone lip with the same sliding joint you found under the coach road."
+          }
         ]
       },
       {
         "id": "mortar",
         "name": "Mortar bed",
-        "description": "Water wells through the soft mortar. You can pry it loose from the sump.",
+        "description": "Here the water squirts through a plug of lime. A thumb takes out a lump as soft as cheese. Follow the plug back north and you can pry it loose at the sump.",
         "at": [
           3,
           1
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "sump_open"
+                }
+              ]
+            },
+            "text": "Little grey crabs are picking their way across the wet mortar."
+          }
         ]
       },
       {
         "id": "old_steps",
         "name": "Avarren stair",
-        "description": "Below you, someone shakes a tablecloth over a balcony.",
+        "description": "Six flights down, the stair meets a road wide enough to turn a wagon. Along either edge a gutter carries the spill from the mine. Debris has caught behind a broom laid across one of the drains.\n\nFar below, a door opens. Someone shakes a tablecloth over a balcony. The crumbs fall through a dozen squares of light.",
         "at": [
           4,
           0
@@ -742,7 +887,7 @@
             }
           ]
         },
-        "text": "A foot of grey waste drains away from a polished stair."
+        "text": "The mine water runs clear of the stair. At the cage the winding man wants to know how far down the steps go. His grandmother used to frighten him with stories about the woman who did her washing under the sump."
       }
     ]
   },
@@ -768,8 +913,8 @@
         }
       ]
     },
-    "description": "Linn’s apprentice has come back with an empty flour sack. Mirror light has boiled the snails in the trough.",
-    "objective": "Cool the shutters and choose which beds to save. Bring the first loaf to the bakers.",
+    "description": "Linn sent an apprentice out for flour. He’s back with an empty sack and a cupful of snails boiled alive in the watering trough. Follow him to the Bread Gardens. The mirrors have slipped again.",
+    "objective": "Cool the shutters behind the mirrors. Find a way past the thorns, divert the water and take word to the bakers at the oven.",
     "destination": "oven",
     "requires": {
       "any": [
@@ -785,7 +930,7 @@
       {
         "id": "mirrors",
         "name": "Mirror wells",
-        "description": "A girl shades the crank for her grandfather. He still spots a fruit thief three beds away.",
+        "description": "Somewhere ahead there’s daylight. The baker’s boy rolls his sack up tight and holds it across his eyes.\n\nOut on a ledge halfway up a cliff you can smell baking bread. Barley runs in wide green steps down to a row of houses. A woman hangs out a sheet. High above her, in a patch of brilliant blue sky, a flock of birds wheels together.\n\nPart of the sky tips up on edge. For a moment you can see a hundred feet of bare rock behind it. A bar of sunlight slides over the fields and settles on a trough. Steam billows up.\n\nOne of the birds lands on your sleeve. A fat white moth.",
         "at": [
           0,
           0
@@ -795,15 +940,27 @@
             "id": "cool",
             "verb": "close",
             "name": "brass shutters",
-            "hint": "Douse the pivots and swing the shutters shut.",
-            "result": "Steam clears. The girl takes a turn at the crank while he counts for her."
+            "hint": "Behind a reed screen a girl holds a piece of cloth to shade her grandfather at the crank. He points to the brass shutters. “If we can drop those, she can turn the leaves. Douse the pivots first. Don’t touch the silver.”",
+            "result": "You throw water over the hot pivots. Steam clears just long enough to see the handles. An old man hurries out from under a scrap of shade to help you pull the shutters down.\n\nHis granddaughter slips onto his seat and gives the crank a quarter turn. Light spills harmlessly across a white wall. “Next time,” she says, “you can hold the shade.”"
+          }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "cool"
+                }
+              ]
+            },
+            "text": "The great silver leaves turn a little at a time. A girl calls out the numbers on the crank. When her grandfather tries to help she slaps his hand away. Below them, steam still rises from the trough. The hot terrace is east."
           }
         ]
       },
       {
         "id": "terrace",
         "name": "Hot terrace",
-        "description": "Thorns crawl towards the last scrap of shade.",
+        "description": "At the edge of the barley a thorn puts out a feeler as long as a fishing rod. It hooks a root in the shade and begins hauling the rest of the plant after it.\n\nSmall grazing beasts crowd against a fence. A grower holds a gate shut with her hip. “I can lose a strip to let them through. Or we plant the strip and you take your chances with the runners by the trough.”",
         "at": [
           1,
           0
@@ -821,7 +978,7 @@
             "verb": "open",
             "name": "dark strip",
             "hint": "Give the animals a shady way out through the empty bed.",
-            "result": "Little hooves drum on the glass and the runners follow.",
+            "result": "Little hooves drum on the glass and the runners follow. Last through is a six-toed calf, all knees. Its mother doubles back to fetch it. A cool path opens under glass to the south.",
             "when": {
               "none": [
                 {
@@ -835,7 +992,7 @@
             "verb": "secure",
             "name": "planting strip",
             "hint": "Keep the strip for grain. Expect runners at the trough.",
-            "result": "The apprentice fences the strip with broken panes.",
+            "result": "The apprentice fences the strip with broken panes. The grower is already pushing seed into the dirt behind him. The thorns are massing at the trough to the east.",
             "when": {
               "none": [
                 {
@@ -844,12 +1001,34 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "shade"
+                }
+              ]
+            },
+            "text": "The gate swings loose. A track of small muddy prints goes south under glass."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "plant"
+                }
+              ]
+            },
+            "text": "A fence of broken panes protects the planting strip. Follow the trough to the east."
+          }
         ]
       },
       {
         "id": "trough",
         "name": "Irrigation trough",
-        "description": "The roots are thick as wrists.",
+        "description": "The water is full of pink shells. A thorn plucks a snail out of its shell and the whole mass of roots, thick as wrists, shifts towards you.",
         "at": [
           2,
           0
@@ -862,12 +1041,24 @@
           ]
         },
         "enemy": "vine",
-        "victory": "defeated_trough"
+        "victory": "defeated_trough",
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "defeated_trough"
+                }
+              ]
+            },
+            "text": "Cut vines float in the hot water among the boiled snails. The nursery is south."
+          }
+        ]
       },
       {
         "id": "shade_bed",
         "name": "Shade bed",
-        "description": "Cold earth breathes under the glass.",
+        "description": "Cold earth breathes under the glass. Three people in felt slippers are opening little doors in a wall of pierced clay. Moths pour out over the fruit trees. A barefoot boy with a pear in each hand ducks round you on his way east.",
         "at": [
           1,
           1
@@ -883,7 +1074,7 @@
       {
         "id": "nursery",
         "name": "Nursery",
-        "description": "A single channel feeds both beds.",
+        "description": "A little water remains in a basin above two sets of beds. Up here, trays of seedlings are baking dry. Further down, an acre of cabbages hangs limp. The children sent to cut them for supper are sitting on their baskets.\n\nPull the wooden stop to float the seed trays into the nursery. Open the lower gate instead and the rush of water will sweep them away.",
         "at": [
           2,
           1
@@ -894,7 +1085,7 @@
             "verb": "pull",
             "name": "nursery stop",
             "hint": "Save next year’s seed. The ward loses today’s greens.",
-            "result": "The seed trays float clear. Dinner is bread and onions.",
+            "result": "The seed trays rise with the water and drift through the narrow gate. One of the children asks the apprentice what she’s to tell her mother. “Onions,” he says. “Tell her I’ll bring round a string.”",
             "when": {
               "none": [
                 {
@@ -908,7 +1099,7 @@
             "verb": "open",
             "name": "lower beds",
             "hint": "Save the standing crop. The water will carry the seed away.",
-            "result": "The outer leaves uncurl as the flood takes the trays.",
+            "result": "The first surge turns the trays over. Brown clouds of seed vanish into the gravel drains. Down the hill the children jump up to see the great leaves lifting.",
             "when": {
               "none": [
                 {
@@ -931,12 +1122,34 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "seed"
+                }
+              ]
+            },
+            "text": "The seed trays bob safely inside the nursery. A row of little baskets hangs empty on the fence. The oven is east."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "greens"
+                }
+              ]
+            },
+            "text": "The cabbage cutters work ankle deep in water. Empty trays float among the reeds below them. The oven is east."
+          }
         ]
       },
       {
         "id": "oven",
         "name": "Communal oven",
-        "description": "The apprentice cuts a piping hot heel for the hands who worked the bellows.",
+        "description": "Under a high brick flue the youngest miller takes the first flat cake straight off the hot stone. He tosses it from hand to hand all the way back to the mill. The apprentice cuts a thick heel for everyone who helped. His flour sack lies empty by the door.",
         "at": [
           3,
           1
@@ -950,7 +1163,22 @@
               "decided": "greens"
             }
           ]
-        }
+        },
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "outcome": [
+                    40,
+                    1
+                  ]
+                }
+              ]
+            },
+            "text": "The first loaves are out. Two people sit with their hands open on their knees while the apprentice breaks bread into their soup.\n\n“Our turn on the bellows last watch,” one says. “By rights I ought to have been up there helping with the shutters.” She nudges a piece of bread your way with her elbow."
+          }
+        ]
       }
     ],
     "connections": [
@@ -991,7 +1219,7 @@
             }
           ]
         },
-        "text": "The seed trays float clear. Dinner is bread and onions."
+        "text": "The growers keep their seed for another planting. The apprentice starts uphill with a string of onions over each shoulder. The ward still needs flour."
       },
       {
         "quest": 1402,
@@ -1003,7 +1231,7 @@
             }
           ]
         },
-        "text": "The outer leaves uncurl as the flood takes the trays."
+        "text": "Aven gets its greens for supper. At the oven a woman puts aside the last of her silver to buy seed for next year."
       }
     ]
   },
@@ -1021,8 +1249,8 @@
         }
       ]
     },
-    "description": "Survey a freight route through the empty flats around a lift shaft. Look for matching floor numbers across the bridges.",
-    "objective": "Spend the timber, cross to the far landing and mark the road. The counterweight holds a fitter’s cache.",
+    "description": "The Bread Gardens have little to spare. A supply cart could come down the old road if anybody knew which of the seventeenth landings it led to. Take a survey line through the empty flats above Aven.",
+    "objective": "Spend the timber on a cart road or a footbridge. Find the far landing and mark the route. Look near the counterweight for a fitter’s cache.",
     "destination": "far",
     "requires": {
       "any": [
@@ -1038,7 +1266,7 @@
       {
         "id": "tenement",
         "name": "Landing 17",
-        "description": "From here you can read a second 17 across the shaft. One stair goes into a kitchen.",
+        "description": "A brass 17 hangs by one screw above a lift shaft. Across the gulf, level with your eyes, somebody has painted another 17 on a balcony. Over there they counted down from the roof. Here they counted up from the river.\n\nThe builders left a stack of timber east. The stair south turns straight into a kitchen.",
         "at": [
           0,
           0
@@ -1047,7 +1275,7 @@
       {
         "id": "kitchen",
         "name": "Kitchen",
-        "description": "The table folds into a recess. A path runs straight through the pantry wall.",
+        "description": "A table folds into a recess in the wall. The floor beneath it has a pair of wheel ruts worn right through the tiles, between a cold hearth and a dresser still set out for tea. The ruts turn east into the pantry.",
         "at": [
           0,
           1
@@ -1056,7 +1284,7 @@
       {
         "id": "pantry",
         "name": "Pantry",
-        "description": "The landing rails can replace the lost cart. A gap in the wall leads back to the stair.",
+        "description": "The builders broke through the pantry wall to reach the bridge. Someone finished the new doorway with a border of painted lemons. From here you can see the stack of timber to the north.",
         "at": [
           1,
           1
@@ -1078,12 +1306,34 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "rails"
+                }
+              ]
+            },
+            "text": "Two empty sockets mark the edge of the drop. The bridge head lies north."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "prop_cart"
+                }
+              ]
+            },
+            "text": "Two steel rails guard the landing outside the pantry. Just the length of the ones the ore cart tore out at Harrowden. A hole through the pantry wall leads north to the bridge head."
+          }
         ]
       },
       {
         "id": "timber_stack",
         "name": "Bridge head",
-        "description": "Good timber for one span. Replace any missing rails in the pantry to the south.",
+        "description": "From here the cart road winds east, past a party of stone crushers with hammers over their shoulders. Above their heads a rope bridge hangs folded against the wall. You have sound timber for one crossing.",
         "at": [
           1,
           0
@@ -1094,7 +1344,7 @@
             "verb": "brace",
             "name": "broad switchback",
             "hint": "Shore the cart road through the crusher patrol.",
-            "result": "The first wheels take the bend cleanly.",
+            "result": "You drive the first shore home against the sagging roadway. A hammer answers from the bend. By the time the last timber is in place the patrol has formed up across the road.",
             "when": {
               "none": [
                 {
@@ -1108,7 +1358,7 @@
             "verb": "pull",
             "name": "rope bridge",
             "hint": "Lower a bridge above the patrol. Loads must cross by hand.",
-            "result": "The far end catches a balcony. You can cross single file.",
+            "result": "You fit a crosspiece and haul down hard. The far end catches a balcony. A pair of little clay birds falls from the rail and vanishes without a sound.",
             "when": {
               "none": [
                 {
@@ -1117,12 +1367,44 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "wide"
+                }
+              ]
+            },
+            "text": "The shored cart road runs east around the bend."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "rope"
+                }
+              ]
+            },
+            "text": "The bridge stretches north across the shaft. There’s just room for one person with a pack."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "prop_cart"
+                }
+              ]
+            },
+            "text": "The switchback east needs shoring. Stone crushers patrol the bend. The rope bridge north needs a crosspiece. You have timber for one job.\n\nThe ore cart at Harrowden wrecked the rails you’ll need to finish the route. There are spares in the pantry south."
+          }
         ]
       },
       {
         "id": "bend",
         "name": "Crusher works",
-        "description": "Stone dust drifts from the patrol’s hammers.",
+        "description": "Dust spills from the jaws of a stone crusher. Another stands guard over a pile of boots and packs at the roadside.",
         "at": [
           2,
           0
@@ -1135,12 +1417,24 @@
           ]
         },
         "enemy": "crusher",
-        "victory": "defeated_bend"
+        "victory": "defeated_bend",
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "defeated_bend"
+                }
+              ]
+            },
+            "text": "The hammer blows have stopped. Wheel ruts lead east to the far landing."
+          }
+        ]
       },
       {
         "id": "bridge",
         "name": "Rope bridge",
-        "description": "The ropes sing under your boots.",
+        "description": "The ropes sing under your boots. Halfway across, the shaft lights come on in bands, blue at the bottom, amber high above. Down on the occupied floors you can see people coming home from work.",
         "at": [
           1,
           -1
@@ -1156,7 +1450,7 @@
       {
         "id": "balcony",
         "name": "Balcony 17",
-        "description": "A family of clay swallows nests in a dead hanging garden.",
+        "description": "The painted 17 is taller than you are. Clay swallows run on strings between its uprights. Real swallows have built in the husk of a hanging garden above them. The path climbs east.",
         "at": [
           2,
           -1
@@ -1172,7 +1466,7 @@
       {
         "id": "landing",
         "name": "Landing 18",
-        "description": "The next number down is seventeen again. A wire runs north.",
+        "description": "Eighteen here. Seventeen one flight down, to the south. A taut wire runs north into a pit. Somewhere in the darkness a great weight swings, scraping the wall each time it passes.",
         "at": [
           3,
           -1
@@ -1186,23 +1480,47 @@
               "cleared": "bend"
             }
           ]
-        }
+        },
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "cradle"
+                }
+              ]
+            },
+            "text": "The freight cradle rises steadily behind the balcony. The far landing lies a flight down to the south."
+          }
+        ]
       },
       {
         "id": "pit",
         "name": "Counterweight pit",
-        "description": "Something is gnawing the cradle cable.",
+        "description": "A fresh cut runs round the counterweight cable, as clean as a ring on a finger. Sparks fly as a second groove opens just below the first.",
         "at": [
           3,
           -2
         ],
         "enemy": "driller",
-        "victory": "defeated_pit"
+        "victory": "defeated_pit",
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "defeated_pit"
+                }
+              ]
+            },
+            "text": "Behind the weight, iron steps lead east to a fitter’s recess."
+          }
+        ]
       },
       {
         "id": "cache",
         "name": "Fitter’s recess",
-        "description": "The fitter wrapped a fine blade in a shift calendar.",
+        "description": "A calendar of shifts is pinned to the wall beside the release handle for the freight cradle. The paper bulges in the middle where the fitter slipped something behind it.",
         "at": [
           4,
           -2
@@ -1217,12 +1535,24 @@
             "hint": "Release the jammed brake for a second lift.",
             "result": "The carriage rises behind the balcony, steady enough for a bed."
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "cradle"
+                }
+              ]
+            },
+            "text": "The handle is down. Far below, someone gives a cheer as the carriage goes by."
+          }
         ]
       },
       {
         "id": "far",
         "name": "Far landing",
-        "description": "Mark the route here. If the cart is buried, fit rails from the pantry first.",
+        "description": "Here’s the other end of the cart road. A painted 17 shows through the dust on the floor. There are rings in the wall to hold a survey line.",
         "at": [
           3,
           0
@@ -1256,8 +1586,8 @@
             "id": "patched",
             "verb": "brace",
             "name": "rail bed",
-            "hint": "Fit the salvaged rails or ask a Warrior to hold the bed.",
-            "result": "Two rails settle into the grooves.",
+            "hint": "Use the pantry rails, your Engineering training or a Warrior companion’s strength to repair the track.",
+            "result": "With the bed held steady, you drive the rails into the grooves. The ends sit flush.",
             "when": {
               "all": [
                 {
@@ -1282,7 +1612,7 @@
             "verb": "secure",
             "name": "patched line",
             "hint": "Mark the transfer point on the new rails.",
-            "result": "The first cart rolls as far as the mark.",
+            "result": "You secure the line and hang a white rag above the repair. From the other seventeen a driver waves his hat.",
             "when": {
               "all": [
                 {
@@ -1290,6 +1620,41 @@
                 }
               ]
             }
+          }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "surveyed"
+                },
+                {
+                  "decided": "survey_repaired"
+                }
+              ]
+            },
+            "text": "A white line marks the place to transfer the load. Follow it back or finish the survey here."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "patched"
+                }
+              ]
+            },
+            "text": "Two lengths of steel sit square in their bed. Tie off the survey line here."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "prop_cart"
+                }
+              ]
+            },
+            "text": "The line ends at two empty grooves. Fit rails here before marking the route. There are spares in the pantry across the shaft. An engineer or a Warrior companion can help improvise a repair."
           }
         ]
       }
@@ -1372,7 +1737,7 @@
             }
           ]
         },
-        "text": "The first cart rolls as far as the mark."
+        "text": "The line runs true. The break in the rails has been made good and the driver knows where to stop."
       }
     ]
   },
@@ -1390,8 +1755,8 @@
         }
       ]
     },
-    "description": "Linn puts the empty sack beside the cart. The people who answered Elian’s letter are coming to collect on their promises.",
-    "objective": "Take the load through the turning bay. Find someone to receive it at the ward.",
+    "description": "A cart is ready to go down to Aven. Linn’s apprentice has put the empty sack on the seat beside the driver. Go with the load and get it into the hands of the ward bakers.",
+    "objective": "At the turning bay look east for mine carts, north for the sisters, west for Nett or south for the mules. Get the load through to Linn at the receiving door.",
     "destination": "ward_door",
     "requires": {
       "all": [
@@ -1404,7 +1769,7 @@
       {
         "id": "bay",
         "name": "Turning bay",
-        "description": "Mine yard east, sisters north, Nett west, mules south. Carry hand loads over a rope route.",
+        "description": "The cart squeals round the bend through the crusher works. Its wheels reach the end of a pair of ancient grooves. On the far side of the bay another set begins, a full hand wider apart. The driver gets down and measures his axle.",
         "at": [
           0,
           0
@@ -1429,12 +1794,54 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "delivered"
+                }
+              ]
+            },
+            "text": "An empty cart is ready for the return journey. Finish at the receiving door."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "portage"
+                }
+              ]
+            },
+            "text": "The last bundle comes over the shaft. Empty stalls line the far wall. Above them an old milestone says AVEN. Somebody has added, in wet paint, YOU ARE HERE."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "cradle"
+                }
+              ]
+            },
+            "text": "The freight cradle you freed brings the load up to the turning bay in one trip. A porter steps out with a child who has been riding up and down all morning. Behind them a boy has painted the way to the ovens on a milestone so old you can hardly read AVEN under his arrow."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "rope"
+                }
+              ]
+            },
+            "text": "The cart stops at the first painted seventeen. Across the rope bridge the porters are waiting at the other one. They can take a sack apiece if you break the load down here."
+          }
         ]
       },
       {
         "id": "depot",
         "name": "Mine yard",
-        "description": "Perrin’s clerk plants a stake in the turning circle.",
+        "description": "Perrin’s clerk drives a stake into the turning circle. “Plenty of room for another team once we’ve fenced the yard.” A wagon with a broken axle blocks the only way round his stake. Beyond it, families wait with handcarts.",
         "at": [
           1,
           0
@@ -1466,7 +1873,7 @@
             "verb": "move",
             "name": "stranded wagon",
             "hint": "Keep a public lane. The ward must guard it at evacuation.",
-            "result": "Neighbours chalk a watch list on the wheel.",
+            "result": "You drag the broken axle clear. Neighbours chalk a watch list on the wheel. They’ll have to guard their right of way themselves.",
             "when": {
               "none": [
                 {
@@ -1500,7 +1907,7 @@
             "verb": "present",
             "name": "lift tally",
             "hint": "Challenge the clerk with the passengers on his tally.",
-            "result": "The riders put their names to a common claim. A team waits for the evacuation.",
+            "result": "You read the names on the tally aloud. At the fourth, a woman steps up to the stake. “I paid to ride down. Show me where I sold you my yard.” The others crowd in. Perrin gets them a team in reserve for the day they have to leave.",
             "when": {
               "all": [
                 {
@@ -1520,12 +1927,44 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "public_bay"
+                }
+              ]
+            },
+            "text": "The wheels go round the clerk’s stake on both sides now. The receiving door is south."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "fence"
+                }
+              ]
+            },
+            "text": "The gate is up. The clerk writes down every name before he lets anyone go south."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "clerk"
+                }
+              ]
+            },
+            "text": "The lift passengers have the tally. Perrin has a second team in reserve. Go south to the ward."
+          }
         ]
       },
       {
         "id": "rounds",
         "name": "Steam passage",
-        "description": "The sisters hesitate at the bound attendant. Carry the linen east through the steam.",
+        "description": "One of the sisters backs out through the steam with both hands full of sheets. “We can’t work with a corpse in there.”\n\nThrough the doorway you see an old woman rocking a baby. Her wrists are black and dry. A man sitting beside her says, “She’s his grandmother. She stays.”",
         "at": [
           0,
           -1
@@ -1557,7 +1996,7 @@
             "verb": "move",
             "name": "clean bedding",
             "hint": "Spend the spare linen on separate rounds.",
-            "result": "The sisters carry a bundle to each side.",
+            "result": "You split the bedding between the two rooms. The sisters take one round and the household the other. The spare linen chest is empty.",
             "when": {
               "none": [
                 {
@@ -1571,7 +2010,7 @@
             "verb": "help",
             "name": "family watch",
             "hint": "Stand the first watch together.",
-            "result": "The attendant teaches a sister how to settle a crying baby.",
+            "result": "You sit down beside the family. After a time one of the sisters joins you. “He likes to see you,” the old woman says. “Here, hold him out like this.” The crying stops.",
             "when": {
               "none": [
                 {
@@ -1580,12 +2019,34 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "linen"
+                }
+              ]
+            },
+            "text": "Two bundles of linen mark the separate rounds. Take the bedding east towards the boilers."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "watch"
+                }
+              ]
+            },
+            "text": "A sister is singing under her breath beside the family. Take the bedding east towards the boilers."
+          }
         ]
       },
       {
         "id": "drop",
         "name": "Drain mouth",
-        "description": "Boots stop whenever Nett stops.",
+        "description": "Nett stops. Two more steps sound in the passage behind you. He starts again and so do the footsteps. Nett holds up a bag with nothing in it and raises an eyebrow.",
         "at": [
           -1,
           0
@@ -1617,7 +2078,7 @@
             "verb": "sneak",
             "name": "decoy bag",
             "hint": "Lead the watcher to a false door.",
-            "result": "He buys an empty bag for a silver bit.",
+            "result": "You take the bag round the corner and hang it on a brass latch. A man puts a finger to his lips and ducks into the doorway to watch it. Nett is already halfway down the back court.",
             "when": {
               "none": [
                 {
@@ -1642,7 +2103,7 @@
             "verb": "present",
             "name": "hush money",
             "hint": "Pay 4 gold for silence this trip.",
-            "result": "He pockets the money and asks about the next load.",
+            "result": "The man pockets the money and asks about the next load.",
             "when": {
               "none": [
                 {
@@ -1680,12 +2141,57 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "false_drop"
+                }
+              ]
+            },
+            "text": "A man is trying the latch of a broom cupboard. The way south into the back court is clear."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "hush"
+                }
+              ]
+            },
+            "text": "The watcher has gone. Nett ducks into the back court south."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "unload_open"
+                }
+              ]
+            },
+            "text": "The watcher has seen the door. He’s still following Nett’s bag."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "outcome": [
+                    12,
+                    3
+                  ]
+                }
+              ]
+            },
+            "text": "Nett lowers each bundle on the rope Sella’s youngest rigged, out of sight of the houses. Someone is following him. He holds up an empty bag."
+          }
         ]
       },
       {
         "id": "team",
         "name": "Stranded team",
-        "description": "Elian has found linen and a pair of mules up to their knees in mud.",
+        "description": "Two mules are up to their knees in yellow mud. A miner sets a shoulder to the wheel. “Ore on the way back and we’ll get you through.” A woman with a water yoke offers to fetch her neighbours and carry the load round by the kitchens instead.",
         "at": [
           0,
           1
@@ -1717,7 +2223,7 @@
             "verb": "pull",
             "name": "mine harness",
             "hint": "Pull with the miners. Promise return freight.",
-            "result": "The miners load ore for the ride up.",
+            "result": "You take the traces. One heave, then another, and the wheel climbs out of the rut. The miners start weighing up ore for the return journey.",
             "when": {
               "none": [
                 {
@@ -1731,7 +2237,7 @@
             "verb": "help",
             "name": "household relay",
             "hint": "Take neighbours off water duty to carry private loads.",
-            "result": "The first family hands over at the kitchen turn.",
+            "result": "The neighbours set their buckets down. Three little groups form along the kitchen passage, handing each bundle on between them. Nobody at the mine sees whose door it goes to.",
             "when": {
               "none": [
                 {
@@ -1740,12 +2246,34 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "freight"
+                }
+              ]
+            },
+            "text": "The team stands on firm ground. Miners are lining up sacks of ore for the return trip. The receiving door lies east."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "relay"
+                }
+              ]
+            },
+            "text": "Water yokes rest against the wall. The last hand loads are going east to Linn."
+          }
         ]
       },
       {
         "id": "ward_door",
         "name": "Ward receiving door",
-        "description": "Linn brings a scale and the empty sack. Unload at the southeast receiving door.",
+        "description": "The cooks have come out with their spoons. Linn puts her hands over the first sack. “This one’s for seed. You’ve had the cabbages. Now let us grow you some more.”",
         "at": [
           1,
           1
@@ -1787,14 +2315,36 @@
             "verb": "help",
             "name": "unloading crew",
             "hint": "Unload seed or flour with Linn.",
-            "result": "She weighs out the last ounce, shakes the sack and folds it small."
+            "result": "You shoulder the sacks through the door. Linn weighs out the last ounce, shakes the sack and folds it small. One of her daughters holds the door open and watches to see if another load is coming."
+          }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "delivered"
+                }
+              ]
+            },
+            "text": "The crowd thins. Linn’s daughters carry the last measures indoors. You can finish the delivery here."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "seed"
+                }
+              ]
+            },
+            "text": "“Flour first,” Linn tells the porters. “We’ve seed enough till planting.” A girl stands on tiptoe to put a stamped spoon on the scale. She says she’s come for three kitchens."
           }
         ]
       },
       {
         "id": "alley",
         "name": "Soap alley",
-        "description": "A seller counts out yesterday’s silver.",
+        "description": "A soap seller scrapes flakes off a brass weight. A small boy counts out bright silver into her palm, gets to seven and starts again. On his third try the whole queue joins in.",
         "at": [
           1,
           -1
@@ -1803,7 +2353,7 @@
       {
         "id": "back",
         "name": "Back court",
-        "description": "Clean shirts hang from the eaves.",
+        "description": "Clean shirts hang from the eaves. Underneath them a pair of singers is competing to insult the cut of each other’s sleeves. Neither has any. The audience in the windows is keeping score with bean hulls.",
         "at": [
           -1,
           1
@@ -1812,7 +2362,7 @@
       {
         "id": "yard",
         "name": "Cart yard",
-        "description": "Children have drawn coach wheels in the dust.",
+        "description": "Someone has drawn a coach in the dust. A schoolmistress adds a horse at either end. From the strenuous objections of her pupils at least one of them has seen the real thing.",
         "at": [
           0,
           2
@@ -1821,7 +2371,7 @@
       {
         "id": "pass",
         "name": "Receiving hatch",
-        "description": "A painted hand points north.",
+        "description": "A painted hand points north. Someone inside the hatch holds up two fingers. Two empty baskets come sailing through and the hand vanishes.",
         "at": [
           1,
           2
@@ -1830,7 +2380,7 @@
       {
         "id": "lane",
         "name": "Carrier lane",
-        "description": "The carrier keeps to the shadows under the eaves.",
+        "description": "Oil jars stand in a row under the eaves, each with a little mourning wreath painted round the neck. “Rusk Hollow,” says a carrier. “They send us oil in funeral pots. We send them back full of grain.”",
         "at": [
           -1,
           2
@@ -1839,7 +2389,7 @@
       {
         "id": "boilers",
         "name": "Steam passage",
-        "description": "Close your eyes against the steam and turn south with the sheets.",
+        "description": "Hot pipes loop across the ceiling. Condensation drums on the lids of three copper vats. A boy signals through the steam with a rolled sheet. Follow him south.",
         "at": [
           2,
           -1
@@ -1858,7 +2408,7 @@
       {
         "id": "linen_walk",
         "name": "Linen walk",
-        "description": "A sister takes the other end of the basket. The ward lies south.",
+        "description": "A sister takes the other end of the basket. Every few yards you have to lift it high to clear a line of drying bandages. The laundry is south.",
         "at": [
           2,
           0
@@ -1877,7 +2427,7 @@
       {
         "id": "laundry",
         "name": "Ward laundry",
-        "description": "The ward door opens west into the street.",
+        "description": "A pair of bare feet pokes out from under a pile of clean linen. The sister looks down. “She did all the boiling last night. Let her sleep.” The door west opens onto the ward.",
         "at": [
           2,
           1
@@ -1984,7 +2534,7 @@
             }
           ]
         },
-        "text": "She weighs out the last ounce, shakes the sack and folds it small."
+        "text": "The load reaches the kitchens of Aven. Linn has a place on a boat for you when you’re ready to visit the burial court. Ask her at the Bell."
       }
     ]
   }

@@ -3,8 +3,31 @@
     "id": 42,
     "dialogue": "siv",
     "name": "Siv Fell",
-    "description": "The ferrywoman dries pages between the folds of her skirt.",
+    "description": "A broad-shouldered Goblin from a boat household at Rusk. Wet pages hang between the folds of her skirt.",
     "tavern": false,
-    "when": {}
+    "when": {},
+    "journal": [
+      {
+        "source": {
+          "discovery": 411
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            41,
+            1
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            41,
+            2
+          ]
+        }
+      }
+    ]
   }
 ]

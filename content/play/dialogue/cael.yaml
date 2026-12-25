@@ -58,6 +58,25 @@ nodes:
       - id: hill
         say: Have you always sung?
         go: hill
+      - id: below
+        say: They laid a place for a dead woman at her funeral. They could keep her working right through it.
+        when: resolved_1412 and not remembers(cael, heard_below)
+        remember: [heard_below]
+        go: below
+  below:
+    say: Did they? My mother used to leave my father’s cup out. She’d fill it, too.
+    lines:
+      - speaker: cael
+        say:
+          - I wonder if she’d have liked him to answer when she spoke to him.
+          - when: outcome_1412_3
+            replaces: true
+            text: Even on the very day her family were expecting her?
+      - speaker: action
+        say: Cael rolls a bead back the wrong way.
+      - speaker: cael
+        say: I’ve got a prayer for the end of a life. I ought to have something to say about the end of a day’s work.
+    next: topics_welcome
   return:
     when: met_4
     say:

@@ -1,7 +1,7 @@
 {
   "id": "tin_bell",
   "name": "The Tin Bell",
-  "description": "Wooden horses line the mantel. A bunk upstairs, a hot pot by the yard door and paid work beneath the cracked tin bell.",
+  "description": "Warm air rolls out of the kitchen. Wooden horses line the mantel. Paid work hangs under the cracked tin bell.",
   "descriptions": [
     {
       "when": {
@@ -11,7 +11,7 @@
           }
         ]
       },
-      "text": "The bench is against the wall. At the foot of the stairs Elian sits in Brin’s chair. Her own stool stands empty."
+      "text": "Three nights after the Lanterns left, Elian came back alone. She sits in Brin’s chair at the foot of the stairs."
     },
     {
       "when": {
@@ -27,6 +27,97 @@
         ]
       },
       "text": "Fresh putty rims the hearth window. Edric keeps two places clear at the long table."
+    },
+    {
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              46,
+              1
+            ]
+          }
+        ]
+      },
+      "text": "Edric has set out two bowls for a fitter with a pair of bags. One bowl goes back on the shelf."
+    },
+    {
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              46,
+              2
+            ]
+          }
+        ]
+      },
+      "text": "The midwife’s sign has a twin in the yard. A ward porter is painting arrows on it."
+    },
+    {
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              46,
+              3
+            ]
+          }
+        ]
+      },
+      "text": "A soldier minds the yard gate. A queue of people holding passes stretches past the kitchen."
+    },
+    {
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              46,
+              4
+            ]
+          }
+        ]
+      },
+      "text": "A woman asleep by the fire still has her wheel gloves on. Edric steps over her to reach the pots."
+    },
+    {
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              46,
+              5
+            ]
+          }
+        ]
+      },
+      "text": "A family from the high streets shares the end bench. Wet shoes steam on the hearth."
+    },
+    {
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              46,
+              6
+            ]
+          }
+        ]
+      },
+      "text": "Slates are stacked under the stairs. Elian’s sister is teaching sums at the long table."
+    },
+    {
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              46,
+              7
+            ]
+          }
+        ]
+      },
+      "text": "A carpenter measures the long table. The new village at the rope sheds needs one just like it."
     }
   ]
 }

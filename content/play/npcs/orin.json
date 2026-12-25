@@ -3,8 +3,74 @@
     "id": 43,
     "dialogue": "orin",
     "name": "Orin",
-    "description": "The pump hand’s bare feet shine with water in the lamplight.",
+    "description": "The Dwarf on the pump tread has charcoal on the sides of his fingers. His bare feet shine with water in the lamplight.",
     "tavern": false,
-    "when": {}
+    "when": {},
+    "journal": [
+      {
+        "source": {
+          "discovery": 421
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            42,
+            1
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            42,
+            2
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            42,
+            3
+          ]
+        }
+      },
+      {
+        "when": {
+          "all": [
+            {
+              "outcome": [
+                42,
+                3
+              ]
+            }
+          ],
+          "any": [
+            {
+              "outcome": [
+                46,
+                4
+              ]
+            },
+            {
+              "outcome": [
+                46,
+                5
+              ]
+            },
+            {
+              "outcome": [
+                46,
+                6
+              ]
+            }
+          ]
+        },
+        "source": {
+          "text": "Orin left the wheel at the crossing. His daughters sent the blue tile."
+        }
+      }
+    ]
   }
 ]

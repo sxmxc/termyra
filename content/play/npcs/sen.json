@@ -2,7 +2,38 @@
   {
     "id": 47,
     "name": "Sen",
-    "description": "The keeper of vacancies has ink on both cuffs.",
-    "dialogue": "sen"
+    "description": "Ink stains both cuffs of her evacuation uniform. A smooth groove runs round one wrist.",
+    "dialogue": "sen",
+    "journal": [
+      {
+        "source": {
+          "text": "Sen directs the calls that fill vacant posts. One reached for a released worker’s child."
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            1443,
+            1
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            1443,
+            2
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            1443,
+            3
+          ]
+        }
+      }
+    ]
   }
 ]

@@ -21,8 +21,8 @@
         }
       ]
     },
-    "description": "The funeral meal is going cold. A brother stands at the laundry with his sister’s good shoes. Her term ended this morning.",
-    "objective": "Follow the hot water. Silence the bells from rinse to press or get past the guards. Bring word to the family.",
+    "description": "The funeral meal is going cold at the House of Rest. A laundry worker’s term ended this morning. Her brother has the meal room hired till dusk and the overseer has just called her back to work.",
+    "objective": "Follow the hot water east. Silence the bells from rinse to press, find allies or get past the guards. Settle the funeral in the release chamber.",
     "destination": "release",
     "requires": {
       "any": [
@@ -41,16 +41,44 @@
       {
         "id": "meal",
         "name": "Hired dining room",
-        "description": "A child picks cloves out of the ham. Hot pipes run east towards the bells.",
+        "description": "A child picks cloves out of the ham. Every time he gets one loose he passes it under the table to his little sister. The adults are all standing round a woman in her funeral whites.\n\n“Try the left one first.” Her brother kneels with a pair of good black shoes. “I had them let out.”\n\n“I was buried in those,” she says. “I know how they fit.”\n\nA bell rings. The dead woman stands up so quickly that her brother sits down hard. Her hands have begun wringing water out of the front of her dress. She walks east along the hot pipes towards the laundry.",
         "at": [
           0,
           0
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "shoes"
+                },
+                {
+                  "decided": "stop_line"
+                },
+                {
+                  "decided": "refusal"
+                }
+              ]
+            },
+            "text": "A heel of bread and a neat pile of cloves lie under the long table."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "visited": "steam"
+                }
+              ]
+            },
+            "text": "The ham is cold. A little girl is making a necklace of cloves. The hot pipes lead east to the laundry."
+          }
         ]
       },
       {
         "id": "steam",
         "name": "Steam laundry",
-        "description": "“Did anybody ask the others?” The rinse lies north. The guards stand east.",
+        "description": "“I did my time at the press. Taught two girls to take my place. I told him yesterday I was finished.” The woman in white has reached the tubs. Her hands keep working as she speaks. “Did anybody ask the others?”\n\n“I like the early wash,” says a man at the next tub. “You hear the children waking up above you. I’d like to stay.”\n\nBehind the screen a man is pleading for someone to leave a light. A row of shutters hangs over the lamps. The bells ring to the north. Guards watch the east door.",
         "at": [
           1,
           0
@@ -91,12 +119,40 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "shoes"
+                },
+                {
+                  "decided": "stop_line"
+                },
+                {
+                  "decided": "refusal"
+                }
+              ]
+            },
+            "text": "Steam drifts between the screens. Above the laundry a child is practising scales on a little pipe."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "lamps"
+                }
+              ]
+            },
+            "text": "Lamplight spills across the screen. The man behind it studies the lines of his palms. The rinse room is north, the watch room east."
+          }
         ]
       },
       {
         "id": "rinse",
         "name": "Rinsing room",
-        "description": "A voice counts strokes. “Rinse first. Then the press. Mind your hands.”",
+        "description": "A row of arms plunges into an empty trough and comes up dripping. The woman in funeral white calls over the noise, “Rinse first. Then the press. Mind your hands.” A wet cloth hangs beside the bell.",
         "at": [
           1,
           -1
@@ -109,12 +165,27 @@
             "hint": "Wrap the clapper in wet linen.",
             "result": "The arms at the rinse tub fall still."
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "rinse_bell"
+                },
+                {
+                  "decided": "stop_line"
+                }
+              ]
+            },
+            "text": "The rinse bell is quiet. Over the empty trough a dozen sleeves drip in time."
+          }
         ]
       },
       {
         "id": "press",
         "name": "Press",
-        "description": "A scalding iron falls again and again on bare wood.",
+        "description": "A scalding iron falls again and again on bare wood. The bell above the press swings just out of reach at each stroke. A second rope runs west to the rinse room.",
         "at": [
           2,
           -1
@@ -134,23 +205,50 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "press_bell"
+                },
+                {
+                  "decided": "stop_line"
+                }
+              ]
+            },
+            "text": "The iron rests on its side. There’s a black hollow in the board the shape of a sleeve."
+          }
         ]
       },
       {
         "id": "guards",
         "name": "Watch room",
-        "description": "An oath guard bars the door. A volunteer crouches beside the call line.",
+        "description": "An oath guard bars the door to the hot channel. In the shelter of the doorpost a volunteer waits, shears open round the call line.",
         "at": [
           2,
           0
         ],
         "enemy": "cantor_guard",
-        "victory": "defeated_guards"
+        "victory": "defeated_guards",
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "defeated_guards"
+                }
+              ]
+            },
+            "text": "A length of severed cord trails down the doorpost. The way to the hot channel is clear."
+          }
+        ]
       },
       {
         "id": "loft",
         "name": "Linen loft",
-        "description": "Families read individual calls from the dry register.",
+        "description": "A family has spread the register on a dry sheet. Beside each worker’s name lies a little slip punched with the pattern of their particular call.",
         "at": [
           1,
           1
@@ -178,7 +276,7 @@
       {
         "id": "yard_line",
         "name": "Picket line",
-        "description": "The overseer recognises every name on the ferry copies.",
+        "description": "The overseer leans from a high window and greets each arriving volunteer by name. He’s got a copy of the ferry list on the sill.",
         "at": [
           2,
           1
@@ -201,12 +299,24 @@
             "hint": "Bring the signers inside in full view of the office.",
             "result": "They take the stations one by one. The overseer writes down addresses."
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "picket"
+                }
+              ]
+            },
+            "text": "The yard has emptied into the laundry. The overseer sits at his window writing."
+          }
         ]
       },
       {
         "id": "release",
         "name": "Release chamber",
-        "description": "An appointment bears Sen’s seal. The word temporary is stitched in gold.",
+        "description": "The release lever has rusted in its sockets. Beside it hangs an appointment stitched in gold, “Temporary”, under the seal of Sen, Keeper of Vacancies.\n\n“Refused,” the overseer tells the waiting family. “Unless you can fill her place.”\n\nHer brother grips the shoes by their laces. One volunteer can take her shift. The master cord would stop every station at once, including the one washing sheets for the ward.",
         "at": [
           3,
           -1
@@ -232,8 +342,8 @@
             "id": "shoes",
             "verb": "free",
             "name": "laundry hand",
-            "hint": "Take her shift and bring back the shoes.",
-            "result": "She puts them on herself. Her brother has had them soled twice.",
+            "hint": "Take her shift so the woman can have her funeral. Leave the other stations working.",
+            "result": "You take her shift. Her brother offers her the shoes and she puts them on herself. She walks the length of the room and back to show him how well they fit.",
             "when": {
               "none": [
                 {
@@ -249,8 +359,8 @@
             "id": "stop_line",
             "verb": "pull",
             "name": "master cord",
-            "hint": "Stop every station. The ward loses clean cloth.",
-            "result": "One man asks for another hour to hear the children wake.",
+            "hint": "Stop every station, even those who want to work. The ward loses its supply of clean cloth.",
+            "result": "The clappers strike once against their housings. The tubs fall quiet. “Couldn’t you have left me another hour?” asks the man on early wash. “They’re just waking up.”",
             "when": {
               "none": [
                 {
@@ -266,8 +376,8 @@
             "id": "refusal",
             "verb": "take",
             "name": "untouched meal",
-            "hint": "Accept the refusal and bring the meal home.",
-            "result": "Her brother folds a napkin over the shoes. He leaves her a plate.",
+            "hint": "Accept the overseer’s refusal. Take the food home and leave her at the press.",
+            "result": "Her brother slips the shoes into the bag he brought them in. “Will you tell her I’ll come after the late wash?” He leaves her a plate.",
             "when": {
               "none": [
                 {
@@ -279,12 +389,44 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "shoes"
+                }
+              ]
+            },
+            "text": "Two damp stocking prints mark the spot where she put on her shoes."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "stop_line"
+                }
+              ]
+            },
+            "text": "The master cord hangs loose. The laundry has fallen silent."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "refusal"
+                }
+              ]
+            },
+            "text": "A covered plate sits below the appointment. The overseer has gone back to work."
+          }
         ]
       },
       {
         "id": "channel",
         "name": "Hot channel",
-        "description": "The trough runs all the way to a rusted release lever.",
+        "description": "The hot channel comes straight from the furnace coils. A narrow path between the water and the wall leads north to a rusted lever in the release chamber.",
         "at": [
           3,
           0
@@ -293,7 +435,7 @@
       {
         "id": "rail_wash",
         "name": "Drying rails",
-        "description": "Funeral whites hang over a tired garden.",
+        "description": "Shroud moths cling to the folds of the funeral whites. A strip of green below the line marks the reach of the dripping hems.",
         "at": [
           3,
           1
@@ -368,7 +510,7 @@
             }
           ]
         },
-        "text": "She puts them on herself. Her brother has had them soled twice."
+        "text": "We covered the laundry shift. Her brother got his sister back for the funeral and the ward kept its wash."
       },
       {
         "quest": 1412,
@@ -380,7 +522,7 @@
             }
           ]
         },
-        "text": "One man asks for another hour to hear the children wake."
+        "text": "We stopped the whole laundry. The ward lost clean linen. One man wanted to stay to hear the children wake."
       },
       {
         "quest": 1412,
@@ -392,7 +534,7 @@
             }
           ]
         },
-        "text": "Her brother folds a napkin over the shoes. He leaves her a plate."
+        "text": "The overseer refused her release. We brought the funeral meal home while she worked on."
       }
     ]
   },
@@ -418,8 +560,8 @@
         }
       ]
     },
-    "description": "A district without bound crews built its own drive. The wooden teeth have worn smooth. The fitters need a spare.",
-    "objective": "Prime the drive or free the intake below. Decide what goes back with the survivors.",
+    "description": "The fitters want the spare drive across the overflow. When the bound crews were lost there, the neighbours built their own pump. Nobody has heard it running for weeks.",
+    "objective": "Prime the drive at the high bath or free the intake below. Look for a pattern if you want to restore the local pump. Decide what leaves the district.",
     "destination": "drive",
     "requires": {
       "any": [
@@ -438,16 +580,31 @@
       {
         "id": "cistern",
         "name": "Empty cistern",
-        "description": "Every door on the street stands open. On the next street they burnt the doors.",
+        "description": "A public cup hangs by a chain long enough to reach the bottom of the cistern. Its lip is white with dust.\n\nOn this street everyone left their front doors open. Supper plates stand in a rack. A cradle is wedged against a wall to stop it rocking. On the next street there are only hinges.\n\n“We burned ours first,” a boy calls from the bath steps to the east. “Then we did the upstairs ones.”\n\nHis voice carries all the way down the street. Nothing else makes a sound.",
         "at": [
           0,
           0
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "visited": "bath"
+                },
+                {
+                  "visited": "pipe"
+                }
+              ]
+            },
+            "text": "The cup knocks against the wall of the empty cistern. Past the bare doorways a light shines at the high bath."
+          }
         ]
       },
       {
         "id": "bath",
         "name": "High bath",
-        "description": "Families sleep where the rain comes through. Blankets partition the old diving boards.",
+        "description": "A painted mermaid points to the deep end. Twelve families sleep there under blankets stretched from the diving boards. Pots stand in a row where the rain comes through.\n\nA carpenter shows you the little brass cock that feeds the pump. A jug of drinking water here might start it. Otherwise someone has to go down into the sump and clear the intake.",
         "at": [
           1,
           0
@@ -458,7 +615,7 @@
             "verb": "take",
             "name": "bath water",
             "hint": "Your carts are empty. Borrow from the last drinking tank.",
-            "result": "A woman lowers the chalk mark on the ration board.",
+            "result": "A woman lowers the chalk mark on the ration board. She measures out a jug and tips the last few drops back into the tank.",
             "when": {
               "all": [
                 {
@@ -496,23 +653,80 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "evac_bath"
+                }
+              ]
+            },
+            "text": "The blankets are rolled, the pallets tied up for carrying. The painted mermaid points into the empty deep end."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "spare"
+                }
+              ]
+            },
+            "text": "The carpenter is measuring the climb from the deep end for a litter. The families must wait for help."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "local_pump"
+                }
+              ]
+            },
+            "text": "The families have moved their bedding onto the tiled steps to make room for the water."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "prime"
+                },
+                {
+                  "decided": "intake"
+                }
+              ]
+            },
+            "text": "The carpenter kneels by the pipe to listen. From the drive to the east comes a slow, uneven knock."
+          }
         ]
       },
       {
         "id": "pipe",
         "name": "Dry pipe",
-        "description": "Something has lined a nest with splinters of bright glass.",
+        "description": "A nest of glass splinters fills the bend. The largest pieces are polished on the inside by the passage of many small, hard bodies.",
         "at": [
           0,
           1
         ],
         "enemy": "mite",
-        "victory": "defeated_pipe"
+        "victory": "defeated_pipe",
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "defeated_pipe"
+                }
+              ]
+            },
+            "text": "The nest has broken open. Crushed glass glitters all the way down to the sump."
+          }
+        ]
       },
       {
         "id": "pit_water",
         "name": "Sump",
-        "description": "A burrow opens under the intake valve.",
+        "description": "The intake valve is buried in loose earth. A ridged back heaves under the mud as something extends its burrow beneath the pipe.",
         "at": [
           1,
           1
@@ -524,15 +738,37 @@
             "verb": "free",
             "name": "intake valve",
             "hint": "Dig out the buried inlet.",
-            "result": "The bath fills an inch at a time."
+            "result": "A plug of mud as thick as a bolster comes away in your hands. Water rises in the pipe to the bath. A rung of the east ladder emerges as the level falls."
           }
         ],
-        "victory": "defeated_pit_water"
+        "victory": "defeated_pit_water",
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "intake"
+                }
+              ]
+            },
+            "text": "The inlet draws steadily. Loose grit rattles along the pipe towards the bath."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "defeated_pit_water"
+                }
+              ]
+            },
+            "text": "The mud has settled. The buried intake protrudes from the bank."
+          }
+        ]
       },
       {
         "id": "drive",
         "name": "Wooden drive",
-        "description": "The master wheel has been patched with the backs of kitchen chairs.",
+        "description": "The master wheel is patched with chair backs. Each time it slips, two men lift the worn teeth back into mesh. The carpenter needs the tooth pattern from the shop beyond the foundry to make a lasting repair. The fitters could use the whole drive elsewhere.",
         "at": [
           2,
           0
@@ -553,7 +789,7 @@
             "verb": "brace",
             "name": "local pump",
             "hint": "Use the pattern to restore the pump. No spare goes back.",
-            "result": "The first bath in months lasts until the lamps burn out.",
+            "result": "The last tooth slides home. The men let go. A moment later someone in the bath starts banging on the pipe and shouting for more towels.",
             "when": {
               "none": [
                 {
@@ -575,7 +811,7 @@
             "verb": "take",
             "name": "spare drive",
             "hint": "Strip the drive. The bath households will need rescue later.",
-            "result": "The last gear comes loose in your hands.",
+            "result": "The last gear comes loose in your hands. The carpenter asks how soon you can send people back with ropes to get the families out.",
             "when": {
               "none": [
                 {
@@ -604,12 +840,44 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "local_pump"
+                }
+              ]
+            },
+            "text": "The wooden teeth run evenly. The two men who were holding the wheel sit shoulder to shoulder on the floor."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "spare"
+                }
+              ]
+            },
+            "text": "Light comes through the empty frame. A neat row of bolts lies on the floor."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "evac_bath"
+                }
+              ]
+            },
+            "text": "The carpenter has wedged the idle wheel with the leg of a chair."
+          }
         ]
       },
       {
         "id": "furnace",
         "name": "Foundry",
-        "description": "A silver mould still holds the curve of a tooth.",
+        "description": "A silver mould holds the curve of a gear tooth. A deep dent in the anvil matches the dents in every door between here and the drive.",
         "at": [
           2,
           -1
@@ -620,7 +888,7 @@
       {
         "id": "pattern",
         "name": "Pattern shop",
-        "description": "Tools hang in order of size. A pattern is pinned to the lathe.",
+        "description": "Adzes and chisels hang in order of size. Pinned to the lathe is a thin wooden pattern with an arrow marking the direction of the grain.",
         "at": [
           3,
           -1
@@ -704,7 +972,7 @@
             }
           ]
         },
-        "text": "The first bath in months lasts until the lamps burn out."
+        "text": "The high bath has a working pump again. The families stayed. We have no spare drive for the crossing."
       },
       {
         "quest": 1422,
@@ -716,7 +984,7 @@
             }
           ]
         },
-        "text": "The last gear comes loose in your hands."
+        "text": "We took the spare drive for the crossing. The bath households still need help getting out."
       },
       {
         "quest": 1422,
@@ -728,7 +996,7 @@
             }
           ]
         },
-        "text": "A carpenter brings Tern a tooth worn smooth in eleven weeks."
+        "text": "The bath families left with us. Their carpenter brought a wooden tooth worn smooth in eleven weeks to show the crews."
       }
     ]
   },
@@ -746,8 +1014,8 @@
         }
       ]
     },
-    "description": "Follow the old traffic backwards from the tail of the queue. Where did the healthy go?",
-    "objective": "Remove a wagon wheel, roll out the axle and inspect the gate from the drainage lip.",
+    "description": "The old road to Lime Gate was wide enough for the bath’s water wagon. Why didn’t the queue get out? Follow the carts to the place where they stopped.",
+    "objective": "Remove a wagon wheel and pull out the axle to reach the guard walk. Inspect the gate from the drainage lip and follow the counting.",
     "destination": "lip",
     "requires": {
       "any": [
@@ -766,16 +1034,28 @@
       {
         "id": "queue",
         "name": "Abandoned queue",
-        "description": "A child sorted buttons into the hollows of a gaming board. The carts touch axle to axle.",
+        "description": "From the height of a wagon seat you can see over the next cart and three more after that. The biggest has room for a bed. The smallest is a child’s barrow with a gaming board laid across the handles. Someone has sorted buttons into the hollows, bone on one side and glass on the other.\n\nThe road bends east. Axle touches axle all the way round the corner.",
         "at": [
           0,
           0
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "relieve"
+                }
+              ]
+            },
+            "text": "The attendant sits by the little barrow. She has started a new row for buttons that still have a bit of cloth attached."
+          }
         ]
       },
       {
         "id": "tables",
         "name": "Examination couches",
-        "description": "The inn tables were sawn down. A fever lane and a clean wash end at the same stone.",
+        "description": "They sawed the legs off the inn tables to make examination couches. One lane leads past the fever beds. The other goes through a clean wash. Both come up against the same wall of stone.\n\nA wagon lies across the guard walk to the east. Its weight rests on one wheel and a split wooden block.",
         "at": [
           1,
           0
@@ -786,14 +1066,14 @@
             "verb": "move",
             "name": "wagon wheel",
             "hint": "Ease the wheel off its pin.",
-            "result": "The wagon sinks onto the block."
+            "result": "The wagon sinks onto the block. Through the spokes you can see the end of the axle resting in a shallow groove."
           },
           {
             "id": "axle",
             "verb": "pull",
             "name": "wagon axle",
             "hint": "Roll the axle clear of the guard walk.",
-            "result": "The wood crumbles under your hands. The iron core rolls free.",
+            "result": "The wood crumbles under your hands. An iron core rolls free and bumps down the slope. Farther up the stair someone calls, “Wait your turn.”",
             "when": {
               "all": [
                 {
@@ -802,12 +1082,34 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "axle"
+                }
+              ]
+            },
+            "text": "The iron axle lies beside the examination couches. There’s a clear way east to the guard walk."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "wheel_off"
+                }
+              ]
+            },
+            "text": "The wagon rests on the block. Only the long axle still bars the guard walk."
+          }
         ]
       },
       {
         "id": "cuts",
         "name": "Guard walk",
-        "description": "Low sword cuts score the braces where guards tried to open the doors.",
+        "description": "Deep sword cuts run upwards from the bottoms of the door braces. Splinters hang from the side facing the queue. Someone on this side tried very hard to get the doors open.",
         "at": [
           2,
           0
@@ -823,7 +1125,7 @@
       {
         "id": "lip",
         "name": "Drainage lip",
-        "description": "The wedges were driven home from above. Someone is counting to the west.",
+        "description": "A shallow drain runs out over the gate. From here you can see the tops of the wedges. Each oak head has spread and split under the hammer. The narrow ends point down towards the waiting carts.\n\nThe gate was driven shut from above.\n\nSomewhere to the west a woman is counting.",
         "at": [
           2,
           -1
@@ -832,7 +1134,7 @@
       {
         "id": "count",
         "name": "Counting post",
-        "description": "“Three,” says the attendant. “I still have room for three.”",
+        "description": "“Three,” says the attendant. “I still have room for three.”\n\nHer arm reaches out across the lane at the height of a child’s chest. Through her sleeve you can see the white line on the road where the next party was to wait.\n\nShe can see the whole queue from here. The gatehouse is round the bend.",
         "at": [
           1,
           -1
@@ -867,7 +1169,7 @@
             "verb": "secure",
             "name": "counting post",
             "hint": "Leave her on duty to guide the next crossing.",
-            "result": "She marks the safe side of the stair in chalk.",
+            "result": "She marks the safe side of the stair in chalk. “Go round the broken step. Send the small ones up in pairs.”",
             "when": {
               "none": [
                 {
@@ -883,8 +1185,8 @@
             "id": "witness",
             "verb": "help",
             "name": "return lane",
-            "hint": "Show her where the batches stopped.",
-            "result": "“I’ll tell them about the queue. I never saw who gave the order.”",
+            "hint": "Help the attendant down the return lane to see where the parties stopped. Ask if she’ll speak.",
+            "result": "At the end of the return lane she stops and looks back. “Nobody came this way. There should have been hundreds.” She asks when the hearing starts. “I’ll tell them about the queue. I never saw who gave the order.”",
             "when": {
               "none": [
                 {
@@ -895,6 +1197,38 @@
                 }
               ]
             }
+          }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "relieve"
+                }
+              ]
+            },
+            "text": "The counting post is empty. The attendant has gone down to the little barrow."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "guide"
+                }
+              ]
+            },
+            "text": "A chalk mark shows the safe side of the stair. The attendant holds her place."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "witness"
+                }
+              ]
+            },
+            "text": "The attendant stands looking down the empty return lane. She has lowered her arm."
           }
         ]
       }
@@ -933,7 +1267,7 @@
             }
           ]
         },
-        "text": "She sits down beside the buttons and begins to sort them by colour."
+        "text": "We took the tally from the bound attendant. She left her post. The wedges show the gate was sealed from above."
       },
       {
         "quest": 1423,
@@ -945,7 +1279,7 @@
             }
           ]
         },
-        "text": "She marks the safe side of the stair in chalk."
+        "text": "The attendant stayed to guide the next crossing. The wedges show the gate was sealed from above."
       },
       {
         "quest": 1423,
@@ -957,7 +1291,7 @@
             }
           ]
         },
-        "text": "“I’ll tell them about the queue. I never saw who gave the order.”"
+        "text": "The gate was sealed from above. The attendant agreed to speak about the queue at the hearing. She never saw who gave the order."
       }
     ]
   },
@@ -983,8 +1317,8 @@
         }
       ]
     },
-    "description": "Who took the papers from the benches? The answer changes the work waiting at the ferry.",
-    "objective": "Get the family to shelter, break the flour blockade or take the delegates past the search.",
+    "description": "The ferry below Lime Gate is the fastest way out for people who spoke at the hearing. The toll guard is already on the stairs.",
+    "objective": "Get the family to shelter, break the flour blockade or take the delegates past the search. Return to the wharf.",
     "destination": "wharf",
     "requires": {
       "any": [
@@ -1018,16 +1352,88 @@
       {
         "id": "ferry_top",
         "name": "Ferry stairs",
-        "description": "Houses east, barracks west, lock south. Return north to the wharf after the crossing.",
+        "description": "The ferry stairs run down between the barracks and the riverside houses. A wooden wharf juts into the current to the north.",
         "at": [
           0,
           0
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "chapel"
+                },
+                {
+                  "decided": "hide"
+                },
+                {
+                  "decided": "joint_guard"
+                },
+                {
+                  "decided": "seize"
+                },
+                {
+                  "decided": "withdraw"
+                },
+                {
+                  "decided": "bags"
+                },
+                {
+                  "decided": "papers"
+                },
+                {
+                  "decided": "pilot"
+                }
+              ]
+            },
+            "text": "The way to the wharf is open. A boat waits below the north steps."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "outcome": [
+                    43,
+                    1
+                  ]
+                }
+              ]
+            },
+            "text": "A guard calls out the first name from the public hearing. A shutter slams in the houses to the east. A second guard is already working his way down the street, chalking doors."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "outcome": [
+                    43,
+                    2
+                  ]
+                }
+              ]
+            },
+            "text": "Olt’s convoy has stopped on the road to the barracks to the west. A flour wagon leans at a dangerous angle over the river. People have climbed up onto the sacks to see what’s holding them up."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "outcome": [
+                    43,
+                    3
+                  ]
+                }
+              ]
+            },
+            "text": "The ward delegates are loading their bags at the old lock to the south. Two councillors hurry past towards the toll search. “They want the papers back,” says the laundry delegate. “Before anyone asks who kept us working.”"
+          }
         ]
       },
       {
         "id": "wharf",
         "name": "Ferry wharf",
-        "description": "A skiff waits under the last step.",
+        "description": "A skiff waits under the last step. The pilot holds it against the current by a ring set in the stone. “All aboard who are coming.”",
         "at": [
           0,
           -1
@@ -1064,7 +1470,7 @@
       {
         "id": "houses",
         "name": "Riverside houses",
-        "description": "“Father hasn’t stood since spring.” Litter east or launch a decoy. Head north.",
+        "description": "A woman at the window shakes her head. “Father hasn’t stood since spring. If you’re taking me you’re taking him.”\n\nThere’s a litter in the dye yard to the east. Or a boat cast loose here could draw the search away from the carrier’s door. The chapel steps are north.",
         "at": [
           1,
           0
@@ -1087,23 +1493,63 @@
             "hint": "Cast off a boat with a coat at the tiller.",
             "result": "The search party follows it under the bridge."
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "chapel"
+                },
+                {
+                  "decided": "hide"
+                }
+              ]
+            },
+            "text": "The window stands open. A chalk mark on the door gives the number of people the guard expected to find here."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "decoy"
+                },
+                {
+                  "decided": "defeated_dye"
+                }
+              ]
+            },
+            "text": "The family have wrapped their father in a quilt for the short journey north to the chapel steps."
+          }
         ]
       },
       {
         "id": "dye",
         "name": "Dye yard",
-        "description": "The guards have a litter under a rack of indigo cloth.",
+        "description": "The guard has his shield up. Behind him, under a rack of wet indigo cloth, you can just make out the handles of a folded litter.",
         "at": [
           2,
           0
         ],
         "enemy": "shield",
-        "victory": "defeated_dye"
+        "victory": "defeated_dye",
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "defeated_dye"
+                }
+              ]
+            },
+            "text": "Blue drops fall from the rack of cloth onto the empty paving below."
+          }
+        ]
       },
       {
         "id": "refuge",
         "name": "Chapel steps",
-        "description": "There is room in the nave if the beds are moved.",
+        "description": "The family waits at the chapel steps. “He’ll sleep through anything,” the woman whispers. The sisters can give up sick beds for them. Through the carrier’s door you can see a cart about to leave.",
         "at": [
           1,
           -1
@@ -1161,7 +1607,7 @@
             "verb": "sneak",
             "name": "carrier door",
             "hint": "Hide the litter in a returning cart.",
-            "result": "Six hands lift the litter. The names are still public.",
+            "result": "Six hands lift the litter. The driver lowers the canvas and nods to the woman to climb in beside him. The names are still public.",
             "when": {
               "none": [
                 {
@@ -1170,12 +1616,34 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "chapel"
+                }
+              ]
+            },
+            "text": "A pair of slippers stands on the chapel step. The last sick beds are full."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "hide"
+                }
+              ]
+            },
+            "text": "Cart tracks lead away from the carrier’s door. The driver has shut the gate."
+          }
         ]
       },
       {
         "id": "blockade",
         "name": "Flour blockade",
-        "description": "Break the blockade here. Olt’s next orders wait west at the barracks.",
+        "description": "A barricade of empty barrels has stopped the first flour wagon. Its escort braces the downhill wheel with their backs. The wagon pole will reach the bottom barrel.",
         "at": [
           -1,
           0
@@ -1198,12 +1666,24 @@
             "hint": "Break the blockade with the wagon pole.",
             "result": "The escort cheers until the order comes to disarm them."
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "wagon"
+                }
+              ]
+            },
+            "text": "The flour wagon is through. Olt’s next orders wait west at the barracks."
+          }
         ]
       },
       {
         "id": "barracks",
         "name": "Toll barracks",
-        "description": "The escort draws up across the landing.",
+        "description": "The order bears Olt’s seal. Disarm the escort that saved the flour wagon. Seize the ferry.\n\nThe escort captain offers to share the watch instead. To take the chain by force you’ll have to get past her people on the landing to the south.",
         "at": [
           -2,
           0
@@ -1221,7 +1701,7 @@
             "verb": "help",
             "name": "joint guard",
             "hint": "Post a guard from each company.",
-            "result": "Two sentries exchange passwords.",
+            "result": "Two sentries exchange passwords. The escort captain takes the first watch beside a man she was ready to fight a minute ago.",
             "when": {
               "none": [
                 {
@@ -1272,23 +1752,77 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "joint_guard"
+                }
+              ]
+            },
+            "text": "A guard from each company watches the landing."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "seize"
+                }
+              ]
+            },
+            "text": "The ferry chain is up. A royal guard has the key."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "withdraw"
+                }
+              ]
+            },
+            "text": "The convoy is on the move. The ferry has slipped away."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "defeated_escort"
+                }
+              ]
+            },
+            "text": "The ferry chain is within reach. The order to seize the ferry still lies on the table."
+          }
         ]
       },
       {
         "id": "escort",
         "name": "Armed landing",
-        "description": "The escort defends the ferry.",
+        "description": "The escort defends the ferry with stones from the ballast pile. A boatman crouches behind the windlass.",
         "at": [
           -2,
           1
         ],
         "enemy": "slinger",
-        "victory": "defeated_escort"
+        "victory": "defeated_escort",
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "defeated_escort"
+                }
+              ]
+            },
+            "text": "A stone rolls off the landing into the water. The way to the ferry chain is clear."
+          }
+        ]
       },
       {
         "id": "lock",
         "name": "Old lock",
-        "description": "Sound the lock and secure a line. The toll search is south.",
+        "description": "The lock gates have dropped on their hinges. The pilot wants a depth before she’ll bring the boat in. A towline lies coiled beside the sounding pole.",
         "at": [
           0,
           1
@@ -1325,12 +1859,34 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "tow"
+                }
+              ]
+            },
+            "text": "The wet line stretches taut from the post to the boat in the search lane to the south."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "sound"
+                }
+              ]
+            },
+            "text": "The pole shows barely enough water for the hull. The pilot points to the towline."
+          }
         ]
       },
       {
         "id": "search",
         "name": "Search lane",
-        "description": "Councillors wait behind the toll men.",
+        "description": "The toll men want to see the originals. Behind them the councillors wait with a copyist.\n\nThe pilot points to a shallow channel beside the search. “I can get you through there light.” The laundry delegate puts a foot on the bags. “Who’ll stay with these, then?”",
         "at": [
           0,
           2
@@ -1408,6 +1964,38 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "bags"
+                }
+              ]
+            },
+            "text": "The laundry delegate sits on the baggage. The lightened boat has made it through."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "papers"
+                }
+              ]
+            },
+            "text": "The copyist sands the first page. The toll men have opened the lane."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "pilot"
+                }
+              ]
+            },
+            "text": "The boat rides high in the water. The delegates are on the path beyond the toll."
+          }
         ]
       }
     ],
@@ -1465,7 +2053,7 @@
             }
           ]
         },
-        "text": "The old man wakes to the sound of a choir rehearsing."
+        "text": "The witnesses took shelter in the chapel’s sick beds. Their names are still public."
       },
       {
         "quest": 1432,
@@ -1477,7 +2065,7 @@
             }
           ]
         },
-        "text": "Six hands lift the litter. The names are still public."
+        "text": "The family escaped in a carrier’s cart. The guard still has the witnesses’ names."
       },
       {
         "quest": 1432,
@@ -1489,7 +2077,7 @@
             }
           ]
         },
-        "text": "Two sentries exchange passwords."
+        "text": "The flour got through. The escort and the Crown share the watch at the ferry."
       },
       {
         "quest": 1432,
@@ -1501,7 +2089,7 @@
             }
           ]
         },
-        "text": "The chain goes up. Nobody on the landing cheers."
+        "text": "The flour got through. We took the ferry from the escort for the Crown."
       },
       {
         "quest": 1432,
@@ -1513,7 +2101,7 @@
             }
           ]
         },
-        "text": "Olt keeps his convoy. The crew keep their boat."
+        "text": "We withdrew with the flour convoy. The ferry crew got away with their boat."
       },
       {
         "quest": 1432,
@@ -1525,7 +2113,7 @@
             }
           ]
         },
-        "text": "The laundry bench will be empty."
+        "text": "The ward kept the papers private. The laundry delegate stayed with the bags and will miss the first sitting."
       },
       {
         "quest": 1432,
@@ -1537,7 +2125,7 @@
             }
           ]
         },
-        "text": "They copy the first page and wave you through."
+        "text": "The delegates got through with the originals. The toll men copied the first page."
       },
       {
         "quest": 1432,
@@ -1549,7 +2137,7 @@
             }
           ]
         },
-        "text": "Every delegate lands dry."
+        "text": "The delegates took the dry approach past the search. All can speak at the hearing."
       }
     ]
   }

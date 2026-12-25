@@ -5,16 +5,27 @@ start:
 nodes:
   start:
     say:
-      - The rope will take one hard pull. The vanes or the cradle. Read the plate and check the return
-        duct. If you want the ladder too, get that beam off it.
+      - One hard pull left in this rope.
       - when: outcome_12_1
         replaces: true
-        text: Mine men took the spare cable. Check that plate and the return duct. We’ll have to do
-          this on one drum.
+        text: Mine men took the spare cable. One hard pull left.
       - when: outcome_12_5
         replaces: true
-        text: Sella sent her fitters. Clear the beam and they can use the ladder. Check the duct and
-          the plate before we pull.
+        text: Sella sent her fitters. Good. One hard pull left.
+    lines:
+      - speaker: action
+        say: Hal tightens his knees against the drum. A split in the wood closes a little.
+      - speaker: hal
+        say: Haul the cradle, we can get them up. Ward stays on hand bellows. Reverse the fan, we get air into the bedrooms. Anybody left down there has to climb.
+      - speaker: hal
+        say:
+          - Read the fan plate and look for tracks in the duct before we pull.
+          - when: read_fan_plate and visited_duct
+            replaces: true
+            text: Handprints and drag marks together? Then we’d better allow for the weight of two.
+    next: pull
+  pull:
+    say: ''
     options:
       - id: haul
         say: Haul the cradle first. We’ll work the bellows by hand.
@@ -41,26 +52,70 @@ nodes:
               - 40
               - 3
         go: answer_3
+      - id: ladder
+        say: Could we use the ladder and still turn the fan?
+        go: ladder
+      - id: rope
+        say: Show me where to put my hands.
+        go: rope
+  ladder:
+    say:
+      - I need fitters on that ladder. Sella’s search party or a quiet way in. Failing that, someone who knows engines or a Warrior on your crew to steady it.
+      - when: outcome_12_5
+        replaces: true
+        text: Yes. Sella’s fitters can go down while I turn the drum.
+      - when: outcome_12_3
+        replaces: true
+        text: Yes. That courier’s found a way to get my fitters in past the mine men.
+      - when: companion_warrior
+        replaces: true
+        text: Get your Warrior to hold it steady. Share the load and I can spare the fitters to climb.
+      - when: trained_engineering
+        replaces: true
+        text: You know how to lash the feet to the frame? Good. I can spare the fitters to climb.
+      - when: not moved_beam
+        text: First get the beam off the ladder at the platform west of here.
+    next: pull
+  rope:
+    say: Here. Palms up. If I say let go, let go.
+    lines:
+      - speaker: action
+        say: He opens his hand to show you a white line right across the palm.
+      - speaker: hal
+        say: My first lesson. Had to have it twice.
+    next: pull
   answer_1:
     speaker: action
-    say: Hal locks the drum. A brass heel bangs the rim of the shaft.
+    say: A brass heel bangs the rim of the shaft. Hal locks the drum. An arm comes up over the lip, one finger short by a joint. Brin is holding the boy’s head clear of the frame.
     lines:
       - speaker: hal
         say: That’s two of them. Easy now, captain. Let the lad breathe.
+      - speaker: brin
+        say: Give him a minute. He carried me all the way to the drop.
+      - speaker: narration
+        say: The bellows start up again. Someone calls down the steps for another shift from the gardens.
     next: end
   answer_2:
     speaker: action
-    say: Dust lifts in a single sheet. A young man crawls out of the duct alone.
+    say: The rope runs out. The vanes turn over once, twice, then faster than you can count. Dust lifts in a single sheet. A young man crawls out of the duct alone.
     lines:
       - speaker: hal
-        say: Sella’s lad. He says the captain pushed him ahead. I can’t see her.
+        say: Sella’s lad. He says the captain pushed him ahead.
+      - speaker: action
+        say: Hal lies down and lowers a lantern over the edge. The boy keeps pointing. Hal lowers it further.
+      - speaker: hal
+        say: I can’t see her. Bring another light.
     next: end
   answer_3:
     speaker: action
-    say: A pair of boots hits the landing. Brin comes up backwards, dragging Sella’s boy.
+    say: As the fan gathers speed the fitters come up the ladder, one on either side of a young man. Just below his feet Brin climbs with one hand, pushing him up by the seat of his trousers with the other.
     lines:
       - speaker: hal
         say: Keep your fingers out of that drum, captain. We’ve just got it turning.
+      - speaker: brin
+        say: Feel that, lad? Go tell your mother she can open the shutters.
+      - speaker: action
+        say: He sets off at a run. Brin sits down hard on the platform.
     next: end
   settled:
     when: resolved_40

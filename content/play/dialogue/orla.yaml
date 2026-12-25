@@ -41,6 +41,19 @@ nodes:
       - id: store
         say: Can I leave some things with you?
         go: store
+      - id: below
+        say: How would you get a load of glass down a shaft full of old houses?
+        when: resolved_1403 and not remembers(orla, heard_below)
+        remember: [heard_below]
+        go: below
+  below:
+    say: In a bed. Take the boards out of the frame and lace the sheets across it like a sling.
+    lines:
+      - speaker: action
+        say: Orla makes a little cradle of her handkerchief between two fingers.
+      - speaker: orla
+        say: Leave a hand’s width either side for the swing. Any less and I’d unpack it and go down pane by pane.
+    next: topics_welcome
   return:
     when: met_2
     say:

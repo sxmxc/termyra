@@ -1422,10 +1422,8 @@ async fn additive_dialogue_preserves_two_companies(pool: PgPool) {
             serde_json::from_str(r#"{"source":88,"npc":6,"when":{"all":[{"met":6}]},"request":"The carriers ask for a survey.","goals":[{"change":"Investigate","targets":["trace"]}]}"#).unwrap()
         );
         let yaml = include_str!("../../../content/play/dialogue/edric.yaml").replace(
-            "  return:\n",
-            &format!(
-                "      - {{id: round, say: 'Another round?', go: {destination}}}\n  return:\n"
-            ),
+            "  below:\n",
+            &format!("      - {{id: round, say: 'Another round?', go: {destination}}}\n  below:\n"),
         );
         *b.dialogue.iter_mut().find(|d| d.id == "edric").unwrap() =
             game_content::load_dialogue(&yaml).unwrap();

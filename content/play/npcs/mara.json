@@ -10,6 +10,7 @@
       { "source": { "outcome": [1101, 1] } },
       { "source": { "outcome": [1101, 2] } },
       { "when": { "all": [{ "active": 11 }, { "decided": "mara_read_letter" }] }, "source": { "text": "She’s seen the letter. Filing it will get the carts but give the mine owners the route." } },
+      { "when": { "all": [{ "resolved": 11 }, { "decided": "mara_read_letter" }], "none": [{ "outcome": [11, 1] }] }, "source": { "text": "Mara saw Sella’s letter. I didn’t ask her to file it with the mine." } },
       { "source": { "discovery": 102 } }
     ],
     "tavern": true,

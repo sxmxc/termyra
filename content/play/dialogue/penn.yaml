@@ -13,9 +13,12 @@ nodes:
     say: ''
     next: word2
   talk:
-    say: I served in the last company to carry that cloth. The order sewn inside is eight centuries
-      older. We were told to hold the same stair against the same families. Some of us turned our
-      swords round. Read it before you name us.
+    say: You’ve got two dates there. I served in the last company to carry that cloth. The order sewn into the hem is eight centuries older.
+    lines:
+      - speaker: action
+        say: Penn turns out the lining and works a speck of tarnish off an inside button.
+      - speaker: penn
+        say: They read it to us again. Same stair, same order to hold it. Some of us turned our swords round. Read the hem before you name us.
     next: topics_talk
   topics_talk:
     say: ''
@@ -44,6 +47,16 @@ nodes:
               dc: 13
               assist: true
         go: detail
+      - id: billet
+        say: Who’s at risk if I bring the roll?
+        go: billet
+  billet:
+    speaker: action
+    say: Penn goes all the way down the roll, straightens a crease and starts back up again.
+    lines:
+      - speaker: penn
+        say: My sister, for one. They put her out of her room once for telling a captain he’d counted a man twice. Took her a year to get back into barracks.
+    next: topics_talk
   word1:
     say: I’ll go first. When they ask who struck the lock, say I did.
     next: end

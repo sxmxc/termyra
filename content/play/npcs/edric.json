@@ -3,7 +3,7 @@
     "id": 1,
     "name": "Edric Vale",
     "title": "Innkeeper",
-    "description": "Thick moustache, spotless apron.",
+    "description": "A broad-cheeked man in his late fifties, with heavy brows, a thick moustache and a widening parting. His apron is spotless. The nails on both thumbs are worn flat.",
     "journal": [
       { "source": { "text": "Edric keeps the Tin Bell. He has beds upstairs. Mind the third step." } },
       { "when": { "all": [{ "active": 30 }], "none": [{ "decided": "learned_breakfast_line" }] }, "source": { "text": "Brother Cael knows the missing line of Edric’s breakfast song." } },

@@ -4,27 +4,26 @@ start:
   - start
 nodes:
   start:
-    speaker: action
-    say:
-      - when: not (((outcome_21_2 or outcome_21_4)) or (outcome_12_1) or (outcome_12_3))
-        text: For one beat the wheel stands still.
+    say: Before you start, would you mind asking them to let me finish?
     lines:
+      - speaker: action
+        say: Orin climbs another two steps. The wheel brings them round again.
+      - speaker: orin
+        say: I mean I want to be released. Today, if you can.
+      - speaker: orin
+        say: I used to take the readings here. There’s water for a thousand kitchens going up that pipe. If I step off now they’ll be queuing for carts by breakfast.
       - speaker: orin
         say:
-          - I want to go. They told me how many would go thirsty. I know. I used to take the readings
-            myself. Check the gauge and the header if you’ve come to mend it.
+          - Test the other pipe at the gauge. Then go up to the header tank and see if you can hold the joint while the water changes over.
           - when: outcome_12_3
             replaces: true
-            text: Your courier knows the bucket crews. They can fill the header by hand. Check it
-              and the gauge. Please. I want to leave.
+            text: Your courier knows the bucket crews. They could keep the tank full while you change pipes. Read the gauge and go up to the header tank first.
           - when: outcome_12_1
             replaces: true
-            text: The lift brought a sleeve. Check the gauge and the header. I’d like to go home today.
-          - when: (outcome_21_2 or outcome_21_4)
+            text: The lift brought a sleeve for the joint. Read the gauge and go up to the header tank. You might be able to change pipes.
+          - when: outcome_21_2 or outcome_21_4
             replaces: true
-            text: I want to go. Iven made the coach. His fitters can hold the joint for you if you
-              read the gauge and visit the header. I used to take the readings. A thousand kitchens
-              depend on us.
+            text: Iven made the coach. His fitters can hold the joint while you change pipes. Read the gauge and go up to the header tank first.
     next: topics_start
   topics_start:
     say: ''
@@ -55,16 +54,54 @@ nodes:
       - id: means
         say: How can we make the change without drowning the crew?
         go: means
+      - id: winters
+        say: Why did you agree to seven winters?
+        go: winters
+      - id: hearing
+        say: Who did you ask before me?
+        go: hearing
+      - id: daughters
+        say: Do your daughters still visit?
+        go: daughters
+  winters:
+    say: My little girls lived up on the walk. When the river got low we had to carry water up to them. Two pails, eighty steps. You could just about see the bottom of the first by the time the second arrived.
+    lines:
+      - speaker: orin
+        say: Seven winters would see them big enough to carry their own. It did.
+    next: topics_start
+  hearing:
+    say: The man who came to take the readings. He said he’d ask at the office for me.
+    options:
+      - id: answer
+        say: Did he ever bring an answer?
+        go: answer
+      - id: office
+        say: I can go to the office myself.
+        go: office
+  answer:
+    say: Every winter. They needed me a little longer. His daughter brings the readings now. She has a chair halfway up the walk for her knees.
+    next: topics_start
+  office:
+    say: Please stay here. They hear me perfectly well at the office.
+    next: topics_start
+  daughters:
+    say: When they can manage the steps. The younger one can do all the noises a bad pump makes. I tried to draw one once so the new men would know what to listen for.
+    lines:
+      - speaker: action
+        say: He traces a circle in the air, considers it and gives up.
+    next: topics_start
   answer_1:
     speaker: action
-    say: The fitters pack the joint. The other line shudders, then runs clear.
+    say: The joint bucks against your hands as the fitters pack it tight. Water surges up the second pipe. From the walk comes a shout of “Full!”
     lines:
       - speaker: orin
         say: I’d forgotten the sound of it from outside.
+      - speaker: narration
+        say: Two wet footprints on the boards beside you begin to dry.
     next: end
   answer_2:
     speaker: action
-    say: The steps revolve once under their own weight. A pipe knocks itself empty.
+    say: Orin steps out onto the boards. The wheel coasts to a stop. All the way up the walk, one after another, the kitchen taps begin to suck air.
     lines:
       - speaker: orin
         say: Thank you.
@@ -74,10 +111,24 @@ nodes:
     next: end
   settled:
     when: resolved_42
-    say: Tell Linn the sound the wheel makes. I tried to put it in a letter once. All I could draw
-      was a circle.
+    speaker: narration
+    say:
+      - The joint is holding. A fitter cups both hands under the tap and drinks.
+      - when: outcome_42_2
+        replaces: true
+        text: The wheel is still. Someone has put a cart list up where Orin used to stand.
+      - when: outcome_42_3
+        replaces: true
+        text: Orin looks up between steps. “Before the crossing, you said. I’ll be here.”
     next: end
   means:
     say: There’s a sleeve behind the grille west of the header. A hammer would let the fitters peen
       the old joint shut. If you know engines you could pack it yourself.
+    lines:
+      - speaker: orin
+        say:
+          - Keep the water off the walk till the joint holds. There’s no rail on the river side.
+          - when: companion_mage
+            replaces: true
+            text: Ask your Mage to hold the two lips together. That’s all the time the fitters need.
     next: topics_start

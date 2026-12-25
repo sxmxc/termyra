@@ -25,6 +25,12 @@ nodes:
         replaces: true
         text: Ask your scout about the rain channel. We could grow barley and send the dead home if
           you got the water through. Cut the roots without that and we lose a harvest.
+      - when: outcome_46_4
+        replaces: true
+        text: Two gardeners chose to stay till harvest. I’ve got nobody for the nights after that. If we can run rainwater down the old channel I’ll plant barley. Cut those roots now and we lose a harvest.
+      - when: outcome_46_5 or outcome_46_6
+        replaces: true
+        text: Since the dead left we’ve been going out with forks after supper. Last night I fell asleep with mine between my knees. Get rain down the channel and we can grow barley. Cut the roots without it and we lose a harvest.
     options:
       - id: redirect
         say: Redirect the roots into the cleared rain channel.

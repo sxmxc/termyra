@@ -4,9 +4,28 @@ start:
   - start
 nodes:
   start:
-    say: The sister says her founders would never have sealed a healthy district. The delegates want
-      the originals. I can requisition wagons if you put them in my hands. Bring me the tally, the
-      orders and the fever returns.
+    say:
+      - The sister says the infirmary would never have let anyone seal a healthy district. The ward says the surface did it anyway. Will you fetch the gate tally, the fever returns and the sealed orders?
+      - when: read_gate_tally and read_clear_list and read_close_order
+        replaces: true
+        text: The sister says those six hundred and twelve were fit to travel. Fair enough. How many had already got through when the order came?
+    lines:
+      - speaker: narration
+        say:
+          - when: read_gate_tally and read_clear_list and read_close_order
+            text: The sister lays the tally beside the examiner’s list. She runs a nail down the column headed “Passed”. It’s empty.
+      - speaker: olt
+        say:
+          - when: read_gate_tally and read_clear_list and read_close_order
+            text: All six hundred and twelve still on the stair at noon. And here’s the order, sealed across the examiner’s mark. They knew.
+      - speaker: narration
+        say:
+          - when: read_gate_tally and read_clear_list and read_close_order
+            text: A woman behind you whispers, “Do we have to give our names?” The man taking notes in the front row looks up.
+      - speaker: olt
+        say:
+          - when: read_gate_tally and read_clear_list and read_close_order
+            text: Speak here and the Crown gets the names. Give me the originals and I can get you an armed convoy. If the ward wants to keep them I’ll need an independent witness. Ask the sister for a certified copy.
     next: topics_start
   topics_start:
     say: ''
@@ -44,9 +63,57 @@ nodes:
           - decide: oath_copy
           - discover: 431
         go: copy
+      - id: sick
+        say: Was there really a plague?
+        go: sick
+      - id: convoy
+        say: What does a convoy buy us?
+        go: convoy
+      - id: sight
+        say: Hear the attendant who counted the queue.
+        when: outcome_1423_3
+        go: sight
+      - id: order
+        say: Show me where the order proves they knew.
+        when: read_gate_tally and read_clear_list and read_close_order
+        go: order
+  order:
+    speaker: action
+    say: Olt tips the wax towards the window. The edge of a little wheel has left six spokes in it. Under the wax you can follow the other half in green ink.
+    lines:
+      - speaker: olt
+        say: See the same wheel on the list? That’s how the examiner cleared a party. The officer who put his seal on this order pressed it right over the clearance.
+    options:
+      - id: seal
+        say: Whose seal is that?
+        go: seal
+      - id: satisfied
+        say: And if I trade the papers for a convoy?
+        go: convoy
+  seal:
+    say: Avarren’s royal mark. The surface council knew these people were cleared and left them below anyway.
+    lines:
+      - speaker: action
+        say: He turns the seal over on his palm.
+      - speaker: olt
+        say: In Veyr we still salute those guards every year. My brother teaches the children the words.
+    next: topics_start
+  sight:
+    speaker: narration
+    say: The attendant asks them to make room on the bench. Even seated she keeps an arm out to hold back the queue.
+    lines:
+      - speaker: narration
+        say: “We could have taken three more. Then I was to count out the next lot.” The sister asks who told her to stop. “Nobody. I was waiting for the next party.”
+    next: topics_start
+  sick:
+    say: Yes. The infirmary buried whole streets. The sister can take you out and show you the pits. What we’re arguing over is who they shut in at this gate.
+    next: topics_start
+  convoy:
+    say: A flour wagon can get through a crowd if there’s a line of men walking each side of it. I can give you that. I keep the papers. My office decides who gets to read them next.
+    next: topics_start
   answer_1:
     speaker: action
-    say: The sister reads the number twice. Someone in the gallery begins taking down names.
+    say: The sister reads the number twice. A woman stands to give evidence. In the gallery a clerk in royal blue sharpens a pencil and starts taking down names.
     lines:
       - speaker: olt
         say: I can’t protect them all now.
@@ -56,7 +123,7 @@ nodes:
       it sees.
     next: end
   answer_3:
-    say: Then the ward gets a seat at the hearing. I’ll have the gallery cleared while they go out.
+    say: The delegates can take the originals. Clear a way to the river for them, please.
     next: end
   copy:
     speaker: action

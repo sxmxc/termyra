@@ -3,8 +3,39 @@
     "id": 46,
     "dialogue": "tern",
     "name": "Tern Moss",
-    "description": "The brake keeper wears a leather apron worn glossy by the chain.",
+    "description": "An older Orc with feet planted well apart. The chain has polished a band across his leather apron.",
     "tavern": false,
-    "when": {}
+    "when": {},
+    "journal": [
+      {
+        "source": {
+          "text": "Tern steadies the brake with a bound hand beside his. He needs food for every living shift."
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            45,
+            1
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            45,
+            2
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            45,
+            3
+          ]
+        }
+      }
+    ]
   }
 ]

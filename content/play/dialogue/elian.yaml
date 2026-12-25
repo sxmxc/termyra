@@ -129,10 +129,10 @@ nodes:
         say: She used to put me on the stretcher with the water. Right on my belly.
     next: topics_welcome
   finger:
-    say: If you ask her she’ll tell you a wolf took it. Ask her how often you have to oil a wolf to stop it squeaking.
+    say: There was a door involved. That’s as much as I’m allowed to say.
     lines:
       - speaker: brin
-        say: Once every spring. Same as any hinge.
+        say: You’ve got that from the door. I’ve never said a word.
     next: topics_welcome
   case:
     speaker: action
@@ -194,9 +194,11 @@ nodes:
     next: end
   coin:
     when: discovered_100
-    speaker: action
-    say: Elian sits in Brin’s chair with both hands round her cup. There’s a little heap of sugar on the table where she missed the rim.
+    speaker: narration
+    say: Three nights after the coach left, Elian came back alone. Edric reached for a second cup and left it on the shelf.
     lines:
+      - speaker: action
+        say: Elian sits in Brin’s chair. Both heels of her boots are worn through. A split in the leather shows blood on her stocking.
       - speaker: elian
         say: I came back for help. Brin’s still down there. Under Harrowden.
       - speaker: elian
@@ -204,7 +206,11 @@ nodes:
       - speaker: action
         say: Elian presses a silver coin into your palm. The burr round the edge catches your skin.
       - speaker: elian
-        say: Avarren silver. I watched them strike it yesterday. They wanted to pay me for looking after the sick.
+        say: Avarren silver. From the old kingdom under these mountains. They wanted to pay me for looking after the sick.
+      - speaker: narration
+        say: Eight hundred years ago they sealed those gates against the plague. In Lastbridge they call it the Closing. The story goes that everybody left inside died.
+      - speaker: elian
+        say: Look at the edge. I watched them strike it yesterday.
     next: questions
   questions:
     say: ''
@@ -225,6 +231,35 @@ nodes:
       - id: people
         say: People live down there? In Avarren?
         go: people
+      - id: closing
+        say: What did they teach you about the Closing?
+        go: closing
+      - id: mint
+        say: You actually saw them make it?
+        go: mint
+  closing:
+    say: At school we drew the old roads. Avarren had towns up here too. Where a road went under the mountain we drew a gate across it in red chalk.
+    lines:
+      - speaker: elian
+        say: Our teacher said shutting them saved the March. Nobody came out afterwards. I asked a woman in the ward what they called the Closing.
+      - speaker: action
+        say: Elian rubs a silver shaving off your thumb.
+      - speaker: elian
+        say: She wouldn’t speak to me again. I wish I knew why.
+    next: questions
+  mint:
+    say: I asked where they’d dug it up. The woman took me down the street and introduced me to the man with the hammer. He let me pick one out of the tray.
+    options:
+      - id: extent
+        say: How big is this place?
+        go: extent
+      - id: urgent
+        say: We can talk about the money later. Where’s Brin?
+        remember: [asked_shaft]
+        go: shaft
+  extent:
+    say: I saw one street and a bit of another. A man came in with a broken collarbone and asked if he could get the boat home. I never even saw water.
+    next: questions
   people:
     say: I was taught they all died when the gates were sealed. Well, one of them asked me to mind her baby while she fetched water. He’s cutting his first tooth.
     next: questions
@@ -337,7 +372,12 @@ nodes:
     say: Good. I’ll be here.
     next: end
   alone:
-    say: I’ll go round the laundries. Even the good ones put sheets aside when the middle wears thin.
+    say:
+      - when: decided_mara_read_letter
+        text: Mara’s seen the letter. I’ll tell her to hold the carts.
+      - when: decided_cael_read_names
+        text: I’ll ask Cael to keep those names to himself.
+      - I’ll go round the laundries. Even the good ones put sheets aside when the middle wears thin.
     next: way
   directions:
     when: active_12
@@ -405,7 +445,10 @@ nodes:
     say:
       - Every time that coach pulls up I count the boots coming down the steps. I know hers by the
         brass heels.
-      - when: completed_401 and (outcome_40_1 or outcome_40_3)
+      - when: outcome_40_2
+        replaces: true
+        text: Sella’s lad got home. I keep looking up when I hear brass heels in the yard. Did you know half the drivers in Lastbridge wear them?
+      - when: outcome_40_1 or outcome_40_3
         replaces: true
         text: She’s asleep upstairs between meals. I put a chair across the door to stop her taking
           another job. She climbed over it.

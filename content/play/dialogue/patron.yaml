@@ -36,8 +36,11 @@ nodes:
           - discover: 200
         go: commission
   marr:
-    say: Marr. One member of the house attends the pumps at night. The dead do the turning. The living
-      grease the bearings. You may have drunk the water yourself.
+    say:
+      - Marr. One member of the house attends the pumps at night. The dead do the turning. The living grease the bearings. You may have drunk the water yourself.
+      - when: outcome_46_5 or outcome_46_6
+        replaces: true
+        text: Marr. You freed the dead. Have the living given up drinking water? Somebody must still grease the bearings.
     options:
       - id: find_agreements
         say: I’ll find the agreements.
@@ -125,8 +128,11 @@ nodes:
         go: terms
   wheel:
     speaker: narration
-    say: Through the iron comes a woman’s voice, counting turns in batches of a hundred. At ninety
-      she starts again.
+    say:
+      - Through the iron comes a woman’s voice, counting turns in batches of a hundred. At ninety she starts again.
+      - when: outcome_46_5 or outcome_46_6
+        replaces: true
+        text: The iron gives back an old sound. A woman counts to ninety and begins again. The wheel beneath your fingers turns at quite a different pace.
     lines:
       - speaker: patron
         say: She used to sing.
@@ -174,7 +180,11 @@ nodes:
     next: end
   due:
     when: resolved_21
-    say: We still have business. For tonight, I’ve had my due.
+    say:
+      - We still have business. For tonight, I’ve had my due.
+      - when: outcome_21_3
+        replaces: true
+        text: Your hearing can wait till morning. What brings you here tonight?
     next: topics_due
   topics_due:
     say: ''

@@ -3,8 +3,39 @@
     "id": 44,
     "dialogue": "olt",
     "name": "Marshal Olt",
-    "description": "The marshal has taken off his sword to sit on the narrow bench.",
+    "description": "The marshal has taken off his flat-nosed sword to sit on the narrow bench. His escort can see him from the gallery.",
     "tavern": false,
-    "when": {}
+    "when": {},
+    "journal": [
+      {
+        "source": {
+          "discovery": 431
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            43,
+            1
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            43,
+            2
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            43,
+            3
+          ]
+        }
+      }
+    ]
   }
 ]

@@ -16,7 +16,7 @@
         }
       ]
     },
-    "description": "The bishop will restore the burial fund if the officiant may answer for the silent. Bring witnesses to the mortuary chapel.",
+    "description": "The bishop will restore the burial fund if the officiant may answer for the silent. Bring witnesses to the mortuary chapel on Cael’s circuit.",
     "objective": "Stop the choir. Give the attendant time to finish the response alone.",
     "destination": "grave",
     "requires": {
@@ -36,7 +36,17 @@
       {
         "id": "choir",
         "name": "Choir stalls",
-        "description": "Cael holds the last note until you raise a hand.",
+        "description": "The family have brought a chapel attendant to put the bishop’s rule to the test. He must wait for her to finish the response. Cael holds the last note until you raise a hand.",
+        "descriptions": [
+          {
+            "when": { "all": [{ "decided": "quiet" }] },
+            "text": "The singers sit with their books shut. Beyond the carved screen someone is waiting to answer."
+          },
+          {
+            "when": { "any": [{ "outcome": [46, 5] }, { "outcome": [46, 6] }] },
+            "text": "A living chapel attendant volunteers to take the part of the released workers. “I know the prayer. Let me try to say something else.” She goes behind the screen. The bishop opens his book. Cael holds the last note of the hymn."
+          }
+        ],
         "at": [
           0,
           0
@@ -55,6 +65,12 @@
         "id": "screen",
         "name": "Family screen",
         "description": "The family begin the answer out of habit.",
+        "descriptions": [
+          {
+            "when": { "all": [{ "decided": "wait" }] },
+            "text": "The family wait outside. Between the folds of the screen you can see the bishop and the woman facing one another."
+          }
+        ],
         "at": [
           1,
           0
@@ -107,7 +123,7 @@
             "verb": "interpret",
             "name": "overlapping responses",
             "hint": "Listen for the burial response beneath the official cadence.",
-            "result": "The bishop supplies the assent. The woman behind the screen is counting down to her release.",
+            "result": "On the fourth beat the bishop says yes. Underneath it you can just make out the woman’s words. “I haven’t finished.”",
             "when": {
               "all": [
                 {
@@ -145,7 +161,7 @@
             "verb": "secure",
             "name": "private rehearing",
             "hint": "Bar witnesses from answering. Admit what you could not hear.",
-            "result": "Siv invites independent mourners to the screens.",
+            "result": "Cael unfolds the invitation Siv sent up from the ferry. Two mourners from outside the family take their places by the screen.",
             "when": {
               "none": [
                 {
@@ -227,7 +243,7 @@
             }
           ]
         },
-        "text": "Siv invites independent mourners to the screens."
+        "text": "At Siv’s invitation, independent mourners witness a private rehearing."
       },
       {
         "quest": 1661,
@@ -301,6 +317,12 @@
         "id": "winter",
         "name": "Cold sill",
         "description": "Beetles sleep in the bark. Their young eat the mould off the next crop.",
+        "descriptions": [
+          {
+            "when": { "any": [{ "outcome": [46, 5] }, { "outcome": [46, 6] }] },
+            "text": "Beneath the school a pair of growers trade places at the shutter crank. Since the dead left, the night watch here takes two people. Beetles sleep in the cold bark. Their young eat the mould off the next crop."
+          }
+        ],
         "at": [
           0,
           0

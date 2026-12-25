@@ -3,8 +3,39 @@
     "id": 41,
     "dialogue": "hal",
     "name": "Hal Pike",
-    "description": "The winding man braces a split drum with his knees.",
+    "description": "A broad line of scar tissue crosses one palm. Hal Pike braces a split wooden drum between his knees.",
     "tavern": false,
-    "when": {}
+    "when": {},
+    "journal": [
+      {
+        "source": {
+          "text": "Hal tends the rescue line between the fan and the cradle at Aven."
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            40,
+            1
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            40,
+            2
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            40,
+            3
+          ]
+        }
+      }
+    ]
   }
 ]

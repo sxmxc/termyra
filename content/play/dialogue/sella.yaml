@@ -5,15 +5,24 @@ start:
 nodes:
   ward:
     speaker: action
-    say: Sella pulls up a stool with her foot.
+    say: Sella hooks a stool with her foot and pushes it towards you. She keeps two fingers on a sleeping woman’s wrist.
     lines:
       - speaker: sella
         say: I wrote the letter. Did Elian get through?
       - speaker: player
         say: She did. What happened to the air?
       - speaker: sella
-        say: Fan stopped when the ground shook. Then the main split. My fitters are carrying water
-          by hand while their children cough blood. I can spare them for one job.
+        say: The fan stopped when the ground shook. Brin went to see to it. My eldest went with her. Then the roof came down.
+      - speaker: action
+        say: She lays the woman’s hand back on the coverlet.
+      - speaker: sella
+        say: My fitters are carrying water while their children cough blood. If we get somebody else to tend these beds I can spare them for one job.
+    next: resources
+  beds:
+    say: We can spare the fitters for one job. What shall we ask of them?
+    next: resources
+  resources:
+    say: ''
     options:
       - id: lift
         say: Put the fitters on the lift. Let the clerk keep his tally.
@@ -28,7 +37,7 @@ nodes:
           - discover: 109
         go: rest
       - id: rope
-        say: Put someone on the drain with a rope for Nett.
+        say: Keep the fitters carrying water. Give Nett a rope tender.
         when: decided_courier_engaged
         then:
           - discover: 110
@@ -41,8 +50,49 @@ nodes:
         say: Can the houses spare water until the fan turns again?
         go: ration
       - id: eldest
-        say: Where did the Grey Lanterns go?
+        say: Which way did Brin and your boy go?
         go: eldest
+      - id: street
+        say: How far does this street go?
+        go: street
+      - id: seats
+        say: How many of those stools have you borrowed?
+        when: decided_stool
+        go: seats
+      - id: helpers
+        say: Who else could take a turn?
+        go: helpers
+  street:
+    say: Which end? Past the wedding you’ll get to the ovens. Follow the steps down and you’ll come to the river. It’s a long walk. This is only the lower ward of Aven.
+    options:
+      - id: size
+        say: Are there other towns like this?
+        go: size
+      - id: sickroom
+        say: Let’s see to the sickroom.
+        go: beds
+  size:
+    say: There’s Rusk Hollow, two days by relay boat. Smaller places all along the way. I had nurses come up from three of them to learn here before we needed the schoolroom for beds.
+    next: resources
+  seats:
+    say: All the ones my wife made. She knows her own work. Go and borrow one from anybody else and I’ll be hearing about it for a week.
+    next: resources
+  helpers:
+    say:
+      - If anyone came down with you, catch them at the split pipe, west of here. Find out what they’re willing to do first.
+      - when: outcome_11_4
+        replaces: true
+        text: We’re on our own till Elian gets her linen. If you’ve seen anything from the fan walk, tell me. Otherwise it’s the neighbours I’ll have to ask.
+      - when: decided_driver_engaged
+        replaces: true
+        text: The driver can bring us water on the lift. His clerk wants the names of everyone who rides it. I know whose door they’ll knock on first.
+      - when: decided_sisters_engaged
+        replaces: true
+        text: The sisters can spell the families at the beds. Let them sleep and we’ll have a fresh watch for the water.
+      - when: decided_courier_engaged
+        replaces: true
+        text: Set a rope down the drain and your courier can get small things through unseen. Salts, clean dressings. We’ll still have to carry the water.
+    next: resources
   ration:
     say: One jug per house for the whole night. They’ll give it. I’d hoped I wouldn’t have to ask.
     options:
@@ -53,14 +103,18 @@ nodes:
         go: copper
       - id: wait
         say: Wait. There may be another way.
-        go: ward
+        go: beds
   eldest:
-    say: Through the fan house with my eldest. He’s nineteen. If I send men after him while these
-      beds are full, I need more to go on than a mother’s bad feeling.
+    say: Through the fan house. He’s nineteen. We take turns going out on the bad jobs in our house. It was my turn.
+    lines:
+      - speaker: action
+        say: A man in the next bed starts to sit up. Sella shakes her head. He lies back down.
+      - speaker: sella
+        say: I need something to show the fitters. A light across the break, an answer on the pipe. I can’t send them in there on a mother’s bad feeling.
     options:
       - id: ward
         say: Back to the ward.
-        go: ward
+        go: beds
   signal:
     speaker: player_action
     say: You tap twice and scrape a buckle along the supply pipe.
@@ -72,16 +126,16 @@ nodes:
       - speaker: action
         say: This time Sella presses her cheek to the pipe.
       - speaker: sella
-        say: Oh, thank you. I can send the fitters that way if the fan waits.
+        say: That came from the fan house. Oh, thank you. I can send two fitters to look for them now. The fan will have to wait.
     options:
       - id: fitters
-        say: Send them after the Lanterns.
+        say: Send them after Brin and your son.
         then:
           - discover: 112
         go: fitters
       - id: keep_fitters
         say: Let the fitters stay.
-        go: ward
+        go: beds
   lift:
     say: I’ll be first in his book. He can spell my name right or we’ll sit there till he does.
     next: end
@@ -108,7 +162,11 @@ nodes:
         say: There. Now I can ask the neighbours.
     next: end
   fitters:
-    say: Take word to Elian. I’ll keep a hand on that pipe until they come back.
+    speaker: action
+    say: Sella calls two names. Two men set down their buckets. She takes one of the buckets herself.
+    lines:
+      - speaker: sella
+        say: Tell Elian we heard somebody. Don’t tell her who. We don’t know yet.
     next: end
   settled:
     when: (discovered_108 or discovered_109 or discovered_110 or discovered_111 or discovered_112)

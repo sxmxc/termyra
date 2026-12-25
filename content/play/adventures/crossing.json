@@ -38,7 +38,7 @@
       {
         "id": "flight",
         "name": "Lower flight",
-        "description": "Send the lift. Carry those left behind north through the kitchens before heading east.",
+        "description": "One of Sella’s little stools comes bouncing down the flight. Through the hole behind the beds you can see the lift swinging free of its guides. There’s time to lower the cradle once. The kitchens to the north offer a longer way round.",
         "at": [
           0,
           0
@@ -74,6 +74,28 @@
                 }
               ]
             }
+          }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "beds"
+                }
+              ]
+            },
+            "text": "The cradle has gone up with the beds. From the kitchens to the north comes the clatter of pans being swept off the stoves."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "bath_first"
+                }
+              ]
+            },
+            "text": "The bath families ride up. A bearer wraps the feet of the nearest patient in a quilt for the carry through the kitchens."
           }
         ]
       },
@@ -163,7 +185,7 @@
       {
         "id": "break",
         "name": "Rail break",
-        "description": "Fault eaters nose the exposed main. The last rail carries the heavy pump.",
+        "description": "There are tooth marks in the iron. Down in the bore a whole pack of fault eaters follows the tremor of the heavy pump. The last rail runs under its wheels. Pull it loose to draw them south, or face them at the pipe to the east.",
         "at": [
           1,
           0
@@ -207,6 +229,28 @@
             "hint": "Drop the rail to draw the fault eaters away. Lose the heavy pump.",
             "result": "The pump crashes down the bore. The whole pack charges after it."
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "drop_rail"
+                }
+              ]
+            },
+            "text": "A slot between the sleepers looks straight down into the bore. The pump is gone. The way south lies open."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "defeated_fight"
+                }
+              ]
+            },
+            "text": "The rail still carries the pump. Follow the pipe east, then south to the ward main."
+          }
         ]
       },
       {
@@ -225,7 +269,19 @@
           ]
         },
         "enemy": "fault",
-        "victory": "defeated_fight"
+        "victory": "defeated_fight",
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "defeated_fight"
+                }
+              ]
+            },
+            "text": "Water beads in the tooth marks. The pipe holds."
+          }
+        ]
       },
       {
         "id": "bore",
@@ -246,7 +302,7 @@
       {
         "id": "main",
         "name": "Ward main",
-        "description": "A bundle of props remains. The mill feeds replacements. The cistern protects the sick.",
+        "description": "The millstones have begun to grind crooked. Through the wall beside them comes a fine spray of water. There are enough props for one wall. The mill feeds the replacement crews. The cistern supplies the sick.",
         "at": [
           2,
           1
@@ -279,6 +335,28 @@
                 }
               ]
             }
+          }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "mill"
+                }
+              ]
+            },
+            "text": "The stones grind true. A line of people with buckets stretches back towards the ward."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "tank"
+                }
+              ]
+            },
+            "text": "Water runs clear to the ward. A miller sits in the wreckage, picking grit out of a handful of seed barley."
           }
         ]
       }
@@ -371,7 +449,7 @@
       {
         "id": "chain",
         "name": "Dispatch chains",
-        "description": "Fresh names rattle down a brass board faster than a clerk can wipe them off.",
+        "description": "A clerk calls out a woman’s release. Beside her, a boy holds up his sleeve for his mother to do up the button. The clerk calls the boy’s name. A loop of chain skims along the brass board towards him. A lead weight drops at your elbow.",
         "at": [
           0,
           0
@@ -384,12 +462,24 @@
             "hint": "Catch the weight and divert the call to a vacant station.",
             "result": "The chain stops an inch from the child’s wrist."
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "caught"
+                }
+              ]
+            },
+            "text": "The weight rests against its stop. The call runs east to the desk. The boy has tucked both hands inside his coat."
+          }
         ]
       },
       {
         "id": "desk",
         "name": "Keeper’s desk",
-        "description": "Sen signs renewals here. Volunteers wait north. Oath guards defend the drive east.",
+        "description": "Hundreds of fine chains pass through numbered holes in Sen’s desk. Each tugs a little hammer over a strip of brass. A family waits at the vacant station north of here. East, the same drive works the floodgate.",
         "at": [
           1,
           0
@@ -483,12 +573,44 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "local"
+                }
+              ]
+            },
+            "text": "The seals are gone. Runners take their orders from the people on each flight."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "broken_drive"
+                }
+              ]
+            },
+            "text": "Loose chain lies in heaps. The brass strips have fallen quiet. Water laps at the foot of the stair."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "sen"
+                }
+              ]
+            },
+            "text": "Four hours apart now, the calls leave a clear gallery. On the laundry strip the same names keep coming up."
+          }
         ]
       },
       {
         "id": "volunteers",
         "name": "Vacant station",
-        "description": "The family of a displaced volunteer have kept their grandfather’s mill ticket.",
+        "description": "A woman has brought three generations of her family to wait beside the idle handles. She shows you her grandfather’s ticket for a shift at the mill. “Ask Sen where he trained to work. I’ll come with you.”",
         "at": [
           1,
           -1
@@ -506,7 +628,7 @@
             "verb": "help",
             "name": "living shift",
             "hint": "Take a first shift with the volunteers. The next call can then be staggered.",
-            "result": "The gauge holds. Sen shifts the next appointment back four hours."
+            "result": "You push when the woman pushes. By the end of the hour you can feel the change coming through the soles of your feet. The gauge holds. Sen shifts the next appointment back four hours."
           },
           {
             "id": "stay_call",
@@ -525,6 +647,18 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "crew"
+                }
+              ]
+            },
+            "text": "The handles rise and fall at a walking pace. The woman with the mill ticket is ready to go south to Sen."
+          }
         ]
       },
       {
@@ -536,7 +670,19 @@
           0
         ],
         "enemy": "cantor_guard",
-        "victory": "defeated_floodgate"
+        "victory": "defeated_floodgate",
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "defeated_floodgate"
+                }
+              ]
+            },
+            "text": "The guards have fallen. The drive runs back to the desk. Each turn lifts the gate a finger’s breadth against the weight of the river."
+          }
+        ]
       }
     ],
     "connections": [
@@ -644,7 +790,7 @@
       {
         "id": "stage",
         "name": "Staging floor",
-        "description": "Secure the bearers, then go east to the gallery. Old orders may still run to the south.",
+        "description": "A woman with a packing case shelters beside the retaining wall. The other bearers stand out in the open. Get them under cover before taking the pin east. A guard post overlooks the gallery from the south.",
         "at": [
           0,
           0
@@ -674,12 +820,68 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "safe"
+                }
+              ],
+              "any": [
+                {
+                  "decided": "sen"
+                },
+                {
+                  "decided": "dispatch"
+                },
+                {
+                  "decided": "section"
+                },
+                {
+                  "cleared": "guard"
+                }
+              ]
+            },
+            "text": "The bearers have taken cover. The way east to the freight bend is clear."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "safe"
+                }
+              ]
+            },
+            "text": "The bearers have taken cover. At the guard post to the south someone is still calling out the old orders. You’ll need a way past before you can reach the bend."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "dispatch"
+                }
+              ]
+            },
+            "text": "The runner has taken your orders to the guard post. The bend lies two galleries east."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "sen"
+                }
+              ]
+            },
+            "text": "Sen has kept the gallery east clear. A woman with a packing case is waving the other bearers over to the shelter of the wall. Make sure they’re safe before you go."
+          }
         ]
       },
       {
         "id": "gallery",
         "name": "Engine gallery",
-        "description": "Read the pin at the freight bend east. North, burrowers threaten the chain pit.",
+        "description": "A line of lanterns curves east round the freight bend. That’s where the two halves of the brake pin must fit. North, loose stones jump in the mouth of the chain pit.",
         "at": [
           1,
           0
@@ -695,13 +897,25 @@
       {
         "id": "chain_pit",
         "name": "Chain pit",
-        "description": "Burrowers have broken through under the foundations.",
+        "description": "A tremor runs down the chain. Pale chips of bitten iron rain from a hole in the foundations.",
         "at": [
           1,
           -1
         ],
         "enemy": "fault",
-        "victory": "defeated_chain_pit"
+        "victory": "defeated_chain_pit",
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "defeated_chain_pit"
+                }
+              ]
+            },
+            "text": "The only movement comes from the chain running smoothly through the pit."
+          }
+        ]
       },
       {
         "id": "stores",
@@ -753,7 +967,7 @@
       {
         "id": "lane_gate",
         "name": "Freight bend",
-        "description": "Read the pin. Work south of the gallery and walks. Gate north of the junction.",
+        "description": "One half of an iron pin sticks out of the brake housing. The teeth along the broken edge are a match for yours. The junction lies east. From there you can reach the outer gate to the north.",
         "at": [
           2,
           0
@@ -786,6 +1000,18 @@
             "name": "half pin",
             "hint": "Match your half to the cut on Tern’s pin.",
             "result": "The teeth mesh. Find your station south of the gallery or walks. Return to the junction."
+          }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "orders"
+                }
+              ]
+            },
+            "text": "The pin fits. Find your station south of the gallery or the walks. The junction lies east."
           }
         ]
       },
@@ -830,12 +1056,24 @@
             "hint": "Give the signal. This carries out the mandate.",
             "result": "Tern pulls once in answer. The first link drops into place."
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "signal"
+                }
+              ]
+            },
+            "text": "The rope hangs slack. Tern has answered. Return to the Bell."
+          }
         ]
       },
       {
         "id": "station_1",
         "name": "Maintenance stair",
-        "description": "Below the pins a fitter is signalling through the stone.",
+        "description": "Below the pins a fitter is knocking through the stone. A rope goes down beside the ratchet. The man tending it has a packed bag at his feet and a house key tied round his neck.",
         "at": [
           1,
           1
@@ -856,7 +1094,7 @@
             "verb": "free",
             "name": "maintenance party",
             "hint": "Recover the crew below the inner pins.",
-            "result": "A fitter comes up last with the scavenged pins in his apron."
+            "result": "You haul until the rope goes slack. A fitter comes up last with the scavenged pins in his apron. The man with the key hands him his bag. “For my daughter. I’m staying.”"
           },
           {
             "id": "closing",
@@ -871,6 +1109,28 @@
                 }
               ]
             }
+          }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "closing"
+                }
+              ]
+            },
+            "text": "The rope lies coiled above the pins. The fitter has the ratchet."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "step_closing"
+                }
+              ]
+            },
+            "text": "The maintenance party is clear. The pins fit into the teeth above the rope."
           }
         ]
       },
@@ -935,12 +1195,37 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "midwife"
+                }
+              ]
+            },
+            "text": "The woman and her case are through. Go north to the bend, then east to the junction."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "step_midwife"
+                },
+                {
+                  "decided": "split_lane"
+                }
+              ]
+            },
+            "text": "The lane is clear. The midwife has taken the case south to the rope walk."
+          }
         ]
       },
       {
         "id": "station_3",
         "name": "Bread queue",
-        "description": "Ward guards lie across the grain sacks. An engineer calls for the key.",
+        "description": "Ward guards lie across the grain sacks with their spears levelled at the engineers. Behind the first spear a woman is trying to get her flour scoop back. The convoy can go no farther.",
         "at": [
           3,
           1
@@ -980,6 +1265,38 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "convoy"
+                }
+              ]
+            },
+            "text": "The baker is already measuring out the first ration. A guard watches each scoop. The junction lies north."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "escort_wagon"
+                }
+              ]
+            },
+            "text": "The engineer stands at the cabin door, waiting for the keys. The guards are gone."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "step_convoy"
+                }
+              ]
+            },
+            "text": "The ward guards have withdrawn. The engineers want their wagon from the junction to the north."
+          }
         ]
       },
       {
@@ -1013,7 +1330,7 @@
             "verb": "free",
             "name": "refusing worker",
             "hint": "Escort him out and give his family the release keys.",
-            "result": "He walks out past his foreman with his keys in his pocket. His sister steps forward.",
+            "result": "His foreman calls after him twice. He walks on. You give his sister the keys. A woman waiting behind her says, “I’m staying. Who do I tell how long?”",
             "when": {
               "all": [
                 {
@@ -1035,6 +1352,28 @@
                 }
               ]
             }
+          }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "terms"
+                }
+              ]
+            },
+            "text": "The foreman is outside the screens. The clerk has drawn up a second stool for the next hearing."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "deposition"
+                }
+              ]
+            },
+            "text": "The worker has come back with you. He has his coat on. His sister is waiting for the release keys."
           }
         ]
       },
@@ -1069,7 +1408,7 @@
             "verb": "pull",
             "name": "transfer lever",
             "hint": "Change wheels in sequence. Retreat to the low cisterns.",
-            "result": "The living take the handles. Behind you the high windows go dark.",
+            "result": "You pull as each pair steps forward. For an instant the handles run clear through a dozen hands like smoke. The living take the weight. Above you the lights go out, street by street.",
             "when": {
               "all": [
                 {
@@ -1080,6 +1419,28 @@
                 }
               ]
             }
+          }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "empty"
+                }
+              ]
+            },
+            "text": "Only the low cistern lamps are burning. The living hold the bar."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "adult_shift"
+                }
+              ]
+            },
+            "text": "The crews are in place. The boy has gone home. All that remains is to pull the transfer lever."
           }
         ]
       },
@@ -1121,7 +1482,7 @@
             "verb": "free",
             "name": "last shift",
             "hint": "Change crews under load and release the bound hands.",
-            "result": "For a moment you carry the weight of two shifts. Then the ratchet catches.",
+            "result": "The departing crew squeeze past with their bundles held high. For a moment you carry the weight of two shifts. Then the ratchet catches. There’s room now for the last of the living to come through.",
             "when": {
               "any": [
                 {
@@ -1146,6 +1507,38 @@
                 }
               ]
             }
+          }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "both"
+                }
+              ]
+            },
+            "text": "The last crew is clear. An elected watch has the handles."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "step_both"
+                }
+              ]
+            },
+            "text": "The flour carts stand abandoned. The repair crew have their gear. There’s room to change shifts."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "leave_gear"
+                }
+              ]
+            },
+            "text": "The repair wagons stand abandoned. The flour is on its way through. You’ll have to change shifts by hand."
           }
         ]
       },
@@ -1174,6 +1567,38 @@
             "name": "Nell’s tally",
             "hint": "Reconcile the lists on both sides of the rope.",
             "result": "One child is missing. A second list hangs on the walk to the north."
+          }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "child"
+                }
+              ]
+            },
+            "text": "Nell has a mark beside every name. The way back to the junction lies north, then west along the walks."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "back_count"
+                }
+              ]
+            },
+            "text": "The girl went south towards the lower bridge. Her brother is waiting with Nell."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "step_child"
+                }
+              ]
+            },
+            "text": "Nell checks off each crossing on the rope. There’s a second list on the walk to the north."
           }
         ]
       },
@@ -1212,7 +1637,7 @@
             "verb": "help",
             "name": "private witness",
             "hint": "Take the refusal in private, away from the foreman.",
-            "result": "The clerk turns his back while you write. Take the release keys south.",
+            "result": "“I want to go home.” The clerk waits for more. At last he writes those five words and turns the slip round for the man to see. Take the release keys south.",
             "when": {
               "all": [
                 {
@@ -1300,7 +1725,7 @@
             "verb": "read",
             "name": "second list",
             "hint": "Compare the names with Nell’s tally.",
-            "result": "Her brother crossed twice, once to fetch her. Look beyond the shelter, two flights south.",
+            "result": "Her brother crossed twice, once to fetch her. “She went to get her coat,” he says. His finger follows the chalk to the lower bridge, two flights south of here.",
             "when": {
               "all": [
                 {
@@ -1341,6 +1766,28 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "escort_wagon"
+                }
+              ]
+            },
+            "text": "The wagon stands clear of the crossing. The engineer is waiting for the keys at the cabin to the south."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "step_convoy"
+                }
+              ]
+            },
+            "text": "The engineers wave you towards the flour wagon. A girl is trying to tie a broken trace."
+          }
         ]
       },
       {
@@ -1369,6 +1816,18 @@
             "hint": "Escort the case through the crush to the rope walk.",
             "result": "You turn the case on its side. She follows, one hand on your belt. Return to the junction."
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "midwife"
+                }
+              ]
+            },
+            "text": "The midwife has taken her case through. Someone on the far side calls for hot water."
+          }
         ]
       },
       {
@@ -1392,7 +1851,7 @@
             "verb": "help",
             "name": "oil can",
             "hint": "Carry the oil yourself until a relief worker arrives.",
-            "result": "A flour porter takes the pail. Return north to change the wheels.",
+            "result": "You take the oil can down the line. A flour porter arrives to relieve you and lifts the boy down. The boy takes his pail along. Return north to change the wheels.",
             "when": {
               "all": [
                 {
@@ -1400,6 +1859,18 @@
                 }
               ]
             }
+          }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "adult_shift"
+                }
+              ]
+            },
+            "text": "The porter can reach both bearings from the steps. Oil drips from the long spout."
           }
         ]
       },
@@ -1432,6 +1903,18 @@
                 }
               ]
             }
+          }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "child"
+                }
+              ]
+            },
+            "text": "An empty hook swings against the post. Both children are accounted for."
           }
         ]
       }
@@ -1569,7 +2052,7 @@
             }
           ]
         },
-        "text": "The last coil lands at your feet. Nine days of barley remain below."
+        "text": "The man with the house key lifts his hand. The stone drops past his face. On this side a fitter shoulders two bags. There are nine days of barley on the other side."
       },
       {
         "quest": 46,
@@ -1581,7 +2064,7 @@
             }
           ]
         },
-        "text": "You hold the case steady while she nails up her sign. Midwife. She has a caller before you let go."
+        "text": "The ward keeps the keys. You hold the case steady while the midwife nails up her sign. She has a caller before you let go. Under the boards the same dead hands pull the chain."
       },
       {
         "quest": 46,
@@ -1593,7 +2076,7 @@
             }
           ]
         },
-        "text": "A young soldier asks Linn for her pass. He has been eating her bread all week."
+        "text": "The flour gets through under guard. Linn takes a loaf across to the next landing. A young soldier asks for her pass. He has been eating her bread all week."
       },
       {
         "quest": 46,
@@ -1605,7 +2088,7 @@
             }
           ]
         },
-        "text": "His sister takes the wheel. The next worker names her last day."
+        "text": "His sister takes the wheel for a double shift. Behind the screen the next worker speaks up. “Until the end of harvest. My girls are in the fields till then.” The clerk reads the date back to her."
       },
       {
         "quest": 46,
@@ -1617,7 +2100,7 @@
             }
           ]
         },
-        "text": "The streets above go dark one after another. Tern shuts the outer gate."
+        "text": "A family walks away from the wheel together. They take the low road with the other households whose taps have run dry. The living keep the cisterns turning. Tern shuts the outer gate."
       },
       {
         "quest": 46,
@@ -1629,7 +2112,7 @@
             }
           ]
         },
-        "text": "Tern follows with empty shoes. An elected crew takes the chain. Lastbridge clears the schoolrooms."
+        "text": "Tern follows the last crew through with a pair of empty shoes. An elected watch takes the chain. In Lastbridge the children carry their benches out of school and the first beds go in."
       },
       {
         "quest": 46,
@@ -1641,7 +2124,7 @@
             }
           ]
         },
-        "text": "She runs the last few feet to her father. The sheds will be a village. No more carts go down."
+        "text": "The girl runs the last few feet to her father. At the rope sheds somebody is already digging postholes for a kitchen. Behind the seal the pumps still need hands. No more carts go down."
       }
     ],
     "return_lines": [
@@ -1765,7 +2248,7 @@
             }
           ]
         },
-        "text": "Elian checks the brass heels at the coach."
+        "text": "Brass heels ring on the coach step. Elian turns to look. A stranger ducks through the yard door."
       },
       {
         "when": {
@@ -1784,7 +2267,7 @@
             }
           ]
         },
-        "text": "Two taps and a scrape under the table. Brin keeps eating."
+        "text": "Brin has saved you a place at the long table. Elian is telling a story. There’s a spoon beside your bowl."
       },
       {
         "when": {},

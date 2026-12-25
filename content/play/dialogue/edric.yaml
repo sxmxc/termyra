@@ -38,11 +38,8 @@ nodes:
         when: tavern
         then: [{service: rest}]
         go: end
-      - id: yard
-        say: What if we get back after the kitchen shuts?
-        go: yard
       - id: empty_chair
-        say: Any word of Brin?
+        say: Elian’s back alone. Any word of Brin?
         when: discovered_100 and not (resolved_12)
         go: empty_chair
       - id: lanterns
@@ -64,6 +61,31 @@ nodes:
       - id: house
         say: How long have you had the Bell?
         go: house
+      - id: below
+        say: I saw fields growing under the mountain. Barley, all the way down a cliff.
+        when: resolved_1402 and not remembers(edric, heard_below)
+        remember: [heard_below]
+        go: below
+  below:
+    say: Have you been drinking?
+    lines:
+      - speaker: action
+        say: Edric looks into the cup he’s just put in front of you.
+      - speaker: edric
+        say: No, you can’t have been. How do they get the sun on it?
+    options:
+      - id: mirrors
+        say: Mirrors. You can watch them move the sunlight across the fields.
+        go: mirrors
+      - id: bread
+        say: It’s the bread I wanted to tell you about.
+        go: bread
+  mirrors:
+    say: Our back room gets about ten minutes in the afternoon. My aunt used to carry her chair up there for it. Imagine being able to give her another hour.
+    next: topics_welcome
+  bread:
+    say: Wait till I get my sister. She does the baking.
+    next: topics_welcome
   return:
     say:
       - There you are. Shift that basket and the end seat’s yours. There’s bread under the cloth.
@@ -152,12 +174,15 @@ nodes:
         go: reach
       - id: tally
         say: One ring for her mother?
-        go: reach
+        go: tally
+  tally:
+    say: That was the idea. I lifted her up and told her to give it one good pull. Her mum was out there helping somebody down. Didn’t even turn round.
+    next: ringing_on
   reach:
     say: With a bit of a lift from me. “Once for your mum,” I said. Well, her mum was still out there helping somebody down. Hadn’t heard a thing as far as the little one could tell.
-    lines:
-      - speaker: edric
-        say: So she rang it till her mum came in. By then half the yard was in here asking how many had come back. I couldn’t put her down. She had both feet hooked round me.
+    next: ringing_on
+  ringing_on:
+    say: So she rang it till her mum came in. By then half the yard was in here asking how many had come back. I couldn’t put her down. She had both feet hooked round me.
     options:
       - id: mother
         say: What did her mother say?
@@ -233,6 +258,9 @@ nodes:
       - id: books
         say: Who keeps the books these days?
         go: stable
+      - id: yard
+        say: What if we get back after the kitchen shuts?
+        go: yard
   malt:
     say: Six years it took to pay him. Mind, I was still buying malt.
     next: stable
@@ -282,7 +310,7 @@ nodes:
     say: Pull up a stool. Say hello to Elian and ask Brin about supper. I’ll put a bit more in the pot.
     next: topics_welcome
   empty_chair:
-    say: Nothing since Elian got back. Brin asked me to save their seats. Elian’s gone and sat in Brin’s.
+    say: Three nights I waited for the pair of them and only Elian got off that road. Brin asked me to save their seats. Elian’s gone and sat in Brin’s.
     lines:
       - speaker: edric
         say: Well, I suppose if you sit in it you don’t have to look at it.

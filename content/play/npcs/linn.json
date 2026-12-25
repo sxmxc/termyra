@@ -3,7 +3,7 @@
     "id": 40,
     "dialogue": "linn",
     "name": "Linn Vale",
-    "description": "A district baker has brought a loaf baked in a lidded pot. She cuts it by weight.",
+    "description": "A woman near fifty with strong forearms and flour in the seams of her sleeves. She has brought a loaf in a lidded pot.",
     "tavern": true,
     "when": {
       "all": [
@@ -11,6 +11,93 @@
           "resolved": 12
         }
       ]
-    }
+    },
+    "journal": [
+      {
+        "source": {
+          "text": "Linn is a baker from Aven. She helped Sella get the letter to Lastbridge."
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            1402,
+            1
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            1402,
+            2
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            1404,
+            1
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            46,
+            1
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            46,
+            2
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            46,
+            3
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            46,
+            4
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            46,
+            5
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            46,
+            6
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            46,
+            7
+          ]
+        }
+      }
+    ]
   }
 ]

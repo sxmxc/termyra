@@ -2,8 +2,8 @@
   {
     "id": 100,
     "name": "The pump stairs",
-    "description": "The families are drawing foul water. For both jobs, finish The Harrowden Workings before committing Sella’s fitters here.",
-    "objective": "Find Sella in the lower ward and agree what to do with the hands she has left.",
+    "description": "Below Harrowden the fan has stopped and the sickroom is running out of clean water. Elian saw Brin go through the fan house with Sella’s son. Ask Sella what she needs.\n\nFor both jobs, finish The Harrowden Workings before committing Sella’s fitters here.",
+    "objective": "Find Sella east of the split main. Check the fan walk and speak to any helpers at the leak before assigning her people.",
     "level": 1,
     "threat": 0,
     "bounty": 6,
@@ -48,7 +48,7 @@
           0
         ],
         "name": "Pump stairs",
-        "description": "A cold draught blows from the east. Scratch marks lead south to a tool cage."
+        "description": "The way down starts with a crack behind the pump. The steps on the other side are wide and shallow, worn into hollows in the middle. “Mind the last one,” Elian said. It’s missing altogether.\n\nA cold draught comes from the east, carrying a smell of soap. Scratches lead south to a tool cage."
       },
       {
         "id": "tool_cage",
@@ -57,12 +57,24 @@
           1
         ],
         "name": "Tool cage",
-        "description": "Something gnaws at the leather of a pump belt.",
+        "description": "A pump belt twitches across the floor. A rat has one end between its teeth and its forepaws braced against a chest.",
         "enemy": "rat",
         "objects": [
           {
             "feature": "ore_chest",
             "gold": 3
+          }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "cleared": "tool_cage"
+                }
+              ]
+            },
+            "text": "There’s a nest of shredded leather under the chest."
           }
         ]
       },
@@ -73,7 +85,7 @@
           0
         ],
         "name": "Split main",
-        "description": "Black water leaks beside a loose ladder. Stone steps lead north to the fan walk.",
+        "description": "A split in the main spits black water over the steps. A row of clay jugs stands empty beneath the tap.\n\nNorth, a narrow walk leads out above the fan. From the foot of the stairs east comes a great burst of applause.",
         "entities": [
           "beam"
         ],
@@ -90,10 +102,22 @@
           -1
         ],
         "name": "Fan walk",
-        "description": "A grey lantern burns on the far side of a gap in the walk.",
+        "description": "The walk breaks off above an air shaft. Across the gap, a grey lantern burns with a clean white flame. The wick has just been trimmed. Something stirs among the iron struts on this side.",
         "discovery": 106,
         "enemy": "mite",
-        "item": "dirk"
+        "item": "dirk",
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "cleared": "fan_walk"
+                }
+              ]
+            },
+            "text": "The grey lantern hangs just beyond reach. Looking down between the struts, you can see the edge of a stationary fan."
+          }
+        ]
       },
       {
         "id": "lower_ward",
@@ -102,7 +126,7 @@
           0
         ],
         "name": "Lower ward",
-        "description": "Washing hangs over a street. A child brings wedding stools into the sickroom.",
+        "description": "On the last step you have to duck under somebody’s washing.\n\nYou’re in a street. A woman weighs out a slab of soap and counts bright silver into a customer’s hand. Elian’s coin, six times over. Beyond the stall the houses climb in tiers, a hundred windows catching the light in turn.\n\nA bride and her two fathers have the floor to themselves. As the guests get up to clap, a child quietly steals their stools and carries them into a sickroom. Sella is at the door.",
         "people": [
           12
         ],
@@ -110,9 +134,43 @@
           {
             "id": "stool",
             "verb": "help",
-            "name": "wedding stools",
-            "hint": "Carry a stool in for the visitor.",
-            "result": "“Back as soon as he can stand,” Sella says. “They’ve still got the dancing.”"
+            "name": "stool carrier",
+            "hint": "Help the child carry seats in for the sick and their visitors.",
+            "result": "You follow the child between the beds with a stool under each arm. A wedding guest the colour of curdled milk sinks onto one.\n\n“Back as soon as he can stand,” Sella says. “They’ve still got the dancing.”"
+          }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "discovered": 108
+                },
+                {
+                  "discovered": 109
+                },
+                {
+                  "discovered": 110
+                },
+                {
+                  "discovered": 111
+                },
+                {
+                  "discovered": 112
+                }
+              ]
+            },
+            "text": "The dancers have moved down the street. Sella is seeing to a visitor in the doorway. You can finish here and take word back to Elian."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "stool"
+                }
+              ]
+            },
+            "text": "A man in wedding clothes sits just inside the sickroom, his head between his knees. Sella counts breaths against her own pulse."
           }
         ]
       }
@@ -146,7 +204,7 @@
       },
       {
         "id": 109,
-        "text": "Two healers are boiling dressings in the ward. The families have had a night’s sleep."
+        "text": "Two healers took the watch at Aven. Families could leave the beds for a night’s sleep."
       },
       {
         "id": 110,
@@ -154,11 +212,11 @@
       },
       {
         "id": 111,
-        "text": "The lower houses gave up their water ration to wash the sick."
+        "text": "Aven’s lower ward gave up a jug per house so the fitters could work on the fan."
       },
       {
         "id": 112,
-        "text": "The ward sent two fitters to look for Brin. The fan is still broken."
+        "text": "Sella sent two fitters to search for Brin and her son. Work on the fan had to wait."
       }
     ]
   }

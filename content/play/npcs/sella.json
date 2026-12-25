@@ -2,7 +2,63 @@
   {
     "id": 12,
     "name": "Sella",
-    "description": "A woman in a wet apron counts breaths against her pulse.",
-    "dialogue": "sella"
+    "description": "Her apron is wet to the waist. Wrists red from washing, she counts a patient’s breaths against her own pulse.",
+    "dialogue": "sella",
+    "journal": [
+      {
+        "source": {
+          "text": "Sella runs the sickroom in Aven. Her eldest son went into the fan house with Brin."
+        }
+      },
+      {
+        "source": {
+          "discovery": 108
+        }
+      },
+      {
+        "source": {
+          "discovery": 109
+        }
+      },
+      {
+        "source": {
+          "discovery": 110
+        }
+      },
+      {
+        "source": {
+          "discovery": 111
+        }
+      },
+      {
+        "source": {
+          "discovery": 112
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            40,
+            1
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            40,
+            2
+          ]
+        }
+      },
+      {
+        "source": {
+          "outcome": [
+            40,
+            3
+          ]
+        }
+      }
+    ]
   }
 ]

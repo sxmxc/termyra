@@ -1,10 +1,25 @@
 with: sen
 start:
+  - aftermath
   - desk
 nodes:
+  aftermath:
+    when: decided_broken_drive or decided_local or decided_sen
+    say:
+      - I can keep the gallery open for you. The women in the laundry will have to do another shift.
+      - when: decided_local
+        replaces: true
+        text: Give the runners my stool. They’ll see the whole board from there. And when the miller comes, make him wait like everybody else.
+      - when: decided_broken_drive
+        replaces: true
+        text: Do you hear that? Water coming up the stairs. Have them take a rope when they go for the brake.
+    next: end
   desk:
-    say: I bound myself for the duration of the evacuation. We expected six weeks. Which vacancy have
-      you come about?
+    speaker: action
+    say: A woman in an officer’s coat has taken the brass cover off a little clock. She nudges a tooth straight with her thumbnail. Three floors away a much larger clock strikes in answer.
+    lines:
+      - speaker: sen
+        say: I’m Sen. I find somebody to stand in when a post falls vacant. Have you come about the child?
     next: topics_desk
   topics_desk:
     say: ''
@@ -19,20 +34,89 @@ nodes:
       - id: child
         say: Whose signature put a child on this board?
         go: child
+      - id: term
+        say: Who finds somebody to stand in for you?
+        go: term
+      - id: refusal
+        say: Orin asked to go. Did you know?
+        go: refusal
+      - id: intervene
+        say: What happens if I stop the calls?
+        go: intervene
+  term:
+    say: Nobody. I bound myself to the office for the duration of the evacuation. We expected six weeks.
+    lines:
+      - speaker: action
+        say: She puts the cover back. The inside of her wrist bears a deep smooth groove.
+      - speaker: sen
+        say: I was forty-one. My sister was to take her two up to the surface. I’d follow when the last beds went.
+    next: topics_desk
   winter:
-    say: I kept the first release dates. Nobody came for the night shift. By morning the water was
-      through the nursery floor. Nel and Aster went back for the babies. I took the wheel myself.
+    say: I did. That first winter after the Closing I let the dead go on the day I’d promised. Nobody came to take the wheel. By morning water was coming up through the nursery floor.
+    options:
+      - id: nursery
+        say: Did the children get out?
+        go: nursery
+      - id: council
+        say: And after that?
+        go: council
+  nursery:
+    say: Nel took a boat in with Aster from the infirmary. By the second trip they were pulling themselves along by the tops of the door frames.
+    lines:
+      - speaker: player
+        say: How many did they bring out?
+      - speaker: sen
+        say: I don’t know. I had my sister’s two on the high landing. I can tell you exactly what each of those children weighed.
+    next: topics_desk
+  council:
+    say: I asked the council for one winter. Let me keep the trained hands until we could trust a new crew. I asked again in spring. By then the mill wanted a second wheel.
     next: topics_desk
   mill:
     speaker: action
-    say: A woman smooths the ticket against the desk. “He trained six men for your wheel. You sent
-      them to grind flour.”
+    say: A woman smooths the ticket against the desk. Sen turns it round to read the date.
     lines:
+      - speaker: narration
+        say: “That’s my grandad’s mark there. He trained six men for your wheel. You sent them to grind flour.”
       - speaker: sen
-        say: Yes. We had the wheel and the flour. When the bins were full I still signed the extensions.
-          I knew who had refused. They came here to tell me.
+        say: Yes. We had enough to feed the district and put a winter’s supply aside.
+    options:
+      - id: plenty
+        say: What did you do once the bins were full?
+        go: plenty
+      - id: family
+        say: Let her finish.
+        go: family
+  family:
+    speaker: narration
+    say: “My gran was on that wheel. Grandad trained to take her place. They’d got a room ready, right by the wheel house so he could come in for dinner.”
+    lines:
+      - speaker: action
+        say: The woman waits. Sen runs her thumbnail along the edge of the ticket.
+    next: plenty
+  plenty:
+    say: I kept both crews. The millers could sell the surplus. The council built a new quay with its share. I could have let those people go.
+    next: topics_desk
+  refusal:
+    say: Yes. I have his first appeal here. Charcoal, all over the back of a sheet of readings. His daughters used to bring me one each winter.
+    options:
+      - id: answer
+        say: And every year you put him back on that wheel?
+        go: answer
+      - id: replacements
+        say: Did anyone offer to take their places?
+        go: replacements
+  answer:
+    say: Yes. They came in bundles of twenty, the renewals. I read every one. I knew who had refused.
+    next: topics_desk
+  replacements:
+    say: I had work for every volunteer who came through that door. Their families are in the station to the north. You can ask them.
     next: topics_desk
   child:
-    say: Mine. The council gave me one winter. Every employer in this district has asked me for another
-      since. If you take my seals, get somebody down to the floodgate before you go.
+    say: Mine. His mother was due for release. I could have sent the call to another household. I saw his age and I signed it.
+    next: topics_desk
+  intervene:
+    say: Cut the drive and the floodgate goes with it. You’ll lose the lower stair. Take my seals and somebody else must send the orders. Every employer in the district will be here by supper.
+    lines:
+      - speaker: sen
+        say: Or show me a working change of hands at the vacant station. I can move the calls apart. It will cost the laundry four hours.
     next: topics_desk

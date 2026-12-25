@@ -2,8 +2,8 @@
   {
     "id": 401,
     "name": "The return duct",
-    "description": "Beyond the ward a cracked fan draws foul air through the sleeping quarters. Linn needs a count of the missing.",
-    "objective": "Read the fan plate, search the duct and give Hal a plan at the windlass.",
+    "description": "Bad air from the broken fan is reaching the bedrooms of Aven. Brin and Sella’s eldest are missing on the far side. Hal Pike has a rescue line down the shaft.",
+    "objective": "Read the fan plate, search the duct north of it and give Hal a plan at the windlass to the east.",
     "level": 4,
     "threat": 1,
     "bounty": 12,
@@ -29,28 +29,61 @@
       {
         "id": "fan_entry",
         "name": "Salt steps",
-        "description": "The steps whiten where the water dries. A draught pulls east.",
+        "description": "White salt rims the steps behind the sickroom. A line of people sits here with blankets round their shoulders, taking turns at a pair of enormous leather bellows. The handles come down. A breath of air goes east.",
         "at": [
           0,
           0
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "resolved": 40
+                }
+              ]
+            },
+            "text": "Salt crunches underfoot. Follow the line east to the windlass to finish the rescue job."
+          }
         ]
       },
       {
         "id": "spindle",
         "name": "Vane spindle",
-        "description": "A wheel judders on a bent shaft.",
+        "description": "Each stroke of the bellows nudges the wheel a little further round. An arrow on the copper plate points the other way. The low opening north leads into the return duct. A thick cable runs east.",
         "at": [
           1,
           0
         ],
         "entities": [
           "fan_plate"
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "outcome": [
+                    40,
+                    2
+                  ]
+                },
+                {
+                  "outcome": [
+                    40,
+                    3
+                  ]
+                }
+              ]
+            },
+            "text": "The wheel spins in the direction of the arrow. A cold wind pours out of the duct."
+          }
         ]
       },
       {
         "id": "duct",
         "name": "Return duct",
-        "description": "Oily handprints go two by two along the floor.",
+        "description": "Oily handprints go two by two along the floor. Between them lie long smears in the dust where somebody’s toes dragged. At a break in the floor you can see the underside of a rescue ladder. The prints stop here.",
         "at": [
           1,
           -1
@@ -60,37 +93,112 @@
       {
         "id": "locker",
         "name": "Freight stores",
-        "description": "A mine seal hangs from a heavy new lock. Something gnaws behind the bins.",
+        "description": "Every bin in the freight store has a new lock stamped with a pick and crown. Something inside one bin is gnawing at a corner. Splinters fall through a hole in the bottom.",
         "at": [
           2,
           -1
         ],
         "enemy": "rat",
         "gold": 9,
-        "discovery": 402
+        "discovery": 402,
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "cleared": "locker"
+                }
+              ]
+            },
+            "text": "The rats have made a comfortable bed out of a whole bale of lampwick."
+          }
+        ]
       },
       {
         "id": "brace",
         "name": "Hoist platform",
-        "description": "The rescue ladder hangs crooked above the drop.",
+        "description": "A ladder hangs crooked over the drop. With the bottom pinned against the wall, anyone trying to climb down would have to hang by their fingers. Hal’s windlass stands east.",
         "at": [
           2,
           0
         ],
         "entities": [
           "beam"
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "moved": "beam"
+                }
+              ]
+            },
+            "text": "The ladder swings out over the drop. There’s room for boots on the rungs now. Hal works the windlass to the east."
+          }
         ]
       },
       {
         "id": "winch",
         "name": "Windlass",
-        "description": "A rope runs through the floor. From the iron casing below come two taps and a scrape.",
+        "description": "A man in a wheelwright’s apron grips a split wooden drum between his knees. One rope runs down through the floor to a rescue cradle. Another loops back to the fan.\n\nTwo taps sound against the iron casing below. A long scrape follows.",
         "at": [
           3,
           0
         ],
         "people": [
           41
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "outcome": [
+                    40,
+                    1
+                  ]
+                }
+              ]
+            },
+            "text": "The empty cradle rests against the rim. From the ward comes the slow wheeze of the bellows."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "outcome": [
+                    40,
+                    2
+                  ]
+                }
+              ]
+            },
+            "text": "Clean air rattles the loose boards underfoot. A man lies flat with a lantern over the shaft, still looking."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "outcome": [
+                    40,
+                    3
+                  ]
+                }
+              ]
+            },
+            "text": "A draught tugs at a strip of cloth caught near the top of the ladder. Hal has tied off the drum."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "discovered": 107
+                }
+              ]
+            },
+            "text": "Hal Pike holds a split wooden drum between his knees. One line drops to a rescue cradle, the other runs back to the fan.\n\nTwo taps on the iron casing. A long scrape. Just as Brin taught you. Hal takes his hands right off the ropes and waits for it to come again."
+          }
         ]
       }
     ],
@@ -124,8 +232,8 @@
   {
     "id": 411,
     "name": "Washing day",
-    "description": "The families still visit the burial courts. The water is up to the seats in the public gallery.",
-    "objective": "Read Orin’s tile and the council order. Find the custodian by the ferry.",
+    "description": "Siv Fell takes families across the Thread to visit their dead. She needs someone to compare a promise made at a burial with a council order hanging in the flooded court.",
+    "objective": "Read Orin’s blue tile in the visiting stalls and the order under the arch. Decide with Siv at the court ferry who can see the register.",
     "level": 7,
     "threat": 2,
     "bounty": 18,
@@ -151,28 +259,58 @@
       {
         "id": "moor",
         "name": "Boat hook",
-        "description": "Two punts knock together under a low vault.",
+        "description": "“Boot Row,” calls the ferrywoman. “Mind your heads.”\n\nSiv hooks a balcony and pulls the punt under it. Below the water a painted boot swings out from a wall. On the shelves behind it, rows of little wooden feet go all the way down to the mud.\n\nThe Thread ran above this street once, in an aqueduct. Ahead, the broken arches end in midair. Two punts knock together at the landing. Siv puts you ashore beside the visiting stalls and takes the boat round to the ferry.",
         "at": [
           0,
           0
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "visited": "visits"
+                },
+                {
+                  "visited": "ferry"
+                },
+                {
+                  "resolved": 41
+                }
+              ]
+            },
+            "text": "The boatmen call out the old street names as they pass. A painted boot swings under the water."
+          }
         ]
       },
       {
         "id": "visits",
         "name": "Visiting stalls",
-        "description": "There are combs here, and cups small enough for children.",
+        "description": "The hall smells of hot soap and orange peel. A white-haired man is arguing with his sister over whose turn it is to dry their mother’s hair.\n\n“I did it last time.”\n\n“You did one side, then you went to see about the boat.”\n\nTheir mother, who looks about thirty, takes the towel through the screen. “Give it here. How long have we got?”\n\nBoth her children look up at the bell. The man says she’s been dead sixty years and she still thinks they get the whole afternoon.\n\nA blue tile beside the last stall bears Orin’s name.",
         "at": [
           0,
           1
         ],
         "entities": [
           "term_tile"
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "read": "term_tile"
+                }
+              ]
+            },
+            "text": "The blue tile is set low enough for a child to read. In the next stall the woman rubs her hair dry while her children keep an eye on the bell."
+          }
         ]
       },
       {
         "id": "court",
         "name": "Flooded court",
-        "description": "Water lifts the corners of the mats.",
+        "description": "Boats tie up to the judges’ seats. Beyond the decrees arch to the east, the causeway climbs between two ranks of stone beasts towards the burial houses. A brazier among carved branches throws a hundred moving leaves across the water.",
         "at": [
           1,
           1
@@ -181,7 +319,7 @@
       {
         "id": "arch",
         "name": "Decrees arch",
-        "description": "The newest nails have pierced a dozen older sheets.",
+        "description": "The council has nailed its order over a dozen earlier sheets. Along the bottom edge you can see old signatures and the dates of winter harvests.",
         "at": [
           2,
           1
@@ -195,14 +333,14 @@
             "verb": "read",
             "name": "winter renewals",
             "hint": "Read the signatures below the dates.",
-            "result": "Sen kept signing through three years of record harvests."
+            "result": "The first winters have a cross for a failed crop. The last three boast record harvests. Each winter the same small hand has signed for another year of compulsory work. Sen, Keeper of Vacancies."
           }
         ]
       },
       {
         "id": "balcony",
         "name": "Dry balcony",
-        "description": "Claws have torn open the purses left for the boatmen.",
+        "description": "Something has chewed through a leather purse. Coins lie scattered among the empty wing cases under the bench.",
         "at": [
           1,
           2
@@ -213,13 +351,41 @@
       {
         "id": "ferry",
         "name": "Court ferry",
-        "description": "The register lies open across two oars, just clear of the water.",
+        "description": "Siv lays the register across two oars. A passenger leans over her shoulder and she covers the first page with a wet sleeve.",
         "at": [
           1,
           0
         ],
         "people": [
           42
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "outcome": [
+                    41,
+                    1
+                  ]
+                }
+              ]
+            },
+            "text": "A parcel wrapped in oilskin waits under Siv’s seat. The passengers can see no more than that."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "outcome": [
+                    41,
+                    2
+                  ]
+                }
+              ]
+            },
+            "text": "A copy of the register flaps on each punt. It’s easy to read the names from the balcony."
+          }
         ]
       }
     ],
@@ -253,8 +419,8 @@
   {
     "id": 421,
     "name": "The lifting house",
-    "description": "A pump hand has asked for release. A slow changeover needs both tools and people.",
-    "objective": "Hear Orin at the wheel. Inspect the bypass if you want to keep the taps running.",
+    "description": "Orin, a dead pump hand, has asked to leave the wheel that supplies Aven. The fitters can try another line if someone can hold the joint under pressure.",
+    "objective": "Hear Orin at the wheel. For a changeover, read the pressure gauge and inspect the header tank. Look west of the tank for a spare sleeve.",
     "level": 9,
     "threat": 2,
     "bounty": 18,
@@ -280,28 +446,71 @@
       {
         "id": "sluice",
         "name": "Intake",
-        "description": "Water boils through a bed of graded stones.",
+        "description": "The Thread falls in two white steps into the Deep Works. The lower wheel turns the millstones. Up here a crank the size of a ship’s mast lifts clean spring water into a pipe quite separate from the river.\n\nA brass pointer on the west wall jumps with each stroke. The bucket walk climbs south beside the pipe.",
         "at": [
           0,
           0
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "outcome": [
+                    42,
+                    2
+                  ]
+                }
+              ]
+            },
+            "text": "The upper crank has stopped. You can hear the millstones grinding below the falls."
+          }
         ]
       },
       {
         "id": "valve",
         "name": "Test valve",
-        "description": "Drops of clean water bead along the underside of the pipe.",
+        "description": "The fitter opens a little valve. Water rushes into a second pipe that goes round the wheel. The pressure gauge has a green band just the width of a thumbnail.",
         "at": [
           -1,
           0
         ],
         "entities": [
           "head_test"
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "outcome": [
+                    42,
+                    1
+                  ]
+                }
+              ]
+            },
+            "text": "The needle rests in the middle of the green band. A steady hiss comes from the second pipe."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "outcome": [
+                    42,
+                    2
+                  ]
+                }
+              ]
+            },
+            "text": "The needle lies against the stop. The fitter has gone to find a water cart."
+          }
         ]
       },
       {
         "id": "header",
         "name": "Header tank",
-        "description": "A fitter has circled the leaking joint with a tarred rag.",
+        "description": "From this high tank the water runs downhill to the kitchens of Aven. Where the spare pipe joins it, a line of bright drops wells up through a tarred rag. A row of buckets stands ready to pass up from the walk.",
         "at": [
           -1,
           1
@@ -312,27 +521,77 @@
             "id": "buckets",
             "verb": "move",
             "name": "bucket chain",
-            "hint": "Fill the header by hand and listen.",
-            "result": "The joint hammers under load. There is a sleeve west of here."
+            "hint": "Pass buckets up the walk to fill the tank by hand.",
+            "result": "It takes the whole chain of you to raise the float one finger’s breadth. The joint hammers under load. A fitter shouts for the iron sleeve from the rack to the west."
+          }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "outcome": [
+                    42,
+                    1
+                  ]
+                }
+              ]
+            },
+            "text": "The float bumps against the lid. The joint is dry."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "outcome": [
+                    42,
+                    2
+                  ]
+                }
+              ]
+            },
+            "text": "The water has fallen below the outlet. A woman rolls up her sleeves and reaches for a bucket."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "buckets"
+                }
+              ]
+            },
+            "text": "Empty buckets are coming back down the walk. The fitters have marked the leaking joint in chalk."
           }
         ]
       },
       {
         "id": "splice",
         "name": "Sleeve rack",
-        "description": "The last spare collar rests under an overturned cart.",
+        "description": "A heavy grille has fallen across a rack of iron collars. One sleeve has the same red band as the joint at the tank.",
         "at": [
           -2,
           1
         ],
         "entities": [
           "grille"
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "moved": "grille"
+                }
+              ]
+            },
+            "text": "The grille lies clear of the rack. The red-banded sleeve will fit the leaking joint."
+          }
         ]
       },
       {
         "id": "walk",
         "name": "Bucket walk",
-        "description": "Wet footprints mark a steady procession.",
+        "description": "The outer edge of the walk drops sheer to the river. Halfway up, someone has bolted a kitchen chair to the wall. There’s a fine view of the mill from the seat.",
         "at": [
           0,
           1
@@ -341,13 +600,41 @@
       {
         "id": "wheel",
         "name": "Tread wheel",
-        "description": "Each tread has a hollow just the size of a bare heel.",
+        "description": "A barefoot Dwarf climbs a flight of wooden steps that turns under him. Each foot comes down precisely in the hollow worn by his heel. A child’s drawing in blue chalk has survived on the wall just beyond the spray.",
         "at": [
           0,
           2
         ],
         "people": [
           43
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "outcome": [
+                    42,
+                    1
+                  ]
+                }
+              ]
+            },
+            "text": "The second line is running clear. Orin’s steps stand empty."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "outcome": [
+                    42,
+                    2
+                  ]
+                }
+              ]
+            },
+            "text": "Water drips into a row of empty pails. Nobody stands on the motionless wheel."
+          }
         ]
       }
     ],
@@ -381,7 +668,7 @@
   {
     "id": 431,
     "name": "The noon muster",
-    "description": "Three offices shared a clock. Their doors opened on opposite sides of Lime Gate.",
+    "description": "Survivors called the Closing the Betrayal. Marshal Olt has opened the gate records for a public hearing. The ward wants to know who was still waiting when the stone fell.",
     "objective": "Read the sealed orders, gate tally and fever returns. Take the evidence to the hearing.",
     "level": 11,
     "threat": 3,
@@ -408,7 +695,7 @@
       {
         "id": "noon",
         "name": "Clock tower",
-        "description": "Noon sounds twice on the cracked bell.",
+        "description": "A weight drops inside the tower. Noon sounds twice on the cracked bell of Lime Gate, once in each half of the bronze. Three offices once set their clocks by that double note.",
         "at": [
           0,
           0
@@ -417,7 +704,7 @@
       {
         "id": "stair",
         "name": "Muster stair",
-        "description": "The lower steps have been trodden into a slope.",
+        "description": "A handrail divides the stairs. The steps on the way up have worn to a slope. On the way down you can still read the mason’s initials. The keeper’s tally hangs between the lanes.",
         "at": [
           0,
           -1
@@ -429,7 +716,7 @@
       {
         "id": "office",
         "name": "Outer guardroom",
-        "description": "The bolts on this side are as thick as your thigh.",
+        "description": "The bolts on this side are as thick as your thigh. The officer had a little window to see down onto the stair. A packet of sealed orders has been tucked into the shutter.",
         "at": [
           -1,
           -1
@@ -441,7 +728,7 @@
       {
         "id": "surgery",
         "name": "Examining room",
-        "description": "A line of green paint marks the path for healthy travellers.",
+        "description": "Green paint leads from the examining couch to the stair. On a hook at the head of the couch hang the morning’s fever returns, each clearance stamped with a green wheel.",
         "at": [
           1,
           -1
@@ -453,7 +740,7 @@
       {
         "id": "vault",
         "name": "Pension chest",
-        "description": "A nest stirs in the scraps of regimental wool.",
+        "description": "The pension chest has been gnawed open from underneath. A nest stirs in the scraps of regimental wool.",
         "at": [
           -1,
           -2
@@ -464,7 +751,7 @@
       {
         "id": "well",
         "name": "Speaking well",
-        "description": "Every whisper carries to the benches above.",
+        "description": "A little girl on the benches above drops a bean down the shaft. It lands at your feet. You can hear her whisper to her brother that it works both ways.",
         "at": [
           0,
           -2
@@ -473,7 +760,7 @@
       {
         "id": "hearing",
         "name": "Public benches",
-        "description": "A royal officer sits between a sister of the infirmary and two ward delegates.",
+        "description": "A royal officer sits between a sister of the infirmary and two ward delegates. The benches rise steeply behind them. Even the people standing at the top can hear every word.",
         "at": [
           1,
           -2
@@ -521,7 +808,7 @@
   {
     "id": 441,
     "name": "The red wash",
-    "description": "Smoke from the toll road has a bitter medicinal smell. The laundries have shut their doors.",
+    "description": "Two women who wash for the toll house have fallen ill. Carts of drinking water and carts of sick people are meeting at the narrow turn on the toll road.",
     "objective": "Read the laundry tags and check the rope sheds. Find Nell at the cordon.",
     "level": 14,
     "threat": 3,
@@ -548,7 +835,7 @@
       {
         "id": "toll",
         "name": "Upper toll",
-        "description": "The carters have unharnessed their horses in the road.",
+        "description": "A little boy is going from cart to cart with a dipper of water. When he gets to the wagon with the red sheets the driver shakes his head and sends him back. A long way off, up the hill, somebody is shouting for a drink.",
         "at": [
           0,
           0
@@ -557,7 +844,7 @@
       {
         "id": "wash",
         "name": "Boiling yard",
-        "description": "The ash is cold under the copper.",
+        "description": "On the line, soiled sheets from the toll house carry little wax tags. The ash is cold under the copper. Someone has chalked a red cross on the handles of the wash buckets to keep them out of the drinking water.",
         "at": [
           1,
           0
@@ -588,16 +875,31 @@
       {
         "id": "sheds",
         "name": "Rope sheds",
-        "description": "Six long sheds, well apart. Each has a hearth and a rain butt.",
+        "description": "Coils of hemp hang in six long sheds, well apart. Each has a hearth and a rain butt. A rope maker paces out the length of a bed with his feet and starts rolling the rope away.",
         "at": [
           0,
           1
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "outcome": [
+                    44,
+                    3
+                  ]
+                }
+              ]
+            },
+            "text": "The first six families are asleep on straw pallets under the coils of hemp. Nell’s watch walks the gaps between the sheds."
+          }
         ]
       },
       {
         "id": "isolation",
         "name": "Chapel yard",
-        "description": "An iron fence divides the yard. The well serves both sides.",
+        "description": "The well stands in the middle of an iron fence. A gate opens on each side. The sisters can bring patients in from the yard and still draw drinking water from the road.",
         "at": [
           1,
           1
@@ -617,24 +919,58 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "clear_chapel"
+                }
+              ]
+            },
+            "text": "The witnesses are inside the line. The old man’s bed is up against the warm chapel wall."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "chapel"
+                }
+              ]
+            },
+            "text": "The witnesses have taken the last sick beds. An old man’s family sit on the steps beside the well. They’ll have to move with him if the sisters use this yard."
+          }
         ]
       },
       {
         "id": "drain",
         "name": "Culvert",
-        "description": "A torn oilskin flutters in the draught from below.",
+        "description": "A scrap of oilskin flutters at the mouth of the culvert. A fuse runs under it. The lane above comes out short of the cordon, clear of the waiting carts.",
         "at": [
           1,
           2
         ],
         "entities": [
           "charge"
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "disabled": "charge"
+                }
+              ]
+            },
+            "text": "The charge is safe. The lane over the culvert leads round the waiting carts."
+          }
         ]
       },
       {
         "id": "cordon",
         "name": "Cordon",
-        "description": "Carts stand axle to axle across the road.",
+        "description": "A rope runs from one toll post to the other. On the uphill side a team of horses backs a water cart out of the turn to make room for a litter. Nell stands in the gap.",
         "at": [
           2,
           1
@@ -701,7 +1037,7 @@
       {
         "id": "gatehouse",
         "name": "Turnstile",
-        "description": "A brass counter clicks once for each person through.",
+        "description": "A brass counter clicks once for each person through. A second dial counts full water barrels. Tern needs both figures before he can put a single bed on the road.",
         "at": [
           0,
           0
@@ -720,6 +1056,28 @@
                 }
               ]
             }
+          }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "rig"
+                }
+              ]
+            },
+            "text": "The rope holds. Bearers clip on in pairs to cross the flooded stair."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "broken_drive"
+                }
+              ]
+            },
+            "text": "The lower stair is under water where you broke the drive. A line across the pit would let the bearers get through."
           }
         ]
       },
@@ -740,7 +1098,7 @@
       {
         "id": "works",
         "name": "Engine bed",
-        "description": "A hairline crack runs across the bed of the gate engine.",
+        "description": "The gate hangs from a chain as thick as your leg. Under it a toothed wheel strains against a single iron bar. The settings are scratched into the engine bed beside a fresh crack.",
         "at": [
           0,
           -1
@@ -752,10 +1110,48 @@
       {
         "id": "taps",
         "name": "Staging floor",
-        "description": "Tin cups hang by the water points. A line of patients waits for transport.",
+        "description": "Water runs from every tap along the wall. A little girl holds a tin cup against the pipe to hear it coming. The pin store lies east.",
         "at": [
           1,
           -1
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "provisioned"
+                }
+              ]
+            },
+            "text": "Full barrels stand between the cots. Two bearers turn a bed sideways to pass them. The pin store lies east."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "outcome": [
+                    42,
+                    2
+                  ]
+                }
+              ]
+            },
+            "text": "The first patient in line turns the tap and waits. A porter comes over from a water cart to fill her cup. The pin store lies east."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "outcome": [
+                    42,
+                    3
+                  ]
+                }
+              ]
+            },
+            "text": "A patient turns the tap and water rattles into a tin cup. Somewhere below you Orin is still walking. The pin store lies east."
+          }
         ]
       },
       {
@@ -773,7 +1169,7 @@
       {
         "id": "test",
         "name": "River governor",
-        "description": "The river gate has a separate drive. The chain twitches in its housing.",
+        "description": "A smaller wheel dips into the Thread. Its chain runs straight to the river gate. If it can take the load, Tern can stop the river traffic without stopping the beds.",
         "at": [
           0,
           -2
@@ -794,7 +1190,7 @@
       {
         "id": "brake",
         "name": "Brake cabin",
-        "description": "A living hand and a hand of smoke hold the same brake.",
+        "description": "An older Orc stands with his feet planted wide. His apron shines where the chain has rubbed it smooth. Beside his hand a hand of smoke holds the same brake.",
         "at": [
           2,
           -2

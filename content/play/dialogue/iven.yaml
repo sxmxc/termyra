@@ -34,8 +34,11 @@ nodes:
         say: Why are you still here?
         go: oil
   oil:
-    say: I can leave by the wage gate. Mother can’t. She’s been turning a wheel in the dark for eleven
-      years. I come down to oil it so I can hear her over the squeal.
+    say:
+      - I can leave by the wage gate. Mother can’t. She’s been turning a wheel in the dark for eleven years. I come down to oil it so I can hear her over the squeal.
+      - when: outcome_46_5 or outcome_46_6
+        replaces: true
+        text: For eleven years I oiled the wheel so I could hear Mother over the squeal. She’s free now. They still expect a Marr here every night.
     options:
       - id: drawer
         say: Tell me about the book.
@@ -192,14 +195,21 @@ nodes:
     say: Iven cuts the ticket in half and tucks it into his boot.
     lines:
       - speaker: iven
-        say: I’ll tell her the coach was full. She was so pleased about that job.
+        say:
+          - I’ll tell her the coach was full. She was so pleased about that job.
+          - when: outcome_46_5 or outcome_46_6
+            replaces: true
+            text: She was so pleased about that job. I haven’t even got her to complain to now.
     next: end
   knife:
     say: I’ll get you a better one out of my first pay. Don’t buy one in the meantime.
     next: end
   stay:
-    say: They’ve stayed the levy till we’re heard. I’m going to tell her before anyone else does.
-      Will you keep the place in the queue?
+    say:
+      - They’ve stayed the levy till we’re heard. I’m going to tell her before anyone else does. Will you keep the place in the queue?
+      - when: outcome_46_5 or outcome_46_6
+        replaces: true
+        text: They’ve stayed the levy till we’re heard. Keep my place while I tell the others in the queue.
     next: end
   dawn:
     speaker: narration
@@ -207,11 +217,18 @@ nodes:
       the sill.
     lines:
       - speaker: iven
-        say: She said you did well for a first night.
+        say:
+          - She said you did well for a first night.
+          - when: outcome_46_5 or outcome_46_6
+            replaces: true
+            text: You did well for a first night. Nobody came to fetch me.
     next: end
   bread:
-    say: I’ll bring the oil. Bring bread. If you break the crust close to the wheel she can still
-      smell it.
+    say:
+      - I’ll bring the oil. Bring bread. If you break the crust close to the wheel she can still smell it.
+      - when: outcome_46_5 or outcome_46_6
+        replaces: true
+        text: Bring bread. When I used to break the crust by the wheel Mother could smell it. I’d save the heel till she asked.
     next: end
   return:
     when: resolved_21
@@ -252,15 +269,28 @@ nodes:
         what it would take to strike that line out.
       - when: outcome_21_3
         replaces: true
+        text: They asked to see the old wording again. Ask your patron if it dares give every heir a hearing.
+      - when: outcome_21_3 and discovered_206 and not discovered_202
+        replaces: true
+        text: They’ve asked Cael for his register again. Will your patron let every heir bring a witness?
+      - when: discovered_204
+        replaces: true
         text: The mothers stood up again today. Ask your patron if it dares make every heir come to
           a hearing with witnesses.
       - when: outcome_21_2
         replaces: true
         text: The coach crew have offered to split the watches. Ask at the window if they can sign
-          as a crew. Mother says to ask what happens when the youngest has a child.
+          as a crew. And ask what happens when the youngest has a child.
+      - when: outcome_21_4
+        replaces: true
+        text: I met a crew of fitters on the coach. They’d sign together if it meant their children were clear. Ask at the window.
     next: end
   court:
-    say: Mother says she’ll take the first night with you. She’s got her good boots on already.
+    say:
+      - Mother says she’ll take the first night with you. She’s got her good boots on already.
+      - when: outcome_46_5 or outcome_46_6
+        replaces: true
+        text: I’ll take the first night with you. I’ve got my good boots on already.
     next: end
   alone:
     say: I’d have taken that offer too. Would you sit with me while I write to the other families?
@@ -270,7 +300,11 @@ nodes:
     say: Iven draws a line through the blank and hands you the pen.
     lines:
       - speaker: iven
-        say: I’ve never seen her sleep through the bell before. I let her.
+        say:
+          - I’ve never seen her sleep through the bell before. I let her.
+          - when: outcome_46_5 or outcome_46_6
+            replaces: true
+            text: It’s the first time the bell’s gone and I haven’t had to count how many of us are left.
     next: end
   supper_news:
     when: completed_202

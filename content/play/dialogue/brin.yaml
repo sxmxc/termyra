@@ -18,7 +18,7 @@ nodes:
     say: ''
     next: aftermath
   pause_meal:
-    when: leaving_pot or leaving_still_eating
+    when: leaving_pot or leaving_still_eating or leaving_company or leaving_road or leaving_roof or leaving_price or leaving_wait
     say: ''
     next: still_eating
   greet_return:
@@ -349,6 +349,48 @@ nodes:
   saved:
     say: I’ll put your stool over by the wall.
     next: topics_welcome
+  company:
+    say: Early starts. You get to choose the songs till the first stop. Is it the road you like, then? Or would you sooner have the same roof over you every night?
+    lines:
+      - speaker: elian
+        say: She’s trying to find out whether you’d come along if we asked.
+    options:
+      - id: road
+        say: Ask me the minute you’ve got work. I like waking up somewhere new.
+        remember: [eager, supper_offer]
+        go: road
+      - id: roof
+        say: Give me a bed here and work within a day’s walk.
+        remember: [supper_offer]
+        go: roof
+      - id: price
+        say: I’d have to know what it paid.
+        remember: [supper_offer]
+        go: price
+      - id: wait
+        say: Ask me when you know where you’re going.
+        remember: [supper_offer]
+        go: wait
+  road:
+    say: Give us your hand on it.
+    lines:
+      - speaker: action
+        say: Brin takes your hand across the table. Elian takes the other.
+      - speaker: elian
+        say: There. I’ve got first pick of who rides up front with me.
+    next: table
+  roof:
+    say: How about a fortnight here while they mend the coach road?
+    lines:
+      - speaker: elian
+        say: Oh, do say yes. I could see my sister every day.
+    next: table
+  price:
+    say: Good. Will you sit on my left when I speak to Mara? Elian’s apt to agree as soon as anybody mentions an injured horse.
+    next: table
+  wait:
+    say: Fair enough. Here’s your spoon.
+    next: table
   pot:
     speaker: narration
     say: Edric comes through from the kitchen with a cloth wrapped round each handle of a black iron pot.
@@ -391,6 +433,10 @@ nodes:
         say: Ship’s biscuit. You tapped it first to get the live ones out.
         when: background_sailor
         go: sea
+      - id: company
+        say: Before we start, what would it be like travelling with you two?
+        when: not remembers(brin, supper_offer)
+        go: company
   boot:
     say: Edric! A little more gravy for this one.
     lines:
@@ -532,25 +578,25 @@ nodes:
       - speaker: brin
         say: Give us a hand. And tell Edric to save our seats.
       - speaker: narration
-        say: The coach rattles away uphill. Three nights pass.
-      - speaker: narration
-        say: Then Elian comes back to the Tin Bell alone. Edric reaches for a second cup out of habit and leaves it on the shelf.
-      - speaker: action
-        say: She sits down in Brin’s chair. Both heels of her boots are worn through. A split in the leather shows blood on her stocking.
-      - speaker: elian
-        say: Have you got a minute?
+        say: You hold the sleeve open. Across the yard the driver shouts for the last two. Brin runs, catches the rail and hauls Elian up beside her. The coach rattles away uphill.
     next: end
   after_return:
     when: outcome_40_1 or outcome_40_3
     speaker: action
-    say: Brin taps twice on the table and scrapes a spoon along the grain.
-    lines:
-      - speaker: brin
-        say: Elian says I owe her a pair of boots. I say she should have seen what was inside them.
+    say:
+      - Brin is holding very still while Elian feels along her ribs.
+      - when: remembers(brin, examined) or completed_402
+        replaces: true
+        text: Brin is cutting bread at the stair end of the table. Elian’s halfway through a story about a fishhook.
     next: topics_back
   topics_back:
     say: ''
     options:
+      - id: examination
+        say: How did Elian take it when she saw you?
+        when: not remembers(brin, examined)
+        remember: [examined]
+        go: examination
       - id: shaft
         say: What did you see on the other side?
         go: shaft
@@ -558,11 +604,85 @@ nodes:
         say: Tap twice and scrape under the table.
         when: resolved_46 and discovered_107
         go: answer_tap
+  examination:
+    say: I was halfway down the coach steps when she told me to sit. So I sat. Had a whole coachful of people climbing out over my head.
+    lines:
+      - speaker: elian
+        say: She was grey right down to her lips. Then she put a hand out and started feeling my ankle.
+      - speaker: brin
+        say: You were limping.
+      - speaker: elian
+        say: You’d been under a mountain.
+      - speaker: action
+        say: Elian puts an arm round her. For a while they stay like that, shoulder to shoulder.
+    options:
+      - id: boots
+        say: There was some talk of half a pair of boots.
+        go: boots
+      - id: space
+        say: Leave them the bench and fetch another stool.
+        go: space
+  boots:
+    say: Have you seen the price of boots?
+    lines:
+      - speaker: elian
+        say: I’d have walked back barefoot. I got as far as the yard gate twice before Edric stopped me.
+      - speaker: brin
+        say: I know, love. He told me.
+    next: topics_back
+  space:
+    speaker: action
+    say: Brin makes room for you.
+    lines:
+      - speaker: brin
+        say:
+          - Stay for a bit, will you?
+          - when: remembers(brin, eager)
+            replaces: true
+            text: You and I shook on a job together. I’d like it to be a nice level bit of road. How about you?
+    next: topics_back
   shaft:
-    say: Men winding the fan by hand beside a wheel that turned by itself. One of them said his father
-      was in it. I thought he meant caught in the spokes.
+    say: Men winding the fan by hand beside a wheel that turned by itself. One of them said his father was in it. I thought he meant caught in the spokes.
+    lines:
+      - speaker: brin
+        say:
+          - when: completed_421
+            text: You’ve been down to the wheels. Did you meet anybody like that?
+    options:
+      - id: tell_orin
+        say: Tell her about Orin and the water for a thousand kitchens.
+        when: completed_421
+        go: tell_orin
+      - id: supper_again
+        say: Pass the bread, would you?
+        go: supper_again
+  tell_orin:
+    say: When I asked that lad what he wanted for his father, he just said a day off. Did Orin get to go?
+    lines:
+      - speaker: player
+        say:
+          - Yes. I saw him step off the wheel.
+          - when: outcome_42_3 and not (outcome_46_4 or outcome_46_5 or outcome_46_6)
+            replaces: true
+            text: He was still there last I heard. I asked him to stay.
+          - when: outcome_42_3 and (outcome_46_4 or outcome_46_5 or outcome_46_6)
+            replaces: true
+            text: At the crossing. They heard him singing on the stairs.
+      - speaker: action
+        say: Brin rests her chin on her fist. Elian slides the loaf along to you.
+    next: topics_back
+  supper_again:
+    speaker: action
+    say: Brin breaks the heel off for you.
     next: topics_back
   answer_tap:
     speaker: action
-    say: Two taps and a scrape come back from the far end. Elian carries on with her story.
+    say: Two taps. A long scrape in answer. At the far end Brin takes a spoonful of stew.
+    lines:
+      - speaker: elian
+        say: If you two have quite finished.
+      - speaker: brin
+        say: Sorry.
+      - speaker: elian
+        say: Now, getting it out of his nose was the easy part.
     next: end

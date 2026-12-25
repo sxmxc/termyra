@@ -347,7 +347,13 @@
       {
         "id": "nave",
         "name": "Funeral nave",
-        "description": "Three pools of wax have run together under the rail.",
+        "description": "This little mortuary stands on Cael’s circuit above the old gates. Three pools of wax have run together under the rail.",
+        "descriptions": [
+          {
+            "when": { "any": [{ "outcome": [46, 5] }, { "outcome": [46, 6] }] },
+            "text": "Cael brings you to a little mortuary above the old gates. “The hands have left the wheels below. Here in the parish we’ve still to bury three of our own. One of them spoke when I lit the candles.”"
+          }
+        ],
         "at": [
           0,
           0
@@ -446,7 +452,7 @@
       {
         "id": "orchard",
         "name": "Pear row",
-        "description": "The furrow has opened like a seam in a coat.",
+        "description": "Below Pella’s furrow a flight of steps descends through the gravel to the outermost of the Glass Gardens. A school basket stands on the bottom step. Roots as thick as arms reach on through the wall towards the inner gardens.",
         "at": [
           0,
           0
@@ -465,6 +471,16 @@
         "id": "heat",
         "name": "Hot beds",
         "description": "Rows of dead hands turn the compost. The fruit goes into school baskets.",
+        "descriptions": [
+          {
+            "when": { "any": [{ "outcome": [46, 5] }, { "outcome": [46, 6] }] },
+            "text": "The stone hands lie open in the soil. Two cooks in rolled trousers turn the compost with forks. One has had to come straight from the ovens. There’s still flour up to her elbows."
+          },
+          {
+            "when": { "all": [{ "outcome": [46, 4] }] },
+            "text": "Some of the dead still turn the compost. Beside each bed a tile gives the day the gardener has agreed to finish. A man in a school apron takes a fork to the empty rows."
+          }
+        ],
         "at": [
           2,
           0
@@ -485,7 +501,13 @@
       {
         "id": "school",
         "name": "School kitchen",
-        "description": "There are two wooden spoons to every bowl.",
+        "description": "There are two wooden spoons to every bowl. A cart track runs uphill past the kitchen door to Briarholt.",
+        "descriptions": [
+          {
+            "when": { "any": [{ "outcome": [46, 1] }, { "outcome": [46, 5] }, { "outcome": [46, 7] }] },
+            "text": "Til has put a pot aside for each child late to dinner. The school and its beds are on the Briarholt side of the seal. Through a crack in the stone the roots still draw water down towards the other orchards."
+          }
+        ],
         "at": [
           2,
           1

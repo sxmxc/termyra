@@ -4,14 +4,22 @@ start:
   - start
 nodes:
   start:
-    say: They paid me to row mourners. Now they pay me to row petitions. Read the blue tile and the
-      order under the arch. You’ll see why nobody brings flowers any more.
+    say:
+      - When I started, I rowed mourners. Now half my fares want me to take a petition to the council. See the blue tile in the visiting stalls? Read it, then read the order under the arch.
+      - when: read_term_tile and read_extension
+        replaces: true
+        text: I used to row mourners. Now I get families asking me to hide their dead when the foreman comes. Orin was due a funeral after seven winters. You’ve seen what the council did to his term.
+    lines:
+      - speaker: action
+        say: Siv steadies the register with her elbow. Half the signatures run uphill.
+      - speaker: siv
+        say: Everybody here has asked for someone back. We can keep this safe for private hearings or put copies up on the ferry. Even the foremen ride this boat.
     next: topics_start
   topics_start:
     say: ''
     options:
       - id: protect_register
-        say: Give the register to the families under seal.
+        say: Seal the register. Let the families witness releases in private.
         when: read_term_tile and read_extension
         then:
           - finish:
@@ -19,7 +27,7 @@ nodes:
               - 1
         go: answer_1
       - id: publish
-        say: Hang copies on the ferry. Let every passenger read the extensions.
+        say: Hang copies on the ferry where even the foremen can read the names.
         when: read_term_tile and read_extension
         then:
           - finish:
@@ -27,23 +35,71 @@ nodes:
               - 2
         go: answer_2
       - id: terms
-        say: How long has Orin been here?
+        say: How long has Orin been asking to leave?
         when: read_term_tile and read_extension
         then:
           - discover: 411
         go: terms
+      - id: father
+        say: Did you sign?
+        go: father
+      - id: visits
+        say: How do you know when someone’s ready for a funeral?
+        go: visits
+      - id: boat
+        say: Can you read that upside down?
+        go: boat
+  father:
+    say: Right here, for my father. I want his foreman to have to walk past it twice a day.
+    options:
+      - id: consent
+        say: Did the others agree to that?
+        go: consent
+      - id: denial
+        say: What good will it do?
+        go: denial
+  consent:
+    say: They signed, didn’t they?
+    lines:
+      - speaker: action
+        say: Her finger comes to rest on the next line.
+      - speaker: siv
+        say: Well. My sister signed too and she’d have my hide. She dyes their good cloth. They could take that work anywhere.
+    next: topics_start
+  denial:
+    say: He says no one’s come to claim my father. Let him say it in front of a boatload of people who can read.
+    next: topics_start
+  visits:
+    say: You bring a little clay cup. On the last visit you break it in two. Half goes home and half stays here.
+    lines:
+      - speaker: siv
+        say: My father’s got a whole shelf of them. Every time he asks us to break one they send him back to work.
+    next: topics_start
+  boat:
+    say: Only way I could read for years. I used to row a schoolmaster across to the baths. He sat where you are, with the book on his knees.
+    next: topics_start
   answer_1:
-    say: My sister has the dry loft over the ovens. We’ll take turns sitting with it. Bring anyone
-      who wants a witness.
+    say: My sister’s got a dry loft. Give me a hand with this oilskin.
+    lines:
+      - speaker: action
+        say: Siv folds the covers shut. A woman on the steps asks when she can bring her sons.
+      - speaker: siv
+        say: Any time. We’ll sit in turns. They can choose who hears them.
     next: end
   answer_2:
-    say: Then help me write large. My father’s name goes at the top, where the foreman can see it.
+    say: Then help me write large. My father’s name goes at the top.
+    lines:
+      - speaker: narration
+        say: Before the next boat leaves, a man on the balcony is calling the names down to a clerk on the steps.
     next: end
   terms:
-    say: Seven winters was the bargain. My grandmother remembered him asking to leave when she was
-      a little girl.
+    say: My grandmother heard him asking when she was a little girl. She used to take him blue chalk. He liked to draw on the tiles where his daughters could reach.
     next: topics_start
   settled:
     when: resolved_41
-    say: Keep your thumb on the page till the ink dries. I’ve lost three names to this river.
+    say:
+      - Leave the wrapping on till you’re in the loft. There’s a dry stair behind the dye racks.
+      - when: outcome_41_2
+        replaces: true
+        text: It’s on both boats now. My sister sent a boy to ask who else could see it.
     next: end
