@@ -26,7 +26,7 @@ An eastward walk from the wells brings a visitor out above the trough. Reflector
 
 After [the return duct](/termyra/quests/duct/), [Linn’s](/termyra/characters/linn/) apprentice comes back without flour. Reflected light has boiled the snails in the trough. Douse the pivots to close the shutters. Giving the animals a strip of shade leaves less planting space. Keep it for grain and thorn runners wait at the trough.
 
-A single channel feeds both beds. Save the seed trays and the ward eats bread and onions. Save today’s greens and the water carries away next year’s seed. Take the loaf to the communal oven, where the apprentice cuts a hot heel for the people who worked the bellows.
+A single channel feeds both beds. Save the seed trays and the ward eats bread and onions. Save today’s greens and the water carries away next year’s seed. Walk east to the communal oven. The youngest miller takes the first flat cake. The apprentice cuts a heel for everyone who helped.
 
 A [Druid](/termyra/quests/druid/) can follow the question of how to feed a school through another season. The company’s next shared task is finding a way to move a load through [the old flats](/termyra/world/descent/).
 

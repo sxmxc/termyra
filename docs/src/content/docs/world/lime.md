@@ -23,6 +23,6 @@ Inside the gate a forked stair leads to the office, the surgery and a speaking w
 <details data-pagefind-ignore>
 <summary>Spoilers — noon at the gate</summary>
 
-The count groups travellers by dozens. All 612 waiting below had passed inspection. An order to close from the outside before the last muster bears two overlapping seals, royal and infirmary. Above the speaking well a whisper carries to the public benches. Here [Olt](/termyra/characters/olt/) hears evidence beside a sister and two ward delegates. The sister can sign the matching counts across the fold at risk to her position.
+The count groups travellers by dozens. All 612 waiting below had passed inspection. An order to close from the outside before the last muster bears two overlapping seals, royal and infirmary. Ask [Olt](/termyra/characters/olt/) to show you the order. The green wheel of the examiner’s clearance runs under the wax. The officer applied his seal after the clearance. Above the speaking well a whisper carries to the public benches. Here [Olt](/termyra/characters/olt/) hears evidence beside a sister and two ward delegates. The sister can sign the matching counts across the fold at risk to her position.
 
 </details>

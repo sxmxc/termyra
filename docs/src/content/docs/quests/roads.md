@@ -12,7 +12,7 @@ title: The Roads Below
   </dl>
 </aside>
 
-The Grey Lanterns make a living going where other companies would rather stay out. Their captain will trade a seat at supper for a story. That invitation starts a five-chapter campaign open to every class at [the Tin Bell](/termyra/world/tin-bell/). Its history reaches back to [Avarren](/termyra/world/avarren/).
+The Grey Lanterns make a living going where other companies would rather stay out. Their captain will trade a seat at supper for a story. That invitation starts a five-chapter campaign open to every class at [the Tin Bell](/termyra/world/tin-bell/). The nineteen expeditions include two optional jobs in the first chapter. The history of the roads reaches back to [Avarren](/termyra/world/avarren/).
 
 ## Following the story
 
@@ -44,6 +44,6 @@ The rescue, custody of the register and later hearings can all supply evidence. 
 <details data-pagefind-ignore>
 <summary>Spoilers — endings and continuing play</summary>
 
-The [last shift](/termyra/quests/shift/) determines who can operate the crossing. [Linn’s hearing](/termyra/quests/delegates/) settles which proposal goes ahead. Carry the decision out in The Crossing. If you withdraw, take the same assignment again. There are seven results, including opening with release and closing after evacuation. No tally of earlier good deeds selects one for you. The company can go on taking work. The people asking for help, and what they need, depend on who now holds the road.
+The [last shift](/termyra/quests/shift/) determines who can operate the crossing. [Linn’s hearing](/termyra/quests/delegates/) settles which proposal goes ahead. Carry the decision out in [The Crossing](/termyra/quests/crossing/). If you withdraw, take the same assignment again. There are seven results, including opening with release and closing after evacuation. No tally of earlier good deeds selects one for you. The company can go on taking work. Look around [the common room](/termyra/world/tin-bell/) before choosing another contract. The people asking for help, and what they need, depend on who now holds the road.
 
 </details>

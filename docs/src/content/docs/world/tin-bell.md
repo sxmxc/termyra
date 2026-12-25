@@ -76,3 +76,22 @@ The [Grey Lanterns](/termyra/world/lanterns/) have a usual table. [Brin](/termyr
 Bowls slide along the table and the bell hits the wall. While Brin gets people away from the chimney Edric carries children through the door. By dawn a rider has reached the inn from [Harrowden](/termyra/world/harrowden/). Three nights after the company leaves, Elian sits in the captain’s chair. The inn becomes the starting point for [relief](/termyra/quests/relief/).
 
 </details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — the common room after Chapter V</summary>
+
+After [The Crossing](/termyra/quests/crossing/) look around before taking another job. The same inn has different uses depending on who made it home.
+
+| Settlement | What changes at the Bell |
+| --- | --- |
+| Second Closing | Edric sets out two bowls for a fitter carrying two bags. One bowl goes back on the shelf. |
+| Open Road | A porter paints directions on a copy of the midwife’s sign. |
+| Crown Below | People queue with their passes at the yard gate. |
+| Last Service | A worker sleeps in her wheel gloves by the fire. |
+| Unbinding | A household from the high streets shares a bench while their shoes dry. |
+| Open Road and Unbinding | The schoolrooms take beds. Elian’s sister teaches sums at the long table. |
+| Second Closing after evacuation | A carpenter takes the measurements of the long table for the village at the sheds. |
+
+[Linn](/termyra/characters/linn/) has news at the quiet end. If [Brin](/termyra/characters/brin/) came home and taught you the signal before supper, you can try it under the table.
+
+</details>

@@ -23,7 +23,7 @@ Go east to the split main. The tool cage south of the entrance is optional, with
 - Ask [Nett](/termyra/characters/nett/) to make another trip. He needs a partner on the rope.
 - Travelling ahead alone leaves no helper here.
 
-For a second lead go north to the fan walk. Prepare for a [Shard Mite](/termyra/reference/enemies/mite/). Look for a trimmed lamp and a loose [dirk](/termyra/reference/equipment/dirk/). Return south. The ward is east of the main.
+For a second lead go north to the fan walk. Prepare for a [Shard Mite](/termyra/reference/enemies/mite/). Look for a trimmed lamp and a loose [dirk](/termyra/reference/equipment/dirk/). Return south. The ward is east of the main. Follow the child carrying stools from the wedding to the sickroom. Before committing the fitters you can ask Sella where the street leads and which towns lie downriver.
 
 </details>
 

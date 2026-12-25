@@ -2,7 +2,7 @@
 title: The Long Descent
 ---
 
-Across a lift shaft two landings bear the number 17. A stair leads into a kitchen with a table that folds into the wall. The path continues straight through the pantry. Clay swallows nest in a hanging garden that has died above the drop.
+Across a lift shaft two landings bear the number 17. A stair leads into a kitchen with a table that folds into the wall. The path continues straight through the pantry. Clay swallows slide on strings along the balcony. Real ones nest in the dead garden hanging above it.
 
 The Long Descent is a survey of the empty flats during [The People Below](/termyra/quests/people/). The numbers on the far side are useful landmarks when crossing between buildings.
 

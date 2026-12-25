@@ -2,7 +2,14 @@
 title: The Glass Gardens
 ---
 
-Below the gravel fan of Briarholt the road emerges halfway up a cliff in full artificial day. The bright blue above is a reflection off battered silver and the flecks crossing it are moths. A visitor steps into the shadow of a roof and sees another six roofs below it with a small cloud forming against the last. Each high house has a ridged spine, sloping panes in ribs and a low porch with paired doors to keep warm damp air inside. Orchards occupy the open ledges between houses. That sudden light can hurt a person from the streets as badly as a visitor newly down the mine.
+Below the gravel fan of Briarholt the road emerges halfway up a cliff in full artificial day. A visitor steps into the shadow of a roof and sees another six roofs below it with a small cloud forming against the last. Each high house has a ridged spine, sloping panes in ribs and a low porch with paired doors to keep warm damp air inside. Orchards occupy the open ledges between houses. That sudden light can hurt a person from the streets as badly as a visitor newly down the mine.
+
+<details data-pagefind-ignore>
+<summary>Spoilers — the view from the mirror wells</summary>
+
+From the ledge in [the Bread Gardens](/termyra/quests/bread-gardens/) the sky looks blue enough to mistake for open air. One of the silver leaves turns, exposing bare rock overhead. The white flecks wheeling above the fields are moths. Ask [Linn](/termyra/characters/linn/) about life in Aven afterwards. One of her daughters wants to know how to recognise rain coming in the dark.
+
+</details>
 
 ## The mirror wells
 
@@ -18,7 +25,7 @@ The **Bread Gardens** supply the lower ward. Barley, onions, beans and turnips t
 
 ## A year under glass
 
-The glass families repair panes with wire staples and resin. Growers who set the calendar depend on shutter hands, some long dead. A house that keeps its own winter risks losing its labour to a neighbour forcing a quick crop. The old experiment that allowed a single pear root to feed several grafts has gone feral in the wet gravel. It breaks a pigsty above while feeding Til's school below. Six-toed grazers raise their young on the moss under the overflow. Brine kills a band of moss and sends a herd uphill. An abandoned house can fill with thorns dense enough to carry a roof after the iron ribs fail.
+The glass families repair panes with wire staples and resin. Growers who set the calendar must keep a watch at the shutters through the night. A house that keeps its own winter risks losing its labour to a neighbour forcing a quick crop. The old experiment that allowed a single pear root to feed several grafts has gone feral in the wet gravel. It breaks a pigsty above while feeding Til's school below. Six-toed grazers raise their young on the moss under the overflow. Brine kills a band of moss and sends a herd uphill. An abandoned house can fill with thorns dense enough to carry a roof after the iron ribs fail.
 
 ## Names on a contract
 

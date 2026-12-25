@@ -19,7 +19,7 @@ Nell, 39, has a chip in her right tusk and a pocket full of knotted counting str
 <details data-pagefind-ignore>
 <summary>Spoilers — the washers</summary>
 
-Her sister washed the sheets and remembers blisters before fever. Nell wants the tags checked and the sheds walked before she lets the carts through. For isolation she moves the post to pass soup over the wall. With a cordon she wants a name on the first cart in case the next watch turns it back. Moving households early leaves her ready to walk until morning for another pair of boots.
+Her sister washed the sheets and remembers blisters before fever. Nell wants the tags checked and the sheds walked before she lets the carts through. For isolation she moves the post to pass soup over the wall. With a cordon she wants a name on the first cart in case the next watch turns it back. When six families arrive early she counts them twice, walks a child back to the sheds and takes the night watch. If you have seen the chapel yard, ask her how the water carts can draw from the well while the washing goes on.
 
 </details>
 

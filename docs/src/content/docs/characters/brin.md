@@ -45,6 +45,6 @@ When the floor heaves, Brin catches the pot between her boots and directs everyo
 
 Brin goes in search of bad air with Sella’s eldest while Elian stays with the sick. The signal can bring fitters to the search. At [the windlass](/termyra/quests/duct/) Brin comes up with the boy if the cradle goes first or a second team can use the ladder. With the fan alone he says she pushed him ahead. Elian keeps asking about brass heels. There’s no confirmation of death.
 
-Back at the inn Brin disputes the debt of a pair of boots. Ask about the other side and she remembers men working the fan by hand beside a wheel turning on its own. A man said his father was in it. Brin thought he meant caught in the spokes. If you learnt the signal before supper and Brin is back after [the crossing](/termyra/quests/delegates/), try it under the table while Elian is talking. Later Linn can report porters practising the captain’s signal as they unload.
+If Brin comes home, ask her how Elian took the news. The two give their accounts of what happened on the coach steps. You can bring up the boots or sit down with them. Ask about the other side and she remembers men working the fan by hand beside a wheel turning on its own. A man said his father was in it. Brin thought he meant caught in the spokes. If you learnt the signal before supper and Brin is back after [the crossing](/termyra/quests/delegates/), try it under the table while Elian is talking. Later Linn can report porters practising the captain’s signal as they unload.
 
 </details>

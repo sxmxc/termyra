@@ -27,6 +27,6 @@ Water passes through graded stones at the intake of this level 9, Hard assignmen
 <details data-pagefind-ignore>
 <summary>Spoilers — who supplies the water</summary>
 
-Holding the joint during changeover frees Orin, keeps the taps running and releases the bucket crews for [the last shift](/termyra/quests/shift/). Letting him leave immediately empties the pipe and creates a need for carts. Asking him to stay preserves the supply at the cost of another promise. He agrees for the sake of the sleeping households. Tell Linn what happened, then follow her lead to [Lime Gate](/termyra/quests/muster-chapter/).
+Holding the joint during changeover frees Orin, keeps the taps running and releases the bucket crews for [the last shift](/termyra/quests/shift/). Letting him leave immediately empties the pipe and creates a need for carts. Asking him to stay preserves the supply at the cost of another promise. He agrees for the sake of the sleeping households. Check the board for [the Silent District](/termyra/quests/silent-district/) before looking for the road to [Lime Gate](/termyra/quests/muster-chapter/).
 
 </details>

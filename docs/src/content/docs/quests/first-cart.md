@@ -7,7 +7,14 @@ A load of provisions has to get from the turning bay to [Linn](/termyra/characte
 <details data-pagefind-ignore>
 <summary>Spoilers — route and decisions in The First Cart</summary>
 
-Divide the load for a rope bridge. Look east for the yard, north for the sisters, west for a concealed drop or south for the mules. Miners expect return freight. In the laundry the spare linen can keep rounds apart. A watcher can be led to a false door or paid for silence on this trip.
+If you used the rope bridge without freeing the freight cradle, divide the load for the porters first. The route out of the bay depends on the [delivery agreement](/termyra/quests/relief/).
+
+| Agreement | Route from the turning bay |
+| --- | --- |
+| Mara | East to the mine yard. Shift the wagon or let the clerk fence the depot. A supervised lift also gives you a tally to challenge the clerk. |
+| Cael | North to the sisters. Divide the bedding or join the family watch. Go by Soap Alley and the steam passage to the laundry. |
+| Nett | West to the drain. Without a rope arranged at the ward, expose the load first. Choose a decoy or pay for silence. |
+| Go ahead | South to the stranded team. Offer return freight to the miners or ask the households to carry the bundles. |
 
 A public lane will need guarding during evacuation. A quiet relay takes neighbours off water duty. Make sure to unload with Linn. Reaching the bay alone leaves the ward without its delivery.
 

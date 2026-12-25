@@ -16,7 +16,7 @@ In the first winter below people ate seed, then the hides from cart roofs. Potte
 
 Several households shared a fire for the sake of the children. At first each family sent a single pot. Soon there was no way of telling whose onion had gone into whose broth. A stamped spoon still gives a child a place at many tables.
 
-The first years saw attempts to clear passages and send messages out by drains. The last organised digging party perished in a gas pocket. For generations afterwards people kept calling up the speaking wells. The return of plenty in some districts failed to bring back the old limits on [service](/termyra/world/service/).
+The first years saw attempts to clear passages and send messages out by drains. The last organised digging party perished in a gas pocket. For generations afterwards people kept calling up the speaking wells. At the decrees arch on [Washing day](/termyra/quests/washing/), the winter renewals record both crop failures and three record harvests. The same signature extends compulsory [service](/termyra/world/service/) through them all. The mill family kept a ticket that helps explain [Sen’s part](/termyra/characters/sen/) in that decision.
 
 The winter also left a mark on [civic life](/termyra/world/kept-towns/). Aven sends delegates from kitchens. Rusk remembers sending fish oil upriver in funeral jars. New grain still comes back in them.
 

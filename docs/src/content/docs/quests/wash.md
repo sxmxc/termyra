@@ -28,6 +28,6 @@ To prepare one yourself, go south from the chapel to the culvert and `disarm cha
 <details data-pagefind-ignore>
 <summary>Spoilers — reception and later work</summary>
 
-Give the sisters the chapel well to isolate and nurse arrivals. Alternatively keep the cordon and pass flour and water under guard. The guarded supply helps provision [the last shift](/termyra/quests/shift/). With a safe lane or the help above, move families to the sheds under watch. Six families enter first. This changes the result if you later seal the road. Return and ask Linn for the last shift.
+Give the sisters the chapel well to isolate and nurse arrivals. Alternatively keep the cordon and pass flour and water under guard. The guarded supply helps provision [the last shift](/termyra/quests/shift/). With a safe lane or the help above, move families to the sheds under watch. Six families enter first. This changes the result if you later seal the road. Return to [the Falling Ward](/termyra/quests/falling-ward/) and follow [the dispatch chains](/termyra/quests/vacancies/) before asking Linn for the last shift.
 
 </details>

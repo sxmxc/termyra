@@ -27,7 +27,7 @@ The attendants’ children say a widow counts everyone going home and comes down
 <details data-pagefind-ignore>
 <summary>Spoilers — why the family is waiting</summary>
 
-A brother has brought his sister’s good shoes. Her [term of service](/termyra/world/service/) ended this morning. He’s had the shoes soled twice.
+A brother has brought his sister’s good shoes. Her [term of service](/termyra/world/service/) ended this morning. She has trained two replacements. At the first bell she begins wringing water from the front of her dress.
 
 After [Washing day](/termyra/quests/washing/), the register affects how a family can intervene. The dry copy lets relatives read individual calls. With copies on the ferry the overseer recognises the signers. A gold-stitched appointment carries [Sen’s seal](/termyra/characters/sen/).
 
@@ -40,6 +40,6 @@ Follow the pipes east. In the laundry you can leave a light, pray or wait for a 
 
 To silence the work bells, go to the rinse first. Wrap the clapper in wet linen before unhooking the bell at the press. The other approach leads through the watch room and its oath guard.
 
-In the release chamber you can take the shift and bring back the shoes, stop the entire line at the cost of clean linen for the ward, or accept a refusal. In that last case the brother folds a napkin over the shoes and leaves a plate.
+In the release chamber a volunteer can cover the woman’s shift. She puts on her shoes herself. Pulling the master cord stops every station, including the early wash whose attendant wants to stay. If the overseer’s refusal stands, the brother packs the shoes away and leaves her a plate.
 
 </details>

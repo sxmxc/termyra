@@ -9,7 +9,7 @@ From the winding cage the haul runs east towards the powder door. A northern tim
 
 At the cage, take the brass runners to slide a miner out, pay for a refit or haul by hand. Bare tubs will complicate a second evacuation in [The Falling Ward](/termyra/quests/falling-ward/).
 
-Fetch props beyond the beetles or wedge the cart under the gallery roof. The cart costs rails in [The Long Descent](/termyra/quests/long-descent/). In the sump examine the joint south of the water before breaking the mortar. Brin’s signal gives you something to try at the hot pipe. The polished stair continues east.
+Fetch props beyond the beetles or wedge the cart under the gallery roof. The cart costs rails in [The Long Descent](/termyra/quests/long-descent/). At the sump, Engineering training or a close look at the joint in [the culvert](/termyra/quests/culvert/) lets you open the stone throat directly. Otherwise investigate the lip or inspect the mortar bed to the south. If you learned Brin’s signal, try it at the hot pipe. The sound comes back from two directions. Its source remains uncertain. The polished stair continues east.
 
 </details>
 

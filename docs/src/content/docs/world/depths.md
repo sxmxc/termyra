@@ -4,9 +4,12 @@ title: The Uncharted Depths
 
 There is no agreed bottom. Below the warm drive galleries, cold side chambers run behind the old gauges. A rope lowered into one comes back wet above a length still powdered with dust. Survey parties leave a burning wick at the last bend and take only what they can bring back without looking up. They have recovered glass with small shells sealed in its thickness. A child wears one in Rusk. No known local snail has that spiral.
 
-## The Hanging Sea
+<details data-pagefind-ignore>
+<summary>Spoilers — the Mage’s expedition</summary>
 
 At the **Hanging Sea**, the bench, sample bath, bridge and regulator have Avarren tool marks. Above them lies water with a free surface facing down. Shells move together at the sound of a hum. A pulse can be followed between saw cuts. The old school measured an effect. That does not establish that the school made the sea. Fitters believe the regulator holds it up. Divers at Rusk claim that further down every river flows overhead. No one has reached the shore from either side.
+
+</details>
 
 <details data-pagefind-ignore>
 <summary>Spoilers — The pay windows</summary>

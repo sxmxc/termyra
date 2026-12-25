@@ -2,7 +2,7 @@
 title: The Other Bank
 ---
 
-After [the supper bill](/termyra/quests/bill/) take a place in the boat. The pause between strokes is as much a part of the tune as the downbeat.
+After [the supper bill](/termyra/quests/bill/) take a place on the Lastbridge ferry. The pause between strokes is as much a part of the tune as the downbeat.
 
 <details data-pagefind-ignore>
 <summary>Spoilers — route and decisions in The Other Bank</summary>

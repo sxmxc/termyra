@@ -9,7 +9,7 @@ A flour run after [the return duct](/termyra/quests/duct/) takes you from the mi
 
 Douse the pivots before swinging the shutters. Leave a strip of shade for the animals or keep the ground for grain and meet runners at the trough. The cooler southern route under glass also reaches the nursery.
 
-The channel can water the seed trays or the greens. Choose between a lean meal now and losing next year’s seed. Take the first loaf east to the bakers. A Druid following [the school crop](/termyra/quests/underseason/) can compare buds with last week’s fruit.
+The channel can water the seed trays or the greens. Choose between a lean meal now and losing next year’s seed. Go east to finish at the communal oven. A Druid following [the school crop](/termyra/quests/underseason/) can compare buds with last week’s fruit.
 
 </details>
 

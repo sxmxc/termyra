@@ -27,7 +27,7 @@ Elian, 42, apprenticed to a [Greywake](/termyra/world/greywake/) bonesetter and 
 
 Elian follows the Lanterns into the opened seam. She remembers washing hung out among houses under the mine. She stays to treat the sick while Brin looks for the source of the bad air. After the shaft comes down she can hear picks beyond the fan house until coughing drowns them out.
 
-She returns three nights after departure with both heels worn through. [Edric](/termyra/characters/edric/) notices which chair she takes. She has [silver](/termyra/world/coin/) struck the previous day and a [request](/termyra/world/letter/) from Sella. She promised secrecy but the mine owners control the carts. She can direct you to three contacts or collect worn sheets from laundries while you go ahead.
+She returns three nights after departure with both heels worn through. [Edric](/termyra/characters/edric/) notices which chair she takes. She has [silver](/termyra/world/coin/) struck the previous day and a [request](/termyra/world/letter/) from Sella. Ask about the mint or about the gates on her school map before turning to the letter. She promised secrecy but the mine owners control the carts. She can direct you to three contacts or collect worn sheets from laundries while you go ahead.
 
 </details>
 

@@ -29,6 +29,6 @@ This [Chapter IV](/termyra/quests/muster-chapter/) expedition opens at a clock t
 
 [Marshal Olt](/termyra/characters/olt/) offers wagons in exchange for the papers. Accept to allow the crown route at [the last shift](/termyra/quests/shift/). His office can then decide what reaches the inquiry. Reading the papers aloud informs the streets and exposes the witnesses’ names.
 
-To put the ward delegates in charge, ask the sister to certify a copy before choosing. That alone suffices. Other support includes History training, saving both people while restoring the fan, publishing the register, Penn’s testimony or signed correction in [The Missing Standard](/termyra/quests/warrior/), or the anonymous reply or family hearing in [The Eighth Verse](/termyra/quests/bard/). Olt clears the gallery for the delegates. Return to Linn for [the toll road](/termyra/quests/wash/).
+To put the ward delegates in charge, ask the sister to certify a copy before choosing. That alone suffices. Other support includes History training, saving both people while restoring the fan, publishing the register, Penn’s testimony or signed correction in [The Missing Standard](/termyra/quests/warrior/), or the anonymous reply or family hearing in [The Eighth Verse](/termyra/quests/bard/). Olt clears the gallery for the delegates. See [The Price of Witness](/termyra/quests/price-of-witness/) through before asking Linn about [the toll road](/termyra/quests/wash/).
 
 </details>

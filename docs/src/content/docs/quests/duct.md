@@ -35,6 +35,6 @@ Read the fan plate and visit the duct before choosing.
 | Turn the vanes | None | Air returns. The boy emerges alone and Brin remains missing. |
 | Send fitters while Hal turns the fan | Clear the ladder and have **one** of Sella’s search party, Nett’s quiet route, a Warrior companion or Engineering training. | Air returns and both come up. The rescue can support the delegation at [the noon muster](/termyra/quests/muster/). |
 
-Complete the trip. Ask Linn for news, look in on the Lanterns and accept [Washing day](/termyra/quests/washing/).
+Return to the inn for news. If Brin is back, ask her about the reunion on the coach steps. Look for [the Bread Gardens](/termyra/quests/bread-gardens/) on the board. The company still needs to survey the flats and deliver the first cart before [Washing day](/termyra/quests/washing/).
 
 </details>

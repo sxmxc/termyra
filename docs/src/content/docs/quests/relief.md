@@ -23,7 +23,7 @@ After hearing Elian’s account, decide how much of [Sella’s letter](/termyra/
 | [Mara](/termyra/characters/mara/) | Show the letter and file the route. You can take it back before filing. | Two carts of linen and clean water. The owners receive the address. |
 | [Cael](/termyra/characters/cael/) | Let him read the names and draw a map for the sisters. | They keep the list for prayers and can take over nursing. This opens the route to the ward witnesses in [The Inheritance](/termyra/quests/levy/). |
 | [Nett](/termyra/characters/nett/) | Give directions for carrying medicine past the office. Leave the letter at the inn. | He can carry salts and lint, much less than a wagon. |
-| [Elian](/termyra/characters/elian/) | Volunteer to go ahead. | She goes round the laundries for linen. Nobody else learns the route from you. |
+| [Elian](/termyra/characters/elian/) | Volunteer to go ahead. | She goes round the laundries for linen. You make no delivery agreement. Mara or Cael may already have read the letter. |
 
 All four open [the pump stairs](/termyra/quests/stairs/). Arranging help gives you an extra option there. You still have to put it to use.
 

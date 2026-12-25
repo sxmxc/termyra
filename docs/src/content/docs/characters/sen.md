@@ -27,7 +27,7 @@ Sen, 41 at binding, was an apprentice miller before she became an evacuation off
 <details data-pagefind-ignore>
 <summary>Spoilers — the mill family and the next shift</summary>
 
-Visit the vacant station to hear the family’s objection at the desk. They kept a mill ticket. Their grandfather trained six men to take the wheel. Sen sent the men to grind flour instead. She admits that even with full bins she renewed the service of people who had told her in person they wanted to leave.
+Visit the vacant station to hear the family’s objection at the desk. They kept a mill ticket. Their grandfather trained six men to take the wheel. Their grandmother worked that wheel. The couple had a room ready near the mill where they could eat together. Sen sent the men to grind flour instead. The millers sold the surplus and the council built a quay with its share. She admits that even with full bins she renewed the service of people who had told her in person they wanted to leave.
 
 Sen also acknowledges signing the call for a child. Her concern about losing the seals is who will cover the floodgate. After catching the counterweight you can work with the volunteers. A successful changeover lets Sen delay the next appointment by four hours.
 

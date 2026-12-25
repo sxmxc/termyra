@@ -9,7 +9,7 @@ After [Washing day](/termyra/quests/washing/) follow the hot water through the [
 
 Leave a lamp for the man who fears the dark. Listen through a cycle for a familiar voice. A name heard here can help at [The Bishop’s Vigil](/termyra/quests/vigil/). Wrap the rinse clapper with wet linen before unhooking the press bell. The guards offer another way to the yard.
 
-Compare the family copy with the bells. Taking her shift lets you bring back the shoes. Stopping the whole line leaves the ward without clean cloth. You can also accept a refusal and take the meal home.
+Compare the family copy with the bells. A volunteer can take her shift so she can leave in her good shoes. Stopping the whole line costs the ward clean cloth and interrupts a worker who asked to stay. If you accept the overseer’s refusal, her brother leaves her a plate for later.
 
 </details>
 

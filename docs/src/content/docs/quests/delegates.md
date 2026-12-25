@@ -47,6 +47,8 @@ The same bend can be crowded for quite different reasons. On an open crossing th
 <details data-pagefind-ignore>
 <summary>Spoilers — news and contracts afterwards</summary>
 
-Ask Linn separately about Orin, the sick and the Lanterns. Keep playing with the same company. Both closures can bring a missing maintenance gang to the board. Both open crossings can bring a council survey. Royal control leads to an escort search, individual hearings to service inspections and release behind a seal to a search for intake workers. These are possible [board offers](/termyra/quests/postings/), with fresh routes.
+Ask Linn separately about Orin, the sick and the Lanterns. If the gate closed, her letters came through before the seal. Ask about her own bed to hear how the crossing has affected her.
+
+Keep playing with the same company. Both closures can bring a missing maintenance gang to the board. Both open crossings can bring a council survey. Royal control leads to an escort search, individual hearings to service inspections and release behind a seal to a search for intake workers. These are possible [board offers](/termyra/quests/postings/), with fresh routes.
 
 </details>

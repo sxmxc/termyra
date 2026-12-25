@@ -34,6 +34,10 @@ In [the Lower Cities](/termyra/world/lower-cities/) a baker can speak for an ent
 
 The sick are brought near a street vent and given a seat from the wedding store so they can sleep upright. An oven nurse learns to tell the stupor of heat from the first signs of bad air. A family can be missing a parent on the late watch, another visiting a [burial court](/termyra/world/burial-kingdoms/) and an older child running messages between kitchens. In some streets the neighbours take the whole household in.
 
+## Along the delivery routes
+
+In Aven a stamped spoon can stand for a kitchen at the scales. On [the First Cart](/termyra/quests/first-cart/), a child at the receiving door is collecting for three. What the company sees on the way depends on who arranged the load. A court audience scores a singing contest with bean hulls. Elsewhere, a carrier explains why Rusk sends oil in funeral jars and gets grain in the same pots.
+
 See [the first winter](/termyra/world/first-winter/), [Sella](/termyra/characters/sella/) and [Linn Vale](/termyra/characters/linn/).
 
 </details>
