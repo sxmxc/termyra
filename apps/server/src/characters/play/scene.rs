@@ -232,6 +232,7 @@ pub fn project(
     details.push(format!("Tonics {}", game.pack.len()));
     let mut offer = |action, label: String| choices.push(ChoiceView { action, label });
     let story = story_view(game, book, events);
+    let mut resolved = Vec::new();
     let (location, description, state) = match &game.context {
         Context::Fallen => (
             "Memorial".into(),
@@ -407,18 +408,23 @@ pub fn project(
                 let (state, done) = w.observation(&game.story);
                 let mut actions = vec![Verb::Examine];
                 let mut unavailable = vec![];
-                if !done {
-                    if game.gold >= u64::from(w.cost) {
-                        actions.push(w.verb)
-                    } else {
-                        unavailable.push((w.verb, format!("Need {} gold.", w.cost)))
-                    }
+                if done {
+                    // An outcome belongs to the original turn and explicit examination.
+                    resolved.push(exploration.objects.len());
+                } else if game.gold >= u64::from(w.cost) {
+                    actions.push(w.verb)
+                } else {
+                    unavailable.push((w.verb, format!("Need {} gold.", w.cost)))
                 }
                 exploration.objects.push(Visible {
                     person: None,
                     name: w.name.clone(),
-                    state: state.to_owned(),
-                    detail: None,
+                    state: if done {
+                        format!("{} · Examine to recall what happened.", w.name)
+                    } else {
+                        state.to_owned()
+                    },
+                    detail: done.then(|| state.to_owned()),
                     aliases: vec![],
                     actions,
                     unavailable,
@@ -438,8 +444,9 @@ pub fn project(
                         .iter()
                         .position(|o| o.state.is_some() && o.id == *k)
                 });
-                let state = format!("{label} is here.");
                 let disclosed = person.introduction.is_none() || game.story.met.contains(id);
+                let name = if disclosed { &person.name } else { label };
+                let state = format!("{name} is here.");
                 let aliases: Vec<_> = (disclosed && person.title.is_some())
                     .then(|| person.name.clone())
                     .into_iter()
@@ -766,12 +773,15 @@ pub fn project(
                 }
             }
             let mut paragraph = String::new();
-            for object in &exploration.objects {
-                if paragraph.len() + object.state.len() + 1 > 200 {
+            for (index, object) in exploration.objects.iter().enumerate() {
+                if resolved.contains(&index) {
+                    continue;
+                }
+                if !paragraph.is_empty() && paragraph.len() + object.state.len() + 2 > 200 {
                     log.push(std::mem::take(&mut paragraph))
                 }
                 if !paragraph.is_empty() {
-                    paragraph.push(' ')
+                    paragraph.push_str("\n\n")
                 }
                 paragraph.push_str(&object.state)
             }
@@ -1563,6 +1573,56 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
 mod tests {
     use super::*;
     use engine::creation::Draft;
+    #[test]
+    fn revisiting_field_work_keeps_results_for_examination() {
+        use Direction::*;
+        let creation = game_content::load("../../content").unwrap();
+        let data = creation.data();
+        let mut book = game_content::load_play("../../content", data).unwrap();
+        // A first hint larger than the paragraph grouping target must stand
+        // alone without emitting an empty (invalid) scene log entry.
+        let culvert = book.adventures.iter_mut().find(|a| a.id == 101).unwrap();
+        let action = culvert
+            .rooms
+            .iter_mut()
+            .flat_map(|room| &mut room.work)
+            .find(|w| w.id == "bait")
+            .unwrap();
+        action.hint = "Look along the arch. ".repeat(10) + &action.hint;
+        let class = &book.classes[0];
+        let build = data.recommend("human", &class.id, None).unwrap();
+        let (actor, grants) = data.resolve(&build).unwrap();
+        let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+        let mut game = Game::new(hero, 0, &book);
+        let play = |game: &mut Game, cmd| {
+            let events = game.apply(&book, cmd).unwrap();
+            let view = project(&book, game, 1, &events, false).unwrap();
+            assert!(view.valid());
+            view.log.join("\n")
+        };
+        play(&mut game, Command::Story(101));
+        let arrival = play(&mut game, Command::Walk(East));
+        let work = game.field_actions(&book).next().unwrap();
+        assert!(arrival.contains(&work.hint));
+        assert!(play(&mut game, Command::Interact(0, work.verb)).contains(&work.result));
+        play(&mut game, Command::Walk(South));
+        let joint = game.field_actions(&book).next().unwrap();
+        assert!(play(&mut game, Command::Interact(0, joint.verb)).contains(&joint.result));
+        play(&mut game, Command::Walk(East));
+        let ledge = play(&mut game, Command::Walk(East));
+        let options: Vec<_> = game.field_actions(&book).collect();
+        assert!(options.len() >= 2);
+        for option in &options {
+            assert!(ledge.lines().any(|line| line == option.hint));
+        }
+        play(&mut game, Command::Interact(0, options[0].verb));
+        play(&mut game, Command::Walk(West));
+        assert!(!play(&mut game, Command::Walk(West)).contains(&joint.result));
+        let revisit = play(&mut game, Command::Walk(North));
+        assert!(!revisit.contains(&work.result));
+        assert!(play(&mut game, Command::Interact(0, Verb::Examine)).contains(&work.result));
+    }
+
     #[test]
     fn journal_reveals_only_known_links_and_committed_outcome() {
         use protocol::play::JournalEntry;

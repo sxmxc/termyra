@@ -8,7 +8,7 @@ use ratatui::{
     },
     widgets::{LineGauge, List, ListState, Tabs},
 };
-fn regions(area: Rect) -> [Rect; 4] {
+fn regions(area: Rect, contacts: bool) -> [Rect; 4] {
     let side = 29 + area.width.saturating_sub(76).saturating_mul(9) / 32;
     let illustrated = area.width >= 128 && area.height >= 31;
     let side = if illustrated { side.min(36) } else { side };
@@ -18,6 +18,9 @@ fn regions(area: Rect) -> [Rect; 4] {
     let split = Layout::vertical([
         if illustrated {
             Length(19.max(area.height / 2))
+        } else if contacts && area.height < 26 {
+            // Keep six names beside a four-line portrait on the compact grid.
+            Length(13)
         } else {
             Fill(1)
         },
@@ -116,7 +119,7 @@ impl Play {
         let chat = &self.social;
         let full = area.width >= 76 && area.height >= 20;
         let [services, hero, history, people] = if full {
-            regions(area)
+            regions(area, self.reading.people)
         } else if area.width >= 60 {
             let [a, b] = Layout::horizontal([Fill(1), Length(25)])
                 .spacing(1)
@@ -665,8 +668,10 @@ impl Play {
 }
 #[test]
 fn reference_panels() {
+    let [contacts, _, chat, _] = regions(Rect::new(2, 1, 76, 20), true);
+    assert_eq!((contacts.height, chat.height), (13, 7));
     assert_eq!(
-        regions(Rect::new(2, 1, 76, 20)),
+        regions(Rect::new(2, 1, 76, 20), false),
         [
             Rect::new(2, 1, 46, 10),
             Rect::new(49, 1, 29, 10),
@@ -675,7 +680,7 @@ fn reference_panels() {
         ]
     );
     assert_eq!(
-        regions(Rect::new(2, 1, 108, 26)),
+        regions(Rect::new(2, 1, 108, 26), false),
         [
             Rect::new(2, 1, 69, 13),
             Rect::new(72, 1, 38, 13),

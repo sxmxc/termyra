@@ -230,21 +230,23 @@ impl Play {
             }
             let log = panel(f, history, t, "DUNGEON MASTER", false);
             let mut lines = vec![];
-            lines.extend(self.prompt.log.iter().map(|entry| {
+            for entry in &self.prompt.log {
                 use crate::accounts::play::FeedLine;
                 match entry {
-                    FeedLine::Text(v) => Line::styled(
-                        v.clone(),
+                    FeedLine::Text(v) => lines.extend(paragraphs(
+                        v,
                         if v.starts_with("> ") {
                             t.action
                         } else {
                             t.muted
                         },
-                    ),
-                    FeedLine::Check(c) => check_line(t, c, self.settings.detailed_rolls),
+                    )),
+                    FeedLine::Check(c) => {
+                        lines.push(check_line(t, c, self.settings.detailed_rolls))
+                    }
                 }
-            }));
-            lines.extend(e.recent.iter().map(|s| Line::styled(s.clone(), t.muted)));
+            }
+            lines.extend(e.recent.iter().flat_map(|s| paragraphs(s, t.muted)));
             if let Some(c) = e.outcome.as_ref().and_then(|o| o.check.as_ref()) {
                 lines.push(check_line(t, c, self.settings.detailed_rolls))
             }

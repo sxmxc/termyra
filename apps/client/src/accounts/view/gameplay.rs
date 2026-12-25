@@ -189,13 +189,13 @@ impl Play {
     }
 }
 
-/// A die face is distinct from an initiative total or a derived modifier.
 fn paragraphs(text: &str, style: ratatui::style::Color) -> Vec<Line<'static>> {
     text.split('\n')
         .map(|s| Line::styled(s.to_owned(), style))
         .collect()
 }
 
+/// A die face is distinct from an initiative total or a derived modifier.
 fn die(t: &Theme, face: i16) -> Span<'static> {
     use ratatui::style::Modifier;
     use theme::Depth;
