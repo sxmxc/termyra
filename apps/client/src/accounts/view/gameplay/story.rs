@@ -302,15 +302,6 @@ impl Play {
         if let Some(d) = &story.dialogue {
             let area = panel(f, area, t, &d.speaker, true);
             let area = Art::beside(f, t, &format!("npc/{}", d.person), area, 68);
-            let selected = d.responses.get(self.reading.reply);
-            let preview = Paragraph::new(match selected {
-                Some((_, text, Some(skill))) => format!("[{skill}] {text}"),
-                Some((_, text, None)) => text.clone(),
-                None => "[Enter] Leave".into(),
-            })
-            .wrap(Wrap { trim: true })
-            .style(t.title);
-            let depth = preview.line_count(area.width) as u16;
             let choices: Vec<_> = d
                 .responses
                 .iter()
@@ -320,16 +311,21 @@ impl Play {
                     None => format!("{}. {label}", i + 1),
                 })
                 .collect();
-            let rows = choices
-                .iter()
-                .map(|s| choice_height(s, area.width))
-                .sum::<u16>();
-            let [body, options, detail] = Layout::vertical([
-                Fill(1),
-                Length(rows.min((area.height / 3).max(depth + 1))),
-                Length(depth.max(2).min(area.height / 2)),
-            ])
-            .areas(area);
+            // The numbered row includes the skill and wraps inside its marker.
+            // Always give the selected reply enough room to be read in place.
+            let option_rows = if choices.is_empty() {
+                1
+            } else {
+                let selected = choices
+                    .get(self.reading.reply)
+                    .map_or(0, |label| choice_height(label, area.width));
+                let rows = choices
+                    .iter()
+                    .map(|label| choice_height(label, area.width))
+                    .sum::<u16>();
+                rows.min((area.height / 3).max(selected))
+            };
+            let [body, options] = Layout::vertical([Fill(1), Length(option_rows)]).areas(area);
             let mut lines: Vec<_> = self
                 .reading
                 .history
@@ -383,8 +379,11 @@ impl Play {
                 ));
             }
             reading(f, body, lines, &self.reading.scroll, t);
-            self.choices(f, options, t, choices, self.reading.reply);
-            f.render_widget(preview, detail);
+            if choices.is_empty() {
+                f.render_widget(Line::styled("[Enter] Leave", t.title), options);
+            } else {
+                self.choices(f, options, t, choices, self.reading.reply);
+            }
         } else if self.reading.journal {
             let area = panel(f, area, t, "JOURNAL", true);
             self.journal(f, area, t);
@@ -421,9 +420,69 @@ fn xp_bar(thresholds: &[u32; 20], xp: u64, width: usize, filling: bool) -> Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn tavern() -> Play {
+        Play::new(
+            serde_json::from_str(include_str!("../../../../../../tests/support/tavern.json"))
+                .unwrap(),
+            protocol::roster::Sheet {
+                profile: None,
+                id: "1".into(),
+                attributes: [10; 6],
+                pronouns: None,
+                items: 0,
+                trained: 0,
+            },
+        )
+    }
+
+    #[test]
+    fn selected_reply_wraps_once_with_its_skill_and_pointer_target() {
+        use protocol::play::{Dialogue, Utterance};
+        use ratatui::{Terminal, backend::TestBackend};
+        let mut p = tavern();
+        p.scene.story.dialogue = Some(Dialogue {
+            person: 1,
+            speaker: "Guide".into(),
+            roll: None,
+            lines: vec![Utterance::Speech("Ready?".into())],
+            responses: vec![
+                ("yes".into(), "Yes.".into(), None),
+                ("wait".into(), "Wait until the water falls low enough to see the stone steps on the other side of the channel.".into(), Some("Survival".into())),
+            ],
+        });
+        assert!(p.read_input(crate::accounts::KeyCode::Down).is_none());
+        let theme = Theme::detect();
+        for (width, height) in [(36, 14), (80, 24), (120, 32)] {
+            let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+            p.social.targets.borrow_mut().clear();
+            let frame = terminal
+                .draw(|f| p.story_panel(f, f.area(), &theme))
+                .unwrap();
+            let grid = frame
+                .buffer
+                .content
+                .iter()
+                .map(|cell| cell.symbol())
+                .collect::<String>();
+            for text in ["Ready?", "> 2. [Survival]", "Wait", "channel."] {
+                assert_eq!(grid.matches(text).count(), 1, "{grid}");
+            }
+            assert!(
+                p.social
+                    .targets
+                    .borrow()
+                    .iter()
+                    .any(|(row, label, action)| {
+                        action == "story:1"
+                            && label.ends_with("channel.")
+                            && row.height == choice_height(label, row.width)
+                    })
+            );
+        }
+    }
+
     #[test]
     fn every_opening_can_be_read_on_a_compact_grid() {
-        use protocol::roster::Sheet;
         use ratatui::{Terminal, backend::TestBackend};
         let story = |directory: &str| {
             std::fs::read_dir(format!("../../content/{directory}"))
@@ -442,18 +501,7 @@ mod tests {
         let (races, jobs, classes) = (story("races"), story("backgrounds"), story("classes"));
         let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
         let theme = Theme::detect();
-        let mut p = Play::new(
-            serde_json::from_str(include_str!("../../../../../../tests/support/tavern.json"))
-                .unwrap(),
-            Sheet {
-                profile: None,
-                id: "1".into(),
-                attributes: [10; 6],
-                pronouns: None,
-                items: 0,
-                trained: 0,
-            },
-        );
+        let mut p = tavern();
         p.reading.revealed = 2;
         p.scene.story.opening = true;
         let mut count = 0;
