@@ -160,7 +160,7 @@ pub fn compatible_play(old: Value, new: Value) -> Option<bool> {
 }
 
 #[cfg(test)]
-const FIELD_RELEASE: &str = "7442a536847fd6cff6476979f5e8702c2b6ba26f07d8bbb128dc23a007293d8e";
+const FIELD_RELEASE: &str = "cce3ac73b3eafba073e391db7e8bdc84c2865e79cb90b8f72531f154de765da2";
 
 // Match stable IDs at their original owner. Removing the additions must
 // reproduce the earlier ordering and every existing mechanical field.
@@ -255,6 +255,9 @@ fn story_prose(s: &mut Value) -> Option<()> {
                     if let Some(c) = w.get_mut("check").and_then(Value::as_object_mut) {
                         c.remove("failure");
                     }
+                    // Field commands use the placement slot and verb. Only the
+                    // decision ID persists, never the displayed target name.
+                    w.as_object_mut()?.remove("name");
                     w.as_object_mut()?.remove("hint");
                     w.as_object_mut()?.remove("result");
                 }
@@ -303,7 +306,7 @@ mod tests {
         let original = serde_json::to_value(book).unwrap();
         assert_eq!(
             fingerprint(&mechanical(original.clone()).unwrap()).unwrap(),
-            "2d51c024c597d6374c439eb22f799d17d410ab4691b7dc7a68bb68d07511f488",
+            "d8cbe49dad7e7491a3071e01931080c2a151e3156fe811f9c319dddf066e475b",
             "review the populated upgrade before changing the shipped mechanics"
         );
         assert_eq!(

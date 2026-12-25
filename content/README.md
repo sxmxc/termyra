@@ -51,7 +51,7 @@ Application versions identify independently released binaries. Protocol numbers 
 
 | Change | Operator action |
 | --- | --- |
-| Reworded dialogue, tavern or entity names, incident titles, room descriptions, equipment flavor, technique messages, ability display labels or Rust narration | Rebuild the affected application. New interactions use the new wording. Saved journal text can retain the original. |
+| Reworded dialogue, tavern or entity names, field action target names, incident titles, room descriptions, equipment flavor, technique messages, ability display labels or Rust narration | Rebuild the affected application. New interactions use the new wording. Saved journal text can retain the original. |
 | Market prices, resale, hiring and storage upgrade fees | Rebuild realms. New quotes use current prices. Buyback keeps the recorded price. Use the original build for exact historical trade replay. |
 | Fresh independent NPCs with dialogue, independent employer postings, standalone quests, campaigns or appended chapters and chapter entries using only new quests, adventures, new gameplay options, or previously unused enemy or equipment IDs outside existing pools | Rebuild realms. Startup registers the added IDs and updates save references atomically. Removing them later is incompatible. |
 | Added or removed entity reading, entity dialogue, blocked interactions, proposals, inscriptions or accords, new adventure pools, changed weights, enemy stats, ability costs, rewards or existing item effects | Change the play release and coordinate rules and content. Ordered draws, issued contracts, active encounters and replay depend on these definitions. The current loader also fixes the skill count and unlock slots. |

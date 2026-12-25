@@ -86,6 +86,33 @@ impl Tree {
     }
 }
 #[test]
+fn field_labels_are_editorial_but_verbs_are_pinned() {
+    use termyra_content::compatible_play;
+
+    let t = Tree::new();
+    let creation = load(&t.0).unwrap();
+    let read = || json!(termyra_content::load_play(&t.0, creation.data()).unwrap());
+    let edit = |field: &str, value: &str| {
+        t.edit("play/adventures/relief.json", |v| {
+            let action = &mut v[0]["rooms"][1]["work"][1];
+            assert_eq!(action["id"], "oats");
+            action[field] = value.into();
+        });
+    };
+    edit("name", "wet oats");
+    let previous = read();
+    edit("name", "grain porters");
+    let revised = read();
+    assert_eq!(
+        compatible_play(previous.clone(), revised.clone()),
+        Some(false)
+    );
+    assert_eq!(compatible_play(revised.clone(), previous), Some(false));
+    edit("verb", "move");
+    assert_eq!(compatible_play(revised, read()), None);
+}
+
+#[test]
 fn long_narrative_is_editorial_and_bounded() {
     let t = Tree::new();
     let creation = load(&t.0).unwrap();
