@@ -211,6 +211,6 @@ For substantial narrative work, delegate in order to the [project agents](.codex
 3. Have `narrative_editor` read independently and edit the assigned scenes.
 4. Give `narrative_reviewer` a fresh context with the playable route and starting state. Withhold explanations and prior findings until after the first impression.
 
-The coordinator owns scope, integration, conflict resolution and verification. Use the full sequence for a campaign rewrite and direct edits for typos. Parallelize independent work only with disjoint writes. Resolve substantive findings and finish when the work is ready.
+The coordinator owns campaign direction, recurring cast assignments, integration, conflict resolution and verification across chapters. Give reviewers a fresh context and let them choose their own route. Use the full sequence for a campaign rewrite and direct edits for typos. Parallelize independent work only with disjoint writes. Resolve substantive findings and finish when the work is ready.
 
 Codex inherits the parent sandbox. For enforced read-only continuity and review, delegate from `codex --sandbox read-only`. Use `codex --sandbox workspace-write` for authorized writing and editing. In a writable session the no-edit instructions alone cannot enforce isolation.

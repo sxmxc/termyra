@@ -73,6 +73,8 @@ These observations guide priorities. The reviews involved different characters a
 
 The owner accepted and closed P8-01 after independent review of play 26, including its architecture, persistent field work, conditional routes, later consequences, playable crossing and homecoming.
 
+The owner accepted and closed the Opening and Lastbridge narrative rewrite at v34.
+
 [The Roads Below](design/narrative/roads-below.md) now has nineteen authored expeditions. Preserve the [canon](design/narrative/README.md), identities, existing decisions, five chapters, five resolutions and supported combinations. Use the following P8 pacing estimates in place of the earlier chapter ranges for planning. Neither expedition count nor level determines access or acceptance.
 
 | Chapter | Approximate levels |
