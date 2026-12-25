@@ -436,6 +436,27 @@ mod tests {
     }
 
     #[test]
+    fn bestiary_distinguishes_unknown_traits_from_observed_damage() {
+        use protocol::play::{Affinity, Element, JournalEntry, Role};
+        let mut p = tavern();
+        p.scene.story.journal = vec![JournalEntry::Creature {
+            species: "moth".into(),
+            name: "Shroud Moth".into(),
+            role: Role::Controller,
+            ranged: false,
+            known: vec![],
+        }];
+        let facts = p.pages(4)[0].facts.join(" ");
+        assert!(facts.contains("haven’t seen") && !facts.contains("Sonic"));
+        let JournalEntry::Creature { known, .. } = &mut p.scene.story.journal[0] else {
+            unreachable!()
+        };
+        known.push((Element::Sonic, Affinity::Weak));
+        let facts = p.pages(4)[0].facts.join(" ");
+        assert!(facts.contains("Weak to Sonic damage.") && !facts.contains("haven’t seen"));
+    }
+
+    #[test]
     fn selected_reply_wraps_once_with_its_skill_and_pointer_target() {
         use protocol::play::{Dialogue, Utterance};
         use ratatui::{Terminal, backend::TestBackend};

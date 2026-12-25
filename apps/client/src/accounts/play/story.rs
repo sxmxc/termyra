@@ -73,19 +73,27 @@ impl Play {
                     known,
                 } if section == 4 => {
                     let mut facts = vec![
-                        format!("Role   {role:?}"),
+                        format!("Battle role · {role:?}"),
                         if *ranged {
-                            "Can target any rank."
+                            "Can reach your back rank even with someone in front."
                         } else {
-                            "Attacks the front rank."
+                            "Targets the front rank."
                         }
                         .into(),
                     ];
                     if known.is_empty() {
-                        facts.push("No elemental traits observed.".into());
+                        facts.push(
+                            "You haven’t seen a weakness, resistance or immunity yet.".into(),
+                        );
                     }
                     for (element, affinity) in known {
-                        facts.push(format!("{affinity:?} · {element:?}"));
+                        use protocol::play::Affinity;
+                        let response = match affinity {
+                            Affinity::Weak => "Weak to",
+                            Affinity::Resist => "Resists",
+                            Affinity::Immune => "Immune to",
+                        };
+                        facts.push(format!("{response} {element:?} damage."));
                     }
                     pages.push(Page {
                         art: Some(format!("enemy/{species}")),
