@@ -229,7 +229,30 @@ impl Expedition {
         };
         let exhausted = "Failed. No further attempt here.";
         let finished = "Already done.";
-        let reason = |done| if done { finished } else { exhausted };
+        // Eligibility returns early for an obstructed subject, before any
+        // contact can spend an attempt. Report the same prerequisite here.
+        let reason = |done, attempt| {
+            if done {
+                finished
+            } else if obstruction.is_some() || !o.tried.contains(&attempt) {
+                state.as_str()
+            } else {
+                exhausted
+            }
+        };
+        let move_failure = |slot| {
+            if self.relevant_force(r, slot)
+                && self.handler_subjects().any(|o| {
+                    o.state.as_ref().is_some_and(|s| s.helped == Some(false))
+                        && !o.tried.contains(&Calm)
+                })
+                && !self.handler_help()
+            {
+                "Failed. More help could change the odds."
+            } else {
+                exhausted
+            }
+        };
         if let Some(text) = &d.reading {
             explain(&[Read], if obstruction.is_some() { &state } else { text })
         }
@@ -239,56 +262,47 @@ impl Expedition {
         if !d.blocked.is_empty() && s.source.is_some() {
             explain(
                 &[Free],
-                if obstruction.is_none() {
-                    finished
-                } else {
-                    "Blocked. The restraint must move first."
+                match obstruction {
+                    None => finished,
+                    Some(n) if r.objects[usize::from(n)].tried.contains(&Move) => {
+                        move_failure(usize::from(n))
+                    }
+                    Some(_) => &state,
                 },
             )
         }
         if let Some(done) = s.helped {
-            explain(&[Calm, Help], reason(done))
+            explain(&[Calm, Help], reason(done, Calm))
         }
         if let Some(done) = s.disabled {
-            explain(&[Secure, Disarm], reason(done))
+            explain(&[Secure, Disarm], reason(done, Disarm))
         }
         if let Some(done) = s.cleared {
             explain(
                 &[Move],
-                if !done
-                    && self.relevant_force(r, slot)
-                    && self.handler_subjects().any(|o| {
-                        o.state.as_ref().is_some_and(|s| s.helped == Some(false))
-                            && !o.tried.contains(&Calm)
-                    })
-                    && !self.handler_help()
-                {
-                    "Failed. More help could change the odds."
+                if !done && obstruction.is_none() && o.tried.contains(&Move) {
+                    move_failure(slot)
                 } else {
-                    reason(done)
+                    reason(done, Move)
                 },
             )
         }
         if let Some(done) = s.proven {
             explain(
                 &[Investigate],
-                if obstruction.is_some() {
-                    &state
-                } else if !done {
+                if !done && obstruction.is_none() && o.tried.contains(&Investigate) {
                     "Failed. New testimony could help."
                 } else {
-                    finished
+                    reason(done, Investigate)
                 },
             )
         }
         if let Some(value) = s.disposition {
             let done = value != Disposition::Unwilling;
-            let why = if done {
-                finished
-            } else if !o.tried.contains(&Talk) {
+            let why = if !done && obstruction.is_none() && !o.tried.contains(&Talk) {
                 "Hear their side first."
             } else {
-                exhausted
+                reason(done, Persuade)
             };
             explain(&[Persuade], why);
             if done {
@@ -297,7 +311,7 @@ impl Expedition {
             if s.reference.is_some() {
                 explain(
                     &[Present],
-                    if !done && o.tried.contains(&Talk) {
+                    if !done && obstruction.is_none() && o.tried.contains(&Talk) {
                         "You haven’t read the document."
                     } else {
                         why
@@ -620,7 +634,7 @@ impl Expedition {
     pub fn assignment(&self, b: &Book, complete: bool) -> Option<String> {
         if let Some(a) = self.spec.adventure(b) {
             return Some(if complete {
-                format!("{} · Complete", a.objective)
+                format!("{} · Complete · return for settlement", a.name)
             } else {
                 a.objective.clone()
             });
@@ -666,6 +680,8 @@ impl Expedition {
         {
             return Some(offer.proposal(b)?.to_owned());
         }
-        offer.other_terms(b).or_else(|| offer.request(b))
+        self.accord_hint(b)
+            .or_else(|| offer.other_terms(b))
+            .or_else(|| offer.request(b))
     }
 }

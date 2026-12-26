@@ -1456,6 +1456,9 @@ async fn story_recovery_and_duplicate_settlement(pool: PgPool) {
     let world = World::load(&pool, "west", catalogue()).await.unwrap();
     let resumed = roster.enter(id).await.unwrap();
     let scene = play(&resumed, &world, id, None).await.unwrap();
+    assert_eq!(scene.log[0], format!("Resumed at {}.", scene.location));
+    assert!(scene.log.contains(&scene.description));
+    assert_eq!(before, load_expedition(&pool).await);
     assert_eq!(
         scene.story.dialogue.unwrap().lines[0].text(),
         "Then we can cross."

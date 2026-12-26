@@ -777,12 +777,12 @@ impl Offer {
         let alternative = match f.alternative {
             Some(Alternative::Survey) => " or map all but one room and reach the entrance",
             Some(Alternative::Patrol) => " or clear the patrols",
-            None if f.accord.is_some() => " or reach an accord",
+            None if f.accord.is_some() => " or gather evidence upstairs for an accord",
             None => "",
         };
         Some(format!("{}{alternative}.", self.task(b)?))
     }
-    pub(in crate::adventure) fn employer<'a>(&self, b: &'a Book) -> Option<&'a Employer> {
+    pub fn employer<'a>(&self, b: &'a Book) -> Option<&'a Employer> {
         Some(self.plan(b)?.employer)
     }
     pub(super) fn conclusion<'a>(&self, b: &'a Book) -> Option<&'a str> {

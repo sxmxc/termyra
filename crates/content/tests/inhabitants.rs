@@ -121,6 +121,41 @@ fn every_destination_is_replayable_without_a_quest() {
 }
 
 #[test]
+fn stationary_sentries_detect_without_pursuing_even_after_reload() {
+    let (b, hero) = setup();
+    let mut game = Game::new(hero, 0, &b);
+    let archive = game
+        .destinations(&b)
+        .into_iter()
+        .find(|e| e.spec.family == "archive")
+        .unwrap();
+    game.apply(&b, Command::Depart(archive.id)).unwrap();
+    let Context::Dungeon(r) = &mut game.context else {
+        unreachable!()
+    };
+    r.groups.clear();
+    let link = r.paths.iter_mut().find(|p| !p.ends.contains(&0)).unwrap();
+    let [site, home] = link.ends;
+    r.position = site;
+    r.rooms[site].visited = true;
+    link.barrier = Barrier::Open;
+    link.visible = true;
+    r.place_group(&b, home, "seal").unwrap();
+    game.apply(&b, Command::Wait).unwrap();
+    let Context::Dungeon(r) = &mut game.context else {
+        unreachable!()
+    };
+    assert!(!r.groups[0].attention.unwrap().pursuing);
+    // Previously saved sighting, before the stationary check.
+    r.groups[0].attention.as_mut().unwrap().pursuing = true;
+    let mut resumed: Game = serde_json::from_slice(&serde_json::to_vec(&game).unwrap()).unwrap();
+    assert!(!run(&resumed).can_close(&b, &run(&resumed).groups[0]));
+    resumed.apply(&b, Command::Wait).unwrap();
+    assert_eq!(run(&resumed).groups[0].location, home);
+    assert!(!run(&resumed).groups[0].attention.unwrap().pursuing);
+}
+
+#[test]
 fn one_position_two_choices_and_no_credit_for_rival_victory() {
     use Direction::*;
     let (mut b, mut h) = setup();
@@ -170,6 +205,7 @@ fn one_position_two_choices_and_no_credit_for_rival_victory() {
     r.place_group(&b, 5, "rat").unwrap();
     g.apply(&b, Command::Wait).unwrap();
     assert!(run(&g).groups[0].attention.unwrap().pursuing);
+    assert!(run(&g).can_close(&b, &run(&g).groups[0]));
     let mut stay = g.clone();
     stay.apply(&b, Command::Wait).unwrap();
     assert_eq!(run(&stay).groups[0].location, 2);

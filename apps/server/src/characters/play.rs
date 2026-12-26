@@ -191,12 +191,14 @@ impl Session<'_> {
             return Err(Error::Unavailable);
         }
         let reading = decision.is_none();
+        let mut previous = Vec::new();
         if let Some((expected, action)) = decision {
             if expected == rev {
                 rev = rev.checked_add(1).ok_or(Error::Unavailable)?;
                 let encoded = json(&action)?;
                 let command = scene::command(action);
                 let departing = matches!(command, Command::Depart(_) | Command::Story(_));
+                previous = scene::sightings(book, &game);
                 events = game
                     .apply_in_realm(book, command, hard)
                     .map_err(|_| Error::ActionUnavailable)?;
@@ -225,7 +227,14 @@ impl Session<'_> {
                 }
             }
         }
-        let mut view = scene::project(book, &game, rev, &events, hard)?;
+        let mut view = scene::project_after(
+            book,
+            &game,
+            rev,
+            &events,
+            hard,
+            (!reading).then_some(previous.as_slice()),
+        )?;
         if reading {
             view.story.service = None;
         }

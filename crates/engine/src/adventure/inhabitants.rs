@@ -248,6 +248,34 @@ impl Expedition {
             })
             .map(|(i, _)| i)
     }
+    fn travel_exits<'a>(
+        &'a self,
+        g: &Group,
+        p: &'a Population,
+    ) -> impl Iterator<Item = usize> + Clone + 'a {
+        let territory = self.distances_from(g.home, false);
+        self.neighbors(g.location).into_iter().filter(move |&room| {
+            room != 0
+                && territory[room] <= usize::from(p.radius)
+                && self
+                    .encounter
+                    .as_ref()
+                    .is_none_or(|b| room != self.position && room != b.exit)
+        })
+    }
+    /// Saved attention records what a group detected. Even a pursuing
+    /// group can be held at the edge of its territory or a protected room.
+    pub fn can_close(&self, book: &Book, g: &Group) -> bool {
+        let (Some(a), Some(p)) = (g.attention, g.population(self.spec.definition(book))) else {
+            return false;
+        };
+        if p.pursuit == 0 || p.radius == 0 || a.room == g.location {
+            return false;
+        }
+        let toward = self.distances_from(a.room, false);
+        self.travel_exits(g, p)
+            .any(|x| toward[x] < toward[g.location])
+    }
     fn respond(&self, i: usize, book: &Book, noise: u8, heard: usize, previous: usize) -> Response {
         let g = &self.groups[i];
         let Some(p) = g.population(self.spec.definition(book)) else {
@@ -255,7 +283,9 @@ impl Expedition {
         };
         let here = g.location;
         let sees = g.attitude == Attitude::Hostile && self.visible(here, self.position);
-        let following = g.attention.is_some_and(|a| a.pursuing) && self.visible(here, previous);
+        let mobile = p.pursuit > 0 && p.radius > 0;
+        let following =
+            mobile && g.attention.is_some_and(|a| a.pursuing) && self.visible(here, previous);
         let hears = heard <= usize::from(noise.min(p.hearing)) && noise > 0 && p.investigate;
         if heard > 2 && g.attention.is_none() && !following && here == g.home {
             return Response::default();
@@ -265,15 +295,7 @@ impl Expedition {
             .filter(|(j, r)| *j != i && self.visible(here, r.location) && self.rivals(book, i, *j))
             .min_by_key(|(j, r)| (r.location != here, *j));
         let mut next = Response::default();
-        let territory = self.distances_from(g.home, false);
-        let exits = self.neighbors(here).into_iter().filter(|&room| {
-            room != 0
-                && territory[room] <= usize::from(p.radius)
-                && self
-                    .encounter
-                    .as_ref()
-                    .is_none_or(|b| room != self.position && room != b.exit)
-        });
+        let exits = self.travel_exits(g, p);
         let dest = if let Some((j, r)) = rival {
             let level = self.spec.level();
             if p.cautious && 2 * r.strength(book, level) >= 3 * g.strength(book, level) {
@@ -302,7 +324,7 @@ impl Expedition {
             next.attention = Some(Attention {
                 room,
                 remaining: p.pursuit,
-                pursuing: sees || following,
+                pursuing: mobile && (sees || following),
             });
             // Detection is visible for one decision before a mobile group closes.
             if g.attention.is_none() || p.pursuit == 0 {

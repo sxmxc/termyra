@@ -50,6 +50,15 @@ pub struct Specialization {
     pub directions: [Feature; 2],
     pub capstone: [Feature; 2],
 }
+impl Specialization {
+    pub fn capstone_label(&self) -> String {
+        match self.capstone {
+            [a, b] if a == b => format!("{} twice", a.label()),
+            [a, b] => format!("{} and {}", a.label(), b.label()),
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
 pub enum Feature {
     Strike,
@@ -203,6 +212,19 @@ impl Progression {
     pub(super) fn floor(&self, xp: u64) -> u64 {
         u64::from(self.thresholds[usize::from(self.earned(xp).saturating_sub(3))])
     }
+    /// Announce automatic gains from the same promotion used by the review.
+    /// A plan with unresolved decisions can promise only categories of rewards.
+    pub fn pending_gains(&self, hero: &Hero, earned: u8, b: &Book) -> String {
+        if earned == hero.level + 1
+            && !self.decision(earned)
+            && let Ok(step) = self.raise(&mut hero.clone(), 0, b)
+            && !step.gains.is_empty()
+        {
+            return step.gains.join(" · ");
+        }
+        self.opportunities(hero.level, earned)
+    }
+
     pub fn opportunities(&self, from: u8, earned: u8) -> String {
         let mut labels = vec![];
         for l in from + 1..=earned {
@@ -378,7 +400,7 @@ impl Progression {
             for (index, path) in school.paths.iter().enumerate() {
                 option(Pick::Path(index));
                 let mut label = format!(
-                    "{} · {} · {} +2 · {} · L{second} {} · L{fork} {} or {} · L{cap} {} and {}",
+                    "{} · {} · {} +2 · {} · L{second} {} · L{fork} {} or {} · L{cap} {}",
                     path.id.replace('_', " "),
                     path.description,
                     path.skill,
@@ -386,8 +408,7 @@ impl Progression {
                     path.late.label(),
                     path.directions[0].label(),
                     path.directions[1].label(),
-                    path.capstone[0].label(),
-                    path.capstone[1].label()
+                    path.capstone_label()
                 );
                 for skill in class
                     .skills
@@ -490,7 +511,7 @@ impl Progression {
                 h.development = Some(pick);
             }
             if level == cap {
-                gains.push(format!("{} · Capstone", path.id));
+                gains.push(format!("{} · Capstone", path.id.replace('_', " ")));
                 features.extend(path.capstone)
             }
         }
@@ -501,14 +522,26 @@ impl Progression {
         {
             gains.push(format!("Learn {}", skill.name));
         }
+        if level == cap {
+            for skill in &class.skills {
+                if let Some(Rider::Aegis(n)) = skill.capstone_rider
+                    && (skill.path.is_none() || skill.path == h.path)
+                {
+                    gains.push(format!("{} · Ward {n}", skill.name));
+                }
+            }
+        }
         let new_con = modifier(h.attributes[2]);
         let mut gain =
             (class.hit_die as i16 / 2 + 1 + new_con).max(1) + (new_con - con) * i16::from(h.level);
-        for f in features {
-            if f == Feature::Vitality {
+        for f in &features {
+            if *f == Feature::Vitality {
                 gain += 4
             }
-            gains.push(f.label().into())
+        }
+        match features.as_slice() {
+            [a, b] if a == b => gains.push(format!("{} twice", a.label())),
+            _ => gains.extend(features.into_iter().map(|f| f.label().to_owned())),
         }
         let hp = h.max_hp;
         let prof = h.proficiency;

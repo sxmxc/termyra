@@ -93,20 +93,13 @@ pub(super) fn history(events: &[Event], hard: bool, book: &Book) -> Vec<String> 
                 _ => {}
             },
             Event::Interaction(out) => {
-                if let Some((leader, helper)) = &out.participants {
-                    log.push(match helper {
-                        Some(name) => format!("{leader} leads. {name} assists (advantage)."),
-                        None => format!("{leader} leads."),
-                    });
+                if let Some((leader, Some(helper))) = &out.participants {
+                    log.push(format!("{leader} leads. {helper} assists (advantage)."));
                 }
                 log.push(out.text.clone());
                 log.extend(out.followup.iter().cloned());
             }
-            Event::Arrived { revisit, .. } => {
-                if *revisit {
-                    log.push("You retrace your steps.".into())
-                }
-            }
+            Event::Arrived { .. } => {}
             Event::Returned {
                 gold,
                 xp,
@@ -224,12 +217,69 @@ fn party(game: &Game, book: &Book) -> Result<Vec<wire::PartyMember>, Error> {
         }))
         .collect()
 }
+// Compare the same perceived group across a command. A fresh read,
+// arrival or victory must still describe every visible threat.
+pub(super) fn sightings(book: &Book, game: &Game) -> Vec<(usize, String)> {
+    let Context::Dungeon(run) = &game.context else {
+        return vec![];
+    };
+    let mut visible = Vec::new();
+    for (i, g) in run.groups.iter().enumerate() {
+        if !g.present() || Some(i) == run.engaged || !game.can_observe(book, g.location) {
+            continue;
+        }
+        let Some(who) = run
+            .survivor(i)
+            .and_then(|id| book.enemies.iter().find(|e| e.id == id))
+        else {
+            continue;
+        };
+        let where_at = run
+            .passages(run.position)
+            .iter()
+            .find(|p| run.rooms[run.position].at.step(p.dir) == run.rooms[g.location].at)
+            .map(|p| p.dir)
+            .map_or("Here".to_owned(), |d| format!("{d:?}"));
+        let count = g.roster().iter().filter(|f| f.hp > 0).count();
+        let state = if run.distracted(book, i) {
+            "fighting"
+        } else if g.attitude == Attitude::Hostile && g.location == run.position {
+            "about to attack · move now or fight"
+        } else if g.attention.is_some() && !run.can_close(book, g) {
+            "alert"
+        } else if g.attention.is_some_and(|a| a.pursuing) {
+            "in pursuit"
+        } else if g.attention.is_some() {
+            "investigating"
+        } else {
+            match g.attitude {
+                Attitude::Neutral => "wary",
+                Attitude::Friendly => "friendly",
+                Attitude::Hostile => "hostile",
+            }
+        };
+        visible.push((i, format!("{where_at} · {} ({count}) · {state}.", who.name)))
+    }
+    visible
+}
+
 pub fn project(
     book: &Book,
     game: &Game,
     revision: i64,
     events: &[Event],
     hard: bool,
+) -> Result<Scene, Error> {
+    project_after(book, game, revision, events, hard, Some(&[]))
+}
+
+pub(super) fn project_after(
+    book: &Book,
+    game: &Game,
+    revision: i64,
+    events: &[Event],
+    hard: bool,
+    previous: Option<&[(usize, String)]>,
 ) -> Result<Scene, Error> {
     use Move::*;
     let hero = game.acting_companion().map_or(&game.hero, |m| &m.hero);
@@ -266,11 +316,16 @@ pub fn project(
                 let guardian = quest.is_some_and(|q| q.goal == Goal::Explore);
                 let referral = quest.is_some_and(|q| q.followup);
                 let task = if quest.is_some() {
-                    format!(
-                        "{} · {}",
-                        e.spec.task(book).ok_or(Error::Unavailable)?,
-                        e.spec.name
-                    )
+                    let task = e.spec.task(book).ok_or(Error::Unavailable)?;
+                    let employer = e
+                        .spec
+                        .employer(book)
+                        .and_then(|e| e.npc)
+                        .and_then(|id| book.npcs.iter().find(|p| p.id == id));
+                    match employer {
+                        Some(p) => format!("{} · {task} · {}", p.name, e.spec.name),
+                        None => format!("{task} · {}", e.spec.name),
+                    }
                 } else {
                     e.spec.name.clone()
                 };
@@ -395,7 +450,7 @@ pub fn project(
                                 class: h.path.as_ref().unwrap_or(&h.class).replace('_', " "),
                                 from: h.level,
                                 earned,
-                                opportunities: book.progression.opportunities(h.level, earned),
+                                opportunities: book.progression.pending_gains(h, earned, book),
                             })
                         })
                         .collect(),
@@ -804,17 +859,27 @@ pub fn project(
             log.push("Level up available [L]".into());
         }
     }
-    if let PlayState::Expedition { exploration, .. } = &state {
-        let arrival = events.iter().find_map(|e| match e {
-            Event::Departed
-            | Event::Victory(_)
-            | Event::Combat(Some(wire::BattleResult::Victory), _) => Some(false),
-            Event::Arrived { revisit, .. } => Some(*revisit),
-            _ => None,
-        });
-        if let Some(revisit) = arrival {
+    let arrival = events.iter().find_map(|e| match e {
+        Event::Departed
+        | Event::Victory(_)
+        | Event::Combat(Some(wire::BattleResult::Victory), _) => Some(false),
+        Event::Arrived { revisit, .. } => Some(*revisit),
+        _ => None,
+    });
+    if let PlayState::Expedition {
+        exploration,
+        choices,
+        ..
+    } = &state
+    {
+        if previous.is_none() && arrival != Some(false) {
+            // A read after dialogue may have no public history. Rebuild the
+            // scene from the committed position without replaying any input.
+            log.insert(0, format!("Resumed at {location}."));
+            log.insert(1, description.clone());
+        } else if let Some(revisit) = arrival {
             if revisit {
-                log[0] = format!("Back at {location}.");
+                log.insert(0, format!("Back at {location}."));
             } else {
                 let entry = format!("{location}. {description}");
                 if entry.len() <= 200 {
@@ -838,6 +903,16 @@ pub fn project(
             }
             if !paragraph.is_empty() {
                 log.push(paragraph)
+            }
+        }
+        if previous.is_none() {
+            if let Some(next) = choices
+                .iter()
+                .find(|c| matches!(c.action, Move::Extract | Move::DeathSave))
+            {
+                log.push(next.label.clone());
+            } else if story.dialogue.is_none() {
+                log.push(exploration.objective.clone());
             }
         }
     }
@@ -893,29 +968,10 @@ pub fn project(
                 }
             }
         }
-        for (i, g) in run.groups.iter().enumerate() {
-            if !g.present() || Some(i) == run.engaged || !game.can_observe(book, g.location) {
-                continue;
+        for observation in sightings(book, game) {
+            if arrival.is_some() || previous.is_none_or(|prior| !prior.contains(&observation)) {
+                log.push(observation.1);
             }
-            let Some(who) = name(i) else { continue };
-            let where_at = direction(g.location).map_or("Here".to_owned(), |d| format!("{d:?}"));
-            let count = g.roster().iter().filter(|f| f.hp > 0).count();
-            let state = if run.distracted(book, i) {
-                "fighting"
-            } else if g.attitude == Attitude::Hostile && g.location == run.position {
-                "about to attack · move now or fight"
-            } else if g.attention.is_some_and(|a| a.pursuing) {
-                "in pursuit"
-            } else if g.attention.is_some() {
-                "investigating"
-            } else {
-                match g.attitude {
-                    Attitude::Neutral => "wary",
-                    Attitude::Friendly => "friendly",
-                    Attitude::Hostile => "hostile",
-                }
-            };
-            log.push(format!("{where_at} · {who} ({count}) · {state}."))
         }
     }
     let ending = |b: &engine::encounter::Encounter, result, records| -> Result<_, Error> {
@@ -1357,11 +1413,16 @@ fn known(
             "guardian slain · return for bounty".into()
         } else {
             format!(
-                "{} {}",
+                "{} {}{}",
                 run.spec
                     .definition(book)
                     .map_or("Defeat", |f| f.objective.as_str()),
-                boss.ok_or(Error::Unavailable)?.name
+                boss.ok_or(Error::Unavailable)?.name,
+                if run.accord_hint(book).is_some() {
+                    " · type objective for terms"
+                } else {
+                    ""
+                }
             )
         },
         carried: run.gold,
@@ -1705,6 +1766,16 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
             });
         }
     }
+    let mut contacts = std::collections::BTreeMap::new();
+    if game.context == Context::Home {
+        for (id, label, _) in &view.people {
+            if let Some(person) = book.npcs.iter().find(|p| p.id == *id) {
+                for quest in game.campaign_business(book, person) {
+                    contacts.entry(quest).or_insert(label);
+                }
+            }
+        }
+    }
     let known = |d: &&quest::Discovery| game.story.discoveries.contains(&d.id);
     // Traverse campaigns in chapter order, then independent undertakings.
     let campaigns = book
@@ -1717,7 +1788,56 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
         .filter_map(|id| book.quests.iter().find(|q| q.id == *id))
         .chain(book.quests.iter().filter(|q| book.chapter(q.id).is_none()));
     for q in ordered {
-        let Some(outcome) = game.story.quests.get(&q.id) else {
+        let assignment = book.adventures.iter().find(|a| {
+            a.assignment == Some(q.id)
+                || (a.assignment.is_none()
+                    && a.when
+                        .all
+                        .iter()
+                        .chain(&a.when.any)
+                        .any(|f| *f == quest::Fact::Active(q.id)))
+        });
+        let on_board =
+            assignment.filter(|a| game.context == Context::Home && a.available(game, book));
+        let campaign = book.chapter(q.id).map(|(c, _)| c).filter(|campaign| {
+            campaign
+                .chapters
+                .iter()
+                .flat_map(|ch| &ch.quests)
+                .any(|id| game.story.quests.contains_key(id))
+        });
+        let contact = contacts.get(&q.id);
+        let status = game.story.quests.get(&q.id);
+        // A decision may be recorded before an expedition settles. Keep
+        // unfinished work on Active even if that choice is now in Completed.
+        if let Some(campaign) = campaign {
+            if status.is_none()
+                && let Some(label) = contact
+            {
+                view.journal.push(JournalEntry::Quest {
+                    title: format!("Speak with {label}"),
+                    chapter: Some((campaign.title.clone(), book.tavern.name.clone())),
+                    purpose: Some("Open People to hear what’s on offer.".into()),
+                    resolution: None,
+                    discoveries: vec![],
+                });
+            } else if status != Some(&None)
+                && let Some(a) = on_board
+            {
+                view.journal.push(JournalEntry::Quest {
+                    title: a.name.clone(),
+                    chapter: Some((campaign.title.clone(), "Adventure board · Story".into())),
+                    purpose: Some(if status.is_some() {
+                        "Your decision stands. Return to finish the expedition.".into()
+                    } else {
+                        a.objective.clone()
+                    }),
+                    resolution: None,
+                    discoveries: vec![],
+                });
+            }
+        }
+        let Some(outcome) = status else {
             view.journal.extend(
                 q.discoveries
                     .iter()
@@ -1726,11 +1846,15 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
             );
             continue;
         };
-        let assignment = book.adventures.iter().find(|a| a.assignment == Some(q.id));
         let discoveries = q
             .discoveries
             .iter()
-            .chain(assignment.into_iter().flat_map(|a| &a.discoveries))
+            .chain(
+                assignment
+                    .filter(|a| a.assignment.is_some())
+                    .into_iter()
+                    .flat_map(|a| &a.discoveries),
+            )
             .filter(known)
             .map(|d| d.text.clone())
             .collect();
@@ -1739,7 +1863,17 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
             chapter: book
                 .chapter(q.id)
                 .map(|(c, ch)| (c.title.clone(), ch.title.clone())),
-            purpose: assignment.map(|a| a.objective.clone()),
+            purpose: if outcome.is_some() {
+                assignment.map(|a| a.objective.clone())
+            } else if let Some(label) = contact {
+                Some(format!("{} · Speak with {label}.", book.tavern.name))
+            } else if let Some(a) = on_board {
+                Some(format!("Adventure board · Story · {}", a.name))
+            } else {
+                assignment.filter(|a| {
+                    matches!(&game.context, Context::Dungeon(run) if run.spec.adventure(book).is_some_and(|here| here.id == a.id))
+                }).map(|a| a.objective.clone())
+            },
             resolution: q
                 .outcomes
                 .iter()
@@ -1791,6 +1925,30 @@ mod tests {
         let (actor, grants) = data.resolve(&build).unwrap();
         let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
         (book, hero)
+    }
+
+    #[test]
+    fn earned_techniques_match_the_members_discipline() {
+        let (book, hero) = expedition_fixture();
+        let mut game = Game::new(hero, 0, &book);
+        game.hero.level = 2;
+        game.xp = u64::from(book.progression.thresholds()[2]);
+        let scene = project(&book, &game, 1, &[], false).unwrap();
+        assert!(scene.valid());
+        let PlayState::Tavern(t) = scene.state else {
+            panic!()
+        };
+        let class = book
+            .classes
+            .iter()
+            .find(|c| c.id == game.hero.class)
+            .unwrap();
+        let learned = class.skills.iter().find(|s| s.unlock == Some(3)).unwrap();
+        assert_eq!(
+            t.pending[0].opportunities,
+            format!("Learn {}", learned.name)
+        );
+        assert_eq!(game.hero.level, 2);
     }
 
     #[test]
@@ -1963,6 +2121,15 @@ mod tests {
         else {
             panic!()
         };
+        let previous = sightings(&book, &game);
+        let repeated =
+            project_after(&book, &game, 2, &[Event::Waited], false, Some(&previous)).unwrap();
+        assert!(
+            !repeated
+                .log
+                .iter()
+                .any(|line| line.starts_with(&format!("Here · {name} (")))
+        );
         assert!(scene.log.contains(&format!("{name} arrives.")));
         assert!(
             scene
@@ -2105,6 +2272,90 @@ mod tests {
                 if title==&q.title && resolution.as_ref()==outcome.map(|o|&o.text) && discoveries==&[q.discoveries[0].text.clone()])
             );
         }
+    }
+
+    #[test]
+    fn resolved_decision_leaves_one_lead_until_settlement_and_one_copy_of_each_discovery() {
+        use wire::JournalEntry;
+        let (book, hero) = expedition_fixture();
+        let mut game = Game::new(hero, 0, &book);
+        game.story.finished.insert(100);
+        game.story.quests.extend([(12, Some(2)), (40, Some(1))]);
+        let ward = book.adventures.iter().find(|a| a.id == 100).unwrap();
+        let discovery = &ward.discoveries[0];
+        game.story.discoveries.insert(discovery.id);
+        let journal = story_view(&game, &book, &[]).journal;
+        let mentions = journal
+            .iter()
+            .map(|e| match e {
+                JournalEntry::Discovery(t) => usize::from(*t == discovery.text),
+                JournalEntry::Quest { discoveries, .. } => {
+                    discoveries.iter().filter(|t| **t == discovery.text).count()
+                }
+                _ => 0,
+            })
+            .sum::<usize>();
+        assert_eq!(mentions, 1);
+        let duct = book.adventures.iter().find(|a| a.id == 401).unwrap();
+        let pending = |entry: &JournalEntry| matches!(entry, JournalEntry::Quest{title,resolution:None,..} if title == &duct.name);
+        assert_eq!(journal.iter().filter(|e| pending(e)).count(), 1);
+        game.story.finished.insert(401);
+        assert!(!story_view(&game, &book, &[]).journal.iter().any(pending));
+    }
+
+    #[test]
+    fn cart_handoff_uses_available_conversation_then_the_board() {
+        let (book, hero) = expedition_fixture();
+        let mut game = Game::new(hero, 0, &book);
+        game.story.finished.extend([100, 401, 402, 403]);
+        game.story
+            .quests
+            .extend([(12, Some(2)), (40, Some(1)), (1404, Some(1))]);
+        let active = |game: &Game| {
+            story_view(game, &book, &[])
+                .journal
+                .into_iter()
+                .filter_map(|entry| match entry {
+                    wire::JournalEntry::Quest {
+                        title,
+                        purpose,
+                        resolution: None,
+                        ..
+                    } => Some((title, purpose)),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        assert!(
+            !active(&game)
+                .iter()
+                .any(|(title, _)| title.contains("Linn"))
+        );
+        game.story.finished.insert(404);
+        let before = serde_json::to_value(&game).unwrap();
+        let leads = active(&game);
+        assert!(leads.iter().any(|(title, _)| title.contains("Linn")));
+        assert!(
+            !leads
+                .iter()
+                .any(|(title, _)| title.contains("flooded court"))
+        );
+        assert_eq!(before, serde_json::to_value(&game).unwrap());
+        game.apply(&book, Command::Talk(40)).unwrap();
+        game.apply(&book, Command::Reply("visit_court".into()))
+            .unwrap();
+        game.apply(&book, Command::Leave).unwrap();
+        let leads = active(&game);
+        assert!(
+            !leads
+                .iter()
+                .any(|(title, _)| title.contains("Speak with Linn"))
+        );
+        assert!(
+            leads
+                .iter()
+                .any(|(_, purpose)| purpose.as_ref().is_some_and(|s| s.contains("Washing day")))
+        );
     }
 
     #[test]

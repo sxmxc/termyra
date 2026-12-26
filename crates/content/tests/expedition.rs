@@ -2486,6 +2486,7 @@ fn accord_signs_lead_to_evidence_or_witnesses_without_crossing_a_gate() {
     let mut outcomes = BTreeSet::new();
     let mut remote = 0;
     let mut separated = 0;
+    let mut posted_outcomes = BTreeSet::new();
     for seed in 0..96 {
         let mut game = Game::new(hero.clone(), seed, &book);
         game.apply(&book, Command::Depart(0)).unwrap();
@@ -2495,6 +2496,15 @@ fn accord_signs_lead_to_evidence_or_witnesses_without_crossing_a_gate() {
         let f = r.spec.definition(&book).unwrap();
         if f.accord.is_none() || !r.groups.iter().any(|g| g.guardian) {
             continue;
+        }
+        let posted = r.spec.generated().unwrap().quest.as_ref().unwrap().goal == Goal::Explore;
+        let hint = r.accord_hint(&book);
+        assert_eq!(hint.is_some(), posted);
+        if posted {
+            assert_eq!(r.terms(&book), hint);
+            let hint = hint.unwrap();
+            assert!(hint.contains("writ") && hint.contains(&f.relief.as_ref().unwrap().group));
+            assert!(!hint.contains("altar"));
         }
         let matches = |d: &FeatureDefinition, kind: Kind| {
             d.kind == kind && (kind != Kind::Clue || !d.reveal && d.noise == 0)
@@ -2548,6 +2558,10 @@ fn accord_signs_lead_to_evidence_or_witnesses_without_crossing_a_gate() {
         let helped = dungeon(&game).helped(f);
         assert_ne!(helped, dungeon(&game).relief_failed(f));
         if !helped {
+            if posted {
+                let hint = dungeon(&game).accord_hint(&book).unwrap();
+                assert!(hint.contains("writ") && !hint.contains(&f.relief.as_ref().unwrap().group));
+            }
             walk(&mut game, Kind::Shrine, altar);
             rejected(&mut game, &book, Command::Parley);
             walk(&mut game, Kind::BookPage, writ);
@@ -2558,6 +2572,10 @@ fn accord_signs_lead_to_evidence_or_witnesses_without_crossing_a_gate() {
                 .unwrap();
             assert_eq!(dungeon(&game).keys.len(), 1);
         }
+        if posted {
+            posted_outcomes.insert(helped);
+            assert!(dungeon(&game).terms(&book).unwrap().contains("Parley"));
+        }
         walk(&mut game, Kind::Shrine, altar);
         let mut restored: Game =
             serde_json::from_slice(&serde_json::to_vec(&game).unwrap()).unwrap();
@@ -2565,6 +2583,7 @@ fn accord_signs_lead_to_evidence_or_witnesses_without_crossing_a_gate() {
         restored.apply(&book, Command::Parley).unwrap();
         assert_eq!(game, restored);
         rejected(&mut game, &book, Command::Parley);
+        assert!(dungeon(&game).accord_hint(&book).is_none());
         outcomes.insert((f.id.clone(), helped));
     }
     println!(
@@ -2572,6 +2591,7 @@ fn accord_signs_lead_to_evidence_or_witnesses_without_crossing_a_gate() {
         layouts.len()
     );
     assert!(remote > 0 && separated > 0);
+    assert_eq!(posted_outcomes.len(), 2);
     assert_eq!(outcomes.len(), 4);
 }
 
@@ -3966,6 +3986,7 @@ fn world_routes_replay_and_settle_once() {
     let mut families = BTreeSet::new();
     let mut outcomes = BTreeSet::new();
     let mut alarms = 0;
+    let mut blocked_failures = 0;
     for seed in 0..160 {
         let board = Game::new(hero.clone(), seed, &book);
         for offer in board.board().unwrap() {
@@ -4181,17 +4202,24 @@ fn world_routes_replay_and_settle_once() {
                 Goal::Prevent | Goal::Contain => {
                     let n = site(&mut game, |s| s.disabled.is_some()).unwrap();
                     let r = dungeon(&game);
-                    if let Some(source) = r.rooms[r.position].objects[n as usize]
+                    let source = r.rooms[r.position].objects[n as usize]
                         .state
                         .as_ref()
                         .unwrap()
-                        .source
-                    {
+                        .source;
+                    if let Some(source) = source {
+                        let blocked = r.observe_entity(&book, n.into()).unwrap();
+                        for verb in [Disarm, Secure] {
+                            assert!(!blocked.actions.contains(&verb));
+                            assert!(blocked.unavailable.contains(&(verb, blocked.state.clone())));
+                        }
                         clear(&mut game, n, source, Disarm, &mut alarms);
                     }
                     let before = dungeon(&game).observe_entity(&book, n.into()).unwrap();
+                    assert!(before.actions.contains(&Disarm) && before.actions.contains(&Secure));
                     let o = act(&mut game, n, Disarm);
                     if !dungeon(&game).quest_complete() {
+                        blocked_failures += usize::from(source.is_some());
                         assert!(!o.discovery);
                         let view = dungeon(&game).observe_entity(&book, n.into()).unwrap();
                         assert_eq!(view.state, before.state);
@@ -4206,6 +4234,8 @@ fn world_routes_replay_and_settle_once() {
                         act(&mut game, n, Force);
                         assert_eq!(hp, game.hero.hp);
                     }
+                    let done = dungeon(&game).observe_entity(&book, n.into()).unwrap();
+                    assert!(done.unavailable.contains(&(Disarm, "Already done.".into())));
                     (n, Disarm)
                 }
                 Goal::Rescue => {
@@ -4279,6 +4309,7 @@ fn world_routes_replay_and_settle_once() {
         "every family must offer its Keeper routes"
     );
     assert!(guards.len() >= 2);
+    assert!(blocked_failures > 0);
     assert!(examples.len() == 4 && alarms > 0);
     assert!(outcomes.iter().filter(|(id, _)| id == "collapse").count() >= 3);
 }

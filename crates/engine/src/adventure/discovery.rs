@@ -455,6 +455,30 @@ impl Expedition {
                     .any(|d| d.id == o.id && d.kind == Kind::BookPage)
         })
     }
+    /// Only a guardian contract promises a keeper. Other expeditions
+    /// must not give away whether a guardian has been placed.
+    pub fn accord_hint(&self, book: &Book) -> Option<String> {
+        let f = self.spec.definition(book)?;
+        if self.spec.generated()?.quest.as_ref()?.goal != Goal::Explore
+            || f.accord.is_none()
+            || self.quest_complete()
+            || !self.groups.iter().any(|g| g.guardian && g.present())
+        {
+            return None;
+        }
+        Some(if self.writ_read(f) || self.helped(f) {
+            "Evidence ready. Parley at the lower altar outside combat. The guardian keeps its treasure.".into()
+        } else if let Some(side) = &f.relief
+            && !self.relief_failed(f)
+        {
+            format!(
+                "For an accord, seek evidence upstairs before battle. Look for a writ or a way to help the {}.",
+                side.group
+            )
+        } else {
+            "For an accord, look for a writ upstairs before battle.".into()
+        })
+    }
     pub fn can_parley(&self, book: &Book) -> bool {
         self.groups.iter().any(|g| g.guardian && g.present())
             && self

@@ -514,6 +514,8 @@ fn project_page(
                 journal.push("Explore freely. Return at the entrance to secure your finds.".into());
             } else if let Some(assignment) = r.assignment(b, complete) {
                 journal.push(assignment);
+            } else if let Some(hint) = r.accord_hint(b) {
+                journal.push(hint);
             } else if let Some(f) = r.spec.definition(b) {
                 journal.push(match r.alternative {
                     _ if complete => "Objective complete. Return to secure carried loot.".into(),
@@ -525,16 +527,6 @@ fn project_page(
                     Some(Alternative::Patrol) => {
                         "Clear every patrol or defeat the guardian. Escaped enemies still count."
                             .into()
-                    }
-                    None if f.accord.is_some() && (r.writ_read(f) || r.helped(f)) => {
-                        "Evidence ready. Parley at the lower altar to forgo the guardian drop."
-                            .into()
-                    }
-                    None if f.accord.is_some() && !r.relief_failed(f) => {
-                        "Reach an accord or defeat the guardian.".into()
-                    }
-                    None if f.accord.is_some() => {
-                        "Read the upper writ or defeat the guardian.".into()
                     }
                     None => format!("Defeat the guardian of {}.", f.title),
                 });

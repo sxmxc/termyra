@@ -333,6 +333,47 @@ impl Game {
         matches!(a.stop, drama::AdvanceStop::Choice | drama::AdvanceStop::End)
             .then_some((p, s, a, state))
     }
+    /// Campaign business available in this person's opening exchange.
+    /// Inspect only the entry choices, without visiting, drawing prose or
+    /// following a reply into undisclosed branches.
+    pub fn campaign_business(&self, b: &Book, p: &Person) -> Vec<u32> {
+        if self.context != Context::Home || !self.present(b, p) {
+            return Vec::new();
+        }
+        let Some(s) = b.script(p) else {
+            return Vec::new();
+        };
+        let Some(mut state) = s.recall(&self.story, p.id) else {
+            return Vec::new();
+        };
+        let mut runtime = self.runtime(s);
+        let Some(first) = runtime.select_entry(&s.graph, &state) else {
+            return Vec::new();
+        };
+        let a = runtime.advance(&s.graph, &mut DialogCursor::new(first), &mut state);
+        let Some(node) = a.entered.last().and_then(|id| s.graph.node(*id)) else {
+            return Vec::new();
+        };
+        let mut quests = Vec::new();
+        for option in runtime.available_options(node, &state) {
+            let Some(id) = effects(option).find_map(|effect| match effect {
+                StoryEffect::Accept(q) | StoryEffect::Finish(q, _) if b.chapter(*q).is_some() => {
+                    Some(*q)
+                }
+                _ => None,
+            }) else {
+                continue;
+            };
+            if !quests.contains(&id)
+                && let Some(key) = s.symbols.option_key(option.id)
+                && self.eligible(b, &s.receipt(key), option)
+            {
+                quests.push(id);
+            }
+        }
+        quests
+    }
+
     pub fn conversation<'a>(&self, b: &'a Book) -> Option<Exchange<'a>> {
         let (p, s, a, state) = self.exchange(b)?;
         let runtime = self.runtime(s);
