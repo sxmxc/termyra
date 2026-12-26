@@ -2,7 +2,7 @@
 title: Quests and campaigns
 ---
 
-A quest records a promise and its outcome. A campaign groups quests into chapters. An expedition supplies a place to carry out the work. The same promise can start in a conversation and finish on a procedurally generated contract.
+A quest records a promise and its outcome. A campaign groups quests into chapters. An expedition supplies a place to carry out the work. The same promise can start in a conversation and finish on a generated expedition. A visit to that dungeon family without the quest carries no delivery obligation.
 
 ## Connect a conversation to a contract
 

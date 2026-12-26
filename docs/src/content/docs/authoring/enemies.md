@@ -13,7 +13,7 @@ A Goblin Scout can lead a group in the Warrens or answer another scout’s alarm
   "allies": ["cook", "scout"], "summon": "scout",
   "weak": "Nature", "resist": null,
   "levels": [1, 7], "role": "Scout",
-  "rank": "Minion", "variant": "Armored"
+  "rank": "Minion", "variant": "Armored", "hp_tenths": 5
 }
 ```
 
@@ -22,14 +22,23 @@ A Goblin Scout can lead a group in the Warrens or answer another scout’s alarm
 1. Copy the entry with a fresh ID and name. Choose base health, armor class, Dexterity, attack bonus and damage dice. The scout is weak to Nature and has no resistance.
 2. Set the ordered intentions in `pattern`. The scout attacks before sounding the alarm. `allies` lists possible companions at placement and `summon` supplies the reinforcement. Check the level ranges of both.
 3. Choose a role and rank. Rank affects the patrol budget. A possible variant such as Armored changes a particular encounter. Check the [patrol rules](/termyra/authoring/dungeon-master/#patrols) before setting a positive selection weight.
-4. Add the ID to `inhabitants` in the [family](https://github.com/sxmxc/termyra/blob/main/content/play/families/warren.json) to allow it to lead, or include it in other enemies’ ally lists for support. The family’s `boss` selects its Keeper separately.
+4. Add the ID to `inhabitants` in the [family](https://github.com/sxmxc/termyra/blob/main/content/play/families/warren.json) to allow it to lead, or include it in other enemies’ ally lists for support. For movement and rivalries put the lead in a [population](/termyra/authoring/dungeon-master/#inhabitants). A family can nominate a separate `boss` for a distant room. This is a placement choice. It doesn’t change rank, health or tactics.
 5. Check coverage across levels 1–20. With the scout’s range, test levels 1 and 7 and verify that level 8 excludes it from ordinary selection. Inspect the intention before and after an alarm and compare the result with the [enemy reference](/termyra/reference/enemies/scout/).
 
 ## Tune difficulty
 
-In [Director settings](https://github.com/sxmxc/termyra/blob/main/content/play/director.json), level offsets follow base board tiers. Rank costs follow Minion, Standard and Elite. The specialist surcharge applies once to enemies with Cover, Mend or Alarm. Set opening and alert armor, company threshold, Keeper divisor, wave size and health percentage here. Armored, Frenzied, Brace, Cover and Mend defaults also live here. In [enemy lists](https://github.com/sxmxc/termyra/tree/main/content/play/enemies/), use `"reach": "Any"` to bypass front screening or omit it for melee. An enemy with Mend may override `mend` in HP. Summons respect both ends of their natural range.
+In [Director settings](https://github.com/sxmxc/termyra/blob/main/content/play/director.json), level offsets follow base board tiers. Rank costs follow Minion, Standard and Elite. The specialist surcharge applies once to enemies with Cover, Mend or Alarm. Set opening and alert armor, company threshold, wave size and health percentage here. Armored, Frenzied, Brace, Cover and Mend defaults also live here. In [enemy lists](https://github.com/sxmxc/termyra/tree/main/content/play/enemies/), use `"reach": "Any"` to bypass front screening or omit it for melee. An enemy with Mend may override `mend` in HP. Summons respect both ends of their natural range.
 
-Keep six completion XP entries. In [Director settings](https://github.com/sxmxc/termyra/blob/main/content/play/director.json), give each threat a budget (5–30 in nondecreasing order) and elite percentage (0–100, zero below budget 10). Set variant chance in percent and companion contribution to 1–60. The [progression](https://github.com/sxmxc/termyra/blob/main/content/play/progression.json) difficulty block orders HP growth in tenths by Minion, Standard, Elite and Keeper. Other growth intervals count levels above first.
+Keep six completion XP entries. In [Director settings](https://github.com/sxmxc/termyra/blob/main/content/play/director.json), give each threat a budget (5–30 in nondecreasing order) and elite percentage (0–100, zero below budget 10). Set variant chance in percent and companion contribution to 1–60. The [progression](https://github.com/sxmxc/termyra/blob/main/content/play/progression.json) difficulty intervals count levels above first.
+
+Set these fields on the individual opponent.
+
+| Field | Use |
+| --- | --- |
+| `hp_tenths` | Required, 1–60. Multiply by levels above first, divide by ten and round down for extra HP. |
+| `company_divisor` | Optional, 50–200. Multiply adjusted HP by company percentage points above 100 and divide by this number for extra HP. |
+| `escort_cost` | Optional pair of costs, each 1–30. Reserve the first cost below Deadly and the second at Deadly or above. Use ordered, non-elite escorts. |
+| `reserve_wave` | Permit a reinforcement wave in eligible battles. Requires allies. |
 
 ## Conditions and hazards
 

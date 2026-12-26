@@ -4,7 +4,7 @@ sidebar:
   order: 1
 ---
 
-Each journey starts and ends at the Tin Bell. Choose a job, prepare your company and follow the evidence in the field. A contract pays when you meet its terms and return. Back at the inn you can spend the proceeds, train and rest before the next trip.
+Each journey starts and ends at the Tin Bell. Choose a destination, prepare your company and see how far you want to go. Quests are optional. To bring home what you find, leave through the entrance or finish an objective and return. Back at the inn you can spend the proceeds, train and rest before the next trip.
 
 Follow [your first adventure](/termyra/first-adventure/) step by step, or use the [illustrated interface guide](/termyra/interface/) to find a control.
 
@@ -12,8 +12,8 @@ Follow [your first adventure](/termyra/first-adventure/) step by step, or use th
 
 | Question | Where to look |
 | --- | --- |
-| Why is this mine different from the last one? | [The Dungeon Master](/termyra/playing/dungeon-master/) explains procedural adventures, employers and clues. |
-| Am I ready for this contract? | Compare [difficulty and progression](/termyra/playing/rules/) with your company’s strengths. |
+| Why is this mine different from the last one? | [The Dungeon Master](/termyra/playing/dungeon-master/) explains changing routes, inhabitants and clues. |
+| Am I ready for this expedition? | Compare [difficulty and progression](/termyra/playing/rules/) with your company’s strengths. |
 | Who should attempt a check? | [Attributes and skill training](/termyra/reference/rules/) explain what each member adds to the die. |
 | What if I need to leave? | Compare [withdrawal, abandonment and pausing](/termyra/playing/exploration/#journal-and-withdrawal) with [rescue and defeat](/termyra/playing/recovery/). |
 
@@ -33,7 +33,7 @@ Follow [your first adventure](/termyra/first-adventure/) step by step, or use th
 ## On expedition
 
 - <span id="first-expedition"></span>[Follow a first expedition](/termyra/first-adventure/).
-- <span id="exploration-commands"></span>[Read a contract, investigate a room and return](/termyra/playing/exploration/).
+- <span id="exploration-commands"></span>[Choose a destination, investigate a room and return](/termyra/playing/exploration/).
 - <span id="tactical-combat"></span>[Understand a fight](/termyra/playing/combat/) and <span id="recovery"></span>[recover from injuries](/termyra/playing/recovery/).
 
 ## Common questions

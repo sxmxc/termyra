@@ -81,7 +81,7 @@ The [narrative design](../design/narrative/README.md) owns the setting and story
 
 ### Conversations and company knowledge
 
-Keep existing members, formation and possessions in the shared character sheet. Only Recruit offers candidates and only the merchant handles sales and storage. Show the Tavern panel with **Services** and **People** tabs following Chat. People lists available inhabitants and visiting clients. Adventurers continues to show connected players. Keep recruitment, trade, rest, equipment, advancement, contracts and conversations at the Tin Bell. The board may separate **Contracts** and **Story**. Use selectable responses in the [shared compact interface](../design/interface.md). Preserve keyboard focus, return selection, readable browser controls and unrelated drafts. Reading a response must never choose it.
+Keep existing members, formation and possessions in the shared character sheet. Only Recruit offers candidates and only the merchant handles sales and storage. Show the Tavern panel with **Services** and **People** tabs following Chat. People lists available inhabitants and visiting clients. Adventurers continues to show connected players. Keep recruitment, trade, rest, equipment, advancement, expeditions and conversations at the Tin Bell. Distinguish exploration, optional quests and stories on the board. Use selectable responses in the [shared compact interface](../design/interface.md). Preserve keyboard focus, return selection, readable browser controls and unrelated drafts. Reading a response must never choose it.
 
 A visible inhabitant must be discoverable on arrival and through ordinary exploration commands. Use the same identity across visits and authorize any service at the current location. Share the main exchange. Vary greetings, explanations, responses and companion interjections according to race, class, background, specialization, traits, training, possessions, present companions, known facts and prior choices. Let a priest greet a Paladin differently, an Elf ask about an inscription or a Gravekeeper recognise a burial custom. Allow flavour without a bonus. Avoid assumptions about ancestry, prescribing personality or writing every combination. Respect what each speaker knows. Someone already briefed should be able to act on the news.
 
@@ -89,17 +89,18 @@ A visible inhabitant must be discoverable on arrival and through ordinary explor
 
 | Work | What carries it forward |
 | --- | --- |
-| Ordinary contracts | Repeatable procedural income, equipment and advancement independent of story progress |
+| Destinations | Explore, discover, fight or seek treasure without accepting a quest |
+| Optional quests | A person or circumstance can add objectives, information or rewards |
 | Personal requests | Short authored circumstances arising from a person, discovery or prior decision |
 | Campaign adventures | Main and personal stories with persistent participants, decisions and consequences |
 
-Use the [existing construction path](../decisions/002-content.md) for all three. Authored definitions can require inhabitants, objects, relationships, encounters, layouts and objectives while leaving compatible details to the generator. Reuse [world entities and environmental interactions](../src/content/docs/authoring/dungeon-master.md), party management, checks, combat, inventory, equipment, settlement and persistence. Validate bounded conditions and effects in versioned content. Exclude separate scenario engines, story-specific Rust handlers, unrestricted scripts and runtime generative AI.
+Use the [existing construction path](../decisions/002-content.md) for each. Authored definitions can require inhabitants, objects, relationships, encounters, layouts and objectives while leaving compatible details to the generator. Reuse [world entities and environmental interactions](../src/content/docs/authoring/dungeon-master.md), party management, checks, combat, inventory, equipment, settlement and persistence. Validate bounded conditions and effects in versioned content. Exclude separate scenario engines, story-specific Rust handlers, unrestricted scripts and runtime generative AI.
 
 Allow independent inhabitants, conversations and standalone quests. Campaigns group existing quests. Dialogue must navigate explicitly, distinguish speech, action and narration, and retain the order of exchanges. A filtered choice never redirects the player.
 
 Check authored objective conditions against live expedition facts and custody at extraction. Preserve discoveries independently of successful return and never duplicate unique possessions on retry. Branches may return to the same event. Carry forward rescued people, evidence custody, resources, damaged infrastructure and relationships. Change participants, information, assistance, approaches and reachable outcomes where those facts matter. Keep progress private to the character and company, even when two players are talking to the same person. The player character’s permanent class determines one [class campaign](../design/narrative/class-campaigns.md). Provide other ways to reach essential main objectives through allies, discoveries or preparation, including for solo players.
 
-A source commissions work. A family describes the site. Lastbridge, Harrowden, Greywake, Saint Orra’s Rest, Briarholt, Dunwarren and royal representatives can offer work in several compatible families. Relationships and decisions can open new stock, intelligence and contracts without a reputation meter, special currency, travel interface or faction simulation.
+A family describes the site. A person can offer a quest there. Lastbridge, Harrowden, Greywake, Saint Orra’s Rest, Briarholt, Dunwarren and royal representatives can offer work in several compatible families. Relationships and decisions can open new stock, intelligence and contracts without a reputation meter, special currency, travel interface or faction simulation.
 
 ### Advancement, equipment and preparation
 
@@ -117,7 +118,7 @@ The Tin Bell is the sole playable hub. Each realm has an independent community a
 
 The terminal remains compact and keyboard-first. Use short descriptions, changing opportunities, rumors and useful NPC exchanges to convey activity. Show only implemented interactions. Explain an unavailable action when a real rule prevents it. Preserve draft, focus, scroll and context on both clients.
 
-The [tavern](https://sxmxc.github.io/termyra/playing/tavern/) provides the sheet, company, inventory, trading, storage, rest and board. Use the pack for the journal. Keep chat and presence optional. Visitors respond to established decisions. A founder can pursue a personal story alongside the main campaign while ordinary contracts remain available.
+The [tavern](https://sxmxc.github.io/termyra/playing/tavern/) provides the sheet, company, inventory, trading, storage, rest and board. Use the pack for the journal. Keep chat and presence optional. Visitors respond to established decisions. A founder can pursue a personal story alongside the main campaign while ordinary exploration remains available.
 
 Other settlements provide origins, clients and adventure destinations. Keep their services accessible through the inn where applicable.
 
@@ -183,9 +184,9 @@ A player character can hear a personal request under People and agree to help wi
 
 ### Adventure composition
 
-Choose a family and environment, situation, objective, opportunities, complications, inhabitants and motives together. Match conditions, secrets, rewards and possible consequences by eligibility and compatibility tags. Let these choices shape topology, placement and resolutions. For example, a mine collapse traps workers. Tool marks on damaged supports point to sabotage. Toxic air complicates rescue, an exposed seam offers silver and the outcome affects guild standing.
+A destination can be worth visiting for its own sake. Build a connected place with plausible inhabitants, treasure, dangers, routes and secrets. A quest can require particular circumstances. Keep unrelated choices independent. Preserve explicitly staged encounters. In ordinary exploration, return through an accessible exit. Completed objectives may allow immediate return outside combat.
 
-Extend the validated generator and its versioned RNG streams. Bound repetition against recent private company history. Pin offers and persist generated decisions and discovered facts. Project only known information. Check reachability and multiple viable resolutions including after failed checks. Every complication should have a reason to be there.
+Inhabitants can notice movement, respond to sound, pursue, retreat or confront one another. Let players anticipate and exploit those responses. An empty room grants no victory credit. Preserve active expeditions through disconnects and restarts. Discard the instance on settlement, retaining earned character progress, discoveries, decisions and history. Prevent trivial abandonment from refreshing postings and supplies. See [ADR 002](../decisions/002-content.md).
 
 ### Interactive encounters and identity
 

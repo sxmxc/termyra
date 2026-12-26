@@ -2,7 +2,7 @@
 title: Quests
 ---
 
-An invitation to supper starts the main campaign. Your class adds a personal story, and the inn’s regulars have smaller requests of their own. You can alternate between stories and [ordinary contracts](#procedural-adventures).
+An invitation to supper starts the main campaign. Your class adds a personal story, and the inn’s regulars have smaller requests of their own. You can alternate between stories and [exploring on your own](#procedural-adventures).
 
 If you’ve been away, open **Active** in the [Journal](/termyra/interface/conversations/#journal) to find your last promise. Some jobs begin with a conversation after you report back. Others appear directly on the Adventure Board.
 
@@ -40,7 +40,7 @@ After the opening supper, check People at the inn. Your own class selects one st
 
 ## Procedural adventures
 
-Two offers in an abandoned mine can ask you to do quite different things. [The Dungeon Master](/termyra/playing/dungeon-master/) assembles a site and its troubles for the job. Even a request from someone you know may send you to a new place. Read the terms before deciding what to investigate.
+You can visit an abandoned mine without a quest. [The Dungeon Master](/termyra/playing/dungeon-master/) chooses the routes and occupants. A quest may bring specific people or objects into the mine. Even a request from someone you know may send you to a new place. Read the terms before deciding what to investigate.
 
 - [Compare difficulty and rewards](/termyra/playing/exploration/#choose-an-offer) before accepting.
 - Check [field interactions](/termyra/playing/exploration/#field-interactions) for ways to question a witness or work with an object.

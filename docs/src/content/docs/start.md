@@ -4,7 +4,7 @@ sidebar:
   order: 1
 ---
 
-You arrive in Lastbridge with a handful of possessions and a company of one. At the Tin Bell you can meet other players, hire companions and choose a contract. Once you step out, the adventure belongs to you. You decide what each companion does and when to take the next turn.
+You arrive in Lastbridge with a handful of possessions and a company of one. At the Tin Bell you can meet other players, hire companions and choose a destination. Once you step out, the adventure belongs to you. You decide what each companion does and when to take the next turn.
 
 You play by reading a description, then choosing a reply, typing a command such as `examine chest` or taking a turn in combat. A companion is a character you control. Other players can chat with you, but they can’t join your expedition or change what happens there.
 
@@ -16,7 +16,7 @@ One account gives you access to the realms on a server. Each realm has its own c
 | --- | --- |
 | Meet [Brin](/termyra/characters/brin/) of the Grey Lanterns | Their invitation to supper leads into [The Roads Below](/termyra/quests/roads/), the main campaign. |
 | Follow [your class’s story](/termyra/quests/#class-campaigns) | After supper, look for personal work among the people at the inn. You may need to travel further in the main campaign before the next job opens. |
-| Pick an ordinary contract | [The Dungeon Master](/termyra/playing/dungeon-master/) puts together a fresh assignment. A job might send you to recover goods or find out what happened at a site. |
+| Explore on your own | [The Dungeon Master](/termyra/playing/dungeon-master/) builds a fresh dungeon for your company. Go for the discoveries, or take a quest for a promised reward. |
 
 You can take ordinary work between chapters. Each character can be out on only one expedition at a time. Close the game and the adventure waits for your return.
 

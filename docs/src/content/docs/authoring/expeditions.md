@@ -2,7 +2,7 @@
 title: Creating an adventure with an authored layout
 ---
 
-Use an authored expedition for a place whose geography matters to the story. The Broken Culvert always begins on the coach road. A [procedural contract](/termyra/authoring/contracts/) lets the Dungeon Master choose a layout. Both use the same commands for walking, fighting and leaving.
+Use an authored expedition for a place whose geography matters to the story. The Broken Culvert always begins on the coach road. For a [generated destination](/termyra/authoring/contracts/#prepare-a-family), the Dungeon Master chooses a layout. Both use the same commands for walking, fighting and leaving.
 
 ## Plan the route
 
@@ -30,7 +30,7 @@ This excerpt from the culvert lists every connection. From the outfall there are
 
 Supply 2–22 rooms with unique string IDs, names (48), descriptions (8192 UTF-8 bytes) and unique `at` pairs of signed grid coordinates within ±21. East and south increase x and y. The entrance and withdrawal point at [0,0] cannot be the destination or hold an enemy or discovery. Supply up to 44 undirected pairs of room IDs joining adjacent cardinal neighbors, once per link. Connect every room to the entrance.
 
-A room may set an enemy ID, ground item ID, gold, a discovery ID, and up to 12 people by ID. Combine up to eight world `entities` and feature `objects`. Place each independent entity only once. Incident-specific evidence, accounts and subject substitutions require procedural construction. For objects select the adventure’s `features` family and give each object a `feature` ID from its chest, shrine, clue or rubble definitions. Optional `hazard` uses a trap name from that family and `gold` allows 0–255. Omit the family for layouts without these objects.
+A room may set an enemy ID, ground item ID, gold, a discovery ID, and up to 12 people by ID. Combine up to eight world `entities` and feature `objects`. Place each independent entity only once. Incident-specific evidence, accounts and subject substitutions require procedural construction. For objects select the adventure’s `features` family and give each object a `feature` ID from its chest, shrine, clue or rubble definitions. Optional `hazard` uses a stable trap ID from that family and `gold` allows 0–255. Omit the family for layouts without these objects.
 
 ## Make the objective achievable
 

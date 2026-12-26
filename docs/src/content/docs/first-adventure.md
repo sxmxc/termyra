@@ -47,11 +47,11 @@ Highlight Edric Vale, the innkeeper, and press <kbd>Enter</kbd>. Use the arrows 
 
 ## Pick an ordinary job
 
-Return to Services and press <kbd>B</kbd>. Compare level, room count, threat and bounty. Read what each employer wants. Story assignments can wait. Neris chooses a Low threat contract in an abandoned mine.
+Return to Services and press <kbd>B</kbd>. Compare level, room count, threat and bounty. Choose an exploration row to travel without a task. For an example with a bounty, press <kbd>Q</kbd> and read the listed terms. Neris chooses a Low threat quest in an abandoned mine. Your board will look different.
 
 [![Board listing four contracts in increasing threat order](/termyra/screens/offers.webp)](/termyra/screens/offers.webp)
 
-*The highest bounty here comes with Deadly opposition.*
+*This earlier board shows the quest choices. The current board also has exploration rows.*
 
 Press <kbd>Enter</kbd> to [prepare](/termyra/interface/board/). Check HP, class points, tonics and load. Neris travels alone. You can go back with <kbd>Esc</kbd> to [recruit a companion](/termyra/playing/company/) or press <kbd>C</kbd> to check the sheet. Only <kbd>D</kbd> departs.
 
@@ -85,7 +85,7 @@ Choose a technique, read the target and damage preview and confirm with <kbd>Ent
 
 ## Bring the company home
 
-Type `objective` to check what remains. The rat was only a patrol. Neris follows the remaining passages until she finds the mine’s Keeper. She defeats it, returns to exploration and checks the objective again. Now the board’s condition is met. Your contract may ask for something quite different.
+Type `objective` to check what remains. The rat was only a patrol. Neris follows the remaining passages until she finds the mine’s Keeper. She defeats it, returns to exploration and checks the objective again. Now the board’s condition is met. Your quest may ask for something quite different. If you chose to explore, retrace your steps to the entrance to return with your finds.
 
 1. Check for loose belongings with `loot`.
 2. When the terms are met, type `return`, read the proposed settlement and press <kbd>Y</kbd> to confirm.
@@ -112,4 +112,4 @@ If you earned a level, select the member to advance. You can leave it for later 
 
 At levels with choices, compare alternatives with <kbd>[</kbd> and <kbd>]</kbd>. **Review all** lets you check the plan before confirming.
 
-If you are still level one, check the [XP table](/termyra/reference/advancement/) and your sheet. You can rest upstairs, talk to the [people at the Tin Bell](/termyra/playing/tavern/) or take another contract whenever you’re ready.
+If you are still level one, check the [XP table](/termyra/reference/advancement/) and your sheet. You can rest upstairs, talk to the [people at the Tin Bell](/termyra/playing/tavern/) or set out again whenever you’re ready.

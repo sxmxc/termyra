@@ -139,6 +139,8 @@ Agree measurable expectations with the owner before judging readiness. Specify b
 
 **Acceptance.** Demonstrate that operators can distribute, install, monitor, maintain, independently replace services, upgrade and recover the game with legitimate player data intact. Record measured results, unresolved limits and actual platform and hosted evidence. Keep unmet prerequisites open. External release work, 1.0, tagging, publication and production deployment each require explicit owner authorization.
 
+Use the [expedition architecture](decisions/002-content.md#current-construction-boundary) for the integrated evaluation. Include consecutive visits without a quest, quest targets in the same environments, authored expeditions and pursuit across a save. Compare mechanical choices and perceived consequences across all five families. The engine transition does not reopen P7 or close P8-04.
+
 #### Evaluation baseline
 
 For the next comparison, all 3,832 sampled negotiations shared one structure. Level-20 solo follow-up wins were 47/126 focused, 79/128 area and 64/127 tactical. Controlled builds covered 135 path improvements and both advanced directions. These are headless comparisons. Connected testing covered one settlement and used arranged experience for late training. The play 26 upgrade included a personal expedition and pending advancement.

@@ -42,9 +42,9 @@ A good with `"skill": "arcana"` adds one while worn. Without a slot it works whi
 
 ## Treasure and trade
 
-[Family tables](https://github.com/sxmxc/termyra/blob/main/content/play/treasures/families.json) contain common, uncommon and rare pools. The seed, room and reward source determine the draw independently of combat. Threat, encounters and revealed caches favor better pools. Boss drops draw from rare. First visits to unguarded rooms, cleared enemies and opened caches leave actual items for collection. Preserve IDs in released definitions.
+[Family tables](https://github.com/sxmxc/termyra/blob/main/content/play/treasures/families.json) contain common, uncommon and rare pools. The seed, room and reward source determine the draw independently of combat. Threat, encounters and revealed caches favor better pools. Guardian victories draw from rare or eligible advanced pools. Encounter rewards follow the defeated group. Walking into a room that a guard left earns no victory drop. Preserve IDs in released definitions.
 
-[Market](https://github.com/sxmxc/termyra/blob/main/content/play/market.json) belongs to the gameplay snapshot. Reference one known item per listing and set its unit price in gold (2–1000). Basic goods are always stocked. Special goods sell once per completed contract cycle. Valuable goods can only be sold or bought back. The merchant rounds resale down unless the listing specifies a price. Omit personal effects that cannot be sold. The upgrade price buys ten additional storage slots, up to 90.
+[Market](https://github.com/sxmxc/termyra/blob/main/content/play/market.json) belongs to the gameplay snapshot. Reference one known item per listing and set its unit price in gold (2–1000). Basic goods are always stocked. Special goods sell once per stock refresh. Valuable goods can only be sold or bought back. The merchant rounds resale down unless the listing specifies a price. Omit personal effects that cannot be sold. The upgrade price buys ten additional storage slots, up to 90.
 
 Optional advanced treasure pools join rare rolls from threat 3. Optional resale must be positive and below the listing price.
 
@@ -56,7 +56,7 @@ On a modifier, restrict eligible rolls with `bases` alongside slots. For example
 
 In [forge.json](https://github.com/sxmxc/termyra/blob/main/content/play/forge.json) add eligible bases and families to a material. Mythril is available for selected bases in the mine, archive and crypt. The material adjusts weight and value independently of conditional effects. Cover each wearable family treasure, including advanced drops. Use signed weight adjustments from −3 through 3 and a value premium up to ten.
 
-Set a positive modifier draw weight, eligible slots and a typed effect. A suffix changes short naming. Skill matches to the incident and weapon banes against the keeper get five times normal weight. Matching class and path effects also receive this weight outside trail finds. Wearable uncommon and rare family bases with sale quotes can appear as forged consignments on completion.
+Set a positive modifier draw weight, eligible slots and a typed effect. A suffix changes short naming. Skill matches to the incident and weapon banes against the family’s guardian get five times normal weight. Matching class and path effects also receive this weight outside trail finds. Wearable uncommon and rare family bases with sale quotes can appear as forged consignments on completion.
 
 For a unique, choose a base in the family’s rare or advanced pool and two to four compatible effects. Use at most one conditional property per relic. An ordinary modifier can use `{"On":["Brace",3]}` in its effect field. BreakMark, Brace and Rescue accept 1–4 and Disrupt accepts 1. Only Rare and higher ordinary rolls can draw one.
 

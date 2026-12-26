@@ -40,7 +40,7 @@ Follow a class into its [specializations](/termyra/reference/specializations/) o
 
 ## Game mechanics
 
-Look up [proficiency, armor class and dice rolls](/termyra/reference/rules/) to understand a check or attack. For a worked example of how a contract comes together, read [The Dungeon Master](/termyra/playing/dungeon-master/). Tables follow the current game. Older realms and adventures in progress may use earlier values.
+Look up [proficiency, armor class and dice rolls](/termyra/reference/rules/) to understand a check or attack. For a worked example of how to read the signs in a dungeon, read [The Dungeon Master](/termyra/playing/dungeon-master/). Tables follow the current game. Older realms and adventures in progress may use earlier values.
 
 ## Bestiary (spoilers)
 

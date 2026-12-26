@@ -1,19 +1,24 @@
 ---
-title: The Dungeon Master, contracts and investigation
+title: The Dungeon Master, inhabitants and investigation
 sidebar:
   label: The Dungeon Master
   order: 6
 ---
 
-The roof has fallen in during a survey of the Drowned Archive. A crew is trapped behind an iron grille. There’s a payroll ledger among the wreckage, and the foreman wants to know what happened.
+A hollow rail hangs in a mine. You can leave it alone, try `sound rail` to see what comes running or watch from a side passage. If something comes, you have a different choice to make. Do you stand and fight, step back or try to slip past the room it just left?
 
-What would you do first? Check who hired you. In one expedition the foreman wants a report on the cave-in. In another the survey office will pay you to bring back the ledger. You can come across the same people, papers and broken timber on both trips.
+The Dungeon Master builds your private expedition, tells you what your company can perceive and resolves your actions. You can think for as long as you like. Reading the map, checking your journal, chatting or disconnecting gives nobody a free turn.
+
+## Watch the inhabitants
+
+- **Listen.** Sound can carry through open passages even when the next room is hard to see into. A direction tells you where to listen. It doesn’t tell you how many creatures are there. Some features let you look through open passages. A clear view can reveal that the way is empty, for now.
+- **Watch for movement.** Footsteps can draw attention. A loud action can attract interest from farther away. Hostile groups may follow you, investigating groups may turn back, and others hold their ground. Use `look` to review the room. Use `wait` to let a turn pass. Waiting near a hostile group can start a battle.
+- **Check your exits.** If you unlock a gate, you can close and reopen it from the side with the mechanism. A closed gate blocks sight, sound and pursuit through that passage. Watch for a second way around.
+- **Choose your fights.** A neutral group can share your room. Use `attack` with its name or listed number if you choose to fight. Groups hostile to each other may clash, and an outmatched group may flee if it has somewhere to go. That can clear a route, but your company earns no victory for a fight won by someone else.
 
 ## How contracts work
 
-The Dungeon Master is the game’s rule-based referee. It builds your private expedition, describes what your company can see and resolves the actions you take. It draws on places, incidents and dialogue written for Termyra. No one else is playing the foreman. You can take as long as you like to decide, even if the description mentions a live fuse.
-
-On the [Adventure Board](/termyra/interface/board/), an ordinary contract gives you a brief and a task. The brief tells you what someone has heard. The task tells you what earns the bounty. Check it again with `objective` in the field.
+Choose an exploration row on the [Adventure Board](/termyra/interface/board/) to set out without a task. A quest can add particular people, objects or a promised reward. For example, after a cave-in the foreman may want a report while the survey office wants its ledger. Read the brief for what someone has heard. Check `objective` in the field for what earns payment.
 
 | Task | What counts |
 | --- | --- |
@@ -39,7 +44,7 @@ The Journal records the conclusion after you establish it. Finding out more can 
 
 ## What changes between expeditions?
 
-In **procedural adventures**, the game chooses a population that fits the dungeon, applies an incident and looks for work someone there would pay for. A survey can leave papers separated from their owners. A convoy can bring escorts and a delivery instead. Routes, patrols and access to the things you need can vary. The game favors variety across the board and recent jobs, though a familiar situation can recur.
+On a fresh visit the same kind of dungeon can have different branches, patrols, hazards and hidden stores. You might hear a battle through an opening, find someone who needs help or explore in complete quiet. A familiar room can lead somewhere new.
 
 **Authored expeditions** have specific rooms, connections and requirements written for a quest. You still use the same [field actions](/termyra/playing/exploration/#field-interactions), checks, equipment and combat. Look for the destination and any extra work named in the assignment. A request from someone you know can also lead to a procedural contract, so read the task before you set out.
 
@@ -47,6 +52,6 @@ In **procedural adventures**, the game chooses a population that fits the dungeo
 
 Forcing a required obstruction or hazard can finish the task but risks injury and forfeits the bonus gold and gear prize. A cooperative solution can lead to a referral in the same dungeon family. Check the room for loot before leaving. The employer pays on extraction.
 
-After you settle an expedition the board changes. Resting at the inn or reconnecting leaves your offers alone. To pause a trip, release control and resume with the same character. To end one, compare [returning and abandoning](/termyra/playing/exploration/#journal-and-withdrawal).
+Completing a quest or returning with a victory or credited discovery refreshes the board. Simply abandoning a trip won’t produce new offers. Resting at the inn or reconnecting leaves your offers alone. To pause a trip, release control and resume with the same character. To end one, compare [returning and abandoning](/termyra/playing/exploration/#journal-and-withdrawal).
 
 For help choosing a job, see [difficulty and progression](/termyra/playing/rules/). For the construction rules, see [the author’s guide to procedural adventures](/termyra/authoring/dungeon-master/), which discusses hidden details.

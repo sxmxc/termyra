@@ -4,27 +4,27 @@ sidebar:
   order: 7
 ---
 
-Two jobs at your level can make very different demands on your company. Before [departing](/termyra/interface/board/), compare three things.
+Two expeditions at your level can make very different demands on your company. Before [departing](/termyra/interface/board/), compare three things.
 
 | Board detail | What to plan for |
 | --- | --- |
-| Level | The strength of individual opponents. A patrol leader usually matches the contract level. |
+| Level | The strength of individual opponents. A patrol leader usually matches the expedition level. |
 | Threat | How much opposition can appear together and how difficult the route to the objective may be. Higher threats can bring elite escorts. |
 | Size | How much ground you may have to cover. A small site with a dangerous patrol can cost more healing than a long, quiet route. |
 
-The four ordinary offers on a fresh board aim for three levels below you, your level, one above and two above. They stay within levels 1–20. At levels 10 and 15, the two harder slots each rise another threat tier on new boards. Levelling up leaves existing offers intact.
+Exploration rows use your level. The four ordinary quest offers on a fresh board aim for three levels below you, your level, one above and two above. They stay within levels 1–20. At levels 10 and 15, the two harder slots each rise another threat tier on new boards. Levelling up leaves existing offers intact.
 
 ## Does bringing companions make the trip harder?
 
 A larger company gets more turns and can bring more skills. It also attracts stronger opposition. The game counts deployed companions when you depart. Reserves, wounds and equipment have no effect on that calculation. A wounded companion therefore costs as much as a healthy one of the same level. [Rest and treat the company](/termyra/playing/recovery/) before committing.
 
-You start at 100%. An equal-level or higher companion adds 40 percentage points. A lower-level companion contributes in proportion to your level, rounded down. For a level 10 leader, a level 10 companion and a level 5 companion bring the total to **160%** (100 + 40 + 20). That’s where the suggested threat changes from Standard to Hard. The percentage scales the patrol budget and affects Keeper health. It doesn’t multiply every enemy’s damage.
+You start at 100%. An equal-level or higher companion adds 40 percentage points. A lower-level companion contributes in proportion to your level, rounded down. For a level 10 leader, a level 10 companion and a level 5 companion bring the total to **160%** (100 + 40 + 20). That’s where the suggested threat changes from Standard to Hard. The percentage scales the patrol budget and affects the health of some powerful opponents. It doesn’t multiply every enemy’s damage.
 
 ## Read the first encounter
 
 Look at the opponents’ levels, their [armor class](/termyra/reference/rules/#attacks-and-healing) and what each intends to do. An Armored variant has two extra points of armor class. A Frenzied enemy gains three points of strike damage at half health or below. If you can’t finish it this turn, check who can protect its target.
 
-An active danger can alert new enemies from the fourth distinct room. Intimidation can also raise the alarm. Alerted enemies gain one initiative. Disabling the danger puts new enemies at a one-point disadvantage to initiative instead. Fleeing leaves an existing encounter in place.
+An active danger can alert new enemies in its room or through one open passage from the fourth distinct room. Intimidation can also raise the alarm. Alerted enemies gain one initiative. Disabling the danger puts new enemies at a one-point disadvantage to initiative instead. Fleeing preserves wounds on the opposing group. It may change rooms after you leave.
 
 <details>
 <summary>Harder patrols and Keeper reinforcements</summary>

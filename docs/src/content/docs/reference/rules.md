@@ -73,7 +73,7 @@ A save is a reaction to danger. Add the indicated attribute modifier and your pr
 
 ## Reading opposition
 
-Contract level sets the usual enemy level. Threat affects the size and composition of patrols. Higher threats favor assignments farther from the entrance or behind more patrols. Short routes and peaceful solutions remain possible. New boards keep easier work available as harder offers appear. Experienced companions increase opposition when deployed. Reserve members, wounds and equipment do not change the budget.
+Expedition level sets the usual enemy level. Threat affects the size and composition of patrols. Higher threats favor assignments farther from the entrance or behind more patrols. Short routes and peaceful solutions remain possible. New boards keep easier work available as harder offers appear. Experienced companions increase opposition when deployed. Reserve members, wounds and equipment do not change the budget.
 
 Compare LV, HP and the announced intention. Inspect an opponent for armor, conditions, rank, visible variants and what you have discovered. Minions are less durable than standard enemies and elites. A defender can protect an ally, a controller can disrupt actions and a support enemy can heal or rally others. Roles describe behavior. Rank governs growth.
 
@@ -93,7 +93,7 @@ Single-target hits gain 2 damage against Crush, Surface, Mend, Alarm, Toll and S
 
 ## Contracts and settlement
 
-The [Dungeon Master](/termyra/playing/dungeon-master/) builds a situation that can support several tasks. The board lists what earns payment. Actions on people and objects count as soon as the world meets those terms. Extraction pays once. During exploration use `company` for ranks and equipment. A loan remains at risk if it was found on this trip. Forcing a required obstruction or danger forfeits the extra prize and bonus gold.
+Each of the five dungeon families allows exploration without a quest. A quest can add targets or a reward to a trip. [Nearby groups](/termyra/playing/dungeon-master/) can move, withdraw or fight each other. Only your own victories count towards combat rewards. The board lists what earns payment. Actions on people and objects count as soon as the world meets those terms. Extraction pays once. During exploration use `company` for ranks and equipment. A loan remains at risk if it was found on this trip. Forcing a required obstruction or danger forfeits the extra prize and bonus gold.
 
 Return from the entrance after exploring to keep field spoils without a bounty. Abandoning sacrifices those spoils. Rescue preserves earned encounter and discovery XP. Check the receipt at the inn before choosing your next expedition.
 
@@ -110,6 +110,6 @@ Check your own terms before attempting any alternative.
 | Warrens patrol | Win at least one fight and leave only the Keeper standing. |
 | An accord in the Glass Garden or Drowned Archive | Follow signs to the writ and altar. Read the writ or successfully help the local community, then parley at the altar. |
 
-An accord grants encounter XP but the Keeper leaves with its loot. Helping the Gardeners or Boatmen requires the upper-floor clue technique. The whole company shares the attempt. Success neutralizes the corresponding hazard. Completing the contract and extracting then earns another 10 XP and a favor with the community. If the attempt fails, the writ stays available.
+An accord grants encounter XP but the Keeper leaves with its loot. Helping the Gardeners or Boatmen requires the upper-floor clue technique. The whole company shares the attempt. Success neutralizes the corresponding hazard here and in rooms one open passage away. Completing the contract and extracting then earns another 10 XP and a favor with the community. If the attempt fails, the writ stays available.
 
 </details>

@@ -42,7 +42,7 @@ Press <kbd>J</kbd> in the Tavern or type `journal` between fights. Your characte
 
 For details of a payment or lost gear, check the [expedition receipt](/termyra/playing/exploration/#journal-and-withdrawal) in Inventory.
 
-People you help may send work to the board. A personal request can appear among ordinary contracts. Read the selected offer for its origin and circumstances. If you promise to help, check the Journal after returning. An unsuccessful trip pays no bounty and leaves a promised delivery open. You can choose other work first.
+People you help may send work to the board. A personal request can appear alongside other quests. Read the selected offer for its origin and circumstances. If you promise to help, check the Journal after returning. An unsuccessful trip pays no bounty and leaves a promised delivery open. You can choose other work first.
 
 ## Social tavern
 

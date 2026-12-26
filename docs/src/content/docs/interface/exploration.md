@@ -19,4 +19,6 @@ Read the room first, then look below it for the result of your last command. See
 
 ## Read earlier events
 
+Watch the Dungeon Master panel for footsteps, movement and signs that a group has spotted you. A name and an attack number beside **Here** identify a group you can fight. Enter `attack 1` for the first listed group and confirm only if you want to start a fight. Use `wait` to let a turn pass. See [inhabitants](/termyra/playing/dungeon-master/#watch-the-inhabitants) for ways to act on a warning.
+
 With the command line empty, use <kbd>[</kbd> and <kbd>]</kbd> to scroll the room description. The Dungeon Master panel has a separate history. Use <kbd>Page Up</kbd> and <kbd>Page Down</kbd> there. If you’ve scrolled back, <kbd>End</kbd> returns to the latest event. To reuse a command instead, press <kbd>Up</kbd>, edit the line and press <kbd>Enter</kbd>.

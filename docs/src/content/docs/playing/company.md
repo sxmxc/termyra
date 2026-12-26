@@ -12,7 +12,7 @@ Think about the job you need done. A trained scout can lead a check or help some
 
 1. Press <kbd>H</kbd> at the inn. Your five candidates are private. Highlight a name and press <kbd>S</kbd> for a read-only sheet. Compare skills and starting kit.
 2. Press <kbd>Enter</kbd> to review the fee and whether the recruit will deploy or join the reserves. The first hire is free. Each later hire costs eight gold.
-3. Confirm with <kbd>Enter</kbd> or cancel with <kbd>Esc</kbd>. Completing a contract refreshes the list. Resting and reconnecting preserve it.
+3. Confirm with <kbd>Enter</kbd> or cancel with <kbd>Esc</kbd>. Completing an objective or bringing home XP from a victory or discovery refreshes the list. Resting and reconnecting preserve it.
 
 [![Kemiel Cinder’s hiring confirmation with zero fee](/termyra/screens/hire.webp)](/termyra/screens/hire.webp)
 

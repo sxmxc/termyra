@@ -23,12 +23,12 @@ Look for the highlight and the **>** beside a selected row. Brackets around a le
 | Lists | <kbd>Up</kbd> / <kbd>Down</kbd> | Select a choice |
 | Longer details | <kbd>Page Up</kbd> / <kbd>Page Down</kbd> | Scroll |
 | Combat | Number, then <kbd>Enter</kbd> | Select a category and confirm |
-| Contract preparation | <kbd>Esc</kbd> | Return to the highlighted offer |
-| Contract preparation | <kbd>D</kbd> | Depart |
+| Expedition preparation | <kbd>Esc</kbd> | Return to the highlighted offer |
+| Expedition preparation | <kbd>D</kbd> | Depart |
 
-Each sheet tab remembers its position. On narrow screens, find level, experience and supplies on Overview. Preparing a contract opens a dialog over the board.
+Each sheet tab remembers its position. On narrow screens, find level, experience and supplies on Overview. Preparing for an expedition opens a dialog over the board.
 
-Browser buttons follow the terminal layout. Click a service to open it. Click another contract to select it, then click the selected contract to prepare. Use **Depart** or <kbd>D</kbd> to commit. Use native text selection and paste in fields. On the identity step choose **Review** after filling in the name and optional pronouns. Use <kbd>Y</kbd> to confirm, <kbd>Esc</kbd> to edit or <kbd>X</kbd> to cancel.
+Browser buttons follow the terminal layout. Click a service to open it. Click another row to select it, then click the selected row to prepare. Use **Depart** or <kbd>D</kbd> to commit. Use native text selection and paste in fields. On the identity step choose **Review** after filling in the name and optional pronouns. Use <kbd>Y</kbd> to confirm, <kbd>Esc</kbd> to edit or <kbd>X</kbd> to cancel.
 
 ## Settings and playback
 

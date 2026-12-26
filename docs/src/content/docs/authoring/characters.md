@@ -38,7 +38,19 @@ In [progression](https://github.com/sxmxc/termyra/blob/main/content/play/progres
 
 In [disciplines](https://github.com/sxmxc/termyra/blob/main/content/play/disciplines/starting.json), `growth` lists ordered [level, capacity increase] pairs. A technique’s `mastery` offers up to four alternatives such as `"Efficient"` (cost above one), `{"Pair":"d6"}`, `{"Focus":"2d8"}`, `{"Damage":"d8+2"}`, `{"Control":"Interrupt"}`, `{"Healing":4}` or `{"Strength":7}`. Healing adds HP and strength replaces potency. Keep enough distinct earlier techniques for every path. Order matters for recommendations and persisted selections. Changing these rules requires a play release.
 
-Set `recovery` per discipline. Focus and Energy recover after main actions. Rage and Conviction require free main actions other than fleeing. Set `strength` for Iron, Ward and Sanctuary in absorbed HP, or for Regrowth in turns. A damage rider such as `{"Fury": 6}` supplies its own bonus. [Progression](https://github.com/sxmxc/termyra/blob/main/content/play/progression.json) owns training levels, wound mortality, Regrowth HP per turn and Burn damage and duration.
+The `resource` field supplies the displayed name. Use `rest_empty` to start empty after resting and `reset_after_battle` to clear remaining points after battle. Specify `gain` separately. For example, this rule restores one point on a defeat while the target bears a Curse applied by the recipient, at most once per battle.
+
+```json
+{
+  "on": { "defeat": { "required_condition": "Curse", "applied_by_recipient": true } },
+  "amount": 1,
+  "once_per_battle": true
+}
+```
+
+Other triggers include `"interrupt"` and `{"main_action":{"free_only":true,"exclude_flee":true}}`. Use the latter for gains from free actions other than fleeing. The class and ability names do not activate these rules.
+
+Set `strength` for Iron, Ward and Sanctuary in absorbed HP, or for Regrowth in turns. A damage rider such as `{"Fury": 6}` supplies its own bonus. [Progression](https://github.com/sxmxc/termyra/blob/main/content/play/progression.json) owns training levels, wound mortality, Regrowth HP per turn and Burn damage and duration.
 
 Dice accept up to eight additive terms totaling 32 dice, with an optional signed final modifier up to 1000 in magnitude. For example, `2d6+d4-1`. Critical hits double dice and apply the modifier once.
 

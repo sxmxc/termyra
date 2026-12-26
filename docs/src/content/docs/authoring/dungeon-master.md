@@ -2,34 +2,48 @@
 title: Building procedural adventures with the Dungeon Master
 ---
 
-Suppose a survey crew is trapped after a cave-in. The crew needs a rescue, the foreman wants an explanation and the survey office wants its payroll ledger. You can support all three contracts by describing one accident, who owns the ledger and what each employer wants.
+Start with the [family](/termyra/authoring/contracts/#prepare-a-family). A visit needs rooms, connections and things to discover. It can be quiet. The [Dungeon Master](/termyra/playing/dungeon-master/) can build a destination without a quest, a battle, an incident or a final opponent.
 
-The **Director** is the part of the game’s [Dungeon Master](/termyra/playing/dungeon-master/) that composes these situations and arranges opposition. Authors supply reusable definitions. The engine chooses compatible combinations and tracks what the player changes. An authored expedition instead specifies its own rooms, links, destination and work. Both use the same field actions and combat rules.
+## From rooms to choices
+
+1. [Generation](https://github.com/sxmxc/termyra/blob/main/crates/engine/src/adventure/generation.rs) grows a route and branches, then adds eligible loops. Optional floor separation keeps a single crossing. The entrance is fixed. A guardian, if present, occupies a distant room. Ordinary templates draw from a shuffled pool with preference for a different template next door.
+2. Set `shelter` on rooms that make good starting positions for inhabitants. Junctions also attract groups. The generator favors sites away from the entrance and other groups. Set `obscured` where the approach breaks sight in both directions. People can still hear through an open passage.
+3. List useful feature IDs in a room’s `features`. These are preferences. The generator favors unused definitions, especially local preferences. Write descriptions that still work when a feature is absent. Optional locks and secrets protect extra routes or caches. Keys must be reachable before the lock. A lever or gate affects its own passage from either end of the connection, with the control in the room containing the feature.
+4. For ordinary visits the engine can draw `Danger` and `Assistance` sites from one compatible setting. A quest can instead require specific people, objects and local relationships. Keep required targets on reachable routes. Use an [authored expedition](/termyra/authoring/expeditions/) when the exact sequence of rooms matters.
+
+## Inhabitants
+
+A family’s `inhabitants` list names the possible leads. Attach behavior to those leads in the family’s `populations` array. Here is an entry from the [mine](https://github.com/sxmxc/termyra/blob/main/content/play/families/mine.json).
+
+```json
+{
+  "id": "burrowers",
+  "leads": ["rat", "beetle"],
+  "hostile_to": ["cutters"],
+  "disposition": "Neutral",
+  "hearing": 1,
+  "investigate": false,
+  "pursuit": 1,
+  "radius": 2,
+  "cautious": true
+}
+```
+
+- Give each population a unique local ID and at least one lead. A lead can belong to only one population. An unassigned lead stays put and is hostile on contact. The [patrol rules](#patrols) determine who accompanies the lead.
+- `disposition` towards the player can be `Friendly`, `Neutral` or `Hostile`. A rivalry declared by either population allows a clash. Use distinct local IDs in `hostile_to`. Here a neutral group can fight cutters independently of the player.
+- `hearing` limits detection to 0–2 open passages. Enable `investigate` for groups that should follow a sound. Footsteps carry one passage. Loud actions can carry two. A hostile group can also see into an adjacent unobscured room through an open passage.
+- `radius` bounds travel from home in passages, up to 22. Zero holds position. `pursuit` bounds memory of a lost target to 0–6 turns. A group can move one room per reaction. A `cautious` group looks for an unoccupied escape when a rival’s surviving strength is at least one and a half times its own. A dead end can force a fight.
+- Proximity affects play. Put a noisy feature near an open junction and several groups might converge. Put it beyond a closed gate and the same action can go unheard. Never promise a specific arrival in the feature’s success text.
 
 ## Build an incident
 
-This is a map of dependencies. The Director can evaluate several candidate plans before constructing any rooms.
-
-```text
-Dungeon family ── compatible settings ── sites and members
-       │                                      │
-       └──────── compatible incident ─────────┘
-                         │
-            affected people and property
-                │                 │
-          possible cause      employer goals
-          trace + account     feasible targets
-                └────────┬────────┘
-                     board offer
-                         │
-             reachable rooms and patrols
-```
+Add an incident for a request with related circumstances. A single cave-in can support rescuing a crew, recovering a ledger or investigating the collapse. These definitions concern the optional quest.
 
 All paths below start in [content/play](https://github.com/sxmxc/termyra/tree/main/content/play). The catalogue loader resolves the arrays in each resource directory by stable ID.
 
 ### Set the scene
 
-A **family** supplies the dungeon’s rooms, features, hazards and inhabitants. A **setting** describes a population that could be there. This entry from [settings/populations.json](https://github.com/sxmxc/termyra/blob/main/content/play/settings/populations.json) puts the same worksite in four families.
+A **family** supplies the dungeon’s rooms, features, hazards and inhabitants. A **setting** lists compatible sites and locals. This entry from [settings/populations.json](https://github.com/sxmxc/termyra/blob/main/content/play/settings/populations.json) puts the same worksite in four families.
 
 ```json
 {
@@ -113,10 +127,9 @@ Use [procedural contracts](/termyra/authoring/contracts/) to add an independent 
 
 The [composition code](https://github.com/sxmxc/termyra/blob/main/crates/engine/src/adventure/world/compose.rs) separates population, incident consequences and physical placement into different random streams. With the same offer seed, pinned definitions and rules, the engine can reconstruct the plan. A replay of the whole expedition also needs the same initial company, game state and ordered commands.
 
-1. **Compare offers.** Penalize recent incidents and overlap with advertised goals, subjects, employers, incidents, target keys and settings. A repeated goal with the same subject costs more. The subject is the entity ID for a named target or the incident ID for investigations and negotiations. Display names never decide a tie. Seeded order does.
-2. **Pin the assignment.** The offer records the seed, family, setting, event, goal and target keys. A referral replaces one offer, compares against those that remain and needs an objective achievable without the Keeper.
-3. **Build the map.** [Generation](https://github.com/sxmxc/termyra/blob/main/crates/engine/src/adventure/generation.rs) grows a connected route with branches and possible loops. It reserves a distant room for the Keeper. Only optional leaves can hide behind locked or secret passages. Required keys stay reachable on open routes. Referrals omit the Keeper and these optional gates.
-4. **Place the groups.** Follow open passages from the entrance without crossing the Keeper’s room. Each group needs enough space for its members and controllers within eight object slots. `Anywhere` permits the entrance. `Approach` favors an unguarded approach on referrals. Other groups normally stay beyond the entrance. Room and slot identify each instance even if two grilles have the same name.
+1. **Compare requests.** Prefer eligible requests that differ from recent incidents and the other offers. A repeated goal for the same subject costs more. Seeded order breaks ties. The choice concerns quest details. It does not require constructing several dungeons.
+2. **Keep the terms.** The issued offer records its seed, family, setting, event, goal and target keys. A referral needs an objective achievable without a guardian.
+3. **Place the related objects.** Follow open passages from the entrance without crossing the guardian’s room. Each site needs room for its members and controllers within eight object slots. `Anywhere` permits the entrance. `Approach` favors an unguarded approach on referrals. Room and slot distinguish two grilles with the same name.
 
 For assigned groups on ordinary contracts, the Director scores open routes by distance plus the fewest patrols on a shortest path. Higher threat increases the sample size from one site by one per tier. The score is capped at that size. Sites matching or exceeding the best sampled score compete on occupancy in seeded order. A high threat can still produce a short route.
 
@@ -145,7 +158,7 @@ For assigned groups on ordinary contracts, the Director scores open routes by di
 ]
 ```
 
-In the handlers group use `{"key":"client","choose":["reeve"],"subject":"traveller"}` alongside `{"key":"traveller","choose":["foal","mare"],"needs_help":true}`. The reeve can respond even if the player helped before talking. Helping the linked subject reduces Move and Free difficulty by two on assignment obstructions and reopens those failed attempts. Helping elsewhere has no such effect.
+In the handlers group use `{"key":"client","choose":["reeve"],"subject":"traveller"}` alongside `{"key":"traveller","choose":["foal","mare"],"needs_help":true}`. The reeve can respond even if the player helped before talking. Helping the linked subject reveals nearby movement through open passages. It also reduces Move and Free difficulty by two on assignment obstructions and reopens those failed attempts. Helping elsewhere has no such effect.
 
 | To add | Definition and relationship |
 | --- | --- |
@@ -162,12 +175,12 @@ The [action resolver](https://github.com/sxmxc/termyra/blob/main/crates/engine/s
 
 ## Patrols
 
-A generated map starts with one guard site plus one per threat step above Low and one per eight rooms beyond five, limited by eligible rooms. The [Director](https://github.com/sxmxc/termyra/blob/main/crates/engine/src/adventure/director.rs) favors less-used eligible leads and considers rank, neighboring enemies and authored weights. Threat sets the elite chance and a budget scaled by the [deployed company](/termyra/playing/rules/).
+A direct visit has a one-in-six chance to skip ordinary patrols. Otherwise the map starts with one guard site plus one per threat step above Low and one per eight rooms beyond five, limited by eligible rooms. The [Director](https://github.com/sxmxc/termyra/blob/main/crates/engine/src/adventure/director.rs) favors less-used eligible leads and considers rank, neighboring enemies and authored weights. Threat sets the elite chance and a budget scaled by the [deployed company](/termyra/playing/rules/).
 
-- The lead is guaranteed. Minions, standard enemies and elites cost 3, 5 and 10 points. Add one for Alarm, Mend or Cover and adjust by level difference from the contract, with a minimum cost of two.
+- The lead is guaranteed. Minions, standard enemies and elites cost 3, 5 and 10 points. Add one for Alarm, Mend or Cover and adjust by level difference from the expedition, with a minimum cost of two.
 - Remaining points buy allies from the lead’s list. A repeated ID permits another copy. Ordinary groups below level 4 through Hard start with at most two opponents. Otherwise the cap is four.
 - For ordinary patrols, elite escorts become eligible from Dire, or Mythic alongside an elite lead. Compare legal groups within `variety_slack` points of the best spend, doubling the allowance at Dire and Mythic. Compare IDs including duplicates regardless of order. Avoid the last lineup and frequent repeats first, then consider spending, overlap and roles.
-- A Keeper reserves seven points, reduced to one from Deadly or with Banner. Its escort selection excludes elites and leaves room for later reinforcements if slots remain.
+- A lead with [ordered escorts](/termyra/authoring/enemies/#tune-difficulty) reserves the cost set on its definition and excludes elite escorts. A reinforcement wave requires its own eligibility and free slots.
 
 ## Try a change and check the result
 
@@ -177,7 +190,7 @@ Use a disposable checkout with the normal Rust toolchain. From the repository ro
 cargo test --locked -p termyra-content --test expedition incident_facts_and_contracts_vary_independently -- --nocapture
 ```
 
-Look for `shared` in the output. With play release 29, seeds 38 and 39 give the same survey crew, ledger, foreman and evidence in the Archive but different commissions. The `separate` example shows what happens when the company takes the papers before rescuing the crew. The test compares circumstances independently of exact room layouts.
+Look for `shared` in the output. Compare offers with the same people and evidence but different requests. The `separate` example shows what happens when the company takes the papers before rescuing the crew. The test compares circumstances independently of exact room layouts.
 
 1. In the disposable copy, edit only the `collapse` report in `content/play/incidents/accidents.json` to read “The roof gave way during a survey.” Leave the keys, targets and cause weights intact.
 2. Repeat the command. The brief should use the new report. The same pairs should still demonstrate the difference between a situation and a task.

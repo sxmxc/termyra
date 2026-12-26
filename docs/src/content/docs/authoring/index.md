@@ -22,6 +22,6 @@ Start with a small edit in a separate working copy. You can see how the game loa
 | Introduce a person who remembers a conversation | [NPCs and dialogue](/termyra/authoring/dialogue/) |
 | Track a promise across chapters | [Quests and campaigns](/termyra/authoring/quests/) |
 | Draw a particular place with a fixed route | [Authored expeditions](/termyra/authoring/expeditions/) |
-| Vary what happened and who needs help | [The Dungeon Master](/termyra/authoring/dungeon-master/) and [procedural contracts](/termyra/authoring/contracts/) |
+| Build a destination, populate it or add optional work | [The Dungeon Master](/termyra/authoring/dungeon-master/) and [families and quests](/termyra/authoring/contracts/) |
 
 Before sharing a change, check [validation and compatibility](/termyra/authoring/validation/). A catalogue can be valid on its own and incompatible with an existing character.

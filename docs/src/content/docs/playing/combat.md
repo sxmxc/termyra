@@ -84,7 +84,7 @@ A foe preparing a heavy blow or channel leaves an opening. A single-target attac
 
 ## Leaving a fight
 
-**More → Flee** shows the destination and odds. Failure costs a turn. Success ends this exchange, exhausts the active party and leaves you on the expedition. Check your [route to the entrance](/termyra/playing/exploration/#read-the-map) before deciding whether to press on.
+**More → Flee** shows the destination and odds. Use <kbd>Up</kbd> or <kbd>Down</kbd> to choose among available ways back to visited rooms. A wounded group stays wounded and can meet you again. Failure costs a turn. Success ends this exchange, exhausts the active party and leaves you on the expedition. Check your [route to the entrance](/termyra/playing/exploration/#read-the-map) before deciding whether to press on.
 
 A member at zero HP can be rescued while an ally stands. Only a wiped company rolls death saves. **Hardcore death is permanent.**
 
