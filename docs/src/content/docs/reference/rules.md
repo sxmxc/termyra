@@ -63,7 +63,7 @@ When you enter a room the company can notice a trap passively. The scout’s Per
 | Investigate an ordinary chest, rubble, page or lever | Investigation | 15, or 10 after examination |
 | Pick a lock | Sleight of Hand | 10 |
 | Force a lock or move ordinary rubble | Athletics | 15 |
-| Pray for healing at a shrine | Religion | 10 |
+| Pray for healing at the Salt altar | Religion | 10 |
 
 Disarming uses Sleight of Hand against the trap’s own difficulty. [Evidence in a procedural investigation](/termyra/playing/dungeon-master/#investigation-and-testimony) can require a different skill entirely. Check the available approaches before choosing your lead.
 
@@ -75,7 +75,7 @@ A save is a reaction to danger. Add the indicated attribute modifier and your pr
 
 Expedition level sets the usual enemy level. Threat affects the size and composition of patrols. Higher threats favor assignments farther from the entrance or behind more patrols. Short routes and peaceful solutions remain possible. New boards keep easier work available as harder offers appear. Experienced companions increase opposition when deployed. Reserve members, wounds and equipment do not change the budget.
 
-Compare LV, HP and the announced intention. Inspect an opponent for armor, conditions, rank, visible variants and what you have discovered. Minions are less durable than standard enemies and elites. A defender can protect an ally, a controller can disrupt actions and a support enemy can heal or rally others. Roles describe behavior. Rank governs growth.
+Compare LV, HP and the announced intention. Inspect an opponent for armor, conditions, rank, visible variants and what you have discovered. Minions are less durable than standard enemies and elites. A defender can protect an ally, a controller can disrupt actions and a support enemy can heal or rally others. Roles describe behavior. Rank affects group size. Each enemy has its own rate of HP growth.
 
 ## Attacks and healing
 
@@ -93,7 +93,7 @@ Single-target hits gain 2 damage against Crush, Surface, Mend, Alarm, Toll and S
 
 ## Contracts and settlement
 
-Each of the five dungeon families allows exploration without a quest. A request can offer a reward for one or more outcomes. [Nearby groups](/termyra/playing/dungeon-master/) can move, withdraw or fight each other. Only your own victories count towards combat rewards. The board lists what earns payment. Actions on people and objects count as soon as the world meets those terms. Extraction pays once. During exploration use `company` for ranks and equipment. A loan remains at risk if it was found on this trip. Forcing a required obstruction or danger forfeits the extra prize and bonus gold.
+Each of the five dungeon families allows exploration without a quest. A request can offer a reward for one or more outcomes. [Nearby groups](/termyra/playing/dungeon-master/) can move, withdraw or fight each other. Only your own victories count towards combat rewards. The board lists what earns payment. Actions on people and objects count as soon as the world meets those terms. Extraction pays once. During exploration use `company` for ranks and equipment. A loan remains at risk if it was found on this trip. You forfeit the extra prize and bonus gold if meeting the terms required force. An optional use of force after a peaceful solution leaves the reward intact.
 
 Return from the entrance after exploring to keep field spoils. Completion XP, a bounty and community favors require a completed assignment. Abandoning sacrifices those spoils. Rescue preserves earned encounter and discovery XP. Check the receipt at the inn before choosing your next expedition.
 
@@ -102,7 +102,7 @@ A personal commission records the promised outcome on successful extraction. For
 <details data-pagefind-ignore>
 <summary>Spoilers — Alternatives on Keeper contracts</summary>
 
-Check your own terms before attempting any alternative.
+These jobs depend on who is present. Check your own terms before attempting any alternative.
 
 | Assignment | Alternative to defeating the Keeper |
 | --- | --- |
@@ -110,6 +110,6 @@ Check your own terms before attempting any alternative.
 | Warrens patrol | Defeat every ordinary patrol yourself. A rival’s victory won’t count. |
 | An accord in the Glass Garden or Drowned Archive | Read the writ or successfully help the local community, then parley at the altar. |
 
-An accord grants encounter XP but the Keeper leaves with its loot. Helping the Gardeners or Boatmen requires the local clue technique. The whole company shares the attempt. Success neutralizes the corresponding hazard here and in rooms one open passage away. Completing the contract and extracting then earns another 10 XP and a favor with the community. If the attempt fails, the writ stays available.
+An accord grants encounter XP. There’s no victory drop. Check the ground separately for supplies. Helping the Gardeners or Boatmen requires the local clue technique. The whole company shares the attempt. Success neutralizes the corresponding hazard here and in rooms one open passage away. Completing the contract and extracting then earns another 10 XP and a favor with the community. If the attempt fails, the writ stays available.
 
 </details>

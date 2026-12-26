@@ -12,7 +12,7 @@ The owner accepted Alpha.2 as the baseline for correctness, continuity and recov
 
 #### 1.0.0-alpha.3 — RPG engine and Dungeon Master
 
-- [ ] Review the coordinated Alpha.3 evidence and clean versioned builds with the owner.
+- [ ] Review the Alpha.3 builds, public Rust reuse, procedural comparisons, connected evaluation and current-format recovery with the owner.
 
 #### 1.0.0-alpha.4 — Combat, economy and sustained play
 
@@ -31,7 +31,7 @@ The owner accepted Alpha.2 as the baseline for correctness, continuity and recov
 - [ ] Freeze features and content. Agree [measurable release criteria](docs/roadmap.md#evidence-and-closure) with the owner. Verify social safety and privacy across accounts and realms.
 - [ ] Verify account, authorization and persistence security. Measure concurrent capacity and performance during sustained sessions, independent outages, interrupted commands and reconnects. Investigate combined WSS intermittency if reproduced. Verify actionable monitoring and privacy-safe logs.
 - [ ] Track upstream [client](apps/client/Cargo.toml) upgrades for Beamterm’s LRU cache (RUSTSEC-2026-0253) and the Secret Service backend’s unmaintained D-Bus dependencies (RUSTSEC-2026-0370 through 0372). Recheck the lockfile with cargo-audit and exercise browser text rendering and native credential recovery after updating.
-- [ ] Rehearse compatible content, protocol and service upgrades, independent replacement, restart, backup restore and rollback on disposable [populated installations](docs/roadmap.md#player-data-throughout-p8). Include both play 29/save 14 and play 30/save 15 upgrades through Alpha.2 (play 30/save 16) to Alpha.3 (play 31/save 17) with active, escaped and authored encounters, preserved CA trust, player records and active adventure continuity.
+- [ ] Rehearse compatible content, protocol and service upgrades, independent replacement, restart, backup restore and rollback on disposable [populated installations](docs/roadmap.md#player-data-throughout-p8). Verify fresh initialization, explicit reset and rejection of incompatible development data. Check active, escaped and authored encounters, CA trust, player records and adventure continuity on a supported build.
 - [ ] Rehearse masked administrator setup, populated upgrade and explicit restart after scheduled shutdown in disposable Compose. Verify directory admission and resumption with another realm continuously available. Compare release fingerprints.
 - [ ] OPS-01 Exercise the installed native client and saved preferences on a separate Windows workstation with Credential Manager available and locked. Verify unlocked Linux Secret Service, credential recovery, private CA rejection and trusted restoration after restart on actual platforms.
 - [ ] OPS-02 With an authorized domain, ingress and operator-managed mail credentials, test external DNS, TLS, ACME renewal, HTTPS, WSS and any upstream proxy. Verify forwarded client addresses and rate limits, firewall and service exposure from another network, actual STARTTLS relay delivery and redemption for account verification and recovery.

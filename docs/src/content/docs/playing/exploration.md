@@ -33,9 +33,9 @@ The two tougher quest offers rise in threat at levels 10 and 15. Current quests 
 | --- | --- |
 | Move | `north`, `south`, `east`, `west`, initials or `go north`. Use `exits` and `map`. <kbd>Esc</kbd> closes the map. |
 | Face a group | `wait` lets a turn pass. Use `attack <name>` or the listed number, as in `attack 1`, then <kbd>Y</kbd> to fight or <kbd>Esc</kbd> to cancel. |
-| Observe | `look` or `l`, `look at the altar`, `examine` or `x`, `inspect`, `search`, `investigate`, `read inscription`. Repeat an examination to recall details. |
-| Interact | `open chest 2`, `close chest`, `unlock door with key`, `use key on gate`, `pick lock`, `force door`, `disarm trap`, `move debris`, `pull lever`, `push lever`, `pray`. Use the full name or a numbered match when asked. |
-| Collect | `take key`, `get gold`, `take all` for loose supplies and safe open containers, `loot chest` or `loot compartment` for revealed contents, `drink` for a tonic. Keys expire with this run. |
+| Observe | `look` or `l`, `look at the altar`, `examine chest` or `x chest`, `inspect door`, `search chest`, `investigate ledger`, `read inscription`. Repeat an examination to recall details. |
+| Interact | `open chest 2`, `close chest`, `unlock door with key`, `use key on gate`, `pick lock`, `force door`, `disarm trap`, `move debris`, `pull lever`, `push lever`, `pray at altar`. Use the full name or a numbered match when asked. |
+| Collect | `take key`, `get gold`, `take all` or `get all` for loose supplies, loose keys and safe open containers, `loot chest` or `loot compartment` for revealed contents, `drink` for a tonic. Keys expire with this run. |
 | Review | `company`, `inventory` or `i`, `equipment` or `eq`, `character`, `score`, `status`, `objective` or `objectives`, `help`, `?`, `help search`. |
 | Leave | `return`, `extract` or `abandon` as described in [withdrawal](#journal-and-withdrawal). <kbd>Y</kbd> confirms and <kbd>Esc</kbd> cancels. <kbd>Esc</kbd> then <kbd>L</kbd> from an empty prompt releases control and keeps the expedition. |
 | Communicate | `/realm message`, `/whisper Name message` or `/w`, `/reply message` or `/r`, `/who`, `/block Name`, `/unblock Name`. Away from home you see a realm count and can address known contacts. |
@@ -49,7 +49,7 @@ The two tougher quest offers rise in threat at levels 10 and 15. Current quests 
 | Position | `@` you, `E` entrance |
 | Rooms | `o` visited, `?` unexplored |
 | Access | `+` locked or closed, `:` secret |
-| Encounters and finds | `!` hazard, `$` supplies, `B` boss |
+| Encounters and finds | `!` hazard, `$` supplies, `B` group led by an elite |
 
 Type `map` or press <kbd>~</kbd> at an empty prompt. In a browser, typing <kbd>~</kbd> in a draft adds it to the text. In the native client the shortcut opens the map and keeps your draft. Arrows and <kbd>Tab</kbd> cycle visited rooms. The caption shows remembered details and a route from you to the entrance through known, passable links. <kbd>Esc</kbd> returns without moving. With the prompt empty, use <kbd>[</kbd> and <kbd>]</kbd> to scroll a long room description.
 
@@ -63,7 +63,9 @@ Type `map` or press <kbd>~</kbd> at an empty prompt. In a browser, typing <kbd>~
 
 ## Field interactions
 
-Use `objective` to review your goal if you have one. Address the person, item or obstacle you see. Try `talk to <person>`, `read <object>`, `examine <target>` or `investigate <evidence>`. Other verbs include `help`, `calm`, `free`, `move`, `persuade`, `threaten`, `present`, `secure`, `disarm` and `take`. Use <kbd>Tab</kbd> for available targets. A failed approach may need new circumstances. A lead change alone won’t restore it.
+Name the target even if you see only one. `take all` leaves story decisions and special objects alone. To take one of those objects, use `take` followed by its name.
+
+Use `objective` to review your goal if you have one. Address the person, item or obstacle you see. Try `talk to <person>` or `speak to <person>`, `read <object>`, `examine <target>` or `investigate <evidence>` (also `study`). Other verbs include `help`, `calm`, `free`, `move`, `persuade`, `threaten`, `present`, `secure`, `disarm` and `take`. Use <kbd>Tab</kbd> for available targets. A failed approach may need new circumstances. A lead change alone won’t restore it.
 
 Use `show <item> to <target>` when the item and the person are both here. If you found the supporting information elsewhere, use `present <target>` when Present appears in their actions.
 
@@ -75,7 +77,7 @@ When a person is visible, try `people`, `examine <name>` and `talk to <name>`. U
 
 If a completed expedition supplied a unique item needed for delivery, you can store it or lend it out, but you can’t drop it in another expedition. To hand it over, return it to your pack, unequip it and clear its favorite mark.
 
-After meeting the terms you can return immediately. Look for indications of better salvage before risking another fight. Caches behind a key or on a lower floor and elite patrols improve your odds. The Warrens offer bows, the Mine hammers, the Archive books and harpoons, the Crypt blades and the Garden specialized gloves. In the Mine, Archive and Crypt, some equipment can turn up in lighter Mythril. Check the property description for a required class, specialization or action before choosing a wearer. A Keeper draws from rare or advanced bases. Quality still varies.
+After meeting the terms you can return immediately. Look for indications of better salvage before risking another fight. Caches behind a key or on a lower floor and elite patrols improve your odds. The Warrens offer bows, the Mine hammers, the Archive books and harpoons, the Crypt blades and the Garden specialized gloves. In the Mine, Archive and Crypt, some equipment can turn up in lighter Mythril. Check the property description for a required class, specialization or action before choosing a wearer. Quality still varies.
 
 Actions change the site even when they’re optional. The company holds recovered subjects separately from your pack. Use `return` to check your field XP, carried gold and any keys that will expire. If you completed an assignment, you can also check the payment and any XP bonuses before you decide. Check the room cache before leaving. Open the journal with <kbd>J</kbd> in your pack.
 

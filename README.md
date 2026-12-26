@@ -22,6 +22,8 @@ Termyra is a keyboard-first online RPG for terminals and browsers. Meet other pl
 
 ## Self-host
 
+Before updating a development installation, [check realm compatibility](https://sxmxc.github.io/termyra/updates/#check-an-existing-realm). Alpha.3 requires fresh realm databases for incompatible builds.
+
 Gateway (Caddy) routes HTTPS and realm WebSockets. Existing operators should [transition to Gateway](https://sxmxc.github.io/termyra/updates/#gateway-transition) before updating. Start with [installation and recovery](https://sxmxc.github.io/termyra/self-hosting/). The server archive includes the same operator guides in Markdown. Keep your databases, installation settings and trust material together when changing versions.
 
 ## First checkout

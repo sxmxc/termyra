@@ -51,7 +51,7 @@ Type `loot` to see what’s in the room. Press <kbd>:</kbd> in the cache to ente
 | Change equipment | `wield sword`, `wear mail coat`, `equip ring`, `unequip shield`, `remove main hand` |
 | Review the exit and later the receipt | <kbd>R</kbd> in the pack, then <kbd>I</kbd> and <kbd>R</kbd> at the inn before the next departure |
 
-Capacity is 20 plus twice your Strength score. Each tonic weighs one. Keys weigh nothing and expire on return. **Take all** collects gold and what fits in room order, including partial stacks. Make space and try again for the rest.
+Capacity is 20 plus twice your Strength score. Each tonic weighs one. Keys weigh nothing and expire on return. **Take all** collects eligible loot in room order, including gold and partial stacks. Use a [targeted command](/termyra/playing/exploration/#field-interactions) for story choices. Make space and try again for the rest.
 
 Only unworn items can be dropped in a dungeon. Return to that room to retrieve them before leaving. Drinking or dropping from a mixed stack uses finds first. [Check settlement](/termyra/playing/exploration/#journal-and-withdrawal) before giving up a trip. Rescue or Normal revival loses expedition gold and finds, leaving empty slots where those finds were worn.
 

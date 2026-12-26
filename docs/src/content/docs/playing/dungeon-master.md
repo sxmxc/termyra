@@ -29,7 +29,7 @@ A witness can point out something you missed. A card or document can also sugges
 1. Use `look` and `examine` to identify a promising object. Check `actions` followed by its name. Different clues call for different skills.
 2. Choose a [field leader](/termyra/playing/company/) before rolling. A failed investigation can leave you with an observation and no firm conclusion.
 3. Speak to people at the site. If someone offers both **Talk** and **Ask**, use **Ask** for testimony. A greeting alone doesn’t count.
-4. Return to the evidence. A matching account lets you establish the cause even after a failed attempt. If the client wants your own conclusion, you still have to investigate the evidence itself.
+4. Compare the account with what you saw. A matching account can reopen a failed investigation. Return and `investigate` the evidence by name to record a finding. Check whether the client would also accept the item itself.
 
 Check your Journal and the available actions again. Reading a note may give you a way to help an animal. Showing someone what you found may win their cooperation even if persuasion failed.
 
@@ -41,7 +41,7 @@ On a fresh visit the same kind of dungeon can have different branches, patrols, 
 
 ## When to turn back
 
-Forcing a required obstruction or hazard can finish the task but risks injury and forfeits the bonus gold and gear prize. A cooperative solution can lead to a referral in the same dungeon family. Check the room for loot before leaving. The employer pays on extraction.
+Check the warning before using force. You risk injury and lose bonus gold and the gear prize if your only qualifying route depends on force. If you’ve already met the terms another way, forcing an obstacle to help someone else preserves those benefits and any eligibility for a referral. You still pay the cost of the action. Check the room for loot before leaving. The employer pays on extraction.
 
 Completing a quest or returning with a victory or [new discovery credit](/termyra/playing/rules/#what-earns-experience) refreshes the board, recruits and merchant stock. Simply abandoning a trip won’t produce new offers. Resting at the inn or reconnecting leaves your offers alone. To pause a trip, release control and resume with the same character. To end one, compare [returning and abandoning](/termyra/playing/exploration/#journal-and-withdrawal).
 

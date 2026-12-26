@@ -135,7 +135,7 @@ Make [current social play](product/requirements.md#optional-social-play) safe to
 
 ### P8-04 — Alpha, beta and stable release
 
-P8-04 remains open through stable release. Major feature scope is frozen. Preserve [existing player data](#player-data-throughout-p8) throughout the [engine and Dungeon Master changes](decisions/002-content.md#current-construction-boundary). Local preparation grants no publication or deployment authority.
+P8-04 remains open through stable release. Major feature scope is frozen. Protect [running installations](#player-data-throughout-p8) throughout the [engine and Dungeon Master changes](decisions/002-content.md#current-construction-boundary). Local preparation grants no publication or deployment authority.
 
 #### 1.0.0-alpha.1 — Complete
 
@@ -153,7 +153,7 @@ The owner accepted Alpha.2 as the implementation baseline. It covers control and
 
 #### 1.0.0-alpha.3 — RPG engine and Dungeon Master
 
-Separate reusable rules and generation from Termyra’s catalogue. Convert the existing content, preserve authored stories and character progress, and verify populated upgrades and replay. Demonstrate another setting using the same mechanics.
+Separate reusable rules and generation from Termyra’s catalogue. Demonstrate seeded construction and interaction from an independent Rust consumer with its own content. Preserve campaign consequences and verify current-format restart, rejection of incompatible data and deliberate realm reset.
 
 Compare repeated jobs and independent departures with the [evaluation baseline](#evaluation-baseline). Judge variety by the information available, decisions, risks and consequences. Check what inhabitants, sound, pursuit and rivalries let players do on the way in and back. Compare diagnostic traces with independent play.
 
@@ -169,7 +169,7 @@ Review complete screens and transitions using actual before-and-after captures f
 
 #### 1.0.0-beta.x — Stabilization
 
-Freeze features and content. Verify security, authorization, social safety, performance, concurrency, reliability and recovery. Rehearse populated upgrades, backups, restoration and rollback. Demonstrate installation, packaging, independent service replacement, monitoring, operational tooling and deployment readiness. Use actual supported systems and controlled external infrastructure for platform and network checks, including OPS-01 and OPS-02.
+Freeze features and content. Verify security, authorization, social safety, performance, concurrency, reliability and recovery. Rehearse fresh initialization, compatible updates, backups, restoration and rollback. Demonstrate installation, packaging, independent service replacement, monitoring, operational tooling and deployment readiness. Use actual supported systems and controlled external infrastructure for platform and network checks, including OPS-01 and OPS-02.
 
 #### 1.0.0 — Stable release
 
@@ -187,9 +187,9 @@ At `f74382e27ed0`, `just analyze adventures 10000` sampled 40,000 postings. All 
 
 ### Player data throughout P8
 
-Preserve account identities, characters, progression, companions, inventory, decisions, completed campaigns and active adventures across gameplay and content changes. Routine realm resets are excluded. Prefer [compatible additions](decisions/002-content.md) and established version checks. When persistent structures must change, provide a migration or coordinated upgrade. Keep validation strict and avoid permanent adapters. Discuss any change that cannot reasonably preserve legitimate data with the owner and obtain approval before implementation.
+Development builds guarantee persistence and recovery within the supported format. Keep [current-version additions](decisions/002-content.md) compatible where possible. Reject incompatible development data without changing it. Alpha.3 permits a deliberate [realm database reset](src/content/docs/hosting/updates.md#fresh-initialization-for-incompatible-development-builds). Do not require historical gameplay converters before stable 1.0.0.
 
-Use representative populated copies of previous installations to verify upgrade, restart, resume, recovery and [rollback](src/content/docs/hosting/updates.md#independent-updates). Replay saved commands from compatible earlier releases. Check trust state, issued adventures, saved choices and rewards across transitions.
+Use disposable installations to verify fresh initialization, explicit reset, backup restoration and [rollback](src/content/docs/hosting/updates.md#independent-updates). Replay current saves across restart and reconnect. Check trust state, account isolation, issued adventures, saved choices and rewards. Publish the supported migration and compatibility commitments at stable 1.0.0.
 
 ### Evidence and closure
 

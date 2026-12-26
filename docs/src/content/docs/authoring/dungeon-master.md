@@ -9,10 +9,11 @@ The Dungeon Master uses the [RPG engine](/termyra/development/rpg-engine/) to co
 
 With the same company state, compatible rules and catalogue, opening the board again shows the same opportunities. Each offer carries its own seed. Geography, encounters, site selection and treasure use separate streams. Each site draws its members and their access together. Changing the wording of an observation won’t reroll a fight.
 
-- **Geography.** [Generation](https://github.com/sxmxc/termyra/blob/main/crates/engine/src/adventure/generation.rs) grows a connected route with branches and possible loops. A second floor has a single crossing. A featured group can occupy a distant room. Locks and secrets can protect side routes. The company must be able to reach a key before it needs the key.
-- **Rooms.** Mark `shelter` where inhabitants might gather and `obscured` where a passage breaks sight. Junctions and shelter attract groups. Local `features` are preferences. Write room descriptions that still work if an object appears elsewhere.
-- **Sites.** [Composition](https://github.com/sxmxc/termyra/blob/main/crates/engine/src/adventure/world/compose.rs) draws from sites compatible with the family and available space. A weight of six gives twice the chance of a weight of three *when both compete in the same draw*. A dependency can bring in a site without a separate draw. Shared dependencies appear once. Sites that would reuse a placement key cannot appear together.
-- **Work.** On the board, a [request](/termyra/authoring/contracts/) must fit the sites and groups present. The Director favors requests the company hasn’t seen recently. If none fit, it can try once more with a compatible site included. A direct visit skips this matching entirely.
+1. **Choose the destination and groups.** A visit has a family, size, level and threat. Draw the leads from the family’s eligible [inhabitants](#inhabitants). This can yield an empty list.
+2. **Find sites that fit.** [Composition](https://github.com/sxmxc/termyra/blob/main/crates/engine/src/adventure/world/compose.rs) considers family, space and other sites already selected. Weight six gives twice the chance of weight three when both compete in the same draw. Dependencies come along once. Sites that reuse a placement key cannot appear together.
+3. **Match work on the board.** A [request](/termyra/authoring/contracts/) must fit the sites and groups present. The board favors requests the company hasn’t seen recently. If none fit, it can try once more with a compatible site included. Direct visits skip this step.
+4. **Build the map.** On departure, [generation](https://github.com/sxmxc/termyra/blob/main/crates/engine/src/adventure/generation.rs) grows a connected route with branches and possible loops. A second floor has a single crossing. Locks and secrets can protect side routes. A key must be reachable before the company needs it.
+5. **Place the inhabitants and discoveries.** Junctions and rooms marked `shelter` attract groups. Mark rooms `obscured` to break sight. Local `features` are preferences, so write room descriptions that still work if an object appears elsewhere. The [patrol rules](#patrols) determine who accompanies each lead.
 
 ## Define what players can interact with
 
@@ -33,22 +34,35 @@ Access can be open, locked in a family chest, controlled by a new entity (`Throu
 
 Give a visible target a short observation and aliases players can discover. Use `after` for a later visit. Keep the result of a check out of the first description. Use `subject` to connect a speaker’s response to someone nearby. A witness’s `accounts` map names the evidence definitions they can explain. Set the witness placement’s `knows` to a placement key to guarantee a specific source of information after a failed check. Otherwise a local subject takes priority. Asking that witness supports investigation of the particular evidence they know.
 
-## The grey mare in Termyra
+## Leave room for inference
+
+Give players independent details they can compare and a reason to act on them. Name what the character sees or hears. Leave the significance open where the player can work it out. Decide what the client can verify and try losing each important source in turn.
+
+<details data-pagefind-ignore>
+<summary>Spoilers — Compare the mint’s marks</summary>
+
+The [coin wrapper](https://github.com/sxmxc/termyra/blob/main/content/play/entities/evidence.json) shows a crown facing left. If the press supplied a [proof sheet](https://github.com/sxmxc/termyra/blob/main/content/play/entities/workshops.json), the player can read the mint’s instructions and investigate the marks on the rejected crowns. Examining the coins supports that investigation, even after failure. The `Learned` fact records a successful investigation. The player decides what the differences mean. The `bad_stamp` client also accepts the roll of coins itself, so a player who misses the press can still finish the job.
+
+</details>
+
+## A stray animal
 
 <details data-pagefind-ignore>
 <summary>Spoilers — Follow a placement through a failed check and a second approach</summary>
 
-Run `just analyze adventures 136 0` and compare the `force` and `contract` traces in `records.jsonl`. With Termyra’s play 31 catalogue, this visit to Blackstone Ossuary includes [`stray_team`](https://github.com/sxmxc/termyra/blob/main/content/play/sites/workshops.json). It requires `stables`, which puts a [feed card](https://github.com/sxmxc/termyra/blob/main/content/play/entities/workshops.json) under the key `tack`. The card and the mare occupy different rooms. The team has this member.
+In [workshops.json](https://github.com/sxmxc/termyra/blob/main/content/play/sites/workshops.json), `stray_team` requires `stables`. The stables supply a feed card or a groom’s note under the key `tack`. The team has this member.
 
 ```json
-{"key":"traveller","choose":["mare"],"needs_help":true,"support":{"Read":"tack"}}
+{"key":"traveller","choose":["mare","mule"],"needs_help":true,"support":{"Read":"tack"}}
 ```
 
-1. The `force` route finds the [mare](https://github.com/sxmxc/termyra/blob/main/content/play/entities/people.json) first and tries `calm mare`. A roll of 7 plus 1 falls short of Animal Handling DC 13. The game records the attempt. Switching to Help won’t grant another roll.
-2. The player finds the oats and uses `read card`. The card explains why the mare shies. This satisfies the mare’s `support` condition. The mare still needs help.
-3. Back at the mare, `calm mare` is available again and succeeds without a roll. The mare’s `reveals_on_help` also lets the company check for nearby movement. The mare’s description changes and `Helped` now holds for `traveller`.
+Suppose the draw gives you the [mare](https://github.com/sxmxc/termyra/blob/main/content/play/entities/people.json) and the feed card.
 
-The board offered [`loose_mare`](https://github.com/sxmxc/termyra/blob/main/content/play/requests/workshops.json). That last change satisfies the request. Extraction pays the ten gold bounty. The `contract` route reads the card first and avoids the roll entirely. The same actions and consequences for the mare are available on an unpaid visit.
+1. Try `calm mare`. If the Animal Handling check fails, switching to `help mare` won’t grant another roll. Both verbs address the same need.
+2. Find the card and use `read card`. The instructions satisfy the mare’s `support` condition. She still needs help.
+3. Return and use `calm mare`. The action is available again and succeeds without a roll. The description changes and `Helped` now holds for `traveller`. Reading the card first would have avoided the roll entirely.
+
+That last fact satisfies [`loose_team`](https://github.com/sxmxc/termyra/blob/main/content/play/requests/workshops.json) if the company took the job. Extraction pays the bounty. The same interaction works on an unpaid visit. A different site, `hitching_rail`, can use the very same instructions to help silence an alarm.
 
 </details>
 
@@ -78,7 +92,7 @@ A family’s `inhabitants` list names the possible leads. Attach behavior to tho
 
 ## Patrols
 
-A family can leave `inhabitants` empty. Even with eligible leads, a visit can have no patrols. A featured group is a separate choice. The [Director](https://github.com/sxmxc/termyra/blob/main/crates/engine/src/adventure/director.rs) favors less-used eligible leads and considers rank, neighboring enemies and authored weights. Threat sets the elite chance and a budget scaled by the [deployed company](/termyra/playing/rules/).
+A family can leave `inhabitants` empty. Even with eligible leads, a visit can have no patrols. The [Director](https://github.com/sxmxc/termyra/blob/main/crates/engine/src/adventure/director.rs) favors less-used eligible leads and considers rank and authored weights. Threat sets the elite chance and a budget scaled by the [deployed company](/termyra/playing/rules/).
 
 - The lead is guaranteed. In [Termyra’s tuning](https://github.com/sxmxc/termyra/blob/main/content/play/director.json), minions, standard enemies and elites cost 3, 5 and 10 points. Add one for Alarm, Mend or Cover and adjust by level difference from the expedition, with a minimum cost of two.
 - Remaining points buy allies from the lead’s list. A repeated ID permits another copy. Ordinary groups below level 4 through Hard start with at most two opponents. Otherwise the cap is four.

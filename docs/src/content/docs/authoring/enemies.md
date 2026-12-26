@@ -22,7 +22,7 @@ A Goblin Scout can lead a group in the Warrens or answer another scout’s alarm
 1. Copy the entry with a fresh ID and name. Choose base health, armor class, Dexterity, attack bonus and damage dice. The scout is weak to Nature and has no resistance.
 2. Set the ordered intentions in `pattern`. The scout attacks before sounding the alarm. `allies` lists possible companions at placement and `summon` supplies the reinforcement. Check the level ranges of both.
 3. Choose a role and rank. Rank affects the patrol budget. A possible variant such as Armored changes a particular encounter. Check the [patrol rules](/termyra/authoring/dungeon-master/#patrols) before setting a positive selection weight.
-4. Add the ID to `inhabitants` in the [family](https://github.com/sxmxc/termyra/blob/main/content/play/families/warren.json) to allow it to lead, or include it in other enemies’ ally lists for support. For movement and rivalries put the lead in a [population](/termyra/authoring/dungeon-master/#inhabitants). A family can nominate a separate `boss` for a distant room. This is a placement choice. It doesn’t change rank, health or tactics.
+4. Add the ID to `inhabitants` in the [family](https://github.com/sxmxc/termyra/blob/main/content/play/families/warren.json) to allow it to lead, or include it in other enemies’ ally lists for support. For movement and rivalries put the lead in a [population](/termyra/authoring/dungeon-master/#inhabitants).
 5. Check coverage across levels 1–20. With the scout’s range, test levels 1 and 7 and verify that level 8 excludes it from ordinary selection. Inspect the intention before and after an alarm and compare the result with the [enemy reference](/termyra/reference/enemies/scout/).
 
 ## Tune difficulty

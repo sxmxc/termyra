@@ -29,7 +29,7 @@ For host Rust builds install rustup and a platform linker. Run `rustup toolchain
 ## Container workflow
 
 :::caution
-Check `docker context show` and `docker compose ls --all` first. Every checkout defaults to the same project, `termyra`. For another installation use a separate private checkout, a unique `COMPOSE_PROJECT_NAME` in every shell and distinct [published ports](/termyra/configuration/). Setup can apply database migrations.
+Check `docker context show` and `docker compose ls --all` first. Every checkout defaults to the same project, `termyra`. For another installation use a separate private checkout, a unique `COMPOSE_PROJECT_NAME` in every shell and distinct [published ports](/termyra/configuration/). Setup can apply database migrations. Before switching development builds check [realm compatibility](/termyra/updates/#check-an-existing-realm).
 :::
 
 1. Check [.env.example](https://github.com/sxmxc/termyra/blob/main/.env.example). Accept the local defaults or configure `.env`. Keep the generated secrets private.

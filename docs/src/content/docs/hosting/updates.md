@@ -86,26 +86,17 @@ Pair the realm and both clients on character 5, roster 10, gameplay 36, inspecti
 
 When updating from Alpha.1, update both Accounts and the realm server so accepted player requests count toward account activity at lease renewal. Leaving a connection open or receiving messages does not count as activity. The 12-hour session limit and revocation still apply.
 
-### Upgrade a populated realm
+### Check an existing realm
 
-Alpha.3 keeps gameplay protocol 36. It changes the realm database, play catalogue and save format. Start the replacement realm with its matching content to run the conversion. Never run the SQL files alone.
+Alpha.3 uses gameplay protocol 36, play release 32, save format 18 and a fresh realm schema starting at SQLx migration 0022. The application version alone cannot identify compatible development builds. In particular, previous Alpha.3 snapshots with earlier migrations or saves are incompatible.
 
-| Existing realm | Upgrade path |
-| --- | --- |
-| Shipped play 30 mechanics, save 16, migration 0020 | Alpha.3 applies migration 0021 and converts to play 31 and save 17. |
-| Shipped play 29 mechanics with save 14, or compatible play 30 with save 15 | Start Alpha.2 first. Verify the resulting play 30 and save 16 realm, then take a new backup before moving to Alpha.3. |
-| Earlier or modified incompatible mechanics | Preserve the matching builds and data. The Alpha.3 server has no direct conversion for these formats. |
+Before stable 1.0.0, a development build may require fresh realm data. Startup checks the applied migration history and the catalogue. On each load the realm validates the character and current save, including any expedition in progress. It never automatically resets a database or converts historical gameplay saves. Do not change version numbers, edit migration records or delete a volume to bypass rejection.
 
-The conversion keeps character progress, equipment, story decisions and active expeditions, including their existing maps and interrupted battles. It translates issued work to new terms. Check the current objective before leaving on a previously offered job. New visits can differ from older previews.
-
-1. Keep the previous builds, content, realm identity, ruleset, creation catalogue and [backup](/termyra/backups/) together. Rehearse on an isolated restore.
-2. Keep players off the realm during the change. Stop the old realm process before starting its replacement. Allow time and disk space to check active expeditions and write one new checkpoint per saved character. Conversion takes exclusive locks on gameplay tables.
-3. Check availability, sign in with the matching client and resume a character. Compare company, possessions, journal, existing offers and any active expedition or interrupted battle against the rehearsal. The checkpoint advances the revision once. Reconnect to read that revision before sending a command.
-4. If startup rejects the realm, ruleset, catalogue, history or a snapshot, preserve the data and investigate the mismatch. The conversion rolls back as a unit on failure. After a committed conversion, rolling back requires restoring the matching backup and older software together. An older server cannot read the new snapshots.
+Keep the matching builds, content, configuration, identities and [backup](/termyra/backups/) together. Rehearse any compatible update on an isolated restore. Sign in, compare characters and their equipment, resume an active expedition and check a previous decision after a reconnect. If data is incompatible, keep using the matching build, initialize a separate installation or deliberately [reset only the affected development databases](#fresh-initialization-for-incompatible-development-builds).
 
 ### Compatible catalogue changes
 
-Within play 31 an edited menu can resume at a retained exchange. A removed or unusable exchange closes on load. Retired personal memories and obsolete text variation can fall away. Accepted decisions, checks and rewards persist. Replacing an existing gameplay operation or its direct gate fails registration. Verify changes on a restored copy before applying a compatible update.
+Within play 32 an edited menu can resume at a retained exchange. A removed or unusable exchange closes on load. Retired personal memories and obsolete text variation can fall away. Accepted decisions, checks and rewards persist. Replacing an existing gameplay operation or its direct gate fails registration. Verify changes on a restored copy before applying a compatible update.
 
 ### Choose what to replace in a source checkout
 
@@ -147,41 +138,71 @@ The standard build passes revision and matching component tags without copying G
 
 ## Fresh initialization for incompatible development builds
 
-Use separate fresh realm data only for incompatible development builds. Keep the original server and data together. For a populated play 29 or 30 realm follow the [in-place upgrade](#upgrade-a-populated-realm). Remove retired starting_location settings from custom realm files.
+For a new installation, use the [installation procedure](/termyra/self-hosting/). Choose a separate directory, project, volumes and ports if keeping an old installation. Reserve the destructive procedure below for an existing source installation whose selected realm data you intend to discard.
 
-For `compatible additions` within this release, back up, rebuild affected realms and restart normally. Startup checks the pinned digest and repins compatible saves atomically. An incompatible catalogue stops startup. Restore matching software and data together.
+For compatible additions within this release, back up, rebuild affected realms and restart normally. Startup checks the pinned digest and repins compatible saves atomically. An incompatible catalogue stops startup. Restore matching software and data together.
 
 ### Reset disposable development data
 
-> **Permanent data loss.** This destructive option is for disposable development characters in source checkouts only.
+> **Permanent data loss.** This destructive option is for source checkouts only. It drops entire databases. Every affected realm loses its characters, companions, equipment, progression, adventures, history, social preferences, blocks, reports, staff roles and moderation records.
 
 Run `just db-reset` to list local targets. Choose **one** scope.
 
 | Command | Permanent deletion |
 | --- | --- |
-| `just db-reset normal` | Characters, companions, inventory, progression, expeditions and history in Normal. Substitute any bound realm slug. |
-| `just db-reset realms` | The same gameplay data across all configured realms. Accounts, credentials, invitations and registration state survive. |
-| `just db-reset all` | All gameplay **and all account identities, passwords, sessions and invitations**. Recreates an empty Accounts database and enrolls the local realm definitions as enabled. |
+| `just db-reset normal` | Only the Normal realm database. Substitute a bound local slug. Accounts and other realms survive. |
+| `just db-reset realms` | Every local realm database. Accounts, credentials, invitations and registration state survive. |
+| `just db-reset all` | Every local realm database **and all account identities, passwords, sessions and invitations**. Recreates an empty Accounts database and enrolls the local realm definitions as enabled. |
 
 All scopes keep database roles, installation credentials, .env, .runtime, realm definitions, certificates, both authorities, volumes, proxy settings and previous backups.
 
-1. Close access and avoid concurrent maintenance.
-2. For running realms check `just realm list`, drain each affected realm with `just realm drain normal` and wait for zero players.
-3. Use `just realm stop normal` for one or `just down` for the installation. Stop native writers too. Wait for outstanding leases to expire.
+Close access to affected realms. Stop native writers and avoid concurrent maintenance. Use the same installation directory, Docker context, project name and environment throughout. Run each step only after the previous one succeeds. Start with a clean checkout at the desired revision.
 
-For incompatible gameplay data with Accounts retained, run these steps from the same clean checkout and project. Stop on any error.
+#### One incompatible realm
+
+For example, to reset only Normal while leaving Accounts and other realms running, first record which realms are enabled.
+
+```sh
+just status
+just db-reset
+just build
+just realm list
+just realm drain normal
+```
+
+Wait for zero players in `just realm list`, then run `just realm stop normal`. Wait for its lease to expire. Check the selected project, slug and database before typing `RESET normal` at the prompt.
+
+```sh
+just db-reset normal
+just realm upgrade normal
+just realm status normal
+```
+
+Once healthy, use `just realm enable normal` if it was enabled before maintenance. Sign in and check that the realm has an empty roster. Reconfigure realm staff as needed.
+
+#### All incompatible local realms
+
+Use this only if **every** local realm can lose its data. The registry must match the local realm inventory. For an installation with Normal and Hardcore enabled, close external access, run `just status`, `just db-reset` and `just realm list`, then drain both.
 
 ```sh
 just build
+just realm drain normal
+just realm drain hardcore
+```
+
+Wait for zero players in both, run `just down` and wait for leases to expire. Confirm the list at the reset prompt with `RESET realms`. This keeps Accounts.
+
+```sh
 just db-reset realms
 just setup
 just up
 just status
 just realm list
-just cli
 ```
 
-The reset checks local image revisions, starts only PostgreSQL if needed and requires the displayed phrase (for example `RESET realms`). It checks bindings, ownership and connections, backs up before deletion and applies current embedded migrations. Re-enable any previously enabled realms you drained with `just realm enable normal` before login.
+Check health and registration before running `just realm enable normal` and `just realm enable hardcore` for previously enabled realms. Test sign-in and the empty rosters before reopening access. Resetting Accounts with `all` is unnecessary for a gameplay format change. If you also intend to discard Accounts, stop it along with all realms before using `just db-reset all`. Confirm `RESET all` only after checking every listed database.
+
+The reset checks local image revisions, starts only PostgreSQL if needed and requires the displayed phrase (for example `RESET realms`). It checks bindings, ownership and connections, backs up before deletion and applies current embedded migrations to the new databases.
 
 A single realm produces a private `backups/SLUG-TIMESTAMP.dump` checked by reading it with pg_restore. Group resets produce one `backups/TIMESTAMP.sql` checked for successful completion and the cluster trailer. Both require a private backups directory (0700 on Unix). Keep the printed file with matching software and trust material.
 

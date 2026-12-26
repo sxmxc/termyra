@@ -30,7 +30,7 @@ This excerpt from the culvert lists every connection. From the outfall there are
 
 Supply 2–22 rooms with unique string IDs, names (48), descriptions (8192 UTF-8 bytes) and unique `at` pairs of signed grid coordinates within ±21. East and south increase x and y. The entrance and withdrawal point at [0,0] cannot be the destination or hold an enemy or discovery. Supply up to 44 undirected pairs of room IDs joining adjacent cardinal neighbors, once per link. Connect every room to the entrance.
 
-A room may set an enemy ID, ground item ID, gold, a discovery ID, and up to 12 people by ID. Combine up to eight world `entities` and feature `objects`. Place each independent entity only once. Linked evidence, witness accounts and subject substitutions require procedural construction. For objects select the adventure’s `features` family and give each object a `feature` ID from its chest, shrine, clue or rubble definitions. Optional `hazard` uses a stable trap ID from that family and `gold` allows 0–255. Omit the family for layouts without these objects.
+A room may set an enemy ID, ground item ID, gold, a discovery ID, and up to 12 people by ID. Combine up to eight world `entities` and feature `objects`. Place each independent entity only once. Linked evidence, witness accounts and subject substitutions require procedural construction. For objects select the adventure’s `features` family and give each object a `feature` ID from its [freestanding features](/termyra/authoring/contracts/#choose-capabilities). For a cache, optional `hazard` uses a stable trap ID from that family and `gold` allows 0–255. Omit the family for layouts without these objects.
 
 ## Make the objective achievable
 

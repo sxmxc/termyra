@@ -16,7 +16,7 @@ Use [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html) for application versions
 
 The owner accepted the independent AI evaluation of Alpha.1. The [release roadmap](https://github.com/sxmxc/termyra/blob/main/docs/roadmap.md#p8-04--alpha-beta-and-stable-release) records the findings. [P8-04](https://github.com/sxmxc/termyra/blob/main/TODO.md#p8-04--alpha-beta-and-stable-release) remains open.
 
-The coordinated local target for both clients, the realm server and Accounts is `1.0.0-alpha.3`. Gameplay protocol 36 is unchanged. The realm moves to play release 31, save format 17 and migration 0021. Check [service updates and saved games](/termyra/updates/#independent-updates) before replacing a component.
+The coordinated local target for both clients, the realm server and Accounts is `1.0.0-alpha.3`. Gameplay protocol 36 is unchanged. The realm uses play release 32, save format 18 and a fresh schema starting at migration 0022. Earlier development saves require matching software or an explicit decision to start fresh. Check [service updates and saved games](/termyra/updates/#independent-updates) before replacing a component.
 
 | Stage | Release policy |
 | --- | --- |
@@ -25,7 +25,7 @@ The coordinated local target for both clients, the realm server and Accounts is 
 | 1.0.0-alpha.3 | Complete the setting-independent [RPG engine](/termyra/development/rpg-engine/) and [Dungeon Master](/termyra/authoring/dungeon-master/), convert content and verify procedural gameplay. |
 | 1.0.0-alpha.4 | Refine combat balance, the economy, equipment, progression, companions and sustained play. |
 | 1.0.0-alpha.5 | Deliver professional desktop-first design on both clients. Preserve compact layouts, keyboard access and accessibility. Review rendered comparisons and verify the alpha changes in independent play before beta. |
-| 1.0.0-beta.x | Freeze features and content. Verify security, reliability, operations, populated upgrades, recovery and distribution on supported platforms. |
+| 1.0.0-beta.x | Freeze features and content. Verify security, reliability, operations, fresh initialization, compatible updates, recovery and distribution on supported platforms. |
 | Stable 1.0.0 | Complete release prerequisites, publish compatibility and upgrade commitments and preserve supported player progress. Stable publication needs explicit owner approval. |
 
 Public commitments include documented client and server combinations, public API behavior for supported consumers, operator commands and configuration, and supported upgrades and recovery for accounts, realm identities, characters and saved progress. After 1.0 use patch for compatible corrections, minor for compatible features and content, and major for incompatible changes to those commitments. A coordinated internal protocol revision can preserve the supported upgrade contract. Assess that contract independently of protocol, save, content and migration numbers.

@@ -28,7 +28,7 @@ In [field.json](https://github.com/sxmxc/termyra/blob/main/content/play/field.js
 
 Test the recommended build and a custom one that doubles up on a skill. Warrior and Soldier provide a useful overlap. Check the available alternatives, starting scores and whether each granted item can be equipped.
 
-[Recruitment](https://github.com/sxmxc/termyra/blob/main/content/play/recruitment.json) groups classes into five draws. Include each base class once. The loader validates each recommended build against creation definitions and pins possible names and equipment with gameplay content. The fee is in gold. Personality labels are narrative.
+[Recruitment](https://github.com/sxmxc/termyra/blob/main/content/play/recruitment.json) draws one candidate per nonempty group. Include each eligible base class at most once. Omit the file or use an empty `groups` list for no candidates. The loader validates each recommended build against creation definitions and pins possible names and equipment with gameplay content. The fee is in gold. Personality labels are narrative.
 
 ## Plan later training
 
