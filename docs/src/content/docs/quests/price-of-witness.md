@@ -9,7 +9,7 @@ After [the hearing](/termyra/quests/muster/), the wharf has three approaches. Cu
 
 A public reading sends you east. Float a coat at the tiller as a decoy and find the family shelter in the chapel or a place on a returning cart. With the originals in royal hands break the blockade and head west. Share the guard, withdraw with the flour or fight for the landing.
 
-Ward custody takes you south. Sound the lock, loop the line over the old post and plan for a search. Leave someone with the bags, show the papers or use the surveyed trail to bypass the toll.
+Ward custody takes you south. Use `investigate lock` to check the depth, loop the line over the old post and plan for a search. Leave someone with the bags, show the papers or use the surveyed trail to bypass the toll.
 
 </details>
 

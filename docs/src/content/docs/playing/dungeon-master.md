@@ -12,7 +12,7 @@ The Dungeon Master builds your private expedition, tells you what your company c
 ## Watch the inhabitants
 
 - **Listen.** Sound can carry through open passages even when the next room is hard to see into. A direction tells you where to listen. It doesn’t tell you how many creatures are there. Some features let you look through open passages. A clear view can reveal that the way is empty, for now.
-- **Watch for movement.** Footsteps can draw attention. A loud action can attract interest from farther away. Hostile groups may follow you, investigating groups may turn back, and others hold their ground. Use `look` to review the room. Use `wait` to let a turn pass. Waiting near a hostile group can start a battle.
+- **Watch for movement.** Footsteps can draw attention. A loud action can attract interest from farther away. An **alert** sentry can notice you and still hold its ground. A group **in pursuit** may follow you. An investigating group may turn back. Use `look` to review the room. Use `wait` to let a turn pass. Waiting near a hostile group can start a battle.
 - **Check your exits.** If you unlock a gate, you can close and reopen it from the side with the mechanism. A closed gate blocks sight, sound and pursuit through that passage. Watch for a second way around.
 - **Choose your fights.** A neutral group can share your room. Use `attack` with its name or listed number if you choose to fight. Groups hostile to each other may clash, and an outmatched group may flee if it has somewhere to go. That can clear a route, but your company earns no victory for a fight won by someone else.
 
@@ -27,7 +27,7 @@ Choose an exploration row on the [Adventure Board](/termyra/interface/board/) to
 | Investigation | Establish the cause from physical evidence. Hearing someone’s story is only part of the work. |
 | Negotiation | Secure agreement from both parties. Reading their document alone won’t settle the dispute. |
 | Prevention or containment | Disable the specified danger. |
-| Keeper | Defeat the Keeper or meet an alternative explicitly listed on the contract. |
+| Keeper | Defeat the Keeper or meet the listed alternative. If the offer mentions sparing the Keeper, check `objective` before starting a fight. |
 
 A rescue party in the Goblin Warrens can find **two** iron grilles after a cave-in. If you force the one protecting the payroll ledger, you can take the book. You’ve spent strength and put yourself at risk, and the survey crew is still trapped. Examine what lies beyond each grille before committing to a costly approach.
 

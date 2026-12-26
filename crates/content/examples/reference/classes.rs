@@ -351,13 +351,7 @@ impl Catalogue<'_> {
                     (first, path.first.label().to_string()),
                     (second, path.late.label().into()),
                     (fork, path.directions.map(|v| v.label()).join(" or ")),
-                    (
-                        cap,
-                        match path.capstone {
-                            [a, b] if a == b => format!("{} twice", a.label()),
-                            [a, b] => format!("{} and {}", a.label(), b.label()),
-                        },
-                    ),
+                    (cap, path.capstone_label()),
                 ] {
                     line(&mut details, &format!("Level {l}"), e)
                 }

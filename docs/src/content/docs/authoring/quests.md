@@ -58,6 +58,8 @@ A standalone quest needs no chapter. For related work, give a [campaign](https:/
 
 A quest moves from unknown to active to a single outcome. Give it a title of up to 160 bytes and 1–16 distinct local outcome IDs. Use outcomes of final quests for endings. A campaign can have up to 32 chapters. The catalogue supports 16 campaigns, 64 quests, 512 decision keys and 64 discoveries.
 
+Check **Journal → Active** at the inn between chapters. For a campaign already underway the realm can point to an available expedition or a contact with an eligible `accept` or `finish` option in the opening exchange. Reading a lead neither visits the contact nor accepts work. Test both sides of the handoff after rejoining. Keep later revelations behind their own requirements.
+
 ## Requirements
 
 Outside YAML, a `when` object takes optional `all`, `any` and `none` arrays, up to 24 facts total. Require every fact in `all`, at least one in `any` if that list is nonempty, and no fact in `none`. Write one key per fact. For example, `{"all":[{"level":3}],"any":[{"class":"bard"},{"trained":"investigation"}],"none":[{"decided":"printer_helped"}]}`.

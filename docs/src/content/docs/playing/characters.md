@@ -12,7 +12,7 @@ Choose <kbd>Q</kbd> for Quick creation or <kbd>C</kbd> for Custom. Both ask for 
 
 [![Bard class profile and the class list](/termyra/screens/class.webp)](/termyra/screens/class.webp)
 
-*<kbd>Left</kbd> and <kbd>Right</kbd> switch between Overview, Training and Equipment.*
+*Use the arrows or click a race or class to preview it. <kbd>Left</kbd> and <kbd>Right</kbd> switch between Overview, Training and Equipment. Press <kbd>Enter</kbd> or choose **Select** to continue.*
 
 Choose **Quick** for a complete suggestion. Use **Custom** if you want to make any of these decisions yourself.
 
@@ -56,7 +56,7 @@ Use <kbd>Left</kbd> / <kbd>Right</kbd> for tabs and <kbd>Up</kbd> / <kbd>Down</k
 
 ## Level up
 
-When the company earns levels, choose a member to advance or leave it for later. At the Tin Bell press <kbd>L</kbd> to return. If only your own character has a level ready, this opens Advance directly. From Company, <kbd>A</kbd> selects the highlighted member’s Advancement tab. Check who you are developing with <kbd>Q</kbd> / <kbd>E</kbd>.
+When the company earns levels, highlight a member to review pending gains. New techniques take effect when you apply the level. Choose a member to advance or leave it for later. At the Tin Bell press <kbd>L</kbd> to return. If only your own character has a level ready, this opens Advance directly. From Company, <kbd>A</kbd> selects the highlighted member’s Advancement tab. Check who you are developing with <kbd>Q</kbd> / <kbd>E</kbd>.
 
 Deployed members earn full expedition XP and reserves half, with a floor two earned levels behind you. New prospects start at that floor.
 

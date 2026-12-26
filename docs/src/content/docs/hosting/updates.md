@@ -82,11 +82,13 @@ Extract over the existing operator files, keeping the directory and Docker proje
 
 ## Independent updates
 
-Pair the realm and both clients on character 5, roster 10, gameplay 36, inspection 21 and inventory 25. Upgrade the browser bundle and native client with the realm. Older gameplay clients cannot read the new board, movement or retreat choices. The account API is unchanged. The separate [Gateway transition](#gateway-transition) requires updated Accounts.
+Pair the realm and both clients on character 5, roster 10, gameplay 36, inspection 21 and inventory 25. Upgrade the browser bundle and native client with the realm. Older gameplay clients cannot read the new board, movement or retreat choices. The public account API is unchanged. The separate [Gateway transition](#gateway-transition) requires updated Accounts.
+
+For 1.0.0-alpha.2, update both Accounts and the realm server so accepted player requests count toward account activity at lease renewal. With either service still on Alpha.1, an active player can reach the 30-minute idle limit. Leaving a connection open or receiving messages does not count as activity. The 12-hour session limit and revocation still apply.
 
 ### Upgrade a populated play 29 or 30 realm
 
-The 1.0.0-alpha.1 realm uses play 30 and save 16. Start the replacement realm once. It converts game data and applies the required migrations in one transaction. Never run the SQL files alone.
+Alpha.1 and Alpha.2 both use play 30 and save 16. An Alpha.1 installation needs no save conversion for Alpha.2. For the older formats below, start the replacement realm once. It converts game data and applies the required migrations in one transaction. Never run the SQL files alone.
 
 | Existing data | Startup conversion |
 | --- | --- |

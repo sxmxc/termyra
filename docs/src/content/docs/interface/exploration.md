@@ -12,7 +12,7 @@ Read the room first, then look below it for the result of your last command. See
 
 1. **Room.** Check the location, assignment, visible objects, exits and loose items. Use the names you see.
 2. **Dungeon Master.** Read your command and its result together. Here a failed lookup suggests ways to find a valid name. <kbd>Page Up</kbd> reads earlier feedback.
-3. **Discovered map.** @ marks you and E the entrance. Press <kbd>~</kbd> to explore the map without moving.
+3. **Discovered map.** @ marks you and E the entrance. At an empty prompt, press <kbd>~</kbd> to explore the map without moving.
 4. **Company.** Check the HP and resource bars, tonics, gold and XP. Type `company` to inspect members.
 5. **Prompt.** Type `look` or `objective` on its own. For a list of possible interactions, type `actions` followed by a visible name. Press <kbd>Enter</kbd> to send.
 6. **Shortcuts.** <kbd>Tab</kbd> completes a word, <kbd>Up</kbd> recalls the last command. Type `/` and press <kbd>Enter</kbd> for chat.

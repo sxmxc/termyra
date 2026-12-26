@@ -12,7 +12,7 @@ Follow Neris, a Dwarf Bard, on an ordinary job from the Tin Bell. You can follow
 
 [![Ashenfall shows Normal and Available in the realm list](/termyra/screens/realms.webp)](/termyra/screens/realms.webp)
 
-*Available means you can join. Check the rules as well as the name.*
+*Available means the realm was accepting players at the last refresh. Check the rules as well as the name.*
 
 ## Make a character
 

@@ -135,35 +135,53 @@ Make [current social play](product/requirements.md#optional-social-play) safe to
 
 ### P8-04 — Alpha, beta and stable release
 
-P8-04 is open and is the final planned milestone before stable 1.0.0. The owner accepts the v36 RPG engine and [Dungeon Master architecture](decisions/002-content.md#current-construction-boundary) at `de3d774` with the limits below. Major feature scope is frozen. The [release prerequisites](../TODO.md#release-prerequisites) apply before stable publication. Alpha can begin while production checks remain open.
+P8-04 remains open through stable release. Major feature scope is frozen. Preserve the accepted, setting-independent v36 engine and [Dungeon Master architecture](decisions/002-content.md#current-construction-boundary) at `de3d774` and [existing player data](#player-data-throughout-p8). Local preparation grants no publication or deployment authority.
 
-#### 1.0.0-alpha.1 — Initial integrated alpha
+#### 1.0.0-alpha.1 — Complete
 
-Establish a playable baseline across the native and browser client, realm server and Accounts. Correct confirmed defects, preserve [existing player data](#player-data-throughout-p8) and check the corrections with focused regression tests and connected play. Preparing these versions locally grants no publication or deployment authority.
+The owner accepted the integrated baseline and comprehensive independent evaluation of `f74382e27ed0`. Preserve the original reports, journals, diagnostics and captures under `artifacts/playtest/termyra-playtest-alpha-1/`. P7 and earlier acceptances stand. The findings guide the remaining alpha work. Acceptance leaves the defects and quality concerns open for correction.
 
-#### 1.0.0-alpha.x — Gameplay and experience
+Two independent AI playtesters reached level 20 naturally on Normal, finished the main campaign and continued after homecoming. One also completed the Rogue campaign. Both chose the same main ending. A separate newcomer chose private hearings after remembering a worker who wanted to stay. The campaign sustained decisions across chapters, from protecting names to deciding who could refuse a shift. Against the surviving P7 summaries, the writing and path to completion improved. Both playtesters rated narrative and worldbuilding 9/10, economy 5/10 and willingness to continue 6/10. These are individual judgments from instances of the same model. Human reception remains unknown.
 
-Next, run one comprehensive independent gameplay evaluation against P6 and P7. Follow main and personal campaigns with contrasting decisions, solo and in a company. Advance naturally through level 20, including connected combat at levels 14–20 and continued play after the endings. Compare equipment discovery, purchases, economy, progression and balance with the [evaluation baseline](#evaluation-baseline).
+All three readers lost the active lead after The First Cart. Misleading instructions, hidden consequences and stale conversations weakened trust. The client assessment found strong atmosphere alongside broken shortcuts, ambiguous feedback and unreadable compact comparisons. Interrupted sessions sometimes left players unsure whether an action had succeeded. The original disconnects lack evidence of a single cause.
 
-Explore all five families repeatedly, both independently and with optional quests. Compare emergent interactions, pursuit across a save and how decisions play out. Check for repetitive entrances and environmental interactions, predictable uses of features across families, limited circumstances beyond posted quests and repeated negotiation structures. Determine when inhabitant rivalries are available through progression and whether differences between expeditions sustain replay.
+Generated jobs often repeated the same decisions. Returning past an avoided patrol or exploiting a rivalry stood out. Solo attrition mattered, yet developed companies could repeat cheap attacks with little risk. Hired companions proved useful but drew little emotional investment. Training could outpace use of new abilities. Despite buying upgrades, the two playtesters finished with 434 and 510 gold. See the separate [diagnostic baseline](#evaluation-baseline).
 
-Give `client_developer` a dedicated visual and usability review on both clients. Assess layout, information hierarchy, artwork, readability, controls, accessibility and responsive presentation. Correct demonstrated gameplay, usability and content deficiencies and verify each fix.
+#### 1.0.0-alpha.2 — Correctness, continuity and player trust
 
-#### 1.0.0-beta.x — Stabilization and distribution
+Correct misleading actions, controls, displayed character levels, clipping and feedback on both clients. Keep campaign leads, visible changes and the costs of decisions clear across expeditions, conversations and returns to saved play. Check the principal and all nine personal campaigns. Respect what the character knows and leave choices and puzzles to the player.
+
+Distinguish active play from idleness, expiry, revocation and network loss. Preserve authorization limits. Rejoin at the last committed state with enough context to check an interrupted command. Require focused regression checks, independent review and connected native and browser play. Reserve balance changes and the comprehensive visual pass for later alphas.
+
+#### 1.0.0-alpha.3 — Gameplay refinement
+
+Judge procedural variety by changes in available information, decisions, risk, consequences and viable strategies. Changing names, prose, layouts or enemy combinations alone is insufficient. Compare repeated negotiations, rescues, auctions and investigations across all five families. Make alternate resolutions discoverable. Examine how inhabitants, sound, pursuit and rivalries create opportunities on the way in and back. Include independent departures in diagnostics and check why players explore without a posting or return after the ending.
+
+Compare solo and developed companies across consecutive encounters, especially at levels 14–20. Examine action economy, resource efficiency and dominant rotations. Preserve viable solo play and avoid blanket health increases. Check whether equipment, rewards and purchases give players competing uses for gold throughout progression. Keep costs meaningful. Give companions room to express personality through participation and contextual reactions. Assess whether advancement leaves time for new abilities and build choices to matter.
+
+#### 1.0.0-alpha.4 — Professional client visual and UX refinement
+
+The `client_developer` leads design, implementation and visual assessment. Preserve the terminal-first dark fantasy identity in both production clients. Review composition, alignment, hierarchy, spacing, density, empty space and stretched panels. Use grouping, borders, separators, terminal emphasis, restrained semantic color, contrast and ASCII art deliberately. Judge narrative readability, dialogue, focus, selection, input feedback, terminology, controls and navigation. Give important decisions and outcomes visual weight. Legibility and unclipped rendering are minimum requirements.
+
+Review complete screens and transitions using actual before-and-after captures from both clients. Prioritize 120×40 and 160×48 terminals, the 80×24 minimum, 1366×768 and 1920×1080 desktop browsers and larger maximized windows. Exercise resizing, keyboard access, monochrome and accessibility settings. Narrow portrait views should degrade gracefully. Keep browser interactions representable in a native terminal. Require independent review and actual play by the `playtester`, including focused verification of the remaining alpha changes before recommending beta.
+
+#### 1.0.0-beta.x — Stabilization
 
 Freeze features and content. Verify security, authorization, social safety, performance, concurrency, reliability and recovery. Rehearse populated upgrades, backups, restoration and rollback. Demonstrate installation, packaging, independent service replacement, monitoring, operational tooling and deployment readiness. Use actual supported systems and controlled external infrastructure for platform and network checks, including OPS-01 and OPS-02.
 
 #### 1.0.0 — Stable release
 
-Meet remaining prerequisites and confirm supported compatibility and upgrade commitments. Record measured results, known limits and actual platform and hosted evidence. Obtain explicit owner approval for stable publication. External release work, tagging and production deployment each require separate authorization. The planned sequence goes directly from beta to stable.
+Meet the [remaining prerequisites](../TODO.md#release-prerequisites) and confirm supported compatibility and upgrade commitments. Record measured results, known limits and actual platform and hosted evidence. Obtain explicit owner approval for stable publication. External release work, tagging and production deployment each require separate authorization. The planned sequence goes directly from beta to stable.
 
 #### Evaluation baseline
 
-Compared with v36 at `de3d774`, the initial alpha kept all 2,000 sampled postings and room coordinates in `just analyze adventures 500`. In 341 layouts an unrelated quest had forced patrols into an otherwise quiet draw. After the correction, 576 of 636 simulated routes finished, up from 558. Both XP and gold matched on 524 routes. In `just analyze combat`, 570 cases no longer reached contact. All 20,551 fights played in both builds had the same win or loss result. Check the effect of quieter routes on progression, variety and risk in connected play.
+Compared with v36 at `de3d774`, the initial alpha kept all 2,000 sampled postings and room coordinates in `just analyze adventures 500`. In 341 layouts an unrelated quest had forced patrols into an otherwise quiet draw. After the correction, 576 of 636 simulated routes finished, up from 558. Both XP and gold matched on 524 routes. In `just analyze combat`, 570 cases no longer reached contact. All 20,551 fights played in both builds had the same win or loss result. The independent evaluation also found quiet routes in connected play.
 
-For the next comparison, all 3,832 sampled negotiations shared one structure. Level-20 solo follow-up wins were 47/126 focused, 79/128 area and 64/127 tactical. Controlled builds covered 135 path improvements and both advanced directions. These are headless comparisons. Connected testing covered one settlement and used arranged experience for late training. The play 26 upgrade included a personal expedition and pending advancement.
+In the pre-evaluation combat sample, level-20 solo follow-up wins were 47/126 focused, 79/128 area and 64/127 tactical. Controlled builds covered 135 path improvements and both advanced directions. These are headless comparisons. Connected testing covered one settlement and used arranged experience for late training. The play 26 upgrade included a personal expedition and pending advancement.
 
-Traces across seven mandates and nine classes ended Chapter III at level 11 directly, 12–13 with spaced personal work and 13–14 with concentrated work. Buying the first affordable fitting consignment measures availability and remaining funds. Player demand needs independent evaluation.
+Traces across seven mandates and nine classes ended Chapter III at level 11 directly, 12–13 with spaced personal work and 13–14 with concentrated work. Buying the first affordable fitting consignment measures availability and remaining funds. The independent journals document what players actually chose to buy.
+
+At `f74382e27ed0`, `just analyze adventures 10000` sampled 40,000 postings. All 3,832 negotiations linked two targets to a document and all 5,083 rescues used an obstacle. Even extended exploration started from a posting. The separate connected field run included free visits and posted work in all five families. In `just analyze combat`, level-20 solo victories against a guardian after a patrol were 46/118 focused, 71/118 area and 61/118 tactical. Duos and parties of four each won 118/118 under every policy. The earlier sample had different contact counts. Compare like populations before drawing conclusions about balance.
 
 ### Player data throughout P8
 

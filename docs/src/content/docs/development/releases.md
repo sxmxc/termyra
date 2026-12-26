@@ -14,12 +14,16 @@ A release begins with one decision per application. Which users need new softwar
 
 Use [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html) for application versions. Internal crates use the workspace default. Assess every shipped application affected by shared changes. Milestones, wire versions, content releases, saves and migrations have separate lifecycles. Only the owner can authorize stable 1.0.0.
 
-The client (native and browser), realm server and Accounts enter alpha together at `1.0.0-alpha.1`. This is a local version change. Gameplay protocol 36 and play release 30 stay in place. Realm startup [upgrades populated saves](/termyra/updates/#upgrade-a-populated-play-29-or-30-realm) to format 16.
+The owner accepted the independent AI evaluation of Alpha.1. The [release roadmap](https://github.com/sxmxc/termyra/blob/main/docs/roadmap.md#p8-04--alpha-beta-and-stable-release) records the findings. [P8-04](https://github.com/sxmxc/termyra/blob/main/TODO.md#p8-04--alpha-beta-and-stable-release) remains open.
+
+The coordinated local target for both clients, the realm server and Accounts is `1.0.0-alpha.2`. It retains gameplay protocol 36, play release 30 and save format 16. Check [service updates and saved games](/termyra/updates/#independent-updates) before replacing a component.
 
 | Stage | Release policy |
 | --- | --- |
-| 1.0.0-alpha.1 | Freeze major feature scope. Establish a playable baseline with focused regression checks, connected play and existing progress intact. |
-| 1.0.0-alpha.x | Evaluate gameplay and both clients independently. Refine balance, content and usability based on demonstrated issues. |
+| 1.0.0-alpha.1 | Integrated baseline complete. Major feature scope is frozen. |
+| 1.0.0-alpha.2 | Local preparation covers corrected controls, interaction feedback, campaign leads and recovery. Independent play resumed a saved character in both clients. |
+| 1.0.0-alpha.3 | Refine gameplay, progression and balance. |
+| 1.0.0-alpha.4 | Refine visual design and usability on both clients. Review rendered comparisons and verify the alpha changes in independent play before beta. |
 | 1.0.0-beta.x | Freeze features and content. Verify security, reliability, operations, populated upgrades, recovery and distribution on supported platforms. |
 | Stable 1.0.0 | Complete release prerequisites, publish compatibility and upgrade commitments and preserve supported player progress. Stable publication needs explicit owner approval. |
 
@@ -34,8 +38,8 @@ Each row shows an independent preview. Use the actual version reported for your 
 | Current server | Command | Proposed server |
 | --- | --- | --- |
 | 0.31.0 | `just bump all 1.0.0-alpha.1 --dry-run` | 1.0.0-alpha.1 |
-| 1.0.0-alpha.1 | `just bump server prerelease --dry-run` | 1.0.0-alpha.2 |
-| 1.0.0-alpha.2 | `just bump server beta --dry-run` | 1.0.0-beta.1 |
+| 1.0.0-alpha.1 | `just bump all prerelease --dry-run` | 1.0.0-alpha.2 |
+| 1.0.0-alpha.4 | `just bump server beta --dry-run` | 1.0.0-beta.1 |
 | 1.0.0-beta.1 | `just bump server stable --dry-run` | 1.0.0 |
 | 1.0.0 | `just bump server patch --dry-run` | 1.0.1 |
 

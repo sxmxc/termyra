@@ -16,7 +16,7 @@ If you used the rope bridge without freeing the freight cradle, divide the load 
 | Nett | West to the drain. Without a rope arranged at the ward, expose the load first. Choose a decoy or pay for silence. |
 | Go ahead | South to the stranded team. Offer return freight to the miners or ask the households to carry the bundles. |
 
-A public lane will need guarding during evacuation. A quiet relay takes neighbours off water duty. Make sure to unload with Linn. Reaching the bay alone leaves the ward without its delivery.
+A public lane will need guarding during evacuation. A quiet relay takes neighbours off water duty. Make sure to unload with Linn. Reaching the bay alone leaves the ward without its delivery. After returning to the inn, speak to Linn in **People**.
 
 </details>
 

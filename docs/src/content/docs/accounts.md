@@ -34,7 +34,9 @@ The Version column shows each realm’s advertised server version. On narrow scr
 
 ### Return to your game
 
-Sign in on the same server, join the same realm and select your character with <kbd>Enter</kbd>. If you left in a fight, you return to the saved decision. The realm keeps your progress even if you didn’t choose Remember me.
+After a disconnect, **Last seen** shows the last report from the directory. Press <kbd>R</kbd> to refresh. Sign in again if prompted, join the same realm and select your character with <kbd>Enter</kbd>. Your adventure waits even without Remember me.
+
+If you lost the reply to a command, it may already have taken effect. Check the restored room, turn or conversation before trying again. Use `look` and `objective` in the field or check the [Journal](/termyra/interface/conversations/) back at the inn.
 
 If a character seems to be missing, check the server address and realm first. Then [check the next roster page and the archives](/termyra/playing/characters/#return-to-a-character).
 

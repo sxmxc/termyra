@@ -62,7 +62,7 @@ An optional `assignment` accepts a quest on departure. Match its `endings` to mu
 
 Safe completion pays the bounty and normal threat-based completion XP and retires the listing. Optional `completed` and `returned` name decision IDs for completion and safe extraction respectively. A voluntary withdrawal can record return alone. Room discoveries and conversation decisions can survive loss. Check current custody separately.
 
-The tavern and authored rooms may provide `descriptions` in addition to the default description. An authored expedition may provide `unfinished` for withdrawal, abandonment or defeat. Each list has up to twelve editorial passages with `when` requirements and `text`. The first match replaces the default description or adds a line to the unfinished receipt. Keep tavern text within 120 bytes, rooms within 8192 and unfinished lines within 1024. These conditions only select prose. Access, work and rewards retain their own gates.
+The tavern and authored rooms may provide `descriptions` in addition to the default description. An authored expedition may provide `unfinished` for withdrawal, abandonment or defeat. Each list has up to twelve editorial passages with `when` requirements and `text`. The first match replaces the default description or adds a line to the unfinished receipt. Keep tavern text within 120 bytes, rooms within 8192 and unfinished lines within 1024. These conditions only select prose. Access, work and rewards retain their own gates. Match directions to open exits and name the verb and target that actually perform the work. Revisit the room after a decision to check the changed description from each approach.
 
 ## Track a particular item
 

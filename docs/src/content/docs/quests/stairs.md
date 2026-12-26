@@ -30,7 +30,9 @@ For a second lead go north to the fan walk. Prepare for a [Shard Mite](/termyra/
 <details data-pagefind-ignore>
 <summary>Spoilers — committing the fitters and reporting back</summary>
 
-Ask [Sella](/termyra/characters/sella/) about the Lanterns before deciding. Her eldest went with them. You can put your helper’s plan into effect, ask the households for their water and confirm rationing, or mention the lamp if you learned Brin’s rhythm. Tap the pipe and send two fitters to search after the reply. You can also let them stay and reconsider. Rationing works even if you came alone.
+Ask [Sella](/termyra/characters/sella/) about the Lanterns before deciding. Her eldest went with them. You can discuss the options, but assigning the watch settles how the fitters spend the night. If the sisters relieve the families, the fitters carry water. Giving Nett a rope tender keeps them on water duty too, but opens a quiet route. Rationing household water puts them on the fan, even if you came alone.
+
+If you learned Brin’s rhythm and saw the lamp, mention it and tap the pipe. After the reply, send two fitters to search or go back over the choices.
 
 If Iven is waiting for witnesses and you gave the sisters the watch, ask Sella about his mother **before leaving**. Return and tell Elian what you did. Lift, nurses, courier and search can bring [personal requests](/termyra/quests/postings/) for survey, growing-bed, dispatch and crew-paper work respectively. Rationing gives no such introduction. Speak to Linn about [the return duct](/termyra/quests/duct/).
 

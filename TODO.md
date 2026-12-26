@@ -6,18 +6,26 @@ See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 
 ### P8-04 — Alpha, beta and stable release
 
-[1.0.0-alpha.1](docs/roadmap.md#p8-04--alpha-beta-and-stable-release) establishes the integrated baseline with major feature scope frozen. P8-04 stays open through stable release.
+**1.0.0-alpha.1 is complete.** The owner accepted the [integrated baseline and independent evaluation](docs/roadmap.md#p8-04--alpha-beta-and-stable-release). P7 and P8-01–03 remain closed. P8-04 stays open through stable release. Major feature scope remains frozen.
 
-#### 1.0.0-alpha.x — Gameplay and experience
+#### 1.0.0-alpha.2 — Correctness, continuity and player trust
 
-- [ ] Run the [independent evaluation](docs/roadmap.md#evidence-and-closure) next. Compare with P6 and P7 across main and personal campaigns, contrasting decisions, solo and company play, natural progression through level 20 and continued play after each ending. Check advancement discoverability, high-level combat, consecutive solo difficulty, developed companies, equipment, consignment purchases, legendary frequency and late gold against the [diagnostic baseline](docs/roadmap.md#evaluation-baseline).
-- [ ] Compare independent exploration and optional quests across all five families. Assess entrance and interaction repetition, predictable environmental purposes, circumstances beyond posted quests, negotiation variety, inhabitant reactions and rivalries throughout progression. Check how emergent choices differentiate repeated expeditions and sustain replay.
-- [ ] Have `client_developer` review layout, information hierarchy, artwork, readability, controls, keyboard access, accessibility and resizing on both clients.
+Prepared locally. The [release handoff](docs/src/content/docs/development/releases.md) covers coordinated updates. Preserve the focused saved-character and independent reading evidence under `artifacts/playtest/termyra-playtest-alpha-2/`. The original interruption reports have no single confirmed cause. Retain the sustained-session checks below.
+
+#### 1.0.0-alpha.3 — Gameplay refinement
+
+- [ ] Compare decisions on repeated quests and independent trips across all five families against the [evaluation baseline](docs/roadmap.md#evaluation-baseline). Sample free departures separately. Check alternate resolutions, inhabitant reactions, rivalries, pursuit after resume and routes home.
+- [ ] Compare consecutive encounters solo and in a company, resource use and repeated tactics. Check equipment progression, legendary finds, consignment purchases, spending pressure, companion participation and the impact of training through level 20 and after settlement.
+
+#### 1.0.0-alpha.4 — Professional client visual and UX refinement
+
+- [ ] Have `client_developer` lead the [visual review](docs/roadmap.md#p8-04--alpha-beta-and-stable-release) and implementation. Compare both production clients from startup, authentication and realm choice through roster management, creation, opening, tavern, conversations, services, recruitment, company, board and preparation.
+- [ ] Review exploration, navigation, maps, combat, targets, abilities, history, Journal, People, Bestiary, equipment, inventory, storage, trade, advancement, rewards, settlement and homecoming. Include social features, settings, connection recovery, moderator and administrator screens.
 - [ ] Review both signed-out menus with the owner. Preserve the paired captures under `artifacts/review/p8-03/`, the connected People gallery, independent archives and owner reference packs.
 - [ ] Reconcile the staff panel row, preparation difficulty and combat miss label assertions in [the preview harness](tests/preview.py) with the centered browser panel, current opposition wording and native combat display. Check `just capture social-review 112 30`, `just capture prepare` and `just capture fight-08` on both clients.
-- [ ] Correct demonstrated gameplay, usability and content deficiencies. Record focused checks of each fix.
+- [ ] Review before-and-after captures independently and have the `playtester` play both clients. Verify the remaining alpha changes in focused connected journeys before recommending beta.
 
-#### 1.0.0-beta.x — Stabilization and distribution
+#### 1.0.0-beta.x — Stabilization
 
 - [ ] Freeze features and content. Agree [measurable release criteria](docs/roadmap.md#evidence-and-closure) with the owner. Verify social safety and privacy across accounts and realms.
 - [ ] Verify account, authorization and persistence security. Measure concurrent capacity and performance during sustained sessions, independent outages, interrupted commands and reconnects. Investigate combined WSS intermittency if reproduced. Verify actionable monitoring and privacy-safe logs.

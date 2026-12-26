@@ -38,7 +38,7 @@ Press <kbd>J</kbd> at the inn or type `journal` while exploring. The journal ret
 
 ### What each view remembers
 
-- **Active** groups your promises by campaign and shows your current expedition.
+- **Active** groups open work by campaign and shows your current expedition. At the inn, look for a person to speak to in **People** or a trip on the Story board. Reading a lead leaves the choice open.
 - **Completed** shows the original task alongside the outcome you reached. It also keeps recent expedition summaries and memorials.
 - **Discoveries** keeps learned facts together with the undertakings you know about. Look for **Dungeon Master → Arrival** to reread the [opening narration](/termyra/first-adventure/#arrive-at-the-tin-bell).
 - **People** remembers those you met, even after they leave. Their entries can change as you learn more.

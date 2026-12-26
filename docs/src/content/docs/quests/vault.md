@@ -20,7 +20,7 @@ A march under the processional arch comes back half a beat late. In [The Eighth 
 2. Go west to the ferry vault for the reply from below.
 3. Walk north to [Linnet Shore](/termyra/characters/linnet/) on the supper stage. The bell loft west of the stage has a child’s copy of the words.
 
-With both pieces you can sing behind the curtain and leave the source unnamed. Three voices join in and Linnet knows one. Hearing the boat alone lets you name the Shores on stage. Someone immediately identifies the ferry. Reading the drum alone lets you stop at the commissioned seven. No Performance roll protects a source once named. Return to Dame Keel.
+Linnet asks to keep her family’s name out of the performance. Choosing a song commits you to it. With both pieces you can sing behind the curtain and leave the source unnamed. Three voices join in and Linnet knows one. Hearing the boat alone lets you name the Shores on stage. Someone immediately identifies the ferry. Reading the drum alone lets you stop at the commissioned seven. No Performance roll protects a source once named. Return to Dame Keel.
 
 </details>
 

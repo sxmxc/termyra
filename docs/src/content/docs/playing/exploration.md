@@ -24,7 +24,7 @@ The two tougher quest offers rise in threat at levels 10 and 15. Current quests 
 
 1. Type `look` for the room and `objective` for the way home or your task. Choose a name from the description.
 2. Try `examine statue` with the name you found. Read the [signs of movement](/termyra/playing/dungeon-master/) before acting. Use <kbd>Tab</kbd> to complete a partial name and <kbd>Shift+Tab</kbd> to go back. If two names match, use the full name or the number offered.
-3. Type `actions statue` for available approaches. Look up an unfamiliar verb with `help`, for example `help search`.
+3. Type `actions statue` for available approaches. If an obstacle blocks access, check its own actions first. Look up an unfamiliar verb with `help`, for example `help search`.
 4. Check `lead` before attempting a roll. Failure can close an approach. Changing the lead won’t restore it. Look for a new clue or another way through.
 
 ## Exploration commands
@@ -51,7 +51,7 @@ The two tougher quest offers rise in threat at levels 10 and 15. Current quests 
 | Access | `+` locked or closed, `:` secret |
 | Encounters and finds | `!` hazard, `$` supplies, `B` boss |
 
-Use <kbd>~</kbd> to inspect the map without losing a draft. Arrows and <kbd>Tab</kbd> cycle visited rooms. The caption shows remembered details and a route from you to the entrance through known, passable links. <kbd>Esc</kbd> returns without moving. Use <kbd>[</kbd> and <kbd>]</kbd> to scroll a long room description.
+Type `map` or press <kbd>~</kbd> at an empty prompt. In a browser, typing <kbd>~</kbd> in a draft adds it to the text. In the native client the shortcut opens the map and keeps your draft. Arrows and <kbd>Tab</kbd> cycle visited rooms. The caption shows remembered details and a route from you to the entrance through known, passable links. <kbd>Esc</kbd> returns without moving. With the prompt empty, use <kbd>[</kbd> and <kbd>]</kbd> to scroll a long room description.
 
 [![Map with the entrance to the west and an unknown exit north](/termyra/screens/map.webp)](/termyra/screens/map.webp)
 
