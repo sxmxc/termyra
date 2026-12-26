@@ -141,9 +141,6 @@ impl Destination {
                 .and_then(|id| b.families.iter().find(|f| &f.id == id)),
         }
     }
-    pub fn boss<'a>(&self, b: &'a Book) -> Option<&'a str> {
-        self.generated()?.boss(b)
-    }
     pub fn room<'a>(&self, b: &'a Book, key: &str) -> Option<(&'a str, &'a str)> {
         match self {
             Self::Generated(c) => c
@@ -266,10 +263,9 @@ impl Adventure {
                 if !keys.insert(&placement.feature)
                     || !f.objects.iter().any(|o| {
                         o.id == placement.feature
-                            && matches!(
-                                o.kind,
-                                Kind::Chest | Kind::Rubble | Kind::Shrine | Kind::Clue
-                            )
+                            && o.freestanding()
+                            && (placement.gold == 0 && placement.hazard.is_none()
+                                || o.cache.is_some())
                     })
                     || placement
                         .hazard

@@ -18,17 +18,14 @@ pub struct Family<T = FeatureDefinition> {
     pub relief: Option<Relief>,
     pub id: String,
     pub title: String,
+    #[serde(default)]
     pub passage: String,
     #[serde(default)]
     pub lower_floor: bool,
     pub names: Vec<String>,
     pub entry: String,
-    #[serde(default)]
-    pub lair: String,
     pub rooms: Vec<Location>,
     pub inhabitants: Vec<String>,
-    #[serde(default)]
-    pub boss: String,
     pub exploration: Environment,
     pub objects: Vec<T>,
 }
@@ -40,7 +37,17 @@ pub struct FeatureDefinition {
     #[serde(default)]
     pub reveal: bool,
     pub id: String,
-    pub kind: Kind,
+    /// Access to contents, by opening a container or moving a cover.
+    pub cache: Option<Verb>,
+    /// A controller for a locked or hidden edge, linked when placed.
+    pub passage: Option<Barrier>,
+    /// Eligible to hold a matching key. Without a cache this is the loose key itself.
+    #[serde(default)]
+    pub key_source: bool,
+    #[serde(default)]
+    pub gold: bool,
+    #[serde(default)]
+    pub salvage: bool,
     pub name: String,
     pub aliases: Vec<String>,
     pub observation: String,
@@ -48,16 +55,11 @@ pub struct FeatureDefinition {
     pub technique: Option<Technique>,
     pub inscription: Option<String>,
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Kind {
-    #[serde(rename = "Book")]
-    BookPage,
-    Lever,
-    Gate,
-    Chest,
-    Shrine,
-    Rubble,
-    Clue,
+impl FeatureDefinition {
+    /// Edge controllers and loose keys are placed only when needed.
+    pub fn freestanding(&self) -> bool {
+        self.passage.is_none() && !(self.key_source && self.cache.is_none())
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -66,8 +68,12 @@ pub struct Environment {
     pub loops: u8,
     pub secret: u8,
     pub gate: u8,
+    #[serde(default)]
     pub key: Key,
+    #[serde(default)]
     pub cache_gold: [u8; 2],
+    #[serde(default)]
+    pub stock_inhabited: bool,
     pub traps: Vec<Hazard>,
 }
 #[derive(Debug, Serialize, Deserialize)]
@@ -91,14 +97,35 @@ pub struct Hazard {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Technique {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attribute: Option<crate::Attribute>,
     pub verb: Verb,
-    pub skill: String,
-    pub dc: i16,
-    pub success: String,
-    pub failure: String,
+    pub check: Attempt,
     pub neutralizes: Option<String>,
+    #[serde(default)]
+    pub healing: u8,
+    pub treats: Option<u8>,
+    /// Resource points spent on the attempt, including a failed check.
+    #[serde(default)]
+    pub cost: u8,
+}
+impl Technique {
+    fn cures(&self, hero: &Hero) -> bool {
+        self.treats
+            .is_some_and(|id| hero.health.condition.is_some_and(|c| c.0 == id))
+    }
+
+    /// Read the acting character for both the preview and the accepted command.
+    pub fn unavailable(&self, hero: &Hero) -> Option<&'static str> {
+        if hero.points < self.cost {
+            Some("Not enough resource points.")
+        } else if (self.healing > 0 || self.treats.is_some())
+            && !self.cures(hero)
+            && (self.healing == 0 || hero.hp >= hero.max_hp)
+        {
+            Some("No treatment needed.")
+        } else {
+            None
+        }
+    }
 }
 impl Family {
     pub fn warnings(&self) -> String {
@@ -122,11 +149,6 @@ impl Family {
 impl Offer {
     pub fn definition<'a>(&self, book: &'a Book) -> Option<&'a Family> {
         book.families.iter().find(|f| f.id == self.family)
-    }
-    pub fn boss<'a>(&self, book: &'a Book) -> Option<&'a str> {
-        self.definition(book)
-            .filter(|f| !f.boss.is_empty())
-            .map(|f| f.boss.as_str())
     }
 }
 
@@ -189,55 +211,6 @@ impl Outcome {
     }
 }
 impl Object {
-    pub fn actions(&self, kind: Kind, keys: &[Key]) -> Vec<Verb> {
-        use Verb::*;
-        let mut actions = vec![];
-        if !self.examined {
-            actions.push(Examine)
-        }
-        if self.detected && self.hazard.is_some() {
-            actions.push(Disarm)
-        }
-        if self.locked {
-            actions.extend([Pick, Force]);
-            if self.requires.as_ref().is_some_and(|k| keys.contains(k)) {
-                actions.push(Unlock)
-            }
-        }
-        match kind {
-            Kind::BookPage if !self.open => actions.push(Read),
-            Kind::BookPage if !self.collected => actions.push(Take),
-            Kind::Lever if !self.open => actions.extend([Pull, Search]),
-            Kind::Shrine if !self.open => actions.push(Pray),
-            Kind::Rubble if !self.open => actions.push(Move),
-            Kind::Clue if !self.open => actions.push(Search),
-            Kind::Gate if !self.locked && self.passage_to.is_some() => {
-                actions.push(if self.open { Close } else { Open })
-            }
-            Kind::Chest if !self.locked => actions.push(if self.open { Close } else { Open }),
-            _ => {}
-        }
-        // Searching must be offered identically for safe and trapped objects.
-        if matches!(kind, Kind::Chest | Kind::Rubble)
-            && !self.detected
-            && !self.examined
-            && !self.open
-        {
-            actions.push(Search)
-        }
-        if self.open
-            && !self.collected
-            && (kind != Kind::Chest || self.reward > 0 || self.key.is_some())
-            && matches!(kind, Kind::Chest | Kind::Rubble | Kind::Clue)
-        {
-            actions.push(Loot)
-        }
-        actions.retain(|v| !self.tried.contains(v) || matches!(v, Open | Close));
-        actions
-    }
-}
-
-impl Object {
     /// Match the current lock, including when several instances share one feature.
     pub fn detail(&self, def: &FeatureDefinition) -> String {
         if self.locked
@@ -249,63 +222,84 @@ impl Object {
         }
     }
 
-    pub fn safe_loot(&self, def: &FeatureDefinition, keys: &[Key]) -> bool {
-        self.open
-            && !self.locked
-            && !self.collected
-            && self.hazard.is_none()
-            && self.available(def, keys).contains(&Verb::Loot)
+    /// Only loose keys and exposed, safe contents qualify for bulk collection.
+    /// A Take action on an entity or authored decision is never sufficient.
+    pub fn safe_loot(&self, def: &FeatureDefinition) -> Option<Verb> {
+        if self.state.is_some() || self.hazard.is_some() || self.locked || self.collected {
+            return None;
+        }
+        if self.open && def.cache.is_some() && (self.reward > 0 || self.key.is_some()) {
+            Some(Verb::Loot)
+        } else if def.key_source && def.cache.is_none() && self.key.is_some() {
+            Some(Verb::Take)
+        } else {
+            None
+        }
     }
+
+    /// Intrinsic actions only. A technique may also require an eligible actor.
     pub fn available(&self, def: &FeatureDefinition, keys: &[Key]) -> Vec<Verb> {
         use Verb::*;
-        let mut actions = self.actions(def.kind, keys);
-        if def.inscription.is_some() && !self.tried.contains(&Read) {
+        let mut actions = vec![];
+        if !self.examined && !self.open && !self.collected {
+            actions.push(Examine)
+        }
+        if def.inscription.is_some() {
             actions.push(Read)
         }
-
-        if self.open
-            || self.collected
-            || def
-                .technique
-                .as_ref()
-                .is_some_and(|t| self.tried.contains(&t.verb))
-        {
-            actions.retain(|v| *v != Examine);
+        if self.detected && self.hazard.is_some() {
+            actions.push(Disarm)
         }
-        if def.kind == Kind::Clue {
-            actions.retain(|v| !matches!(v, Search | Loot))
+        if self.locked {
+            actions.extend([Pick, Force]);
+            if self.requires.as_ref().is_some_and(|k| keys.contains(k)) {
+                actions.push(Unlock)
+            }
+        } else {
+            if def.cache == Some(Open) || def.passage == Some(Barrier::Locked) {
+                actions.push(if self.open { Close } else { Open })
+            }
+            if !self.open && def.cache == Some(Move) {
+                actions.push(Move)
+            }
+            if !self.open && def.passage == Some(Barrier::Hidden) {
+                actions.push(Pull)
+            }
+            actions.extend(self.safe_loot(def));
         }
-        if matches!(def.kind, Kind::Rubble | Kind::Chest)
-            && !self.detected
-            && !self.open
-            && !self.collected
-            && !self.tried.contains(&Search)
-            && !actions.contains(&Search)
-        {
-            actions.push(Search)
-        }
-        if matches!(
-            def.kind,
-            Kind::Rubble | Kind::Chest | Kind::BookPage | Kind::Lever
-        ) && !self.open
+        // The presence of an undetected hazard must not change the menu.
+        if !self.open
             && !self.detected
             && !self.collected
-            && !self.tried.contains(&Investigate)
+            && (def.cache.is_some() || def.passage == Some(Barrier::Hidden))
         {
-            actions.push(Investigate)
+            actions.extend([Search, Investigate])
         }
         if let Some(t) = &def.technique
             && !self.open
-            && !self.tried.contains(&t.verb)
+            && !self.locked
         {
             actions.push(t.verb)
         }
+        actions.retain(|v| !self.tried.contains(v) || matches!(v, Open | Close));
         actions
+    }
+
+    pub fn contents(&self) -> Option<String> {
+        if !self.open || self.collected {
+            return None;
+        }
+        match (self.reward, &self.key) {
+            (0, None) => None,
+            (0, Some(k)) => Some(format!("the {k} key")),
+            (n, None) => Some(format!("{n} gold")),
+            (n, Some(k)) => Some(format!("{n} gold and the {k} key")),
+        }
     }
 }
 impl Room {
     pub(super) fn observe(&mut self, perception: i16, family: Option<&Family>) {
-        let score = 10 + perception;
+        let score = perception.saturating_add(10);
         for obj in &mut self.objects {
             obj.detected = obj.hazard.is_some()
                 && score >= family.and_then(|f| f.hazard(obj)).map_or(12, |h| h.notice);
@@ -318,12 +312,19 @@ impl Room {
 pub struct Parley {
     pub lead: String,
     pub place: String,
-    pub accepts: Vec<String>,
+    pub accepts: Vec<(String, Verb)>,
     pub hint: String,
     pub ready: String,
     pub result: String,
 }
 
+impl Parley {
+    pub fn action(&self, id: &str) -> Option<Verb> {
+        self.accepts
+            .iter()
+            .find_map(|(feature, v)| (feature == id).then_some(*v))
+    }
+}
 impl Expedition {
     pub fn helped(&self, f: &Family) -> bool {
         f.relief.as_ref().is_some_and(|side| {
@@ -349,23 +350,20 @@ impl Expedition {
         })
     }
 
-    pub fn guardian_defeated(&self) -> bool {
-        self.groups
-            .iter()
-            .any(|g| g.guardian && g.resolution == GroupResolution::Victory)
-    }
     pub fn accord(&self) -> bool {
         self.groups
             .iter()
-            .any(|g| g.guardian && g.resolution == GroupResolution::Peace)
+            .any(|g| g.resolution == GroupResolution::Peace)
     }
     pub fn has_support(&self, rule: &Parley) -> bool {
         rule.accepts.is_empty()
-            || self
-                .rooms
-                .iter()
-                .flat_map(|r| &r.objects)
-                .any(|o| o.open && rule.accepts.contains(&o.id))
+            || self.rooms.iter().flat_map(|r| &r.objects).any(|o| {
+                rule.action(&o.id).is_some_and(|v| match v {
+                    Verb::Read => o.tried.contains(&v),
+                    Verb::Open => o.open,
+                    _ => o.open && o.tried.contains(&v),
+                })
+            })
     }
     pub fn parley_hint(&self, book: &Book) -> Option<String> {
         let f = self.spec.definition(book)?;
@@ -389,7 +387,7 @@ impl Expedition {
             let remaining = f
                 .objects
                 .iter()
-                .filter(|d| rule.accepts.contains(&d.id) && d.technique.is_none())
+                .filter(|d| matches!(rule.action(&d.id), Some(Verb::Read | Verb::Open)))
                 .map(|d| d.name.as_str())
                 .collect::<Vec<_>>();
             if !remaining.is_empty() {
@@ -444,7 +442,7 @@ impl Expedition {
     }
     pub(super) fn interact(
         &mut self,
-        book: &Book,
+        book: FieldRules<'_>,
         hero: &mut Hero,
         slot: u8,
         verb: Verb,
@@ -456,8 +454,9 @@ impl Expedition {
         let mut out = Outcome::new(verb);
 
         let slot = usize::from(slot);
-        if !self.actions(book, slot).is_some_and(|a| a.contains(&verb))
-            || verb == Pray && hero.hp >= hero.max_hp
+        if !self
+            .actions_in(book, slot)
+            .is_some_and(|a| a.contains(&verb))
         {
             return Err(Error::Unavailable);
         }
@@ -466,25 +465,34 @@ impl Expedition {
             self.act_on_entity(book, hero, slot, help, origin, &mut out)?;
             return Ok(out);
         }
-        let f = self.spec.definition(book).ok_or(Error::Unavailable)?;
+        let f = book.family.ok_or(Error::Unavailable)?;
         let def = f
             .objects
             .iter()
             .find(|o| o.id == obj.id)
             .ok_or(Error::InvalidDefinition)?;
-        let kind = def.kind;
         let technique = def.technique.as_ref().filter(|t| t.verb == verb);
         let trap = f.hazard(obj);
         let skill = match verb {
-            Sound | Consecrate | Silence | Vent | Interpret | Sneak | Brace => {
-                let t = technique.ok_or(Error::InvalidDefinition)?;
-                Some((
-                    t.skill.as_str(),
-                    t.attribute.ok_or(Error::InvalidDefinition)? as usize,
-                    t.dc,
-                ))
+            _ if let Some(t) = technique => {
+                if t.unavailable(hero).is_some() {
+                    return Err(Error::Unavailable);
+                }
+                let check = &t.check;
+                let index = *book
+                    .guide
+                    .attributes
+                    .get(&check.skill)
+                    .ok_or(Error::InvalidDefinition)?;
+                hero.points -= t.cost;
+                if t.cost > 0 {
+                    let unit = if t.cost == 1 { "point" } else { "points" };
+                    out.followup
+                        .push(format!("Spent {} resource {unit}.", t.cost));
+                }
+                Some((check.skill.as_str(), index, check.dc))
             }
-            Investigate | Search | Disarm | Pick | Force | Move | Pray => {
+            Investigate | Search | Disarm | Pick | Force | Move => {
                 let (id, index) = book
                     .guide
                     .field_skill(verb)
@@ -520,46 +528,38 @@ impl Expedition {
                         Disarm => "The catch slips.",
                         Force | Move => "It holds fast.",
                         Investigate | Search => "You find no further clues.",
-                        Pray => "The check failed.",
                         _ => "Your attempt fails.",
                     }
                     .into()
                 },
-                |t| t.failure.clone(),
+                |t| t.check.failure.clone(),
             )
         } else {
             match verb {
                 Examine => {
                     obj.examined = true;
-                    if kind == Kind::BookPage && !obj.open {
-                        "The writing is legible on closer inspection.".into()
-                    } else {
-                        obj.detail(def)
-                    }
+                    obj.detail(def)
                 }
-                Sound | Consecrate | Silence | Vent | Interpret | Sneak | Brace => {
-                    let t = technique.ok_or(Error::InvalidDefinition)?;
+                Read => {
+                    out.discovery = true;
+                    def.inscription.clone().ok_or(Error::InvalidDefinition)?
+                }
+                _ if let Some(t) = technique => {
                     obj.open = true;
                     out.discovery = true;
                     neutralize = t.neutralizes.as_deref();
-                    if kind == Kind::Rubble {
+                    if def.cache == Some(Move) {
                         obj.hazard = None;
                         obj.detected = true
                     }
-                    t.success.clone()
-                }
-                Investigate | Read if kind == Kind::BookPage => {
-                    let key = obj.key.as_deref().ok_or(Error::InvalidDefinition)?;
-                    obj.open = true;
-                    out.discovery = true;
-                    if verb == Investigate {
-                        obj.tried.push(Read);
-                        obj.examined = true
+                    if t.cures(hero) {
+                        hero.health.condition = None;
                     }
-                    format!(
-                        "{} The {key} key lies loose. Take it before you leave.",
-                        def.detail
-                    )
+                    let healed = hero.heal(t.healing);
+                    if healed > 0 {
+                        out.followup.push(format!("Recovered {healed} HP."));
+                    }
+                    t.check.success.clone()
                 }
                 Take => {
                     obj.collected = true;
@@ -572,20 +572,20 @@ impl Expedition {
                     out.discovery = true;
                     "You trace a trigger.".into()
                 }
-                Search | Investigate if matches!(kind, Kind::Chest | Kind::Rubble) => {
+                Search | Investigate if def.cache.is_some() => {
                     obj.detected = true;
                     "You find no trap.".into()
                 }
-                Pull | Search | Investigate if kind == Kind::Lever => {
+                Pull | Search | Investigate if def.passage == Some(Barrier::Hidden) => {
                     obj.open = true;
                     reveal = Some(Barrier::Hidden);
                     out.discovery = true;
                     format!("{} A secret passage opens.", f.passage)
                 }
-                Search | Move => {
+                Move => {
                     obj.open = true;
                     out.discovery = true;
-                    "A hidden compartment slides into view.".into()
+                    format!("You move the {}.", def.name.to_lowercase())
                 }
                 Disarm => {
                     obj.hazard = None;
@@ -593,13 +593,13 @@ impl Expedition {
                 }
                 Unlock | Pick | Force => {
                     obj.locked = false;
-                    if kind == Kind::Gate {
+                    if obj.passage_to.is_some() {
                         obj.open = true;
                         reveal = Some(Barrier::Locked)
                     }
                     format!("{} is unlocked.", def.name)
                 }
-                Open | Close if kind == Kind::Gate => {
+                Open | Close if obj.passage_to.is_some() => {
                     obj.open = verb == Open;
                     reveal = Some(if obj.open {
                         Barrier::Closed
@@ -612,51 +612,29 @@ impl Expedition {
                         "You shut the passage.".into()
                     }
                 }
-                Open => {
-                    obj.open = true;
-                    if obj.reward == 0 {
-                        "The lid swings open.".into()
-                    } else if obj.collected {
-                        "The chest is empty.".into()
-                    } else {
-                        format!(
-                            "{} gold under the lid. Loot the chest to collect it.",
-                            obj.reward
-                        )
-                    }
-                }
-                Close => {
-                    obj.open = false;
-                    "You close the lid.".into()
+                Open | Close => {
+                    obj.open = verb == Open;
+                    let action = if obj.open { "open" } else { "close" };
+                    format!("You {action} the {}.", def.name.to_lowercase())
                 }
                 Loot => {
+                    let contents = obj.contents().ok_or(Error::Unavailable)?;
                     obj.collected = true;
                     out.gold = obj.reward;
                     if let Some(key) = obj.key.take() {
-                        self.keys.push(key.clone());
-                        format!("Packed {} gold and the {key} key.", out.gold)
-                    } else {
-                        format!("Packed {} gold.", out.gold)
+                        self.keys.push(key);
                     }
+                    format!("Packed {contents}.")
                 }
-                Pray => {
-                    obj.open = true;
-                    let healed = hero.heal(2);
-                    if healed == 0 {
-                        "The light fades. Already at full health.".into()
-                    } else {
-                        format!("The shrine restores {healed} HP.")
-                    }
-                }
-                Read if def.inscription.is_some() => {
-                    def.inscription.clone().ok_or(Error::InvalidDefinition)?
-                }
-                Talk | Help | Threaten | Persuade | Secure | Calm | Present | Free | Pull
-                | Read | Investigate => {
-                    return Err(Error::Unavailable);
-                }
+                _ => return Err(Error::Unavailable),
             }
         };
+        if success
+            && (matches!(verb, Open | Move) || technique.is_some())
+            && let Some(contents) = obj.contents()
+        {
+            out.text.push_str(&format!(" You find {contents}."));
+        }
         if (matches!(verb, Open | Force | Move) || verb == Disarm && !success)
             && obj.hazard.take().is_some()
         {
@@ -687,7 +665,7 @@ impl Expedition {
                         .name
                 ),
                 Consequence::Condition(id) => {
-                    hero.health.contract(book, id)?;
+                    hero.health.contract(book.guide, id)?;
                     format!(
                         "{} persists",
                         book.guide

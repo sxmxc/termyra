@@ -7,8 +7,8 @@
       "Bristleburrow",
       "The Tallow Runs"
     ],
-    "boss": "chief",
     "inhabitants": [
+      "chief",
       "piper",
       "scout",
       "cook",
@@ -21,6 +21,7 @@
       "rat"
     ],
     "objects": [
+      "iron_key",
       "cookbook",
       "ladle_lever",
       "scrap_gate",
@@ -229,13 +230,13 @@
       }
     ],
     "entry": "picket_mouth",
-    "lair": "scrap_court",
     "passage": "A false palisade folds flat.",
     "exploration": {
       "loops": 64,
       "secret": 40,
       "gate": 75,
       "key": "Iron",
+      "stock_inhabited": true,
       "cache_gold": [
         2,
         4

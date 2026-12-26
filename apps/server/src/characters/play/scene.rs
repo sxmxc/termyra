@@ -313,10 +313,7 @@ pub(super) fn project_after(
                 .chain(&game.destinations(book))
             {
                 let quest = e.spec.quest.as_ref();
-                let guardian = e
-                    .spec
-                    .definition(book)
-                    .is_some_and(|f| e.spec.requires_group(&f.boss));
+                let target = book.enemies.iter().find(|v| e.spec.requires_group(&v.id));
                 let referral = quest.is_some_and(|q| q.followup);
                 let task = if let Some(q) = quest {
                     format!("{} · {}", q.task, e.spec.name)
@@ -335,15 +332,8 @@ pub(super) fn project_after(
                             "Explore at will. Return through the entrance to keep your finds."
                                 .into()
                         },
-                        boss: guardian
-                            .then(|| {
-                                book.enemies
-                                    .iter()
-                                    .find(|v| v.id == f.boss)
-                                    .map(|e| e.name.clone())
-                            })
-                            .flatten(),
-                        warning: if let Some(side) = f.relief.as_ref().filter(|_| guardian) {
+                        boss: target.map(|enemy| enemy.name.clone()),
+                        warning: if let Some(side) = f.relief.as_ref().filter(|_| quest.is_some()) {
                             let standing = game.record.favors.get(&f.id).copied().unwrap_or(0);
                             format!(
                                 "{} / {} favor {standing} / aid +{} XP",
@@ -483,7 +473,21 @@ pub(super) fn project_after(
         }
         Context::Dungeon(run) => {
             let room = run.rooms.get(run.position).ok_or(Error::Unavailable)?;
-            let mut exploration = known(book, run, game.complete(book), events, &run.opened)?;
+            let lead = if run.lead == 0 {
+                &game.hero
+            } else {
+                let slot = run
+                    .lead
+                    .checked_sub(engine::encounter::FIRST_ALLY)
+                    .ok_or(Error::Unavailable)?;
+                &game
+                    .company
+                    .as_ref()
+                    .and_then(|t| t.active().nth(usize::from(slot)))
+                    .ok_or(Error::Unavailable)?
+                    .hero
+            };
+            let mut exploration = known(book, run, lead, game.complete(book), events, &run.opened)?;
             if !game.complete(book)
                 && let Some(remaining) = run.spec.adventure(book).and_then(|a| a.remaining(game))
             {
@@ -612,20 +616,6 @@ pub(super) fn project_after(
                 exploration.risks.clear();
                 exploration.objects.clear()
             }
-            let lead_full = exploration
-                .party
-                .iter()
-                .find(|m| m.0 == run.lead)
-                .map_or(hero.hp == hero.max_hp, |m| m.4 == m.5);
-            if lead_full {
-                for o in &mut exploration.objects {
-                    if o.actions.contains(&wire::Verb::Pray) {
-                        o.actions.retain(|v| *v != wire::Verb::Pray);
-                        o.unavailable
-                            .push((wire::Verb::Pray, "Already at full health.".into()))
-                    }
-                }
-            }
             let (name, description) = if let Some(a) = run.spec.adventure(book) {
                 let chamber = a
                     .rooms
@@ -673,13 +663,6 @@ pub(super) fn project_after(
                 .and_then(|g| book.enemies.iter().find(|e| e.id == g.lead))
             {
                 format!("{} lies defeated. {description}", foe.name)
-            } else if run.accord()
-                && run
-                    .spec
-                    .definition(book)
-                    .is_some_and(|f| room.archetype == f.lair)
-            {
-                format!("The way is clear. {description}")
             } else {
                 description
             };
@@ -747,13 +730,13 @@ pub(super) fn project_after(
                         room.objects.iter().any(|o| {
                             f.objects
                                 .iter()
-                                .any(|d| d.id == o.id && o.safe_loot(d, &run.keys))
+                                .any(|d| d.id == o.id && o.safe_loot(d).is_some())
                         })
                     });
                     if open {
                         offer(
                             Take,
-                            "Take loose supplies and open containers’ contents".into(),
+                            "Take all loose loot and open containers’ contents".into(),
                         )
                     } else if loose {
                         offer(
@@ -780,18 +763,6 @@ pub(super) fn project_after(
                         )
                     } else if room.gold > 0 {
                         offer(Take, format!("Take {} gold", room.gold))
-                    }
-                    if !open
-                        && !loose
-                        && exploration.objects.iter().any(|o| {
-                            o.actions.contains(&wire::Verb::Take)
-                                && o.aliases.iter().any(|a| a == "key")
-                        })
-                        && room.gold == 0
-                        && (room.tonic.is_none()
-                            || game.load(book).is_ok_and(|n| n >= game.capacity()))
-                    {
-                        offer(Take, "Take key".into())
                     }
                     if let Some(t) = game.available_tonic(book) {
                         offer(
@@ -1063,6 +1034,7 @@ use protocol::play::{self as wire, Exploration, Link, Verb, Visible};
 fn known(
     book: &Book,
     run: &Expedition,
+    lead: &Hero,
     complete: bool,
     events: &[Event],
     opened: &[(usize, u8)],
@@ -1093,27 +1065,32 @@ fn known(
                 if o.locked {
                     return Some(format!("Locked {}", d.name));
                 }
-                (!o.collected && !o.open && d.kind != Kind::Gate).then(|| d.name.clone())
+                (!o.collected && !o.open && d.passage != Some(Barrier::Locked))
+                    .then(|| d.name.clone())
             })
         });
         rooms.push((name.to_owned(), hint));
         let marker = if i == 0 {
             Some('E')
-        } else if run.groups.iter().any(|g| g.guardian && g.location == i) {
+        } else if run.groups.iter().any(|g| {
+            g.location == i
+                && g.present()
+                && book
+                    .enemies
+                    .iter()
+                    .any(|e| e.id == g.lead && e.rank == engine::combat::Rank::Elite)
+        }) {
             Some('B')
         } else if r.objects.iter().any(|o| o.detected && o.hazard.is_some()) {
             Some('!')
         } else if r.gold > 0
             || r.tonic.is_some()
             || r.objects.iter().any(|o| {
-                o.open
-                    && !o.collected
-                    && run.spec.definition(book).is_some_and(|f| {
-                        f.objects.iter().any(|d| {
-                            d.id == o.id
-                                && matches!(d.kind, Kind::Chest | Kind::Rubble | Kind::BookPage)
-                        })
-                    })
+                family.is_some_and(|f| {
+                    f.objects
+                        .iter()
+                        .any(|d| d.id == o.id && o.safe_loot(d).is_some())
+                })
             })
         {
             Some('$')
@@ -1169,68 +1146,60 @@ fn known(
             .find(|d| d.id == o.id)
             .ok_or(Error::Unavailable)?;
         let mut aliases = d.aliases.clone();
-        let available = run.actions(book, slot).ok_or(Error::Unavailable)?;
+        let mut available = run.actions(book, slot).ok_or(Error::Unavailable)?;
         let technique = d.technique.as_ref().filter(|t| o.tried.contains(&t.verb));
         let mut state = if o.locked {
             aliases.push("lock".into());
             format!("The {} is locked.", d.name.to_lowercase())
         } else if o.collected {
-            match d.kind {
-                Kind::Chest => format!(
-                    "The {} is {} and empty.",
-                    d.name.to_lowercase(),
-                    if o.open { "open" } else { "closed" }
-                ),
-                Kind::BookPage => format!("The {} no longer holds a key.", d.name.to_lowercase()),
-                _ => format!("The cache by the {} is empty.", d.name.to_lowercase()),
+            if d.cache.is_some() {
+                format!("{} · emptied.", d.name)
+            } else {
+                format!("You have the {}.", d.name.to_lowercase())
             }
+        } else if let Some(contents) = o.contents() {
+            if d.cache == Some(Verb::Move) {
+                aliases.push("compartment".into())
+            }
+            format!("{} · {contents} in reach.", d.name)
         } else if o.open {
-            match d.kind {
-                Kind::BookPage => {
-                    let key =
-                        format!("{} key", o.key.as_ref().ok_or(Error::Unavailable)?).to_lowercase();
-                    aliases.extend(["key".into(), key.clone()]);
-                    format!("The {key} lies beside the {}.", d.name.to_lowercase())
-                }
-                Kind::Clue if d.reveal || d.noise > 0 => {
-                    format!("You’ve already used the {}.", d.name.to_lowercase())
-                }
-                Kind::Clue => {
-                    technique.map_or_else(|| format!("{} used.", d.name), |t| t.success.clone())
-                }
-                Kind::Chest if o.reward == 0 => {
-                    format!("The {} stands open.", d.name.to_lowercase())
-                }
-                Kind::Rubble | Kind::Chest => {
-                    if d.kind == Kind::Rubble {
-                        aliases.push("compartment".into())
-                    }
-                    format!("The {} reveals {} gold.", d.name.to_lowercase(), o.reward)
-                }
-                Kind::Lever => format!(
-                    "The {} rests at the end of its travel.",
-                    d.name.to_lowercase()
-                ),
-                Kind::Shrine => format!("The glow has faded from the {}.", d.name.to_lowercase()),
-                Kind::Gate => format!("The {} stands open.", d.name.to_lowercase()),
+            if d.passage.is_some() {
+                format!("{} · passage open.", d.name)
+            } else if d.cache.is_some() {
+                format!("{} · open.", d.name)
+            } else {
+                format!("{} · already used.", d.name)
             }
-        } else if technique.is_some() && (d.reveal || d.noise > 0) {
-            format!(
-                "The {} won’t respond to another attempt.",
-                d.name.to_lowercase()
-            )
+        } else if technique.is_some() && d.cache.is_none() {
+            format!("{} · attempt spent.", d.name)
         } else if d.noise > 0 {
-            format!("{} Sounding it could draw attention.", d.observation)
-        } else if d.kind == Kind::Gate {
+            format!("{} The sound could draw attention.", d.observation)
+        } else if d.passage == Some(Barrier::Locked) {
             format!("The {} is closed but unlocked.", d.name.to_lowercase())
         } else {
             d.observation.clone()
         };
+        let mut blocked = None;
+        if let Some(t) = d.technique.as_ref().filter(|t| available.contains(&t.verb)) {
+            if let Some(reason) = t.unavailable(lead) {
+                available.retain(|v| *v != t.verb);
+                blocked = Some((t.verb, reason.to_owned()));
+            } else {
+                if t.healing > 0 {
+                    state.push_str(&format!(" May restore up to {} HP.", t.healing));
+                }
+                if let Some(c) = t.treats.and_then(|id| book.guide.condition(id)) {
+                    state.push_str(&format!(" Can cure {}.", c.name));
+                }
+                if t.cost > 0 {
+                    let unit = if t.cost == 1 { "point" } else { "points" };
+                    state.push_str(&format!(" Costs {} resource {unit} per attempt.", t.cost));
+                }
+            }
+        }
         if !o.open
             && !o.collected
-            && !d.reveal
-            && d.noise == 0
-            && matches!(d.kind, Kind::Chest | Kind::Rubble | Kind::Clue)
+            && d.salvage
             && (here.lower || o.requires.is_some())
             && !opened.contains(&(run.position, slot as u8))
         {
@@ -1259,9 +1228,7 @@ fn known(
             name: d.name.clone(),
             aliases,
             state,
-            detail: if d.kind == Kind::BookPage {
-                o.open.then(|| d.detail.clone())
-            } else if o.tried.contains(&Verb::Read) {
+            detail: if o.tried.contains(&Verb::Read) {
                 d.inscription.clone()
             } else {
                 (o.examined && !o.open && !o.collected).then(|| o.detail(d))
@@ -1286,6 +1253,7 @@ fn known(
                         },
                     )
                 })
+                .chain(blocked)
                 .collect(),
             actions: available,
         });
@@ -1529,7 +1497,11 @@ fn combat(
         assists,
         encounter: b.room,
         round: b.round,
-        boss: run.engaged.is_some_and(|i| run.groups[i].guardian),
+        boss: run.engaged.is_some_and(|i| {
+            book.enemies
+                .iter()
+                .any(|e| e.id == run.groups[i].lead && e.rank == engine::combat::Rank::Elite)
+        }),
         retreats: {
             let mut options = run.passages(run.position);
             let exit = run.rooms.get(b.exit).ok_or(Error::Unavailable)?.at;
@@ -1978,7 +1950,7 @@ mod tests {
                     }
                 }
             }
-            if place.boss.is_none() {
+            if place.objective.starts_with("Explore at will") {
                 assert!(!place.warning.contains("favor") && !place.warning.contains("XP"));
             }
         }
@@ -2087,6 +2059,71 @@ mod tests {
             let scene = project(&book, &game, 2, &[Event::Waited], false).unwrap();
             assert!(scene.log.contains(&expected));
         }
+    }
+
+    #[test]
+    fn bulk_loot_leaves_the_appointment_decision_for_an_explicit_target() {
+        let (book, hero) = expedition_fixture();
+        let mut game = Game::new(hero, 0, &book);
+        game.story.finished.insert(442);
+        for action in [
+            Move::Story(443),
+            Move::Interact(0, Verb::Brace),
+            Move::East,
+            Move::North,
+            Move::Interact(0, Verb::Help),
+            Move::South,
+        ] {
+            game.apply(&book, command(action)).unwrap();
+        }
+        let desk = |game: &Game, loot| {
+            let scene = project(&book, game, 1, &[], false).unwrap();
+            assert!(scene.valid());
+            let PlayState::Expedition {
+                exploration,
+                choices,
+                ..
+            } = scene.state
+            else {
+                panic!()
+            };
+            assert_eq!(choices.iter().any(|c| c.action == Move::Take), loot);
+            assert!(
+                exploration
+                    .objects
+                    .iter()
+                    .any(|o| o.name == "staggered relief" && o.actions.contains(&Verb::Secure))
+            );
+            exploration
+                .objects
+                .iter()
+                .position(|o| o.name == "appointment seals" && o.actions.contains(&Verb::Take))
+                .unwrap() as u8
+        };
+        let target = desk(&game, false);
+        let before = game.clone();
+        assert_eq!(
+            game.apply(&book, command(Move::Take)),
+            Err(engine::combat::Error::Unavailable)
+        );
+        assert_eq!(game, before);
+        let Context::Dungeon(run) = &mut game.context else {
+            panic!()
+        };
+        run.rooms[run.position].gold = 7;
+        assert_eq!(desk(&game, true), target);
+        assert!(matches!(
+            game.apply(&book, command(Move::Take)).unwrap().as_slice(),
+            [Event::Taken(7, None)]
+        ));
+        assert_eq!(game.story, before.story);
+        assert_eq!(desk(&game, false), target);
+        game.apply(&book, command(Move::Interact(target, Verb::Take)))
+            .unwrap();
+        let restored: Game = serde_json::from_slice(&serde_json::to_vec(&game).unwrap()).unwrap();
+        assert!(restored.valid_world(&book));
+        assert!(restored.story.decisions.contains("local"));
+        assert!(!restored.field_actions(&book).any(|a| a.id == "sen"));
     }
 
     #[test]
@@ -2444,7 +2481,7 @@ mod tests {
             .unwrap()
             .dir;
         let at = run.rooms[0].at.step(dir);
-        let boss = run.spec.boss(book).unwrap().to_string();
+        let boss = run.spec.definition(book).unwrap().inhabitants[0].clone();
         run.place_group(
             book,
             run.rooms.iter().position(|r| r.at == at).unwrap(),
@@ -2496,7 +2533,7 @@ mod tests {
                 let id = game
                     .board()?
                     .iter()
-                    .find(|o| !o.spec.mobile && o.spec.featured.is_none() && o.spec.has_quest())?
+                    .find(|o| o.spec.inhabitants.is_empty() && o.spec.has_quest())?
                     .id;
                 game.apply(&book, Command::Depart(id)).unwrap();
                 let Context::Dungeon(r) = &game.context else {
@@ -2663,7 +2700,7 @@ mod tests {
                 survey.rooms[n - 2].visited = false;
                 survey.trail = (0..n - 2).collect();
                 let objective = |r: &Expedition| {
-                    known(&book, r, r.quest_complete(), &[], &[])
+                    known(&book, r, &hero, r.quest_complete(), &[], &[])
                         .unwrap()
                         .objective
                 };

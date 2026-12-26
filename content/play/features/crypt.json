@@ -1,67 +1,81 @@
 [
   {
     "id": "ivory_inscription",
-    "kind": "Book",
     "name": "Ivory inscription",
     "observation": "An ivory inscription catches the light.",
     "aliases": [
       "inscription"
     ],
-    "detail": "A burial verse ends beside a little brass seal."
+    "detail": "The letters are cut deep into the ivory.",
+    "inscription": "A burial verse ends beside a little brass seal."
   },
   {
     "id": "bronze_lever",
-    "kind": "Lever",
     "name": "Bronze lever",
     "observation": "A bronze lever protrudes from the stone.",
     "aliases": [
       "lever"
     ],
-    "detail": "A bell rope disappears into a seam in the wall."
+    "detail": "A bell rope disappears into a seam in the wall.",
+    "passage": "Hidden"
   },
   {
     "id": "choir_gate",
-    "kind": "Gate",
     "name": "Choir gate",
     "observation": "A choir gate divides the passage.",
     "aliases": [
       "door"
     ],
-    "detail": "A treble clef is cut into the lock."
+    "detail": "A treble clef is cut into the lock.",
+    "passage": "Locked"
   },
   {
     "id": "rusted_chest",
-    "kind": "Chest",
     "name": "Rusted chest",
     "observation": "Flakes of metal surround a rusted chest.",
     "aliases": [
       "coffer"
     ],
-    "detail": "A clasp bears the mark of the undertaker."
+    "detail": "A clasp bears the mark of the undertaker.",
+    "cache": "open",
+    "gold": true,
+    "salvage": true,
+    "key_source": true
   },
   {
     "id": "lacquered_chest",
-    "kind": "Chest",
     "name": "Lacquered chest",
     "observation": "A lacquered chest shines in the gloom.",
     "aliases": [
       "box"
     ],
-    "detail": "Fine cracks run around the rim."
+    "detail": "Fine cracks run around the rim.",
+    "cache": "open",
+    "gold": true,
+    "salvage": true
   },
   {
     "id": "ash_altar",
-    "kind": "Shrine",
     "name": "Ash altar",
     "observation": "Fine grey dust coats an ash altar.",
     "aliases": [
       "altar"
     ],
-    "detail": "A prayer bowl holds a little ash."
+    "detail": "A prayer bowl holds a little ash.",
+    "technique": {
+      "verb": "pray",
+      "healing": 4,
+      "cost": 1,
+      "check": {
+        "skill": "religion",
+        "dc": 10,
+        "success": "Warmth spreads from the bowl of ash to your fingertips.",
+        "failure": "A cough scatters the ash."
+      }
+    }
   },
   {
     "id": "weeping_statue",
-    "kind": "Rubble",
     "name": "Weeping statue",
     "observation": "Dark streaks stain the face of a weeping statue.",
     "aliases": [
@@ -70,15 +84,19 @@
     "detail": "The tear marks form letters above a loose stone in the plinth.",
     "technique": {
       "verb": "interpret",
-      "skill": "history",
-      "dc": 15,
-      "success": "The epitaph names the stone that hides the reliquary.",
-      "failure": "The marks are too worn to read."
-    }
+      "check": {
+        "skill": "history",
+        "dc": 15,
+        "success": "The epitaph names the stone that hides the reliquary.",
+        "failure": "The marks are too worn to read."
+      }
+    },
+    "cache": "move",
+    "gold": true,
+    "salvage": true
   },
   {
     "id": "funeral_mask",
-    "kind": "Clue",
     "name": "Burial seal",
     "observation": "A burial seal bears a ring of tiny letters.",
     "aliases": [
@@ -89,16 +107,18 @@
     "detail": "The seal bears the words of a funeral rite.",
     "technique": {
       "verb": "consecrate",
-      "skill": "religion",
-      "dc": 10,
-      "success": "The rite stills the curses here and in the chambers just beyond the open doors.",
-      "failure": "The wax cracks before you finish the rite.",
-      "neutralizes": "grave_curse"
-    }
+      "neutralizes": "grave_curse",
+      "check": {
+        "skill": "religion",
+        "dc": 10,
+        "success": "The rite stills the curses here and in the chambers just beyond the open doors.",
+        "failure": "The wax cracks before you finish the rite."
+      }
+    },
+    "salvage": true
   },
   {
     "id": "crypt_signal",
-    "kind": "Clue",
     "name": "Procession drum",
     "observation": "A drum rests on a bier. Two long bones lie across the hide.",
     "aliases": [
@@ -109,15 +129,16 @@
     "noise": 2,
     "technique": {
       "verb": "sound",
-      "skill": "religion",
-      "dc": 11,
-      "success": "You beat the opening bars. The last stroke rolls on under your feet long after you set the bones down.",
-      "failure": "Both bones sink into the slack hide. A little dust rises."
+      "check": {
+        "skill": "religion",
+        "dc": 11,
+        "success": "You beat the opening bars. The last stroke rolls on under your feet long after you set the bones down.",
+        "failure": "Both bones sink into the slack hide. A little dust rises."
+      }
     }
   },
   {
     "id": "crypt_lookout",
-    "kind": "Clue",
     "name": "Mourning veil",
     "observation": "A silk veil hangs from a bronze rod. It lifts and falls in the still air.",
     "aliases": [
@@ -128,10 +149,12 @@
     "reveal": true,
     "technique": {
       "verb": "interpret",
-      "skill": "history",
-      "dc": 12,
-      "success": "You lift the silk to the light. Beyond the arches you glimpse what lies through the open doors.",
-      "failure": "A fold slips over the arches. A second veil hangs behind the first, then a third."
+      "check": {
+        "skill": "history",
+        "dc": 12,
+        "success": "You lift the silk to the light. Beyond the arches you glimpse what lies through the open doors.",
+        "failure": "A fold slips over the arches. A second veil hangs behind the first, then a third."
+      }
     }
   }
 ]

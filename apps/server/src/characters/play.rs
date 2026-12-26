@@ -29,8 +29,8 @@ impl World {
     pub fn discipline(&self, id: &str) -> Option<&engine::combat::Discipline> {
         self.book.classes.iter().find(|c| c.id == id)
     }
-    pub async fn load(pool: &PgPool, realm: &str, book: Book) -> Result<Self, Error> {
-        let digest = catalogue::register(pool, realm, &book).await?;
+    pub async fn load(tx: &mut Tx<'_>, realm: &str, book: Book) -> Result<Self, Error> {
+        let digest = catalogue::register(tx, realm, &book).await?;
         Ok(Self {
             realm: realm.into(),
             book,
@@ -41,6 +41,8 @@ impl World {
 
 #[derive(sqlx::FromRow)]
 struct Save {
+    character_id: i64,
+    active: bool,
     revision: i64,
     state: String,
     events: String,
@@ -58,13 +60,13 @@ impl Save {
     ) -> Result<Option<Self>, Error> {
         // Keep all readers on the same ownership and checkpoint boundary.
         let row = sqlx::query_as(
-            "SELECT s.revision,s.state::text,s.events::text,s.unchanged_sightings,s.release,
-                    (SELECT h.initial_state #>> '{context,Dungeon}'
-                     FROM play_history h
-                     WHERE (h.realm,h.owner,h.character_id)=(s.realm,s.owner,s.character_id)
-                       AND h.revision BETWEEN c.adventure_id AND s.revision AND h.initial_state IS NOT NULL
-                     ORDER BY h.revision DESC LIMIT 1) AS checkpoint
+            "SELECT s.character_id,c.adventure_id IS NOT NULL AS active,
+                    s.revision,s.state::text,s.events::text,s.unchanged_sightings,s.release,
+                    h.initial_state #>> '{context,Dungeon}' AS checkpoint
              FROM play_states s JOIN characters c ON (c.realm,c.owner,c.id)=(s.realm,s.owner,s.character_id)
+             LEFT JOIN play_history h ON (h.realm,h.owner,h.character_id,h.revision)=
+                                         (s.realm,s.owner,s.character_id,c.adventure_id)
+                                      AND h.revision<=s.revision
              WHERE s.realm=$1 AND s.owner=$2 AND s.character_id=$3"
         ).bind(realm).bind(owner).bind(id).fetch_optional(&mut **tx).await?;
         Ok(row)
@@ -73,39 +75,34 @@ impl Save {
 
 impl World {
     fn resume(&self, row: &Save) -> Result<Game, Error> {
-        let mut game: Game = decode(&row.state)?;
+        let incompatible = || {
+            const MESSAGE: &str = "Incompatible save. Restore a matching build and backup, or see just db-reset SLUG for an explicit realm reset.";
+            tracing::warn!("{MESSAGE}");
+            Error::Content(MESSAGE.into())
+        };
+        let founder = character_id(row.character_id)?;
+        let mut game: Game = decode(&row.state).map_err(|_| incompatible())?;
         game.refresh_dialogue(&self.book);
         let checkpoint = match &game.context {
-            Context::Dungeon(run) => row
-                .checkpoint
-                .as_deref()
-                .map(decode::<Expedition>)
-                .transpose()?
-                .is_some_and(|initial| run.matches_checkpoint(&initial)),
-            _ => row.checkpoint.is_none(),
+            Context::Dungeon(run) => {
+                row.active
+                    && row
+                        .checkpoint
+                        .as_deref()
+                        .and_then(|s| decode::<Expedition>(s).ok())
+                        .is_some_and(|initial| run.matches_checkpoint(&initial))
+            }
+            _ => !row.active,
         };
         if row.release != self.digest
             || !checkpoint
             || !game.valid_world(&self.book)
-            || game.release != self.book.release.version
-            || game.company.is_none()
-            || std::iter::once(&game.hero)
-                .chain(
-                    game.company
-                        .iter()
-                        .flat_map(|t| t.members.iter().chain(&t.candidates))
-                        .map(|m| &m.hero),
-                )
-                .any(|h| {
-                    h.health.condition.is_some_and(|(id, n)| {
-                        self.book.guide.condition(id).is_none_or(|c| c.attack != n)
-                    })
-                })
+            || game
+                .company
+                .as_ref()
+                .is_none_or(|t| t.company.founder() != founder)
         {
-            return Err(Error::Content(
-                "Incompatible save. Restore a matching backup or initialize a fresh installation."
-                    .into(),
-            ));
+            return Err(incompatible());
         }
         Ok(game)
     }
@@ -192,9 +189,6 @@ impl Session<'_> {
         let book = &world.book;
         let (hard,active):(bool,Option<i64>)=sqlx::query_as("SELECT ruleset='hardcore_v1',adventure_id FROM characters c JOIN realms r ON r.id=c.realm WHERE realm=$1 AND owner=$2 AND c.id=$3")
             .bind(realm).bind(owner).bind(self.id).fetch_one(&mut *tx).await?;
-        if active.is_some() != matches!(game.context, Context::Dungeon(_)) {
-            return Err(Error::Unavailable);
-        }
         let reading = decision.is_none();
         let mut previous = Vec::new();
         if let Some((expected, action)) = decision {
@@ -250,24 +244,20 @@ impl Session<'_> {
             && matches!(view.state, protocol::play::PlayState::Expedition { .. })
             && !matches!(events.first(), Some(Event::Departed))
         {
-            let previous: Vec<(String, bool)> = sqlx::query_as(
-                "SELECT events::text,command='null'::jsonb FROM play_history
-                 WHERE realm=$1 AND owner=$2 AND character_id=$3 AND revision<=$4
+            let previous: Vec<String> = sqlx::query_scalar(
+                "SELECT events::text FROM play_history
+                 WHERE realm=$1 AND owner=$2 AND character_id=$3 AND revision BETWEEN $4 AND $5
                  ORDER BY revision DESC LIMIT 5",
             )
             .bind(realm)
             .bind(owner)
             .bind(self.id)
+            .bind(active)
             .bind(rev)
             .fetch_all(&mut *tx)
             .await?;
             if let protocol::play::PlayState::Expedition { exploration, .. } = &mut view.state {
-                // Initial states and version transitions are replay boundaries.
-                for (row, _) in previous
-                    .into_iter()
-                    .take_while(|(_, checkpoint)| !checkpoint)
-                    .skip(1)
-                {
+                for row in previous.into_iter().skip(1) {
                     let batch: Vec<Event> = decode(&row)?;
                     if matches!(batch.first(), Some(Event::Departed)) {
                         break;

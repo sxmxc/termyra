@@ -3,7 +3,7 @@ use super::*;
 use crate::{content::Definitions, creation::Build};
 use std::collections::BTreeMap;
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Default, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Guide {
     #[serde(skip)]
@@ -71,6 +71,28 @@ impl Background {
     }
 }
 impl Guide {
+    /// Define field skills directly when a host supplies its own characters.
+    pub fn for_skills(
+        skills: impl IntoIterator<Item = (String, crate::Attribute)>,
+        checks: Vec<(Verb, String)>,
+    ) -> Result<Self, Error> {
+        let mut guide = Self {
+            checks,
+            ..Default::default()
+        };
+        for (id, attribute) in skills {
+            if id.is_empty() || guide.attributes.insert(id, attribute as usize).is_some() {
+                return Err(Error::InvalidDefinition);
+            }
+        }
+        if guide.checks.iter().enumerate().any(|(i, (verb, key))| {
+            !guide.attributes.contains_key(key) || guide.checks[..i].iter().any(|(v, _)| v == verb)
+        }) {
+            return Err(Error::InvalidDefinition);
+        }
+        Ok(guide)
+    }
+
     /// Standard field actions name an RPG skill. The creation catalogue sets
     /// its attribute, just as for an authored technique or entity check.
     pub fn field_skill(&self, verb: Verb) -> Option<(&str, usize)> {
@@ -185,7 +207,6 @@ impl Guide {
             Verb::Search,
             Verb::Pick,
             Verb::Force,
-            Verb::Pray,
             Verb::Disarm,
             Verb::Move,
         ];
@@ -243,6 +264,67 @@ impl Guide {
         Ok(())
     }
 }
+/// Only field checks and hazards need skill and class definitions. An empty
+/// guide and class slice suffice for interactions without checks or hazards.
+#[derive(Clone, Copy)]
+pub struct FieldRules<'a> {
+    pub family: Option<&'a Family>,
+    pub entities: &'a [Entity],
+    pub guide: &'a Guide,
+    pub classes: &'a [Discipline],
+    pub alert_room: usize,
+}
+impl<'a> FieldRules<'a> {
+    pub(super) fn entity(self, id: &str) -> Option<&'a Entity> {
+        self.entities.iter().find(|e| e.id == id)
+    }
+}
+impl Book {
+    pub fn field_rules(&self, destination: &Destination) -> FieldRules<'_> {
+        FieldRules {
+            family: destination.definition(self),
+            entities: &self.entities,
+            guide: &self.guide,
+            classes: &self.classes,
+            alert_room: Director::new(self).alert_room(),
+        }
+    }
+}
+impl Expedition {
+    /// Resolve one solo interaction. Commit the actor, world and check stream
+    /// together. Hosts handle time, tactical contact and durable rewards.
+    pub fn interact_solo(
+        &mut self,
+        rules: FieldRules<'_>,
+        hero: &mut Hero,
+        slot: u8,
+        verb: Verb,
+    ) -> Result<Outcome, Error> {
+        if self.encounter.is_some()
+            || hero.hp <= 0
+            || self
+                .spec
+                .generated()
+                .is_none_or(|s| rules.family.is_none_or(|f| f.id != s.family))
+        {
+            return Err(Error::Unavailable);
+        }
+        let mut next = self.clone();
+        let mut actor = hero.clone();
+        let outcome = next.interact(
+            rules,
+            &mut actor,
+            slot,
+            verb,
+            &BTreeMap::new(),
+            &hero.origin,
+        )?;
+        *self = next;
+        *hero = actor;
+        Ok(outcome)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

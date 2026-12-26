@@ -67,6 +67,7 @@ fn character_id(id: i64) -> Result<CharacterId, Error> {
 impl Store {
     /// Validate before publishing. Existing snapshots always refer to the exact release.
     pub async fn load(
+        tx: &mut Tx<'_>,
         pool: PgPool,
         realm: String,
         slots: NonZeroU8,
@@ -81,7 +82,7 @@ impl Store {
         )
         .bind(&realm)
         .bind(json)
-        .fetch_optional(&pool)
+        .fetch_optional(&mut **tx)
         .await?
         .ok_or_else(|| {
             Error::Content(

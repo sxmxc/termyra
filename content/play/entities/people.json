@@ -3,13 +3,16 @@
     "id": "crew",
     "name": "survey crew",
     "aliases": ["workers", "surveyor"],
-    "observation": ["A survey crew waits at the foot of a ladder."],
-    "after": ["The crew is safe on this side of the obstruction."],
+    "observation": ["A survey crew sits on a coil of line."],
+    "after": ["The last surveyor steps clear, hauling a coil of line."],
     "dialogue": ["We can see the way out from here."],
-    "reply": ["That was our last dry shirt."],
+    "reply": ["We’re all here. I counted twice. Counted myself on the second go."],
     "accounts": {
-      "dial": ["We heard the ticking start again after we sealed the timer."]
+      "dial": ["I put one scratch on the clock rim to line up the hand. One, mind."],
+      "strut": ["The strut held when we took the cart in. On the way out it went like a dry twig."],
+      "post": ["That line of silt on the posts comes up to my knee."]
     },
+    "can_free": true,
     "blocked": ["Three knocks come from the survey crew trapped behind the {subject}."],
     "trapped_dialogue": ["Three of us in here. Mind the loose stones!"]
   },
@@ -19,26 +22,27 @@
     "aliases": ["hostages", "prisoners", "captives"],
     "observation": ["The escorts keep watch by the wall."],
     "after": ["The escorts are free and ready to leave."],
-    "dialogue": ["We know the way out."],
-    "reply": ["We know the way out."],
-    "blocked": ["The hostages press their faces against a gap in the {subject}."],
-    "trapped_dialogue": ["We can see you. We can’t get through."]
+    "dialogue": ["We used to set charges. Then we got a nice safe job on the road. So much for that."],
+    "reply": ["Count the red cuffs. Two each. We’re all here."],
+    "can_free": true,
+    "blocked": ["A hand waves from the far side of the {subject}."],
+    "trapped_dialogue": ["Mind my hand! See the red cuff? All of us used to work on the blasting crew."]
   },
   {
     "id": "porter",
     "name": "porter",
     "aliases": ["carrier"],
-    "observation": ["A porter stands watch."],
+    "observation": ["A broad man in a porter’s apron plants his feet apart."],
     "after": ["The porter stands aside."],
-    "dialogue": ["Why should I trust you with this cargo?"],
+    "dialogue": ["Who sent you? I’m to keep people back."],
     "persuade": {
       "skill": "persuasion",
       "dc": 12,
       "success": "The porter takes you at your word and steps aside.",
-      "failure": "The porter wants a countersign you can’t supply."
+      "failure": "The porter asks for a countersign."
     },
     "accounts": {
-      "coins": ["They paid me with coins from the new batch. The rim felt wrong."]
+      "coins": ["They paid me with new coins. My thumbnail catches on the rim."]
     }
   },
   {
@@ -59,9 +63,9 @@
     "id": "millers",
     "name": "Miller family",
     "aliases": ["millers", "families", "miller"],
-    "observation": ["The Miller family has brought a stack of unpaid bills."],
+    "observation": ["The Millers weigh a sack of flour on a pair of hand scales."],
     "after": ["The Millers have signed the rota."],
-    "dialogue": ["Our flour has to be on the road by noon."],
+    "dialogue": ["By noon we need to be on the road. Can you promise us the morning?"],
     "persuade": {
       "skill": "persuasion",
       "dc": 13,
@@ -95,7 +99,7 @@
   {
     "id": "driver",
     "name": "carter",
-    "aliases": [],
+    "aliases": ["driver"],
     "observation": ["A carter tries to untangle a lead rope."],
     "after": ["The carter coils the rope."],
     "dialogue": ["The {subject} nearly pulled my arm off. Can you settle her?"],
@@ -145,7 +149,7 @@
     "observation": ["A miner wrings water from a woollen cap."],
     "dialogue": ["Look what’s still coming out of my cap."],
     "accounts": {
-      "post": ["The posts were dry at noon. By dusk I was ankle deep."]
+      "post": ["I wedged the drain open at noon. By dusk I was ankle deep."]
     }
   },
   {
@@ -154,7 +158,7 @@
     "aliases": [],
     "observation": ["An apprentice is rubbing ink off both thumbs."],
     "accounts": {
-      "coins": ["I saw the die maker working by candlelight after the mint closed."]
+      "coins": ["I held a candle while the die maker worked. We’d already stamped the last batch by then."]
     }
   },
   {
@@ -164,7 +168,7 @@
     "observation": ["A clerk counts and recounts a handful of coppers."],
     "dialogue": ["I’ve checked my figures twice."],
     "accounts": {
-      "filings": ["I weighed a full bag yesterday. This morning it came up light."]
+      "filings": ["The pans balance empty. I tried them with the old weights and got a different count."]
     }
   },
   {
@@ -173,7 +177,7 @@
     "aliases": [],
     "observation": ["A sapper with scorched cuffs flinches at every sound."],
     "accounts": {
-      "dial": ["The detonation crew left before sundown. Then I heard the timer start again."]
+      "dial": ["At dusk the hand was on the first mark. A minute later I heard the spring winding."]
     }
   },
   {
@@ -183,7 +187,7 @@
     "observation": ["A gardener has tied damp linen over her mouth."],
     "dialogue": ["Cover your nose and mouth."],
     "accounts": {
-      "compost": ["Every bed I spread that new compost on went red overnight."]
+      "compost": ["Only the end rows are clean. I ran out of compost before I got there."]
     }
   },
   {
@@ -191,6 +195,36 @@
     "name": "weighmaster",
     "aliases": [],
     "observation": ["A weighmaster keeps a chalk tally beside the scales."],
-    "dialogue": ["Twenty sacks received. Nineteen sent on."]
+    "dialogue": ["Give me a moment. I’m a sack out again."],
+    "accounts": {
+      "coins": ["I use the crown to check alignment. I’ve been turning the new ones over and over."],
+      "filings": ["I used to heft the weights with both hands. Now I can lift one in each."]
+    }
+  },
+  {
+    "id": "assayer",
+    "name": "mint assayer",
+    "aliases": ["assayer", "weighmaster"],
+    "observation": ["A woman turns a small weight over in a pair of tongs."],
+    "dialogue": ["I’ve had these weights since I was apprenticed. I know every scratch."],
+    "accounts": {
+      "filings": ["The oldest weights have bright metal showing under the foot."],
+      "coins": ["A coin should lie flat. This batch rocks when you press the crown."],
+      "trial_die": ["The first die had a nick on one point. Left side, looking straight at it."],
+      "proof_sheet": ["The mint sent out two designs. I signed for one."]
+    }
+  },
+  {
+    "id": "lamp_lighter",
+    "name": "lamplighter",
+    "aliases": ["lighter"],
+    "observation": ["A lamplighter trims a wick with a blade no longer than her thumbnail."],
+    "dialogue": ["I was on the late round."],
+    "accounts": {
+      "dial": ["I’d just painted the clock fittings red when I heard somebody winding it again."],
+      "strut": ["In the lamplight I could see fresh sawdust on top of the old dust."],
+      "post": ["The water reached the bottom rung of my ladder before the first knock came."],
+      "compost": ["I could see steam coming off the sacks with the red ties."]
+    }
   }
 ]

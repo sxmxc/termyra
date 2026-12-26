@@ -41,12 +41,28 @@ impl TryFrom<Saved> for Game {
         if version != Self::SAVE_VERSION {
             return Err("incompatible adventure snapshot");
         }
+        if let Some(team) = &company {
+            let mut roster = crate::Company::new(team.company.founder());
+            for member in &team.members {
+                roster
+                    .add(member.id)
+                    .map_err(|_| "invalid company roster")?;
+            }
+            roster
+                .deploy(team.company.active())
+                .map_err(|_| "invalid deployment")?;
+            if roster != team.company
+                || team.candidates.iter().enumerate().any(|(i, m)| {
+                    roster.roster().contains(&m.id)
+                        || team.candidates[..i].iter().any(|other| other.id == m.id)
+                })
+            {
+                return Err("invalid companion identities");
+            }
+        }
         if let Context::Dungeon(run) = &context {
             let challenge = run.challenge();
-            if run
-                .agreed_bonus
-                .is_some_and(|n| n > 300 || run.spec.generated().is_some())
-                || !challenge.valid()
+            if !challenge.valid()
                 || run
                     .encounter
                     .iter()

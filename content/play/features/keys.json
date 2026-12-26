@@ -1,0 +1,22 @@
+[
+  {
+    "id": "iron_key",
+    "name": "Iron key",
+    "aliases": [
+      "key"
+    ],
+    "observation": "A loose iron key catches the light.",
+    "detail": "The teeth are worn smooth at the tips.",
+    "key_source": true
+  },
+  {
+    "id": "brass_key",
+    "name": "Brass key",
+    "aliases": [
+      "key"
+    ],
+    "observation": "A loose brass key catches the light.",
+    "detail": "The teeth are worn smooth at the tips.",
+    "key_source": true
+  }
+]

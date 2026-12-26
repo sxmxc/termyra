@@ -7,11 +7,11 @@ use crate::{
     creation::{Actor, Grant},
 };
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RecruitmentPolicy {
     fee: u16,
-    groups: [Vec<String>; 5],
+    groups: Vec<Vec<String>>,
     temperaments: Vec<String>,
 }
 #[derive(Debug, Serialize, Deserialize)]
@@ -30,10 +30,18 @@ pub struct Recruitment {
 impl Recruitment {
     pub fn build(policy: RecruitmentPolicy, data: &Definitions) -> Result<Self, Error> {
         let classes: Vec<_> = policy.groups.iter().flatten().collect();
+        if policy.groups.is_empty() {
+            return Ok(Self {
+                policy,
+                builds: Vec::new(),
+            });
+        }
         if !(1..=1000).contains(&policy.fee)
             || policy.groups.iter().any(Vec::is_empty)
-            || classes.len() != data.classes.len()
-            || !data.classes.iter().all(|c| classes.contains(&&c.id))
+            || classes.len() > data.classes.len()
+            || classes.iter().enumerate().any(|(i, id)| {
+                classes[..i].contains(id) || !data.classes.iter().any(|c| &c.id == *id)
+            })
             || !(1..=32).contains(&policy.temperaments.len())
             || policy
                 .temperaments
@@ -49,7 +57,7 @@ impl Recruitment {
                 .map_err(|_| Error::InvalidDefinition)?
                 .take(64)
                 .collect();
-            for class in &data.classes {
+            for class in data.classes.iter().filter(|c| classes.contains(&&c.id)) {
                 let build = data
                     .recommend(&race.id, &class.id, None)
                     .map_err(|_| Error::InvalidDefinition)?;

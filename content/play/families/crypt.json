@@ -7,8 +7,8 @@
       "Blackstone Ossuary",
       "Ashveil Catacombs"
     ],
-    "boss": "widow",
     "inhabitants": [
+      "widow",
       "mourner",
       "moth",
       "sentry",
@@ -20,6 +20,7 @@
       "censer"
     ],
     "objects": [
+      "brass_key",
       "ivory_inscription",
       "bronze_lever",
       "choir_gate",
@@ -226,13 +227,13 @@
       }
     ],
     "entry": "bell_porch",
-    "lair": "widows_belfry",
     "passage": "A bell tolls beneath the floor.",
     "exploration": {
       "loops": 22,
       "secret": 80,
       "gate": 55,
       "key": "Brass",
+      "stock_inhabited": true,
       "cache_gold": [
         2,
         5

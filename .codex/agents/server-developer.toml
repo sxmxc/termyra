@@ -18,7 +18,7 @@ Priorities:
 - Preserve legitimate persisted gameplay state.
 - Reuse authoritative engine calculations.
 - Distinguish application, protocol, catalogue and save compatibility versions.
-- Consider populated installation upgrades.
+- Before stable 1.0.0, protect current saves and reject incompatible snapshots with explicit reset guidance. Never reset on startup.
 
 Trace behavior through its complete lifecycle.
 

@@ -6,6 +6,17 @@ import {
 } from "node:fs";
 import { createInterface } from "node:readline";
 
+// Count a decision only where competing approaches have different costs,
+// risks or consequences. Inspecting an object, aliases and ordering do not count.
+function tradeoff(actions) {
+  const has = (...verbs) => verbs.some((v) => actions.includes(v));
+  return (has("force") && has("pick", "disarm", "move", "unlock"))
+    || (has("threaten") && has("persuade", "present"))
+    || (has("present") && has("persuade"))
+    || (has("unlock") && has("pick"))
+    || (has("disarm") && has("open", "move"));
+}
+
 export async function summarize(dir) {
   const stages = JSON.parse(readFileSync(dir + "/aggregate.json", "utf8"));
   const counts = Object.create(null),
@@ -24,6 +35,10 @@ export async function summarize(dir) {
   const shape = (q) => q
     ? [q.all.map(kind).sort().join("+"), q.any.map(kind).sort().join("|")].join("/")
     : "independent";
+  const approaches = (sequence) => sequence.split(" ")
+    .filter(v => v && v !== "examine")
+    .map(v => ({ free: "move", help: "calm", secure: "disarm" })[v] ?? v)
+    .sort().join(" ");
   let current;
   let board = [],
     previous,
@@ -174,7 +189,7 @@ export async function summarize(dir) {
       const band = current.level < 7 ? "early" : current.level < 14 ? "middle" : "late";
       const party = current.size === 1 ? "solo" : "company";
       accumulate([r.entry, current.spec.family, band, party, route].join("/"), {
-        ...r.metrics, choices: choices.filter(t => t.actions.length > 1).length,
+        ...r.metrics, choices: choices.filter(t => tradeoff(t.actions)).length,
         interactions: choices.length, failed: r.failed_checks,
         finished: +["completed", "returned"].includes(r.status),
       });
@@ -183,6 +198,7 @@ export async function summarize(dir) {
         defeat: +(r.status === "defeat"),
       });
       count(route + "Outcome", r.status);
+      count("tradeoffs", choices.filter(t => tradeoff(t.actions)).length);
       const sequence = r.steps
         .filter((t) => (t.command.Interact || t.command === "Parley") && !t.error)
         .map((t) => t.command.Interact?.[1] ?? t.command)
@@ -217,7 +233,7 @@ export async function summarize(dir) {
         count(
           "alternatives",
           JSON.stringify({
-            differentCommands: sequence !== skill,
+            differentActions: approaches(sequence) !== approaches(skill),
             differentCostOrReward: String(cost(contract)) !== String(cost(r)),
             differentOutcome: contract.status !== r.status,
           }),
@@ -268,7 +284,7 @@ export async function summarize(dir) {
       }
       if (r.paired) continue;
       const profile = r.profile;
-      const contact = r.keeper ? "keeper" : "patrol";
+      const contact = r.elite ? "elite" : "population";
       accumulate([strategy, profile, r.build.class].join("/"), metrics);
 
       for (const label of [

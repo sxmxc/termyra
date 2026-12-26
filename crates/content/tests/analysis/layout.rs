@@ -7,16 +7,9 @@ pub fn measure(d: &Expedition, b: &Book) -> Value {
     paths[0] = (0, 0);
     let mut queue = VecDeque::from([0]);
     while let Some(i) = queue.pop_front() {
-        for p in d
-            .passages(i)
-            .into_iter()
-            .filter(|p| p.barrier == Barrier::Open)
-        {
+        for p in d.passages(i).into_iter().filter(|p| p.barrier.passable()) {
             let at = d.rooms[i].at.step(p.dir);
             let j = d.rooms.iter().position(|r| r.at == at).unwrap();
-            if d.groups.iter().any(|g| g.location == j && g.guardian) {
-                continue;
-            }
             let cost = (
                 paths[i].0 + 1,
                 paths[i].1 + usize::from(d.enemy(j).is_some()),
@@ -47,7 +40,7 @@ pub fn measure(d: &Expedition, b: &Book) -> Value {
             assert_ne!(paths[i].0, usize::MAX);
             subjects.push(json!({"distance":paths[i].0,"exposure":paths[i].1,"restricted":s.source.is_some()||s.support.is_some()}));
         }
-        let Some(group) = d.groups.iter().find(|g| g.location == i && !g.guardian) else {
+        let Some(group) = d.groups.iter().find(|g| g.location == i) else {
             continue;
         };
         let mut ids = vec![];

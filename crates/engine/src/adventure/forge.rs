@@ -31,7 +31,7 @@ struct Quality {
     patrol: u8,
     cache: u8,
     assignment: u8,
-    guardian: u8,
+    elite: u8,
     threat: u8,
     thresholds: [u8; 4],
     unique: u8,
@@ -267,7 +267,7 @@ impl Forge {
             return Err("invalid treasure pools".into());
         }
         let q = &self.tuning;
-        if [q.patrol, q.cache, q.assignment, q.guardian]
+        if [q.patrol, q.cache, q.assignment, q.elite]
             .into_iter()
             .any(|v| v > 60)
             || q.threat > 10
@@ -478,7 +478,7 @@ impl Forge {
             let relevant = matches!(a.effect, Effect::Class(..) | Effect::Path(..))
                 && a.effect.inactive(hero, book).is_none()
                 || matches!(&a.effect,Effect::Skill(k) if assignment.is_some_and(|c| c.skill == *k))
-                || matches!(&a.effect,Effect::Hunt(k) if Some(k.as_str()) == spec.boss(book));
+                || matches!(&a.effect,Effect::Hunt(k) if spec.inhabitants.contains(k));
             usize::from(a.weight)
                 * if relevant {
                     usize::from(self.tuning.relevance)
@@ -494,7 +494,7 @@ impl Forge {
         let m = options.get(rng.index(options.len().max(1)))?;
         let q = &self.tuning;
         let (site, bonus, relic) = match find {
-            Some((Find::Victory(_), true)) => ("guardian", q.guardian, true),
+            Some((Find::Victory(_), true)) => ("elite", q.elite, true),
             Some((Find::Victory(_), false)) => ("patrol", q.patrol, false),
             Some((Find::Assignment, _)) => ("bounty", q.assignment, true),
             Some((Find::Feature(_), _)) => ("cache", q.cache, true),
@@ -504,16 +504,8 @@ impl Forge {
             quality: "Common".into(),
             name: format!("{} {}", m.name, d.name),
             origin: format!(
-                "{} · {}",
-                if matches!(find, Some((Find::Victory(_), true))) {
-                    book.enemies
-                        .iter()
-                        .find(|e| Some(e.id.as_str()) == spec.boss(book))?
-                        .name
-                        .clone()
-                } else {
-                    format!("{} {site}", spec.definition(book)?.title)
-                },
+                "{} {site} · {}",
+                spec.definition(book)?.title,
                 match spec.threat {
                     0 => "Low",
                     1 => "Standard",

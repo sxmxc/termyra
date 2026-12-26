@@ -7,8 +7,8 @@
       "Red Winter",
       "The Night Orchard"
     ],
-    "boss": "grafter",
     "inhabitants": [
+      "grafter",
       "briar",
       "beetle",
       "moth",
@@ -21,6 +21,7 @@
       "graftling"
     ],
     "objects": [
+      "iron_key",
       "royal_writ",
       "glasshouse_roller_lever",
       "iron_gate",
@@ -227,13 +228,13 @@
       }
     ],
     "entry": "seed_vault",
-    "lair": "pruning_court",
     "passage": "A rack swings back on iron rollers.",
     "exploration": {
       "loops": 37,
       "secret": 63,
       "gate": 35,
       "key": "Iron",
+      "stock_inhabited": true,
       "cache_gold": [
         2,
         7
@@ -333,11 +334,11 @@
       "lead": "grafter",
       "place": "thorn_altar",
       "accepts": [
-        "royal_writ",
-        "exhaust_wheel"
+        ["royal_writ", "read"],
+        ["exhaust_wheel", "vent"]
       ],
       "hint": "Read the royal writ or help the Gardeners at the exhaust wheel.",
-      "ready": "Parley at the Thorn altar outside combat. The Grafter keeps the treasure.",
+      "ready": "Parley at the Thorn altar outside combat.",
       "result": "The Grafter accepts the appeal and lifts the ban on leaving the garden."
     }
   }

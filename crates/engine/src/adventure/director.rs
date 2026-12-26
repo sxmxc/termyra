@@ -102,7 +102,14 @@ impl<'a> Director<'a> {
 
 impl Enemy {
     pub fn valid_formation(&self) -> bool {
-        (1..=60).contains(&self.hp_tenths)
+        self.allies.len() <= 8
+            && self.levels[0] > 0
+            && self.levels[0] <= self.levels[1]
+            && self.levels[1] <= 20
+            && (1..=1000).contains(&self.hp)
+            && (3..=18).contains(&self.ac)
+            && (-10..=20).contains(&self.attack)
+            && (1..=60).contains(&self.hp_tenths)
             && self.company_divisor.is_none_or(|n| (50..=200).contains(&n))
             && self
                 .escort_cost
@@ -144,25 +151,43 @@ impl<'a> Director<'a> {
             })
             .sum::<u16>()
     }
+}
+
+/// The data needed to draw encounter groups and scale their combat statistics.
+#[derive(Clone, Copy)]
+pub struct Forces<'a> {
+    pub settings: &'a Settings,
+    pub enemies: &'a [Enemy],
+    pub difficulty: &'a Difficulty,
+}
+
+impl Book {
+    pub fn forces(&self) -> Forces<'_> {
+        Forces {
+            settings: &self.director,
+            enemies: &self.enemies,
+            difficulty: &self.progression.difficulty,
+        }
+    }
+}
+impl<'a> Forces<'a> {
     pub(super) fn inhabitant(
         &self,
         s: &Offer,
         f: &Family,
         rng: &mut Stream,
         frequency: impl Fn(&str) -> usize,
-        adjacent: impl Fn(&str) -> bool,
     ) -> Result<String, Error> {
         let elite =
-            rng.index(100) < usize::from(self.0.director.elite_percent[usize::from(s.threat)]);
+            rng.index(100) < usize::from(self.settings.elite_percent[usize::from(s.threat)]);
         let mut pool: Vec<_> = self
-            .0
             .enemies
             .iter()
             .filter(|e| {
                 f.inhabitants.contains(&e.id)
                     && e.eligible(s.level)
                     && (e.rank != Rank::Elite
-                        || self.0.director.elite_percent[usize::from(s.threat)] > 0)
+                        || self.settings.elite_percent[usize::from(s.threat)] > 0)
             })
             .collect();
         // Rotate the population before honoring a rank draw. Allow an elite
@@ -173,16 +198,13 @@ impl<'a> Director<'a> {
         if pool.iter().any(|e| (e.rank == Rank::Elite) == elite) {
             pool.retain(|e| (e.rank == Rank::Elite) == elite)
         }
-        if pool.iter().any(|e| !adjacent(&e.id)) {
-            pool.retain(|e| !adjacent(&e.id))
-        }
         rng.weighted(&pool, |e| usize::from(e.weight))
             .map(|e| e.id.clone())
             .ok_or(Error::InvalidDefinition)
     }
     pub(crate) fn variant(&self, e: &Enemy, level: u8, rng: &mut Stream) -> Option<Variant> {
         e.variant
-            .filter(|_| level >= 5 && rng.index(100) < usize::from(self.0.director.variant_percent))
+            .filter(|_| level >= 5 && rng.index(100) < usize::from(self.settings.variant_percent))
     }
 
     /// The lead is guaranteed. Spend the remaining points on compatible escorts.
@@ -193,16 +215,18 @@ impl<'a> Director<'a> {
         previous: &[Vec<String>],
         rng: &mut Stream,
     ) -> Result<Vec<(&'a Enemy, u8)>, Error> {
+        if !lead.valid_formation() {
+            return Err(Error::InvalidDefinition);
+        }
         let base = *self
-            .0
-            .director
+            .settings
             .budget
             .get(usize::from(c.threat))
             .ok_or(Error::InvalidDefinition)?;
         let mut points = u16::from(base) * c.company_percent / 100;
         let mut group = vec![(lead, c.level)];
         let cost = lead.escort_cost.map_or_else(
-            || lead.cost(&self.0.director, c.level, c.level),
+            || lead.cost(self.settings, c.level, c.level),
             |cost| u16::from(cost[usize::from(c.threat >= 3)]),
         );
         points = points.saturating_sub(cost);
@@ -210,14 +234,16 @@ impl<'a> Director<'a> {
         let mut pool = Vec::new();
         for id in &lead.allies {
             let e = self
-                .0
                 .enemies
                 .iter()
                 .find(|e| e.id == *id)
                 .ok_or(Error::InvalidDefinition)?;
+            if !e.valid_formation() {
+                return Err(Error::InvalidDefinition);
+            }
             if (e.rank == Rank::Elite
                 && (ordered
-                    || c.threat < self.0.director.elite_escort_tier
+                    || c.threat < self.settings.elite_escort_tier
                     || (lead.rank == Rank::Elite && c.threat < 5)))
                 || e.levels[0] > c.level
                 || e.levels[1].saturating_add(2) < c.level
@@ -251,7 +277,7 @@ impl<'a> Director<'a> {
                 let mut cost = 0;
                 for (i, &(enemy, level)) in pool.iter().enumerate() {
                     if mask & (1 << i) != 0 {
-                        cost += enemy.cost(&self.0.director, level, c.level);
+                        cost += enemy.cost(self.settings, level, c.level);
                         formation.push((enemy, level));
                     }
                 }
@@ -268,7 +294,7 @@ impl<'a> Director<'a> {
                 .into_iter()
                 .filter(|(cost, _)| {
                     best - *cost
-                        <= u16::from(self.0.director.variety_slack) * (1 + u16::from(c.threat >= 4))
+                        <= u16::from(self.settings.variety_slack) * (1 + u16::from(c.threat >= 4))
                         && (*cost > 0 || best == 0)
                 })
                 .min_by_key(|(cost, line)| {
@@ -302,7 +328,7 @@ impl<'a> Director<'a> {
             let Some((i, &(e, l))) = pool
                 .iter()
                 .enumerate()
-                .filter(|(_, (e, l))| e.cost(&self.0.director, *l, c.level) <= points)
+                .filter(|(_, (e, l))| e.cost(self.settings, *l, c.level) <= points)
                 .min_by_key(|(_, (e, _))| {
                     (
                         e.rank != Rank::Elite,
@@ -313,7 +339,7 @@ impl<'a> Director<'a> {
             else {
                 break;
             };
-            points -= e.cost(&self.0.director, l, c.level);
+            points -= e.cost(self.settings, l, c.level);
             group.push((e, l));
             pool.remove(i);
         }

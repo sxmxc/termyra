@@ -4,7 +4,7 @@ Start with the [authoring handbook](https://sxmxc.github.io/termyra/authoring/) 
 
 - [manifest.json](manifest.json) lists the character creation directories. Use stable category-local IDs for grants and references.
 - [play/release.json](play/release.json) identifies the play catalogue and its required creation version. [Play resources](play/) define progression, equipment, opponents, quests, campaigns and adventures.
-- [Families](play/families/) choose rooms, creature populations, [features](play/features/) and hazards. Link them by ID. The [Dungeon Master guide](../docs/src/content/docs/authoring/dungeon-master.md) shows how [sites](play/sites/) combine [entities](play/entities/). Optional [requests](play/requests/) attach payment to outcomes.
+- [Families](play/families/) choose rooms, creature populations, [features](play/features/) and hazards. Link them by ID and [choose capabilities](../docs/src/content/docs/authoring/contracts.md#choose-capabilities) for each feature. The [Dungeon Master guide](../docs/src/content/docs/authoring/dungeon-master.md) shows how [sites](play/sites/) combine [entities](play/entities/). Optional [requests](play/requests/) attach payment to outcomes.
 - [Home](play/home.json) defines the company’s base. [NPCs](play/npcs/) define presence. Keep all appearances of each person in one [native Dramaturge YAML file](play/dialogue/). Follow the [dialogue example](../docs/src/content/docs/authoring/dialogue.md).
 
 From the repository root run `cargo test --locked -p termyra-content`. Review the [compatibility guidance](../docs/src/content/docs/authoring/validation.md) before using edited definitions with a realm. Run `just docs-build` to review the generated reference.

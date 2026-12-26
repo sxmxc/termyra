@@ -28,7 +28,7 @@ fn capable(b: &Book, sites: &[&Site], c: &Condition) -> bool {
                     Learned(_) => d.investigate.is_some(),
                     Read(_) => d.reading.is_some(),
                     Contacted(_) => !d.dialogue.is_empty(),
-                    Defeated(_) | Peace(_) | Cleared | Survey(_) => false,
+                    Defeated(_) | Peace(_) | DefeatedAll(_) | Survey(_) => false,
                 })
             })
         })
@@ -42,15 +42,13 @@ fn supported(b: &Book, f: &Family, sites: &[&Site], all: &[Condition], any: &[Co
             .iter()
             .any(|p| p.disposition == Attitude::Friendly && p.leads.iter().any(|l| l == id))
     };
-    let mut featured = None;
     let mut terms = all.iter().chain(any);
     (1..=16).contains(&(all.len() + any.len()))
         && terms.all(|c| match c {
             Defeated(id) | Peace(id) => {
                 !id.is_empty()
-                    && featured.replace(id).is_none_or(|prev| prev == id)
                     && (!matches!(c, Defeated(_)) || !friendly(id))
-                    && (*id == f.boss || f.inhabitants.contains(id))
+                    && f.inhabitants.contains(id)
                     && if matches!(c, Peace(_)) {
                         f.parley.as_ref().is_some_and(|p| p.lead == *id)
                             && !all.contains(&Defeated(id.clone()))
@@ -59,10 +57,13 @@ fn supported(b: &Book, f: &Family, sites: &[&Site], all: &[Condition], any: &[Co
                     }
             }
             Survey(n) => *n < 4,
-            Cleared => {
-                !f.inhabitants.is_empty()
-                    && !f.inhabitants.iter().any(|id| friendly(id))
-                    && !all.iter().any(|c| matches!(c, Peace(id) if *id!=f.boss))
+            DefeatedAll(ids) => {
+                !ids.is_empty()
+                    && ids.iter().all(|id| {
+                        f.inhabitants.contains(id)
+                            && !friendly(id)
+                            && !all.contains(&Peace(id.clone()))
+                    })
             }
             _ => capable(b, sites, c),
         })
@@ -107,7 +108,7 @@ impl Request {
             let mut eligible = families()
                 .filter(|f| site.families.contains(&f.id))
                 .peekable();
-            site.include(b, &mut groups, &mut vec![])
+            site.include(&b.sites, &mut groups, &mut vec![])
                 && eligible.peek().is_some()
                 && eligible.all(|f| check(f, &groups))
         })
@@ -136,7 +137,7 @@ impl Book {
                 || !d.aliases.iter().all(|a| text(a, 24))
                 || d.observation.is_empty()
                 || d.reading.as_ref().is_some_and(|r| !text(r, 100))
-                || (danger || d.persuade.is_some() || d.calm.is_some() || !d.blocked.is_empty())
+                || (danger || d.persuade.is_some() || d.calm.is_some() || d.can_free)
                     && d.after.is_empty()
                 || d.persuade.is_some() && d.dialogue.is_empty()
                 || d.reveals_on_help && d.calm.is_none()
@@ -201,7 +202,7 @@ impl Book {
                 || site.families.is_empty()
                 || site.members.len() > 6
                 || site.members.is_empty()
-                || !site.include(self, &mut groups, &mut Vec::new())
+                || !site.include(&self.sites, &mut groups, &mut Vec::new())
                 || groups.iter().map(|s| s.slots()).sum::<usize>() > 6
                 || site.requires.iter().collect::<BTreeSet<_>>().len() != site.requires.len()
                 || site.families.iter().collect::<BTreeSet<_>>().len() != site.families.len()
@@ -265,7 +266,11 @@ impl Book {
                             .families
                             .iter()
                             .filter(|f| site.families.contains(&f.id))
-                            .any(|f| !f.objects.iter().any(|d| d.kind == Kind::Chest)),
+                            .any(|f| {
+                                f.exploration.key.is_empty()
+                                    || !f.objects.iter().any(|d| d.key_source)
+                                    || !f.objects.iter().any(|d| d.cache == Some(Verb::Open))
+                            }),
                     })
                     || m.choose.iter().any(|id| {
                         self.entity(id).is_none_or(|d| {
@@ -322,11 +327,10 @@ impl Book {
             return Err("play/sites: too many board postings".into());
         }
         for f in &self.families {
-            if f.objects.iter().any(|o| {
-                o.inscription
-                    .as_ref()
-                    .is_some_and(|s| !text(s, 100) || o.kind == Kind::BookPage)
-            }) {
+            if f.objects
+                .iter()
+                .any(|o| o.inscription.as_ref().is_some_and(|s| !text(s, 100)))
+            {
                 return Err(format!("play/families: invalid inscription for {}", f.id));
             }
         }
@@ -346,13 +350,13 @@ impl Offer {
             || self.threat > 5
             || !f.names.contains(&self.name)
             || self.sites.len() > b.sites.len()
-            || self.featured.as_ref().is_some_and(|id| {
-                id.is_empty()
-                    || *id != f.boss
-                        && !(f.inhabitants.contains(id)
-                            && b.enemies
-                                .iter()
-                                .any(|d| d.id == *id && d.eligible(self.level)))
+            || self.inhabitants.len() > usize::from(self.size.saturating_sub(3))
+            || self.inhabitants.iter().any(|id| {
+                !f.inhabitants.contains(id)
+                    || !b
+                        .enemies
+                        .iter()
+                        .any(|d| d.id == *id && d.eligible(self.level))
             })
         {
             return false;
@@ -369,33 +373,26 @@ impl Offer {
             groups.push(site);
         }
         self.quest.as_ref().is_none_or(|q| {
-            let bonus = match q.source {
-                Some(id) => {
-                    let Some((_, r)) = b.postings().find(|(n, _)| *n == id) else {
-                        return false;
-                    };
-                    if q.followup || q.finish != r.finish {
-                        return false;
-                    }
-                    r.bonus
-                }
-                None if q.finish.is_none() => 0,
-                None => return false,
+            // Keep issued prose even after copy edits, but never accept a
+            // different mechanical agreement under the same request ID.
+            let Some(r) = b
+                .requests
+                .iter()
+                .find(|r| r.id == q.id && r.source == q.source)
+            else {
+                return false;
             };
-            q.bounty == Self::base_bounty(self.threat) + bonus
-                && text(&q.id, 64)
+            r.available(self)
+                && r.matches_sites(&groups)
+                && (q.source.is_none() || !q.followup)
+                && q.bounty == Self::base_bounty(self.threat) + r.bonus
+                && q.finish == r.finish
+                && q.skill == r.skill
+                && q.all == r.all
+                && q.any == r.any
                 && text(&q.task, 120)
                 && text(&q.request, 256)
                 && text(&q.ending, 180)
-                && b.guide.attributes.contains_key(&q.skill)
-                && supported(b, f, &groups, &q.all, &q.any)
-                && q.conditions().all(|c| match c {
-                    Condition::Defeated(id) | Condition::Peace(id) => {
-                        self.featured.as_ref() == Some(id)
-                    }
-                    Condition::Cleared => self.mobile,
-                    _ => true,
-                })
         })
     }
 
@@ -471,7 +468,7 @@ impl Offer {
                             && self.definition(b).is_some_and(|f| {
                                 f.objects
                                     .iter()
-                                    .any(|d| d.id == ctl.id && d.kind == Kind::Chest)
+                                    .any(|d| d.id == ctl.id && d.cache == Some(Verb::Open))
                             })
                     }),
                 };
@@ -497,7 +494,9 @@ impl Offer {
 impl Game {
     /// Check pinned definitions, actual map integrity and the provenance of mutable relationships.
     pub fn valid_world(&self, b: &Book) -> bool {
-        if !self.valid_story(b)
+        if self.version != Self::SAVE_VERSION
+            || self.release != b.release.version
+            || !self.valid_story(b)
             || !b.progression.valid_build(&self.hero, b)
             || self
                 .company
@@ -558,19 +557,49 @@ impl Game {
                         base.id == o.id
                             && o.valid_transition(base, z, b)
                             && (o.state.is_some()
-                                || !o.tried.contains(&Verb::Read)
                                 || r.spec.definition(b).is_some_and(|f| {
-                                    f.objects.iter().any(|d| {
-                                        d.id == o.id
-                                            && (d.inscription.is_some()
-                                                || d.kind == Kind::BookPage && o.open)
-                                    })
+                                    f.objects.iter().any(|d| d.id == o.id && o.valid_feature(d))
                                 }))
                     })
             })
     }
 }
 impl Object {
+    fn valid_feature(&self, d: &FeatureDefinition) -> bool {
+        use Verb::*;
+        let tried = |v| self.tried.contains(&v);
+        let hidden = d.passage == Some(Barrier::Hidden);
+        let used = d.technique.as_ref().is_some_and(|t| tried(t.verb));
+        self.examined == tried(Examine)
+            && self.collected == (tried(Loot) || tried(Take))
+            && (d.cache.is_some() || !d.key_source || self.key.is_some() || tried(Take))
+            && (!self.locked || self.requires.is_some() && !tried(Unlock))
+            && (self.requires.is_none()
+                || self.locked
+                || [Unlock, Pick, Force].into_iter().any(tried))
+            && (!self.open
+                || used
+                || d.cache == Some(Open)
+                || d.cache == Some(Move) && tried(Move)
+                || d.passage == Some(Barrier::Locked)
+                || hidden && [Pull, Investigate, Search].into_iter().any(tried))
+            && self.tried.iter().enumerate().all(|(i, v)| {
+                !self.tried[..i].contains(v)
+                    && match v {
+                        Examine => true,
+                        Take => d.key_source && d.cache.is_none(),
+                        Loot => d.cache.is_some() && !self.locked,
+                        Read => d.inscription.is_some(),
+                        Move => d.cache == Some(Move),
+                        Search | Investigate => d.cache.is_some() || hidden,
+                        Pull => hidden && self.open,
+                        Unlock | Pick | Force => self.requires.is_some(),
+                        Disarm => d.cache.is_some() && self.hazard.is_none(),
+                        _ => d.technique.as_ref().is_some_and(|t| t.verb == *v),
+                    }
+            })
+    }
+
     fn valid_transition(&self, base: &Object, r: &Room, b: &Book) -> bool {
         use Verb::*;
         let tried = |v| self.tried.contains(&v);
@@ -688,6 +717,25 @@ impl Expedition {
             })
     }
 
+    // Reusable keys move from their sources into the party's possession in any order.
+    fn matches_keys(&self, initial: &Self) -> bool {
+        let mut earned: Vec<_> = self
+            .rooms
+            .iter()
+            .zip(&initial.rooms)
+            .flat_map(|(now, old)| now.objects.iter().zip(&old.objects))
+            .filter(|(object, _)| object.collected)
+            .filter_map(|(_, source)| source.key.as_ref())
+            .collect();
+        if !initial.keys.is_empty() || self.keys.len() != earned.len() {
+            return false;
+        }
+        let mut held: Vec<_> = self.keys.iter().collect();
+        held.sort_unstable();
+        earned.sort_unstable();
+        held == earned
+    }
+
     /// Compare against the accepted history checkpoint, including encounters
     /// whose original members have since moved, fallen or entered combat.
     /// Immutable placements cannot be inferred from a seed after generation.
@@ -704,7 +752,6 @@ impl Expedition {
                     now.home == old.home
                         && now.lead == old.lead
                         && now.population == old.population
-                        && now.guardian == old.guardian
                         && (old.present() || old.resolution == now.resolution)
                         && self.matches_roster(initial, index)
                 })
@@ -717,6 +764,8 @@ impl Expedition {
             && self.rooms.len() == initial.rooms.len()
             && self.rooms.iter().zip(&initial.rooms).all(|(a, z)| {
                 a.at == z.at
+                    && (a.gold == 0 || a.gold == z.gold)
+                    && (a.tonic.is_none() || a.tonic == z.tonic)
                     && a.lower == z.lower
                     && a.archetype == z.archetype
                     && a.objects.len() == z.objects.len()
@@ -725,7 +774,11 @@ impl Expedition {
                             && o.passage_to == base.passage_to
                             && o.reward == base.reward
                             && o.requires == base.requires
-                            && (o.key == base.key || o.collected && o.key.is_none())
+                            && (if o.collected {
+                                o.key.is_none()
+                            } else {
+                                o.key == base.key
+                            })
                             && (o.hazard.is_none() || o.hazard == base.hazard)
                             && match (&o.state, &base.state) {
                                 (Some(s), Some(t)) => {
@@ -742,6 +795,7 @@ impl Expedition {
                             }
                     })
             })
+            && self.matches_keys(initial)
     }
 
     pub(crate) fn valid_population(&self, b: &Book) -> bool {
@@ -798,7 +852,6 @@ impl Expedition {
             let engaged = self.engaged == Some(i);
             g.home < n
                 && g.location < n
-                && g.guardian == (self.spec.boss(b) == Some(g.lead.as_str()))
                 && (g.resolution != GroupResolution::Peace
                     || self
                         .spec
@@ -852,7 +905,9 @@ impl Expedition {
                         Condition::Defeated(id) | Condition::Peace(id) => {
                             !self.groups.iter().any(|g| &g.lead == id)
                         }
-                        Condition::Cleared => !self.groups.iter().any(|g| !g.guardian),
+                        Condition::DefeatedAll(ids) => {
+                            !self.groups.iter().any(|g| ids.contains(&g.lead))
+                        }
                         _ => false,
                     })
                 })
@@ -889,21 +944,10 @@ impl Expedition {
                 }
             }
         }
-        // A referral can lead to an empty lair. Its accepted room and
-        // population are still fixed by the expedition checkpoint.
-        let referral = self
-            .spec
-            .generated()
-            .and_then(|s| s.quest.as_ref())
-            .is_some_and(|q| q.followup);
         reachable.len() == self.rooms.len()
             && self.rooms.iter().enumerate().all(|(i, r)| {
                 f.rooms.iter().any(|t| t.id == r.archetype)
                     && (r.archetype == f.entry) == (i == 0)
-                    && (f.lair.is_empty()
-                        || referral && r.archetype == f.lair
-                        || (r.archetype == f.lair)
-                            == self.groups.iter().any(|g| g.home == i && g.guardian))
                     && r.objects.len() <= 8
                     && r.objects.iter().enumerate().all(|(slot, o)| {
                         if let Some(state) = &o.state {
@@ -943,14 +987,22 @@ impl Expedition {
                                 return false;
                             };
                             let [low, high] = f.exploration.cache_gold;
-                            (o.reward == 0
-                                || matches!(def.kind, Kind::Chest | Kind::Rubble)
-                                    && (low..=high).contains(&o.reward))
-                                && o.key.as_ref().is_none_or(|k| k == &f.exploration.key)
-                                && o.requires.as_ref().is_none_or(|k| k == &f.exploration.key)
-                                && o.hazard
-                                    .as_ref()
-                                    .is_none_or(|h| f.exploration.traps.iter().any(|t| &t.id == h))
+                            (o.reward == 0 || def.gold && (low..=high).contains(&o.reward))
+                                && o.key.as_ref().is_none_or(|k| {
+                                    def.key_source
+                                        && !o.collected
+                                        && o.requires.is_none()
+                                        && k == &f.exploration.key
+                                })
+                                && o.requires.as_ref().is_none_or(|k| {
+                                    (def.cache == Some(Verb::Open)
+                                        || def.passage == Some(Barrier::Locked))
+                                        && k == &f.exploration.key
+                                })
+                                && o.hazard.as_ref().is_none_or(|h| {
+                                    def.cache.is_some()
+                                        && f.exploration.traps.iter().any(|t| &t.id == h)
+                                })
                                 && match o.passage_to {
                                     Some(z) => self.paths.iter().any(|p| {
                                         p.other(i) == Some(z)
@@ -961,8 +1013,8 @@ impl Expedition {
                                                 .count()
                                                 == 1
                                             && z != 0
-                                            && match def.kind {
-                                                Kind::Gate => {
+                                            && match def.passage {
+                                                Some(Barrier::Locked) => {
                                                     p.barrier
                                                         == if o.locked {
                                                             Barrier::Locked
@@ -972,7 +1024,7 @@ impl Expedition {
                                                             Barrier::Closed
                                                         }
                                                 }
-                                                Kind::Lever => {
+                                                Some(Barrier::Hidden) => {
                                                     p.barrier
                                                         == if o.open {
                                                             Barrier::Secret
@@ -983,12 +1035,9 @@ impl Expedition {
                                                 _ => false,
                                             }
                                     }),
-                                    None => {
-                                        // Save 14 could lose an already-open gate's edge.
-                                        !(def.kind == Kind::Gate && (o.locked || !o.open)
-                                            || def.kind == Kind::Lever)
-                                    }
+                                    None => def.passage.is_none(),
                                 }
+                                && o.valid_feature(def)
                                 && !(o.locked && o.open)
                                 && o.tried.len() <= 16
                         }

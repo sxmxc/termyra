@@ -7,8 +7,8 @@
       "Cinderdeep",
       "Saltglass Drift"
     ],
-    "boss": "borer",
     "inhabitants": [
+      "borer",
       "knocker",
       "rat",
       "beetle",
@@ -20,6 +20,7 @@
       "clicker"
     ],
     "objects": [
+      "iron_key",
       "shift_journal",
       "brake_lever",
       "lift_gate",
@@ -227,13 +228,13 @@
       }
     ],
     "entry": "lamp_station",
-    "lair": "drill_pit",
     "passage": "The brake releases a counterweight.",
     "exploration": {
       "loops": 37,
       "secret": 63,
       "gate": 35,
       "key": "Iron",
+      "stock_inhabited": true,
       "cache_gold": [
         2,
         7

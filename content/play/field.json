@@ -5,8 +5,7 @@
     ["pick", "sleight_of_hand"],
     ["disarm", "sleight_of_hand"],
     ["force", "athletics"],
-    ["move", "athletics"],
-    ["pray", "religion"]
+    ["move", "athletics"]
   ],
   "races": {
     "human": {

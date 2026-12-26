@@ -21,7 +21,7 @@ pub enum Condition {
     Survey(u8),
     Defeated(String),
     Peace(String),
-    Cleared,
+    DefeatedAll(Vec<String>),
 }
 impl Condition {
     pub fn key(&self) -> Option<&str> {
@@ -29,20 +29,38 @@ impl Condition {
         match self {
             Collected(k) | Accessible(k) | Examined(k) | Disabled(k) | Friendly(k) | Helped(k)
             | Learned(k) | Read(k) | Contacted(k) => Some(k),
-            Defeated(_) | Peace(_) | Cleared | Survey(_) => None,
+            Defeated(_) | Peace(_) | DefeatedAll(_) | Survey(_) => None,
         }
     }
+    fn entity<'a>(&self, run: &'a Expedition) -> Option<(&'a Room, &'a Object, &'a State)> {
+        let key = self.key()?;
+        run.rooms.iter().find_map(|r| {
+            r.objects.iter().find_map(|o| {
+                let s = o.state.as_ref()?;
+                (s.key == key).then_some((r, o, s))
+            })
+        })
+    }
+
+    /// Talk and examination work through an obstruction. Other interactions
+    /// require access. Only disabling a hazard can force the target directly.
+    fn forced(&self, run: &Expedition) -> bool {
+        let Some((room, object, state)) = self.entity(run) else {
+            return false;
+        };
+        if matches!(self, Self::Examined(_) | Self::Contacted(_)) {
+            return false;
+        }
+        matches!(self, Self::Disabled(_)) && object.tried.contains(&Verb::Force)
+            || state
+                .source
+                .and_then(|n| room.objects.get(usize::from(n)))
+                .is_some_and(|o| o.state.is_some() && o.tried.contains(&Verb::Force))
+    }
+
     pub fn holds(&self, run: &Expedition) -> bool {
         use self::Condition::*;
-        let entity = || {
-            let key = self.key()?;
-            run.rooms.iter().find_map(|r| {
-                r.objects.iter().find_map(|o| {
-                    let s = o.state.as_ref()?;
-                    (s.key == key).then_some((r, o, s))
-                })
-            })
-        };
+        let entity = || self.entity(run);
         match self {
             Collected(_) => entity().is_some_and(|(_, o, _)| o.collected),
             Accessible(_) => {
@@ -69,12 +87,12 @@ impl Condition {
             Peace(id) => run
                 .focus_group(id)
                 .is_some_and(|g| g.resolution == GroupResolution::Peace),
-            Cleared => {
-                run.groups.iter().any(|g| !g.guardian)
+            DefeatedAll(ids) => {
+                run.groups.iter().any(|g| ids.contains(&g.lead))
                     && run
                         .groups
                         .iter()
-                        .filter(|g| !g.guardian)
+                        .filter(|g| ids.contains(&g.lead))
                         .all(|g| g.resolution == GroupResolution::Victory)
             }
         }
@@ -155,6 +173,9 @@ pub struct Entity {
     pub aliases: Vec<String>,
     #[serde(default)]
     pub portable: bool,
+    /// Offer Free on this subject when its linked obstacle can be moved.
+    #[serde(default)]
+    pub can_free: bool,
     pub investigate: Option<Attempt>,
     pub shift: Option<Attempt>,
     pub disarm: Option<Attempt>,
@@ -180,7 +201,7 @@ pub struct Entity {
     pub forced: Option<String>,
     pub treats: Option<u8>,
 }
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Attempt {
     pub skill: String,
@@ -244,18 +265,13 @@ impl Expedition {
     fn instances(&self) -> impl Iterator<Item = &Object> {
         self.rooms.iter().flat_map(|r| &r.objects)
     }
-    fn any(&self, predicate: impl Fn(&State) -> bool) -> bool {
-        self.instances()
-            .filter_map(|o| o.state.as_ref())
-            .any(predicate)
-    }
     fn heard(&self, key: &str) -> bool {
         self.instances().any(|o| {
             o.state.as_ref().and_then(|s| s.knows.as_deref()) == Some(key)
                 && o.tried.contains(&Verb::Talk)
         })
     }
-    pub(super) fn pressure(&self, b: &Book) -> i16 {
+    pub(super) fn pressure(&self, alert_room: usize) -> i16 {
         if self.spec.generated().is_none() {
             return 0;
         }
@@ -267,7 +283,7 @@ impl Expedition {
                 .filter_map(|o| o.state.as_ref())
                 .any(test)
         };
-        if local(|s| s.disabled == Some(false)) && self.trail.len() >= Director::new(b).alert_room()
+        if local(|s| s.disabled == Some(false)) && self.trail.len() >= alert_room
             || local(|s| s.disposition == Some(Disposition::Intimidated))
                 && !local(|s| s.disabled == Some(true))
         {
@@ -280,10 +296,6 @@ impl Expedition {
     }
     fn reward(&self) -> Option<&Reward> {
         self.spec.generated()?.quest.as_deref()
-    }
-    fn targeted(&self, s: &State) -> bool {
-        self.reward()
-            .is_some_and(|q| q.all.iter().chain(&q.any).any(|c| c.key() == Some(&s.key)))
     }
     fn progress(&self) -> (usize, usize) {
         let Some(q) = self.reward() else {
@@ -299,18 +311,13 @@ impl Expedition {
         let (done, total) = self.progress();
         total > 0 && done == total
     }
-    pub(super) fn relevant_force(&self, r: &Room, slot: usize) -> bool {
-        r.objects.iter().enumerate().any(|(i, o)| {
-            o.state
-                .as_ref()
-                .is_some_and(|s| self.targeted(s) && (i == slot || s.source == Some(slot as u8)))
-        })
-    }
+    /// A forced route matters only when a required condition depends on it
+    /// or no satisfied alternative provides an independent route.
     pub(super) fn forced_objective(&self) -> bool {
-        self.rooms.iter().any(|r| {
-            r.objects.iter().enumerate().any(|(i, o)| {
-                o.state.is_some() && o.tried.contains(&Verb::Force) && self.relevant_force(r, i)
-            })
+        self.reward().is_some_and(|q| {
+            q.all.iter().any(|c| c.forced(self))
+                || q.any.iter().any(|c| c.forced(self))
+                    && !q.any.iter().any(|c| c.holds(self) && !c.forced(self))
         })
     }
 }

@@ -388,7 +388,7 @@ impl Catalogue<'_> {
                 .iter()
                 .flat_map(|f| &f.objects)
                 .filter_map(|o| o.technique.as_ref())
-                .filter(|v| v.skill == s.id)
+                .filter(|v| v.check.skill == s.id)
                 .map(|v| format!("{:?}", v.verb))
                 .collect::<BTreeSet<_>>();
             line(&mut t, "Field techniques", join(verbs));
@@ -478,11 +478,7 @@ impl Catalogue<'_> {
         for f in &b.families {
             // Only leads select escorts. A later wave uses the same
             // pool. An escort may call a summon, but cannot form a new patrol.
-            let leads = f
-                .inhabitants
-                .iter()
-                .chain((!f.boss.is_empty()).then_some(&f.boss))
-                .collect::<BTreeSet<_>>();
+            let leads = f.inhabitants.iter().collect::<BTreeSet<_>>();
             let escorts = b
                 .enemies
                 .iter()
@@ -512,13 +508,6 @@ impl Catalogue<'_> {
                 "Visiting escorts",
                 self.links("enemies", escorts.difference(&leads).copied())?,
             );
-            if !f.boss.is_empty() {
-                line(
-                    &mut t,
-                    "Possible guardian",
-                    self.reference("enemies", &f.boss)?,
-                );
-            }
             line(&mut t, "Summons", self.links("enemies", summons)?);
             line(&mut t, "Field hazards", self.field_hazards(&f.id));
             let loot = b
@@ -724,14 +713,6 @@ impl Catalogue<'_> {
                         .iter()
                         .filter(|x| x.summon.as_ref() == Some(&e.id))
                         .map(|x| &x.id),
-                )?,
-            );
-            line(
-                &mut company,
-                "Can guard",
-                self.links(
-                    "families",
-                    b.families.iter().filter(|f| f.boss == e.id).map(|f| &f.id),
                 )?,
             );
             if e.company_divisor.is_some() {

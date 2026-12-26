@@ -546,14 +546,9 @@ impl Game {
                     o.open
                         && !o.collected
                         && !r.opened.contains(&(r.position, n))
-                        && r.spec.definition(b).is_some_and(|f| {
-                            f.objects.iter().any(|d| {
-                                d.id == o.id
-                                    && !d.reveal
-                                    && d.noise == 0
-                                    && matches!(d.kind, Kind::Chest | Kind::Rubble | Kind::Clue)
-                            })
-                        })
+                        && r.spec
+                            .definition(b)
+                            .is_some_and(|f| f.objects.iter().any(|d| d.id == o.id && d.salvage))
                 });
             if fresh {
                 r.opened.push((r.position, n));
@@ -561,7 +556,6 @@ impl Game {
             if !r.prize_claimed
                 && r.quest_complete()
                 && !old.quest_complete()
-                && !old.forced_objective()
                 && !r.forced_objective()
             {
                 r.prize_claimed = true;
@@ -586,7 +580,7 @@ impl Game {
             && !r
                 .groups
                 .iter()
-                .any(|g| g.guardian && g.home == r.position && g.present())
+                .any(|g| g.location == r.position && g.attitude == Attitude::Hostile && g.present())
             && let Some(item) = r.rooms[r.position].tonic.take()
         {
             inv.insert(
@@ -615,14 +609,14 @@ impl Game {
         // Identify a defeated group by its original home and lead, even
         // after it moved, lost its leader or resumed a suspended fight.
         let room = &r.rooms[r.position];
-        let (source, origin, contested, guardian) = match find {
+        let (source, origin, contested, elite) = match find {
             Find::Victory(i) => {
                 let group = &r.groups[i];
                 let elite = b
                     .enemies
                     .iter()
                     .any(|e| e.id == group.lead && e.rank == Rank::Elite);
-                (1, group.home, elite, group.guardian)
+                (1, group.home, elite, elite)
             }
             Find::Assignment => (32, r.position, false, false),
             Find::Feature(n) => (
@@ -638,7 +632,7 @@ impl Game {
             + usize::from(contested) * usize::from(p.source) * 2
             + usize::from(spec.threat) * usize::from(p.threat)
             + source.min(2) * usize::from(p.source);
-        let pool = if roll >= usize::from(p.rare) || guardian {
+        let pool = if roll >= usize::from(p.rare) {
             if spec.threat >= p.advanced_tier
                 && !table.advanced.is_empty()
                 && rng.index(usize::from(p.advanced_one_in)) == 0
@@ -671,7 +665,7 @@ impl Game {
             b.good(&item)?,
             spec,
             b,
-            Some((find, guardian)),
+            Some((find, elite)),
             &self.hero,
             &mut rng,
         );

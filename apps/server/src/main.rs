@@ -3,7 +3,6 @@ mod management;
 mod social;
 mod staff;
 mod transport;
-mod upgrade;
 use anyhow::{Result, ensure};
 use axum::{
     Router,
@@ -201,6 +200,28 @@ async fn upgrade(
         })
 }
 
+fn registration_error(error: termyra_server::characters::Error) -> anyhow::Error {
+    match error {
+        termyra_server::characters::Error::Content(_) => anyhow::anyhow!(
+            "Incompatible realm content. Restore the matching build and catalogue, or back up and explicitly reset this realm with just db-reset SLUG."
+        ),
+        _ => anyhow::anyhow!(
+            "Could not register realm content. Check database connectivity and permissions."
+        ),
+    }
+}
+
+async fn initialize_schema(pool: &PgPool) -> Result<()> {
+    use sqlx::migrate::MigrateError;
+    // Preserve SQLx bookkeeping. Never print database errors containing private rows.
+    sqlx::migrate!("../../migrations").run(pool).await.map_err(|error| match error {
+        MigrateError::VersionMissing(_) | MigrateError::VersionMismatch(_) => anyhow::anyhow!(
+            "Incompatible realm schema. Restore the matching build or back up and explicitly reset this realm with just db-reset SLUG. Reset deletes all data in the selected realm."
+        ),
+        _ => anyhow::anyhow!("Realm schema initialization failed. Check database, migration history and permissions."),
+    })
+}
+
 #[tokio::main]
 async fn main() -> Result<()> {
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--version")) {
@@ -232,37 +253,28 @@ async fn main() -> Result<()> {
             anyhow::anyhow!("Operator request rejected. Check realm, role, target and arguments.")
         });
     }
-    // A failing SQL constraint may echo a private snapshot in its diagnostics.
-    upgrade::migrate(&pool, &cfg, std::path::Path::new("content"))
-        .await
-        .map_err(|_| anyhow::anyhow!(
-            "Realm migration failed. Check the realm, database and catalogue against the upgrade guide. Keep the backup and matching release together."
-        ))?;
+    initialize_schema(&pool).await?;
     if env::args().nth(1).as_deref() == Some("migrate") {
         return Ok(());
     }
-    cfg.register(&pool).await?;
     let catalog = game_content::load("content").map_err(anyhow::Error::msg)?;
     let book = game_content::load_play("content", catalog.data()).map_err(anyhow::Error::msg)?;
     let content = book.release.version;
-    let world = termyra_server::characters::play::World::load(
-        &pool,
-        &cfg.realm,
-        book,
-    )
-    .await
-    .map_err(|_| anyhow::anyhow!("Incompatible gameplay release. Restore matching software or initialize a fresh installation."))?;
+    cfg.register(&pool).await?;
+    let mut tx = pool.begin().await?;
     let characters = termyra_server::characters::Store::load(
+        &mut tx,
         pool.clone(),
         cfg.realm.clone(),
         cfg.slots,
         catalog,
     )
     .await
-    .map_err(|error| match error {
-        termyra_server::characters::Error::Content(message) => anyhow::anyhow!("{message}"),
-        _ => anyhow::anyhow!("could not register character content"),
-    })?;
+    .map_err(registration_error)?;
+    let world = termyra_server::characters::play::World::load(&mut tx, &cfg.realm, book)
+        .await
+        .map_err(registration_error)?;
+    tx.commit().await?;
     let listener = tokio::net::TcpListener::bind(transport.address).await?;
     tracing::info!(
         build=env!("APP_BUILD"),

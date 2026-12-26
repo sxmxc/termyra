@@ -1,9 +1,8 @@
 //! Register compatible definitions and pin persistent references atomically.
 use super::*;
 use serde_json::Value;
-pub(super) async fn register(pool: &PgPool, realm: &str, book: &Book) -> Result<Vec<u8>, Error> {
+pub(super) async fn register(tx: &mut Tx<'_>, realm: &str, book: &Book) -> Result<Vec<u8>, Error> {
     let definitions = json(book)?;
-    let mut tx = pool.begin().await?;
     sqlx::query(
         "INSERT INTO play_releases(realm,digest,definitions)
          SELECT $1,sha256(convert_to(d::text,'UTF8')),d FROM (SELECT $2::text::jsonb d) source
@@ -11,7 +10,7 @@ pub(super) async fn register(pool: &PgPool, realm: &str, book: &Book) -> Result<
     )
     .bind(realm)
     .bind(&definitions)
-    .execute(&mut *tx)
+    .execute(&mut **tx)
     .await?;
     let (mut digest, prior): (Vec<u8>, Option<String>) = sqlx::query_as(
         "SELECT digest, CASE WHEN definitions <> $2::text::jsonb THEN definitions::text END
@@ -19,14 +18,11 @@ pub(super) async fn register(pool: &PgPool, realm: &str, book: &Book) -> Result<
     )
     .bind(realm)
     .bind(&definitions)
-    .fetch_one(&mut *tx)
+    .fetch_one(&mut **tx)
     .await?;
     if let Some(prior) = prior {
         let old: Value = decode(&prior)?;
         let new: Value = decode(&definitions)?;
-        let previous = old["release"]["version"]
-            .as_i64()
-            .ok_or(Error::Unavailable)?;
         let repin = game_content::compatible_play(old, new).ok_or_else(|| {
             Error::Content("Incompatible play definitions. Restore the matching catalogue.".into())
         })?;
@@ -39,11 +35,10 @@ pub(super) async fn register(pool: &PgPool, realm: &str, book: &Book) -> Result<
                     FROM (SELECT $2::text::jsonb d) source WHERE realm=$1 RETURNING digest
                  ), repinned AS (
                     UPDATE play_states SET release=updated.digest
-                     FROM updated WHERE realm=$1 AND state->'release'=to_jsonb($3::bigint)
+                     FROM updated WHERE realm=$1
                  ) SELECT digest FROM updated",
-            ).bind(realm).bind(&definitions).bind(previous).fetch_one(&mut *tx).await?;
+            ).bind(realm).bind(&definitions).fetch_one(&mut **tx).await?;
         }
     }
-    tx.commit().await?;
     Ok(digest)
 }

@@ -158,7 +158,6 @@ fn interrupt_a_storm_spirit_and_return_without_a_quest() {
         })
         .expect("the cloister should have occupied visits");
     let group = run(&game).groups.iter().find(|g| g.lead == "gust").unwrap();
-    assert!(!group.guardian);
     let target = group.location;
     walk_to(&mut game, &book, target);
     let saved = serde_json::to_vec(&game).unwrap();
@@ -447,7 +446,7 @@ fn peaceful_populations_cannot_be_mandatory_combat_targets() {
             "hearing":0,"investigate":false,"pursuit":0,"radius":0,"cautious":false
         }]);
     });
-    for objective in [json!({"Defeated":"gust"}), json!("Cleared")] {
+    for objective in [json!({"Defeated":"gust"}), json!({"DefeatedAll":["gust"]})] {
         tree.edit("play/requests/array.json", |v| {
             v[0]["all"] = json!([objective]);
             v[0]["any"] = json!([]);
@@ -457,5 +456,47 @@ fn peaceful_populations_cannot_be_mandatory_combat_targets() {
                 .unwrap_err()
                 .contains("compare")
         );
+    }
+}
+
+#[test]
+fn one_class_can_run_without_recruitment_or_offer_a_single_candidate() {
+    let tree = sky_isles();
+    for class in ["cleric", "mage", "ranger", "warrior"] {
+        fs::remove_dir_all(tree.0.join("classes").join(class)).unwrap();
+    }
+    tree.edit("play/progression.json", |v| {
+        v["schools"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|s| s["id"] == "windcaller");
+    });
+    tree.edit("play/disciplines/starting.json", |v| {
+        v.as_array_mut()
+            .unwrap()
+            .retain(|s| s["id"] == "windcaller");
+    });
+    tree.edit("play/recruitment.json", |v| {
+        v["groups"] = json!([["windcaller"]])
+    });
+    let registry = load(&tree.0).unwrap();
+    let data = registry.data();
+    let (actor, grants) = data
+        .resolve(&data.recommend("human", "windcaller", None).unwrap())
+        .unwrap();
+    for count in [1, 0] {
+        if count == 0 {
+            fs::remove_file(tree.0.join("play/recruitment.json")).unwrap();
+        }
+        let b = termyra_content::load_play(&tree.0, data).unwrap();
+        assert_eq!(b.classes.len(), 1);
+        let h = Hero::initialize(&actor, &grants, 1, &b.classes[0], &b.gear).unwrap();
+        let mut g = Game::new(h, 13, &b);
+        g.initialize_company(&b, engine::CharacterId(1.try_into().unwrap()))
+            .unwrap();
+        assert_eq!(g.company.as_ref().unwrap().candidates.len(), count);
+        let visit = g.destinations(&b)[0].id;
+        g.apply(&b, Command::Depart(visit)).unwrap();
+        assert!(g.valid_world(&b));
     }
 }

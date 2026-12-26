@@ -1,67 +1,80 @@
 [
   {
     "id": "debt_writ",
-    "kind": "Book",
     "name": "Debt writ",
     "observation": "A debt writ curls at the edges.",
     "aliases": [
       "writ"
     ],
-    "detail": "Two sets of figures show through the scraped vellum. The accounts are forged."
+    "detail": "The vellum is thinner in some places than others.",
+    "inscription": "Beneath the sum due, a fainter hand has written the same amount under ‘Paid’."
   },
   {
     "id": "roller_lever",
-    "kind": "Lever",
     "name": "Roller lever",
     "observation": "A roller lever sticks out of a brass housing.",
     "aliases": [
       "lever"
     ],
-    "detail": "A thin cable runs from the handle to a submerged pulley."
+    "detail": "A thin cable runs from the handle to a submerged pulley.",
+    "passage": "Hidden"
   },
   {
     "id": "iron_gate",
-    "kind": "Gate",
     "name": "Iron gate",
     "observation": "An iron gate bars the way.",
     "aliases": [
       "door"
     ],
-    "detail": "Rust has eaten away the rim of the lock."
+    "detail": "Rust has eaten away the rim of the lock.",
+    "passage": "Locked"
   },
   {
     "id": "travel_chest",
-    "kind": "Chest",
     "name": "Travel chest",
     "observation": "A travel chest rests on worn leather feet.",
     "aliases": [
       "box"
     ],
-    "detail": "A shipping label curls away from the damp leather."
+    "detail": "A shipping label curls away from the damp leather.",
+    "cache": "open",
+    "gold": true,
+    "salvage": true,
+    "key_source": true
   },
   {
     "id": "wage_box",
-    "kind": "Chest",
     "name": "Wage box",
     "observation": "A wage box bears a faded payroll number.",
     "aliases": [
       "safe"
     ],
-    "detail": "A seal of red wax has split."
+    "detail": "A seal of red wax has split.",
+    "cache": "open",
+    "gold": true,
+    "salvage": true
   },
   {
     "id": "tide_altar",
-    "kind": "Shrine",
     "name": "Tide altar",
     "observation": "Water laps against a tide altar.",
     "aliases": [
       "altar"
     ],
-    "detail": "A groove in the altar fits a folded writ. Salt crusts the edges."
+    "detail": "A groove in the altar fits a folded writ. Salt crusts the edges.",
+    "technique": {
+      "verb": "pray",
+      "healing": 2,
+      "check": {
+        "skill": "religion",
+        "dc": 10,
+        "success": "The water stills against the stone. Your pulse slows.",
+        "failure": "The words catch in your throat."
+      }
+    }
   },
   {
     "id": "broken_racks",
-    "kind": "Rubble",
     "name": "Broken racks",
     "observation": "Broken racks lean under their own weight.",
     "aliases": [
@@ -70,15 +83,19 @@
     "detail": "A purse hangs from the top shelf of the leaning rack.",
     "technique": {
       "verb": "brace",
-      "skill": "arcana",
-      "dc": 15,
-      "success": "You brace the shelves and reach the purse.",
-      "failure": "The racks buckle."
-    }
+      "check": {
+        "skill": "arcana",
+        "dc": 15,
+        "success": "You brace the shelves and reach the purse.",
+        "failure": "The racks buckle."
+      }
+    },
+    "cache": "move",
+    "gold": true,
+    "salvage": true
   },
   {
     "id": "ferry_bell",
-    "kind": "Clue",
     "name": "Ferry bell",
     "observation": "Mist dulls the brass of a ferry bell.",
     "aliases": [
@@ -89,16 +106,18 @@
     "detail": "The boatmen’s prayer circles the rim.",
     "technique": {
       "verb": "consecrate",
-      "skill": "performance",
-      "dc": 10,
-      "success": "The bell sounds. Lanterns approach through the thinning fog.",
-      "failure": "The bell cracks. No sound carries across the water.",
-      "neutralizes": "grave_fog"
-    }
+      "neutralizes": "grave_fog",
+      "check": {
+        "skill": "performance",
+        "dc": 10,
+        "success": "The bell sounds. Lanterns approach through the thinning fog.",
+        "failure": "The bell cracks. No sound carries across the water."
+      }
+    },
+    "salvage": true
   },
   {
     "id": "archive_signal",
-    "kind": "Clue",
     "name": "Boat horn",
     "observation": "A brass horn curls up from a stone trough. Its mouthpiece is dry.",
     "aliases": [
@@ -109,15 +128,16 @@
     "noise": 2,
     "technique": {
       "verb": "sound",
-      "skill": "performance",
-      "dc": 10,
-      "success": "You blow a long, low note. The water shivers against the sides of the trough.",
-      "failure": "The reed sticks fast. A little brown water runs out."
+      "check": {
+        "skill": "performance",
+        "dc": 10,
+        "success": "You blow a long, low note. The water shivers against the sides of the trough.",
+        "failure": "The reed sticks fast. A little brown water runs out."
+      }
     }
   },
   {
     "id": "archive_lookout",
-    "kind": "Clue",
     "name": "Floating lamps",
     "observation": "A raft of tiny oil lamps turns slowly in a shallow basin.",
     "aliases": [
@@ -128,10 +148,12 @@
     "reveal": true,
     "technique": {
       "verb": "interpret",
-      "skill": "perception",
-      "dc": 12,
-      "success": "You look down between the flames. The water shows the rooms on the far side of each open doorway.",
-      "failure": "A fish takes a fly beside a wick and breaks the image into sparks."
+      "check": {
+        "skill": "perception",
+        "dc": 12,
+        "success": "You look down between the flames. The water shows the rooms on the far side of each open doorway.",
+        "failure": "A fish takes a fly beside a wick and breaks the image into sparks."
+      }
     }
   }
 ]

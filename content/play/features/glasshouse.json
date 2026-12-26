@@ -1,47 +1,59 @@
 [
   {
     "id": "royal_writ",
-    "kind": "Book",
     "name": "Royal writ",
     "observation": "A royal writ hangs from a thorn.",
     "aliases": [
       "writ"
     ],
-    "detail": "A royal pardon names each gardener in a different ink."
+    "detail": "A wax rose hangs from the ribbon.",
+    "inscription": "A royal pardon names each gardener in a different ink."
   },
   {
     "id": "glasshouse_roller_lever",
-    "kind": "Lever",
     "name": "Roller lever",
     "observation": "A roller lever sticks out of a brass housing.",
     "aliases": [
       "lever"
     ],
-    "detail": "A cable vanishes behind the rack."
+    "detail": "A cable vanishes behind the rack.",
+    "passage": "Hidden"
   },
   {
     "id": "glasshouse_travel_chest",
-    "kind": "Chest",
     "name": "Travel chest",
     "observation": "A travel chest rests on worn leather feet.",
     "aliases": [
       "box"
     ],
-    "detail": "A merchant left in haste."
+    "detail": "A torn cuff sticks out from under the lid.",
+    "cache": "open",
+    "gold": true,
+    "salvage": true,
+    "key_source": true
   },
   {
     "id": "thorn_altar",
-    "kind": "Shrine",
     "name": "Thorn altar",
     "observation": "White flowers cling to a thorn altar.",
     "aliases": [
       "altar"
     ],
-    "detail": "A thorn pins a scrap of royal parchment to the stone."
+    "detail": "A thorn pins a scrap of royal parchment to the stone.",
+    "technique": {
+      "verb": "pray",
+      "healing": 2,
+      "treats": 1,
+      "check": {
+        "skill": "religion",
+        "dc": 10,
+        "success": "The white flowers open. You draw a deep breath.",
+        "failure": "A thorn catches your sleeve."
+      }
+    }
   },
   {
     "id": "glasshouse_broken_racks",
-    "kind": "Rubble",
     "name": "Broken racks",
     "observation": "Broken racks lean under their own weight.",
     "aliases": [
@@ -50,15 +62,19 @@
     "detail": "A purse hangs just beyond your reach.",
     "technique": {
       "verb": "brace",
-      "skill": "nature",
-      "dc": 15,
-      "success": "You brace the shelves and reach the purse.",
-      "failure": "The shelves tip."
-    }
+      "check": {
+        "skill": "nature",
+        "dc": 15,
+        "success": "You brace the shelves and reach the purse.",
+        "failure": "The shelves tip."
+      }
+    },
+    "cache": "move",
+    "gold": true,
+    "salvage": true
   },
   {
     "id": "exhaust_wheel",
-    "kind": "Clue",
     "name": "Exhaust wheel",
     "observation": "Fumes curl around an exhaust wheel.",
     "aliases": [
@@ -68,16 +84,18 @@
     "detail": "The wheel controls the flow of air through the vents.",
     "technique": {
       "verb": "vent",
-      "skill": "medicine",
-      "dc": 10,
-      "success": "The exhaust wheel spins freely. The air is clear.",
-      "failure": "The exhaust wheel jams. The fumes linger.",
-      "neutralizes": "choke_gas"
-    }
+      "neutralizes": "choke_gas",
+      "check": {
+        "skill": "medicine",
+        "dc": 10,
+        "success": "The exhaust wheel spins freely. The air is clear.",
+        "failure": "The exhaust wheel jams. The fumes linger."
+      }
+    },
+    "salvage": true
   },
   {
     "id": "glasshouse_signal",
-    "kind": "Clue",
     "name": "Whistling pods",
     "observation": "A stalk heavy with pods bends under the glass. Air whistles through a split seam.",
     "aliases": [
@@ -88,15 +106,16 @@
     "noise": 2,
     "technique": {
       "verb": "sound",
-      "skill": "nature",
-      "dc": 11,
-      "success": "You pinch the seam. One pod whistles, then the whole stalk shrieks like a flock of startled birds.",
-      "failure": "A cold green pod flattens in your hand. The stalk folds up around the rest."
+      "check": {
+        "skill": "nature",
+        "dc": 11,
+        "success": "You pinch the seam. One pod whistles, then the whole stalk shrieks like a flock of startled birds.",
+        "failure": "A cold green pod flattens in your hand. The stalk folds up around the rest."
+      }
     }
   },
   {
     "id": "glasshouse_lookout",
-    "kind": "Clue",
     "name": "Silver shutters",
     "observation": "A bank of little silver shutters scatters bright patches across the floor.",
     "aliases": [
@@ -107,10 +126,12 @@
     "reveal": true,
     "technique": {
       "verb": "brace",
-      "skill": "engineering",
-      "dc": 12,
-      "success": "You wedge the slats at an angle. The reflections line up to show the rooms beyond the open passages.",
-      "failure": "The spring jumps its catch. The slats spin so fast the reflections blur."
+      "check": {
+        "skill": "engineering",
+        "dc": 12,
+        "success": "You wedge the slats at an angle. The reflections line up to show the rooms beyond the open passages.",
+        "failure": "The spring jumps its catch. The slats spin so fast the reflections blur."
+      }
     }
   }
 ]

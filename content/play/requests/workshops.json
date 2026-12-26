@@ -3,7 +3,7 @@
     "id": "night_run",
     "sites": ["watch_post"],
     "request": "The guard’s holding three carts at the night gate. The escorts are still inside and the drivers have eaten half the apples.",
-    "task": "Win over the night guard and make sure the escorts have a clear way out.",
+    "task": "Win over the guard and make sure the escorts have a clear way out.",
     "ending": "The last driver tosses you an apple as she goes by. There’s a bite out of it.",
     "skill": "persuasion",
     "all": [{"Friendly": "gate_watch"}, {"Accessible": "workers"}]
@@ -12,18 +12,36 @@
     "id": "bad_stamp",
     "sites": ["worn_press"],
     "request": "A money changer has refused a whole week’s pay in new coins. The mint wants a look at this batch.",
-    "task": "Find the fault in the trial die or bring the roll of stamped coins back to the mint.",
+    "task": "Investigate the trial die or proof sheet, or bring the roll of coins back to the mint.",
     "ending": "The smith sets down her hammer. An apprentice runs to fetch the rest of the batch.",
     "skill": "perception",
     "any": [{"Learned": "tool"}, {"Collected": "trace"}]
   },
   {
-    "id": "loose_mare",
+    "id": "loose_team",
     "sites": ["stray_team"],
-    "request": "Our grey mare bolted in harness. If you see a sack of oats, the stable lad left a note on it.",
-    "task": "Settle the grey mare.",
+    "request": "One of the team bolted in harness. Look for the groom’s instructions by the feed.",
+    "task": "Calm the stray mare or mule.",
     "ending": "The stable lad walks her home, one hand round the buckle of her harness.",
     "skill": "animal_handling",
     "all": [{"Helped": "traveller"}]
+  },
+  {
+    "id": "quiet_stalls",
+    "sites": ["hitching_rail"],
+    "request": "The team won’t stand under those bells. The groom left word about muffling them.",
+    "task": "Silence the alarm.",
+    "ending": "The carter looks up at the silent bells and leads the first pair through.",
+    "skill": "animal_handling",
+    "all": [{"Disabled": "risk"}]
+  },
+  {
+    "id": "release_cart",
+    "sites": ["inspection"],
+    "request": "We can spare the goods. We can’t spare the cart. Either settle the claim or bring the goods back yourself.",
+    "task": "Win over the inspector or receiver, or collect the missing papers, silver or medicine.",
+    "ending": "The cart is back on the road by the time the claimants finish arguing.",
+    "skill": "insight",
+    "any": [{"Friendly": "gate_watch"}, {"Collected": "shipment"}]
   }
 ]

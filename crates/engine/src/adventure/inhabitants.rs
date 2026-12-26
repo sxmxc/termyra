@@ -47,7 +47,6 @@ pub struct Group {
     pub population: Option<String>,
     pub attitude: Attitude,
     pub attention: Option<Attention>,
-    pub guardian: bool,
     pub members: Vec<Foe>,
     pub suspended: Option<Box<Encounter>>,
     pub resolution: GroupResolution,
@@ -137,10 +136,20 @@ impl Expedition {
         })
     }
     pub fn place_group(&mut self, book: &Book, index: usize, lead: &str) -> Result<(), Error> {
+        self.form_group(book.forces(), self.spec.definition(book), index, lead)
+    }
+
+    pub(super) fn form_group(
+        &mut self,
+        forces: Forces<'_>,
+        family: Option<&Family>,
+        index: usize,
+        lead: &str,
+    ) -> Result<(), Error> {
         if index >= self.rooms.len() || self.encounter.is_some() {
             return Err(Error::Unavailable);
         }
-        let e = book
+        let e = forces
             .enemies
             .iter()
             .find(|e| e.id == lead)
@@ -150,7 +159,6 @@ impl Expedition {
         let previous: Vec<_> = self
             .groups
             .iter()
-            .filter(|g| !g.guardian)
             .map(|g| {
                 let mut ids: Vec<_> = g.roster().iter().map(|f| f.kind.clone()).collect();
                 ids.sort();
@@ -161,14 +169,11 @@ impl Expedition {
             index.try_into().map_err(|_| Error::Limit)?,
             e,
             self.challenge(),
-            book,
+            forces,
             &previous,
         )?;
-        let guardian = Some(lead) == self.spec.boss(book);
-        let pop = self
-            .spec
-            .generated()
-            .and_then(|s| s.definition(book))
+        let pop = family
+            .filter(|_| self.spec.generated().is_some())
             .and_then(|f| {
                 f.populations
                     .iter()
@@ -183,7 +188,6 @@ impl Expedition {
             population: pop.map(|p| p.id.clone()),
             attitude: pop.map_or(Attitude::Hostile, |p| p.disposition),
             attention: None,
-            guardian,
             members: roster,
             suspended: None,
             resolution: GroupResolution::Present,
@@ -583,7 +587,7 @@ impl Game {
                     .unwrap_or(run.position)
             };
             let challenge = run.challenge();
-            let pressure = run.pressure(book);
+            let pressure = run.pressure(Director::new(book).alert_room());
             let group = &mut run.groups[i];
             let room = run.position as u8;
             let b = if let Some(mut b) = group.suspended.take() {

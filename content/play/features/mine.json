@@ -1,67 +1,80 @@
 [
   {
     "id": "shift_journal",
-    "kind": "Book",
     "name": "Shift journal",
     "observation": "A shift journal lies open at the last entry.",
     "aliases": [
       "journal"
     ],
-    "detail": "A tally of lost shifts circles an iron rivet."
+    "detail": "A page has been folded back twice.",
+    "inscription": "A tally of lost shifts circles an iron rivet."
   },
   {
     "id": "brake_lever",
-    "kind": "Lever",
     "name": "Brake lever",
     "observation": "A brake lever rattles in its housing.",
     "aliases": [
       "lever"
     ],
-    "detail": "A taut cable runs into the dark."
+    "detail": "A taut cable runs into the dark.",
+    "passage": "Hidden"
   },
   {
     "id": "lift_gate",
-    "kind": "Gate",
     "name": "Lift gate",
     "observation": "A lift gate spans the shaft.",
     "aliases": [
       "door"
     ],
-    "detail": "A keyhole is stamped into the wheel."
+    "detail": "A keyhole is stamped into the wheel.",
+    "passage": "Locked"
   },
   {
     "id": "ore_chest",
-    "kind": "Chest",
     "name": "Ore chest",
     "observation": "An ore chest is streaked with red dust.",
     "aliases": [
       "box"
     ],
-    "detail": "The company seal hides a second hinge."
+    "detail": "The company seal hides a second hinge.",
+    "cache": "open",
+    "gold": true,
+    "salvage": true,
+    "key_source": true
   },
   {
     "id": "pay_chest",
-    "kind": "Chest",
     "name": "Pay chest",
     "observation": "A pay chest bears a stamped number.",
     "aliases": [
       "safe"
     ],
-    "detail": "A strip of lead covers the latch."
+    "detail": "A strip of lead covers the latch.",
+    "cache": "open",
+    "gold": true,
+    "salvage": true
   },
   {
     "id": "salt_altar",
-    "kind": "Shrine",
     "name": "Salt altar",
     "observation": "A salt altar glitters in the half-light.",
     "aliases": [
       "altar"
     ],
-    "detail": "Hundreds of hands wore the salt smooth."
+    "detail": "Hundreds of hands wore the salt smooth.",
+    "technique": {
+      "verb": "pray",
+      "healing": 2,
+      "check": {
+        "skill": "religion",
+        "dc": 10,
+        "success": "The salt tastes sweet for a moment.",
+        "failure": "The words catch in your throat."
+      }
+    }
   },
   {
     "id": "unstable_supports",
-    "kind": "Rubble",
     "name": "Unstable supports",
     "observation": "Unstable supports groan under the rock.",
     "aliases": [
@@ -70,15 +83,19 @@
     "detail": "A miner’s purse swings from a split beam.",
     "technique": {
       "verb": "brace",
-      "skill": "survival",
-      "dc": 15,
-      "success": "You prop up the rock and expose a seam of silver.",
-      "failure": "The beam splits."
-    }
+      "check": {
+        "skill": "survival",
+        "dc": 15,
+        "success": "You wedge a prop under the rock and lift the purse off the beam.",
+        "failure": "The beam splits."
+      }
+    },
+    "cache": "move",
+    "gold": true,
+    "salvage": true
   },
   {
     "id": "survey_dial",
-    "kind": "Clue",
     "name": "Ventilation wheel",
     "observation": "Dust gathers on the spokes of a ventilation wheel.",
     "aliases": [
@@ -88,16 +105,18 @@
     "detail": "The vanes direct stale air up the shaft.",
     "technique": {
       "verb": "vent",
-      "skill": "engineering",
-      "dc": 10,
-      "success": "Fresh air drives the gas out of this chamber and the rooms just through the open passages.",
-      "failure": "The vanes seize. The wheel won’t turn again.",
-      "neutralizes": "choke_gas"
-    }
+      "neutralizes": "choke_gas",
+      "check": {
+        "skill": "engineering",
+        "dc": 10,
+        "success": "Fresh air drives the gas out of this chamber and the rooms just through the open passages.",
+        "failure": "The vanes seize. The wheel won’t turn again."
+      }
+    },
+    "salvage": true
   },
   {
     "id": "mine_signal",
-    "kind": "Clue",
     "name": "Hollow rail",
     "observation": "A hammer hangs beside a hollow rail that runs into the rock.",
     "aliases": [
@@ -108,15 +127,16 @@
     "noise": 2,
     "technique": {
       "verb": "sound",
-      "skill": "athletics",
-      "dc": 10,
-      "success": "You brace the rail and strike. The iron sings. A moment later the rock gives you back the blow.",
-      "failure": "The rail slips into the dirt and swallows the blow."
+      "check": {
+        "skill": "athletics",
+        "dc": 10,
+        "success": "You brace the rail and strike. The iron sings. A moment later the rock gives you back the blow.",
+        "failure": "The rail slips into the dirt and swallows the blow."
+      }
     }
   },
   {
     "id": "mine_lookout",
-    "kind": "Clue",
     "name": "Polished slab",
     "observation": "Your reflection in a slab of black stone has its back to you.",
     "aliases": [
@@ -127,10 +147,12 @@
     "reveal": true,
     "technique": {
       "verb": "interpret",
-      "skill": "arcana",
-      "dc": 12,
-      "success": "You follow the second reflection past the sill. For a breath you can see into the rooms beyond.",
-      "failure": "Your other self turns and puts a hand over your eyes. When you can see again, its back is to you."
+      "check": {
+        "skill": "arcana",
+        "dc": 12,
+        "success": "You follow the second reflection past the sill. For a breath you can see into the rooms beyond.",
+        "failure": "Your other self turns and puts a hand over your eyes. When you can see again, its back is to you."
+      }
     }
   }
 ]

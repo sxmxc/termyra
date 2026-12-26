@@ -49,8 +49,7 @@ impl Board {
                 Offer {
                     quest: None,
                     sites: vec![],
-                    featured: None,
-                    mobile: false,
+                    inhabitants: vec![],
                     level: level
                         .saturating_add_signed(book.director.level_offsets[usize::from(base)])
                         .clamp(1, 20),
@@ -105,12 +104,11 @@ impl Game {
                         seed: rng.fork().seed(),
                         quest: None,
                         sites: vec![],
-                        featured: None,
-                        mobile: false,
+                        inhabitants: vec![],
                     },
                 };
                 entry.spec.select_group(book);
-                entry.spec.populate_sites(book);
+                entry.spec.populate_sites(&book.sites);
                 Some(entry)
             })
             .collect()
@@ -164,17 +162,23 @@ impl Offer {
         let Some(f) = self.definition(book) else {
             return;
         };
-        let mobile = !f.inhabitants.is_empty() && rng.index(6) != 0;
-        self.featured = if !f.boss.is_empty() && rng.index(3) == 0 {
-            Some(f.boss.clone())
-        } else if mobile && rng.index(4) == 0 {
-            Director::new(book)
-                .inhabitant(self, f, &mut rng, |_| 0, |_| false)
-                .ok()
-        } else {
-            None
-        };
-        self.mobile = mobile;
+        self.draw_inhabitants(f, book.forces(), &mut rng);
+    }
+    pub(super) fn draw_inhabitants(&mut self, f: &Family, forces: Forces<'_>, rng: &mut Stream) {
+        self.inhabitants.clear();
+        if f.inhabitants.is_empty() || rng.index(6) == 0 {
+            return;
+        }
+        let count = (1 + usize::from(self.threat) + usize::from(self.size.saturating_sub(5)) / 8)
+            .min(usize::from(self.size.saturating_sub(3)));
+        for _ in 0..count {
+            let Ok(id) = forces.inhabitant(self, f, rng, |id| {
+                self.inhabitants.iter().filter(|other| *other == id).count()
+            }) else {
+                break;
+            };
+            self.inhabitants.push(id);
+        }
     }
     pub fn requires_group(&self, lead: &str) -> bool {
         self.quest.as_ref().is_some_and(|q| {

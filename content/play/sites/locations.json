@@ -21,7 +21,7 @@
     "members": [
       {
         "key": "shipment",
-        "choose": ["dispatch"],
+        "choose": ["dispatch", "mailbag"],
         "access": ["Open", "Locked", {"Through": "porter"}, {"Through": "grille"}],
         "owner": "workers"
       }
@@ -34,7 +34,7 @@
     "members": [
       {
         "key": "shipment",
-        "choose": ["records", "dispatch", "medicine", "relic"],
+        "choose": ["records", "dispatch", "medicine", "salts", "relic"],
         "access": ["Open", "Locked", {"Through": "porter"}, {"Through": "grille"}, {"Through": "bidders"}]
       }
     ]
@@ -46,7 +46,7 @@
     "members": [
       {
         "key": "shipment",
-        "choose": ["medicine"],
+        "choose": ["medicine", "salts"],
         "access": ["Open", "Locked", {"Through": "porter"}, {"Through": "grille"}]
       }
     ]
@@ -59,7 +59,7 @@
       {
         "key": "workers",
         "choose": ["crew"],
-        "access": [{"Through": "grille"}, {"Through": "beam"}, "Open"]
+        "access": [{"Through": "grille"}, {"Through": "beam"}, {"Through": "wedged_cart"}, "Open"]
       }
     ]
   },
@@ -71,7 +71,7 @@
       {
         "key": "workers",
         "choose": ["prisoners"],
-        "access": [{"Through": "beam"}, {"Through": "grille"}, "Open"]
+        "access": [{"Through": "beam"}, {"Through": "grille"}, {"Through": "wedged_cart"}, "Open"]
       }
     ]
   },
@@ -90,7 +90,7 @@
     "families": ["archive", "mine", "warren"],
     "weight": 3,
     "members": [
-      {"key": "contract", "choose": ["deed"]},
+      {"key": "contract", "choose": ["deed"], "access": ["Open", {"Through": "porter"}, "Locked"]},
       {"key": "first", "choose": ["millers"], "support": {"Read": "contract"}},
       {"key": "second", "choose": ["weavers"], "support": {"Read": "contract"}}
     ]
@@ -100,7 +100,7 @@
     "families": ["mine", "archive", "warren", "crypt", "glasshouse"],
     "weight": 8,
     "location": "Approach",
-    "members": [{"key": "risk", "choose": ["alarm_wire"]}]
+    "members": [{"key": "risk", "choose": ["alarm_wire", "bell_frame"]}]
   },
   {
     "id": "magazine",
@@ -111,8 +111,9 @@
     "members": [
       {
         "key": "risk",
-        "choose": ["charge"],
-        "access": ["Locked", {"Through": "porter"}, {"Through": "grille"}]
+        "choose": ["charge", "powder_keg"],
+        "access": [{"Through": "wedged_cart"}, {"Through": "porter"}, {"Through": "grille"}],
+        "support": {"Contacted": "workers"}
       }
     ]
   },
@@ -122,20 +123,20 @@
     "weight": 5,
     "requires": ["survey"],
     "location": "Approach",
-    "members": [{"key": "risk", "choose": ["charge"]}]
+    "members": [{"key": "risk", "choose": ["charge", "powder_keg"]}]
   },
   {
     "id": "vent",
     "families": ["mine", "warren", "glasshouse"],
     "weight": 4,
     "location": "Approach",
-    "members": [{"key": "risk", "choose": ["dust"]}]
+    "members": [{"key": "risk", "choose": ["dust", "bellows"]}]
   },
   {
     "id": "coins",
     "families": ["archive", "mine"],
     "weight": 1,
-    "members": [{"key": "trace", "choose": ["coins"]}]
+    "members": [{"key": "trace", "choose": ["coins"], "access": ["Open", {"Through": "porter"}, "Locked"]}]
   },
   {
     "id": "filings",
@@ -159,19 +160,19 @@
     "id": "dial",
     "families": ["mine", "archive", "warren"],
     "weight": 1,
-    "members": [{"key": "trace", "choose": ["dial"]}]
+    "members": [{"key": "trace", "choose": ["dial"], "access": ["Open", {"Through": "grille"}]}]
   },
   {
     "id": "compost",
     "families": ["mine", "warren", "glasshouse"],
     "weight": 1,
-    "members": [{"key": "trace", "choose": ["compost"]}]
+    "members": [{"key": "trace", "choose": ["compost"], "access": ["Open", {"Through": "grille"}, {"Through": "wedged_cart"}]}]
   },
   {
     "id": "audit",
     "families": ["archive", "mine"],
     "weight": 4,
-    "members": [{"key": "weighing", "choose": ["weighmaster"]}]
+    "members": [{"key": "weighing", "choose": ["weighmaster", "assayer"]}]
   },
   {
     "id": "mint_bags",
@@ -220,13 +221,13 @@
     "families": ["mine", "archive", "warren"],
     "weight": 3,
     "requires": ["dial", "timer"],
-    "members": [{"key": "sapper", "knows": "trace", "choose": ["sapper"]}]
+    "members": [{"key": "sapper", "knows": "trace", "choose": ["sapper", "lamp_lighter"]}]
   },
   {
     "id": "compost_account",
     "families": ["mine", "warren", "glasshouse"],
     "weight": 4,
     "requires": ["compost", "vent"],
-    "members": [{"key": "gardener", "knows": "trace", "choose": ["gardener"]}]
+    "members": [{"key": "gardener", "knows": "trace", "choose": ["gardener", "lamp_lighter"]}]
   }
 ]

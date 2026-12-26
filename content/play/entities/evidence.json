@@ -15,7 +15,7 @@
     "id": "post",
     "name": "split post",
     "aliases": [],
-    "observation": ["A split post smells of river mud."],
+    "observation": ["A split post smells of river mud. The split stops at a band of dried silt."],
     "investigate": {
       "skill": "nature",
       "dc": 12,
@@ -27,11 +27,11 @@
     "id": "coins",
     "name": "roll of stamped coins",
     "aliases": [],
-    "observation": ["A row of coins bears the guild stamp."],
+    "observation": ["A row of new coins bears the guild crown. On the wrapper the crown faces left."],
     "investigate": {
       "skill": "investigation",
       "dc": 12,
-      "success": "The crown faces backwards on every coin.",
+      "success": "Every crown faces right. Each has a nick beneath its rightmost point.",
       "failure": "The stamps blur together under a crust of dirt."
     },
     "portable": true
@@ -52,11 +52,11 @@
     "id": "dial",
     "name": "clock dial",
     "aliases": [],
-    "observation": ["Two sets of scratches mark the rim of a clock dial."],
+    "observation": ["Two scratches mark the rim of a clock dial. A flake of red paint clings to the deeper one."],
     "investigate": {
       "skill": "engineering",
       "dc": 12,
-      "success": "The second marks cut through the crew’s seal.",
+      "success": "One scratch runs under the wax seal. The other cuts clean through it.",
       "failure": "You cannot separate old scratches from new ones."
     }
   },
@@ -64,7 +64,8 @@
     "id": "compost",
     "name": "compost sample",
     "aliases": [],
-    "observation": ["White threads lace a clump of fresh compost."],
+    "observation": ["White threads lace a clump of compost. The bag is tied with red cord."],
+    "reading": "Third cutting. Bag while still warm. Spread at once.",
     "investigate": {
       "skill": "nature",
       "dc": 12,

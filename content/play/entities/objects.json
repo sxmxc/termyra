@@ -10,7 +10,8 @@
     "id": "records",
     "name": "payroll ledger",
     "aliases": ["records", "book"],
-    "observation": ["A ledger lies open at the last payday."],
+    "observation": ["A leather payroll ledger lies open at the last payday."],
+    "reading": "Six hands took payment in silver. A seventh pressed a thumb into the ink, then wiped it away.",
     "portable": true
   },
   {
@@ -18,6 +19,7 @@
     "name": "medicine",
     "aliases": ["bottle", "remedy"],
     "observation": ["A blue bottle of medicine glints in the dust."],
+    "reading": "‘For the sickroom.’ A drawing shows the bottle packed upright between folds of linen.",
     "portable": true
   },
   {
@@ -32,7 +34,7 @@
     "name": "disputed deed",
     "aliases": ["rota", "document"],
     "observation": ["Two seals hang from a disputed deed."],
-    "reading": "The loading bay goes to the Millers before noon and the Weavers after noon."
+    "reading": "The Millers load before noon. The Weavers load after noon. Both must return the carts empty."
   },
   {
     "id": "beam",
@@ -73,12 +75,12 @@
     "id": "charge",
     "name": "demolition charge",
     "aliases": ["bomb", "fuse", "explosive", "firing pin"],
-    "observation": ["A demolition charge ticks. A fuse coils around its firing pin."],
+    "observation": ["A demolition charge ticks. Its firing pin has a red collar."],
     "after": ["The charge is silent."],
     "force": {
       "damage": 3
     },
-    "forced": "You rip the fuse out. A spark burns your hand.",
+    "forced": "You tear out the fuse. A spark burns your hand.",
     "disarm": {
       "skill": "engineering",
       "dc": 13,
@@ -90,7 +92,7 @@
     "id": "dust",
     "name": "spore vent",
     "aliases": ["dust", "spores", "slats"],
-    "observation": ["Red dust spills through the loose slats of a spore vent."],
+    "observation": ["Dust spills through the slats of a spore vent. The lint on the grille has turned red."],
     "treats": 1,
     "after": ["The vent is sealed. Dust settles on the floor."],
     "force": {
@@ -109,7 +111,7 @@
     "id": "alarm_wire",
     "name": "alarm wire",
     "aliases": ["wire", "alarm", "bells", "bell"],
-    "observation": ["A taut alarm wire runs to a row of little bells."],
+    "observation": ["A taut wire runs to a row of bells. Tufts of wool cling to the clappers."],
     "after": ["The wire hangs slack."],
     "force": {
       "damage": 1
@@ -121,5 +123,86 @@
       "success": "You cushion the bells and cut the wire.",
       "failure": "The wire slips and pulls taut again."
     }
+  },
+  {
+    "id": "salts",
+    "name": "medicinal salts",
+    "aliases": ["salts", "medicine", "remedy"],
+    "observation": ["A paper twist of medicinal salts has gone stiff with damp."],
+    "portable": true,
+    "investigate": {
+      "skill": "medicine",
+      "dc": 10,
+      "success": "Under the outer paper a waxed pouch still holds dry crystals.",
+      "failure": "You can’t test the crystals without breaking the seal."
+    }
+  },
+  {
+    "id": "wedged_cart",
+    "name": "wedged cart",
+    "aliases": ["cart", "wheel"],
+    "observation": ["A cart blocks the passage. One rear wheel has sunk into a rut."],
+    "after": ["Both wheels stand on firm ground, clear of the passage."],
+    "force": {"drain": 3},
+    "forced": "You put your back to the axle and heave until the wheel rolls free.",
+    "shift": {
+      "skill": "survival",
+      "dc": 11,
+      "success": "You pack the rut with stones and roll the cart aside.",
+      "failure": "The stones scatter as soon as the wheel takes the weight."
+    }
+  },
+  {
+    "id": "bell_frame",
+    "name": "bell alarm",
+    "aliases": ["bells", "alarm", "bell", "frame"],
+    "observation": ["Bells hang above a treadle. Scraps of wool catch on the teeth of a brass spring."],
+    "after": ["The spring lies loose under the silent bells."],
+    "force": {"drain": 2},
+    "forced": "You hold the treadle down with one foot and wrench the spring from its slot.",
+    "disarm": {
+      "skill": "engineering",
+      "dc": 14,
+      "success": "You pad the bells and slide the spring out of the treadle.",
+      "failure": "A bent screw holds the spring fast."
+    }
+  },
+  {
+    "id": "powder_keg",
+    "name": "powder charge",
+    "aliases": ["charge", "keg", "bomb", "demolition charge"],
+    "observation": ["A clock ticks on the lid of a powder keg. A red latch holds back a flint."],
+    "after": ["The clock ticks on. The flint lies well clear of the powder."],
+    "force": {"damage": 1, "drain": 2},
+    "forced": "The latch strips skin from your knuckle as you wrench the flint loose.",
+    "disarm": {
+      "skill": "sleight_of_hand",
+      "dc": 15,
+      "success": "You slip the flint out of its jaws without disturbing the latch.",
+      "failure": "The latch jerks back. The flint is still in place."
+    }
+  },
+  {
+    "id": "bellows",
+    "name": "bellows vent",
+    "aliases": ["vent", "dust", "spore vent", "spores", "bellows"],
+    "observation": ["With each stroke of a piston, the bellows blow red spores through the vent."],
+    "after": ["The vent is sealed. The piston rises and falls in its empty sleeve."],
+    "force": {"damage": 2},
+    "forced": "You hammer the vent shut with a stone. The piston catches two fingers.",
+    "disarm": {
+      "skill": "engineering",
+      "dc": 14,
+      "success": "You unhook the bellows at the top of the stroke and cap the vent.",
+      "failure": "The hook twists away under the piston."
+    }
+  },
+  {
+    "id": "mailbag",
+    "name": "dispatch bag",
+    "aliases": ["dispatch", "mail", "bag", "letters", "packet"],
+    "observation": ["A watch seal hangs from a dispatch bag. Chalk writing covers the flap."],
+    "reading": "Registered deliveries. Return undelivered packets to the night gate under seal.",
+    "portable": true
   }
 ]

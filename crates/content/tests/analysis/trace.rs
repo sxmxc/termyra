@@ -10,7 +10,7 @@ fn walk(d: &Expedition, to: usize) -> Option<Command> {
             return first.map(Command::Walk);
         }
         for p in d.passages(at) {
-            if p.barrier != Barrier::Open {
+            if !p.barrier.passable() {
                 continue;
             }
             let next = d.rooms[at].at.step(p.dir);
@@ -98,13 +98,7 @@ fn choose(d: &Expedition, b: &Book, force: bool) -> Option<Command> {
                     .rooms
                     .iter()
                     .enumerate()
-                    .filter(|(i, r)| {
-                        !r.visited
-                            && !d
-                                .groups
-                                .iter()
-                                .any(|g| g.location == *i && g.guardian && g.present())
-                    })
+                    .filter(|(_, r)| !r.visited)
                     .find_map(|(i, _)| walk(d, i))
                 {
                     return Some(step);
@@ -138,12 +132,8 @@ fn choose(d: &Expedition, b: &Book, force: bool) -> Option<Command> {
                     for (n, o) in r.objects.iter().enumerate() {
                         if ready && o.id == p.place
                             || !ready
-                                && p.accepts.contains(&o.id)
-                                && o.tried.is_empty()
-                                && spec.definition(b)?.objects.iter().any(|def| {
-                                    def.id == o.id
-                                        && matches!(def.kind, Kind::BookPage | Kind::Chest)
-                                })
+                                && matches!(p.action(&o.id), Some(Read | Open))
+                                && !o.tried.contains(&Read)
                         {
                             if i != d.position {
                                 return walk(d, i);
@@ -165,7 +155,7 @@ fn choose(d: &Expedition, b: &Book, force: bool) -> Option<Command> {
                 .enumerate()
                 .filter(|(_, g)| match c {
                     GoalFact::Defeated(id) => g.lead == *id,
-                    GoalFact::Cleared => !g.guardian && g.present(),
+                    GoalFact::DefeatedAll(ids) => ids.contains(&g.lead) && g.present(),
                     _ => false,
                 })
                 .min_by_key(|(_, g)| g.home);
@@ -298,10 +288,7 @@ fn optional(g: &Game, b: &Book) -> Option<Command> {
             continue;
         }
         let def = f.objects.iter().find(|def| def.id == o.id)?;
-        if !matches!(
-            def.kind,
-            Kind::Chest | Kind::BookPage | Kind::Clue | Kind::Rubble
-        ) {
+        if def.passage.is_some() {
             continue;
         }
         let actions = d.actions(b, i)?;
@@ -319,9 +306,9 @@ fn optional(g: &Game, b: &Book) -> Option<Command> {
         .filter(|(_, r)| !r.visited)
         .filter_map(|(i, r)| {
             let value = r.objects.iter().any(|o| {
-                f.objects.iter().any(|v| {
-                    v.id == o.id && matches!(v.kind, Kind::Chest | Kind::Rubble | Kind::Clue)
-                })
+                f.objects
+                    .iter()
+                    .any(|v| v.id == o.id && (v.salvage || v.gold || v.key_source))
             });
             Some(((value, r.lower, i), walk(d, i)?))
         })
@@ -340,7 +327,7 @@ fn remote_key(d: &Expedition, b: &Book, key: &Key) -> Option<Command> {
                     return walk(d, i);
                 }
                 let actions = d.actions(b, n)?;
-                return [Verb::Read, Verb::Take, Verb::Loot, Verb::Open]
+                return [Verb::Take, Verb::Loot, Verb::Open]
                     .into_iter()
                     .find(|v| actions.contains(v))
                     .map(|v| Command::Interact(n as u8, v));

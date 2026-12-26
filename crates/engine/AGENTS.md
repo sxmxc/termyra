@@ -1,6 +1,6 @@
 # Headless RPG engine
 
-Keep the rules independent of particular adventures. Model changes to the world once and let optional rewards read the resulting facts. Exercise independent visits as well as authored and paid work.
+Keep the rules independent of particular adventures. Keep generation and interaction usable with borrowed definitions. Bind outcomes to instance capabilities and explicit relationships. Let optional rewards read the resulting facts. Exercise independent visits as well as authored and paid work.
 
 Keep operations deterministic and independent of transport, files, storage, authentication, time and rendering. Take explicit inputs for variation. Keep actor mechanics separate from player identity, immutable definitions and mutable owned instances. Resolve authored references through definitions. A different eligible actor must work without rewriting the rule. Heroes own origin and training. Combat effects belong to the affected actor across focus changes. Scope assistance, retries and evidence to their actual links. Test an unrelated target alongside each changed interaction. Keep settlement in the command lifecycle and item custody in inventory. Add mechanical primitives only for approved behavior. Validate before publishing a registry and before applying a command. Test every roster combination, rejection without mutation and rejection of incompatible versions. Filter affected tests with cargo test --locked -p termyra-engine from the workspace root.
 

@@ -32,7 +32,7 @@ impl Guide {
     }
 }
 impl Exposure {
-    pub fn apply(&self, h: &mut Hero, b: &Book, out: &mut Outcome) -> Result<(), Error> {
+    pub fn apply(&self, h: &mut Hero, b: &Guide, out: &mut Outcome) -> Result<(), Error> {
         out.damage = self
             .damage
             .min(u8::try_from(h.hp.max(0)).unwrap_or(u8::MAX));
@@ -55,8 +55,8 @@ impl Health {
     pub fn active(self, b: &Book) -> Option<&Affliction> {
         b.guide.condition(self.condition?.0)
     }
-    pub fn contract(&mut self, b: &Book, id: u8) -> Result<(), Error> {
-        let c = b.guide.condition(id).ok_or(Error::InvalidDefinition)?;
+    pub fn contract(&mut self, b: &Guide, id: u8) -> Result<(), Error> {
+        let c = b.condition(id).ok_or(Error::InvalidDefinition)?;
         self.condition = Some((id, c.attack));
         Ok(())
     }

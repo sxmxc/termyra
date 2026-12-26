@@ -228,7 +228,7 @@ fn main() {
     let chest = family
         .objects
         .iter()
-        .find(|d| d.kind == Kind::Chest)
+        .find(|d| d.cache == Some(Verb::Open))
         .unwrap();
     let hazard = &family.exploration.traps[0];
     let slot = r.rooms[0].objects.len() as u8;
@@ -247,7 +247,7 @@ fn main() {
     let chest = family
         .objects
         .iter()
-        .find(|v| v.kind == Kind::Chest)
+        .find(|v| v.cache == Some(Verb::Open))
         .unwrap();
     r.rooms[0].objects = vec![Object {
         id: chest.id.clone(),
@@ -268,13 +268,13 @@ fn main() {
     let engine::adventure::Destination::Generated(offer) = &mut r.spec else {
         unreachable!()
     };
-    let id = offer.boss(&b).unwrap().to_owned();
+    let id = offer.definition(&b).unwrap().inhabitants[0].clone();
     let q = offer.quest.as_mut().unwrap();
-    q.all = vec![engine::adventure::Condition::Defeated(id)];
+    q.all = vec![engine::adventure::Condition::Defeated(id.clone())];
     q.any.clear();
     q.task = "Defeat the guardian.".into();
-    let boss = r.spec.boss(&b).unwrap().to_string();
-    r.place_group(&b, r.rooms.iter().position(|v| v.at == at).unwrap(), &boss)
+
+    r.place_group(&b, r.rooms.iter().position(|v| v.at == at).unwrap(), &id)
         .unwrap();
     let events = g.apply(&b, Command::Walk(dir)).unwrap();
     out["battle"] = scene(&g, &b, &events, false);

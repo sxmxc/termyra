@@ -231,3 +231,24 @@ async fn admission_and_expiry(pool: PgPool) {
     timeout(Duration::from_secs(5), exercise).await.unwrap();
     task.abort();
 }
+
+#[sqlx::test(migrations = false)]
+async fn current_schema_reopens_and_rejects_unrecognized_bookkeeping(pool: PgPool) {
+    initialize_schema(&pool).await.unwrap();
+    let cfg = Realm::parse(NORMAL).unwrap();
+    cfg.register(&pool).await.unwrap();
+    initialize_schema(&pool).await.unwrap();
+    // Model an unsupported development database without shipping its schema.
+    sqlx::query("UPDATE _sqlx_migrations SET version=0 WHERE version=22")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let error = initialize_schema(&pool).await.unwrap_err();
+    assert!(error.to_string().contains("just db-reset SLUG"));
+    let rows: Vec<(i64, String, String)> =
+        sqlx::query_as("SELECT version,id,ruleset FROM _sqlx_migrations CROSS JOIN realms")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert_eq!(rows, [(0, cfg.realm, cfg.ruleset.key().to_owned())]);
+}

@@ -39,7 +39,7 @@ use crate::{
 pub use discovery::*;
 pub use inhabitants::*;
 pub use layout::{
-    Barrier, Connection, Direction, Passage, Place, Room, RoomPlan, connections, construct,
+    Barrier, Connection, Direction, Passage, Place, Region, Room, RoomPlan, connections, construct,
 };
 use serde::{Deserialize, Serialize};
 
@@ -128,8 +128,7 @@ impl Reward {
 #[serde(deny_unknown_fields)]
 pub struct Offer {
     pub sites: Vec<String>,
-    pub featured: Option<String>,
-    pub mobile: bool,
+    pub inhabitants: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quest: Option<Box<Reward>>,
     pub level: u8,
@@ -140,6 +139,7 @@ pub struct Offer {
     pub threat: u8,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Expedition {
     findings: Vec<String>,
     pub opened: Vec<(usize, u8)>,
@@ -147,36 +147,23 @@ pub struct Expedition {
     prize_claimed: bool,
     pub company_percent: u16,
     pub luck_used: bool,
-    #[serde(default)]
     pub battles: u16,
-    #[serde(default)]
     pub used: u32,
-    #[serde(default)]
     pub trail: Vec<usize>,
-    #[serde(default)]
     pub earned: u32,
-    #[serde(default)]
     credited: Vec<(usize, u8)>,
-    #[serde(default)]
     pub lead: u16,
-    /// Set during a catalogue upgrade if the accepted bonus changed.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    agreed_bonus: Option<u16>,
     pub spec: Destination,
-    #[serde(default)]
     pub keys: Vec<Key>,
     pub rooms: Vec<Room>,
     pub position: usize,
 
-    #[serde(default)]
     pub encounter: Option<Box<Encounter>>,
-    #[serde(default)]
     pub groups: Vec<Group>,
     pub engaged: Option<usize>,
     pub paths: Vec<Connection>,
     pub activity: Vec<Activity>,
     pub(crate) reactions: Stream,
-    #[serde(default)]
     pub knowledge: Knowledge,
     pub gold: u32,
     pub saves: [u8; 2],
@@ -185,6 +172,63 @@ pub struct Expedition {
     checks: Stream,
 }
 impl Expedition {
+    fn start(
+        spec: Destination,
+        mut rooms: Vec<RoomPlan>,
+        family: Option<&Family>,
+        forces: Option<Forces<'_>>,
+        company_percent: u16,
+        packed_at_home: usize,
+        cleared: &[usize],
+    ) -> Result<Self, Error> {
+        let paths = connections(&rooms, family)?;
+        let mut root = Stream::new(spec.seed() ^ 0xc4b19635);
+        let spawns: Vec<_> = rooms
+            .iter_mut()
+            .enumerate()
+            .filter_map(|(i, r)| Some((i, r.enemy.take()?)))
+            .collect();
+        let mut run = Expedition {
+            findings: vec![],
+            opened: vec![],
+            prize_claimed: false,
+            company_percent,
+            luck_used: false,
+
+            battles: 0,
+            used: 0,
+            trail: vec![0],
+            earned: 0,
+            credited: vec![],
+            lead: 0,
+            spec,
+            keys: vec![],
+            rooms: rooms.into_iter().map(|r| r.room).collect(),
+            position: 0,
+
+            encounter: None,
+            paths,
+            groups: vec![],
+            engaged: None,
+            activity: vec![],
+            reactions: Stream::new(root.seed() ^ 0x1ac4),
+            knowledge: vec![],
+            gold: 0,
+            saves: [0; 2],
+            packed_at_home,
+            combat: root.fork(),
+            checks: root.fork(),
+        };
+        for (i, id) in spawns {
+            run.form_group(forces.ok_or(Error::InvalidDefinition)?, family, i, &id)?;
+            if cleared.contains(&i) {
+                let group = run.groups.last_mut().ok_or(Error::InvalidDefinition)?;
+                group.resolution = GroupResolution::Victory;
+                group.members.clear();
+            }
+        }
+        Ok(run)
+    }
     fn challenge(&self) -> crate::encounter::Challenge {
         crate::encounter::Challenge {
             level: self.spec.level(),
@@ -351,7 +395,7 @@ pub struct TreatmentOutcome {
     pub cure: bool,
 }
 impl Game {
-    pub const SAVE_VERSION: u32 = 17;
+    pub const SAVE_VERSION: u32 = 18;
     pub fn acting_companion(&self) -> Option<&Member> {
         let Context::Dungeon(r) = &self.context else {
             return None;
@@ -451,8 +495,11 @@ impl Game {
             1 => "Costs 1 resource point.".to_owned(),
             n => format!("Costs {n} resource points."),
         };
-        if !run.quest_complete() && run.relevant_force(&run.rooms[run.position], slot) {
-            effect.push_str(" No extra prize for forced work.")
+        if let Context::Dungeon(after) = &projected.context
+            && !run.forced_objective()
+            && after.forced_objective()
+        {
+            effect.push_str(" No extra prize or referral if you rely on force.")
         }
         if let Some(c) = lead.health.active(b) {
             effect.push_str(&format!(" {}. Attacks {:+}.", c.name, c.attack));
@@ -530,7 +577,7 @@ impl Game {
                     .iter()
                     .find(|d| d.id == o.id)
                     .ok_or(Error::InvalidDefinition)?;
-                if o.safe_loot(def, &run.keys) {
+                if let Some(verb) = o.safe_loot(def) {
                     room.gold = room
                         .gold
                         .checked_add(u16::from(o.reward))
@@ -540,18 +587,7 @@ impl Game {
                         events.push(Event::Pocketed(key))
                     }
                     o.collected = true;
-                    o.tried.push(Verb::Loot);
-                }
-                if o.open
-                    && !o.collected
-                    && def.kind == Kind::BookPage
-                    && !o.locked
-                    && o.hazard.is_none()
-                {
-                    let key = o.key.take().ok_or(Error::InvalidDefinition)?;
-                    run.keys.push(key.clone());
-                    o.collected = true;
-                    events.push(Event::Pocketed(key));
+                    o.tried.push(verb);
                 }
             }
         }
@@ -646,32 +682,6 @@ impl Game {
         *self = candidate;
         Ok(events)
     }
-    /// Finish an already decided battle at a validated save upgrade boundary.
-    /// Earlier saves could retain the encounter after a decisive counter on
-    /// re-entry. No further action, attack roll or simulated time is due.
-    pub fn resolve_pending_victory(&mut self, book: &Book) -> Result<Option<Event>, Error> {
-        let Context::Dungeon(run) = &self.context else {
-            return Ok(None);
-        };
-        let Some(battle) = &run.encounter else {
-            return Ok(None);
-        };
-        if battle.wiped() || battle.living().next().is_some() {
-            return Ok(None);
-        }
-        if !self.valid_world(book) || battle.foes.is_empty() {
-            return Err(Error::InvalidDefinition);
-        }
-        let mut candidate = self.clone();
-        let Context::Dungeon(run) = &mut candidate.context else {
-            return Err(Error::InvalidDefinition);
-        };
-        let victory = run.encounter.take().ok_or(Error::InvalidDefinition)?;
-        let event = candidate.victory(book, victory)?;
-        *self = candidate;
-        Ok(Some(event))
-    }
-
     fn victory(&mut self, book: &Book, battle: Box<Encounter>) -> Result<Event, Error> {
         let Context::Dungeon(run) = &mut self.context else {
             return Err(Error::Unavailable);
@@ -854,7 +864,6 @@ impl Game {
                     }
                     _ => spec.construct(book)?,
                 };
-                let paths = connections(&rooms, spec.definition(book))?;
                 let mut cleared = vec![];
                 if let Some(a) = spec.adventure(book) {
                     if let Some(id) = a.assignment {
@@ -892,53 +901,16 @@ impl Game {
                         }
                     }
                 }
-                let mut root = Stream::new(spec.seed() ^ 0xc4b19635);
-                let spawns: Vec<_> = rooms
-                    .iter_mut()
-                    .enumerate()
-                    .filter_map(|(i, r)| Some((i, r.enemy.take()?)))
-                    .collect();
-                let mut run = Expedition {
-                    agreed_bonus: None,
-                    findings: vec![],
-                    opened: vec![],
-                    prize_claimed: false,
-                    company_percent: Director::new(book)
-                        .company_percent(self.hero.level, self.company.as_ref()),
-                    luck_used: false,
-
-                    battles: 0,
-                    used: 0,
-                    trail: vec![0],
-                    earned: 0,
-                    credited: vec![],
-                    lead: 0,
+                let family = spec.definition(book);
+                let run = Expedition::start(
                     spec,
-                    keys: vec![],
-                    rooms: rooms.into_iter().map(|r| r.room).collect(),
-                    position: 0,
-
-                    encounter: None,
-                    paths,
-                    groups: vec![],
-                    engaged: None,
-                    activity: vec![],
-                    reactions: Stream::new(root.seed() ^ 0x1ac4),
-                    knowledge: vec![],
-                    gold: 0,
-                    saves: [0; 2],
-                    packed_at_home: self.pack.len(),
-                    combat: root.fork(),
-                    checks: root.fork(),
-                };
-                for (i, id) in spawns {
-                    run.place_group(book, i, &id)?;
-                    if cleared.contains(&i) {
-                        let group = run.groups.last_mut().ok_or(Error::InvalidDefinition)?;
-                        group.resolution = GroupResolution::Victory;
-                        group.members.clear();
-                    }
-                }
+                    rooms,
+                    family,
+                    Some(book.forces()),
+                    Director::new(book).company_percent(self.hero.level, self.company.as_ref()),
+                    self.pack.len(),
+                    &cleared,
+                )?;
                 self.context = Context::Dungeon(Box::new(run));
                 Ok((Event::Departed, 0))
             }
@@ -1048,8 +1020,6 @@ impl Game {
                 guard.resolution = GroupResolution::Peace;
                 guard.suspended = None;
                 guard.members.clear();
-                run.rooms[guard.home].gold = 0;
-                run.rooms[guard.home].tonic = None;
                 run.earned = run
                     .earned
                     .checked_add(u32::from(book.progression.encounter))
@@ -1078,47 +1048,19 @@ impl Game {
                 Ok((Event::Leading(name), 0))
             }
             (Context::Dungeon(run), Command::Walk(dir)) if run.encounter.is_none() => {
-                if !run.can_walk(dir) {
-                    return Err(Error::Unavailable);
-                }
-                let at = run
-                    .rooms
-                    .get(run.position)
-                    .ok_or(Error::InvalidDefinition)?
-                    .at
-                    .step(dir);
-
-                let position = run
-                    .rooms
-                    .iter()
-                    .position(|r| r.at == at)
+                let perception = std::iter::once(&self.hero)
+                    .chain(
+                        self.company
+                            .iter()
+                            .flat_map(|t| t.active().map(|m| &m.hero)),
+                    )
+                    .filter(|h| h.hp > 0)
+                    .try_fold(None, |best, scout| {
+                        Ok::<_, Error>(best.max(Some(book.guide.perception(scout)?)))
+                    })?
                     .ok_or(Error::Unavailable)?;
-
-                run.position = position;
-                if !run.trail.contains(&position) {
-                    run.trail.push(position)
-                }
-
-                let room = &mut run.rooms[position];
-                let revisit = room.visited;
-                if !room.visited {
-                    let mut perception = None;
-                    for scout in std::iter::once(&self.hero)
-                        .chain(
-                            self.company
-                                .iter()
-                                .flat_map(|t| t.active().map(|m| &m.hero)),
-                        )
-                        .filter(|h| h.hp > 0)
-                    {
-                        perception = perception.max(Some(book.guide.perception(scout)?));
-                    }
-                    room.observe(
-                        perception.ok_or(Error::Unavailable)?,
-                        run.spec.definition(book),
-                    );
-                }
-                room.visited = true;
+                let revisit = run.walk(dir, perception, run.spec.definition(book))?;
+                let room = &run.rooms[run.position];
                 if let Some(a) = run.spec.adventure(book)
                     && let Some(n) = a
                         .rooms
@@ -1201,7 +1143,14 @@ impl Game {
                     }
                     w.perform(&mut self.story, &mut self.gold, verb, out)?
                 } else {
-                    run.interact(book, lead, slot, verb, &help, &origin)?
+                    run.interact(
+                        book.field_rules(&run.spec),
+                        lead,
+                        slot,
+                        verb,
+                        &help,
+                        &origin,
+                    )?
                 };
                 // Field work already records a permanent decision. Only fixed
                 // objects need a separate cross-visit discovery receipt.

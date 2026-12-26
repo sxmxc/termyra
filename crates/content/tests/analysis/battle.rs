@@ -121,7 +121,7 @@ pub fn strike(g: &Game, b: &Book, area: bool) -> Option<(Command, u8, bool)> {
 }
 
 // Isolate contact from travel and prior attrition. Never used for adventure traces.
-fn contact(mut g: Game, b: &Book, keeper: bool) -> Option<Game> {
+fn contact(mut g: Game, b: &Book, elite: bool) -> Option<Game> {
     let Context::Dungeon(r) = &mut g.context else {
         return None;
     };
@@ -131,10 +131,19 @@ fn contact(mut g: Game, b: &Book, keeper: bool) -> Option<Game> {
         .find(|p| r.can_walk(p.dir))?
         .dir;
     let at = r.rooms[r.position].at.step(dir);
-    let lead = if keeper {
-        r.spec.boss(b)?.to_owned()
+    let lead = if elite {
+        r.spec
+            .definition(b)?
+            .inhabitants
+            .iter()
+            .find(|id| {
+                b.enemies
+                    .iter()
+                    .any(|e| &e.id == *id && e.rank == Rank::Elite)
+            })?
+            .clone()
     } else {
-        r.groups.iter().find(|g| !g.guardian)?.lead.clone()
+        r.groups.first()?.lead.clone()
     };
     let i = r.rooms.iter().position(|v| v.at == at)?;
     r.groups.clear();
@@ -146,12 +155,12 @@ fn contact(mut g: Game, b: &Book, keeper: bool) -> Option<Game> {
     Some(g)
 }
 pub fn compare(g: &Game, b: &Book, key: &Value, out: &mut Output) {
-    for keeper in [false, true] {
-        let start = contact(g.clone(), b, keeper);
+    for elite in [false, true] {
+        let start = contact(g.clone(), b, elite);
         for strategy in ["focused", "area", "tactical"] {
             for synergy in [false, true] {
                 let mut row = key.clone();
-                row["keeper"] = json!(keeper);
+                row["elite"] = json!(elite);
                 row["area"] = json!(strategy == "area");
                 row["strategy"] = json!(strategy);
                 row["profile"] = json!(if synergy { "synergy" } else { "starting" });
@@ -173,12 +182,12 @@ pub fn compare(g: &Game, b: &Book, key: &Value, out: &mut Output) {
                 let end = fight(state, b, strategy, &mut first);
                 let won = first["status"] == "win";
                 out.save(first);
-                if !keeper
+                if !elite
                     && won
                     && let Some(second) = contact(end, b, true)
                 {
                     row["strategy"] = json!(format!("{strategy}-followup"));
-                    row["keeper"] = json!(true);
+                    row["elite"] = json!(true);
                     fight(second, b, strategy, &mut row);
                     out.save(row);
                 }

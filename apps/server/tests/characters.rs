@@ -31,14 +31,29 @@ async fn store_with_slots(pool: &PgPool, realm: &str, slots: u8) -> Store {
         .execute(pool)
         .await
         .unwrap();
-    Store::load(
+    let mut tx = pool.begin().await.unwrap();
+    let store = Store::load(
+        &mut tx,
         pool.clone(),
         realm.into(),
         slots.try_into().unwrap(),
         game_content::load("../../content").unwrap(),
     )
     .await
-    .unwrap()
+    .unwrap();
+    tx.commit().await.unwrap();
+    store
+}
+
+async fn load_world(
+    pool: &PgPool,
+    realm: &str,
+    book: engine::adventure::Book,
+) -> Result<termyra_server::characters::play::World, Error> {
+    let mut tx = pool.begin().await?;
+    let world = termyra_server::characters::play::World::load(&mut tx, realm, book).await?;
+    tx.commit().await?;
+    Ok(world)
 }
 fn draft(store: &Store, name: &str) -> Draft {
     Draft {
@@ -346,9 +361,8 @@ async fn scoped_roster_and_live_suggestions(pool: PgPool) {
 #[sqlx::test(migrations = "../../migrations")]
 async fn expedition_resume(pool: PgPool) {
     use protocol::play::Move;
-    use termyra_server::characters::play::World;
     let s = store(&pool, "west").await;
-    let world = World::load(
+    let world = load_world(
         &pool,
         "west",
         game_content::load_play("../../content", s.catalog()).unwrap(),
@@ -384,7 +398,7 @@ async fn expedition_resume(pool: PgPool) {
     for good in &mut renamed.goods {
         good.description = text.into();
     }
-    let same = World::load(&pool, "west", renamed).await.unwrap();
+    let same = load_world(&pool, "west", renamed).await.unwrap();
     let mut relabeled = play(&first, &same, id, None).await.unwrap();
     assert_eq!(relabeled.location, "Edited sign");
     relabeled.location.clone_from(&home.location);
@@ -528,6 +542,9 @@ async fn expedition_resume(pool: PgPool) {
     let replace = "UPDATE play_states SET state=$1 WHERE realm='west' AND owner=1";
     for defect in [
         "missing group",
+        "extra gold",
+        "extra tonic",
+        "extra key",
         "altered attack",
         "orphaned lock",
         "floor",
@@ -537,6 +554,9 @@ async fn expedition_resume(pool: PgPool) {
         let mut damaged = saved.clone();
         let run = &mut damaged["context"]["Dungeon"];
         match defect {
+            "extra gold" => run["rooms"][0]["gold"] = u16::MAX.into(),
+            "extra tonic" => run["rooms"][0]["tonic"] = "rowan".into(),
+            "extra key" => run["keys"] = serde_json::json!(["Iron"]),
             "missing group" => {
                 run["groups"].as_array_mut().unwrap().pop();
             }
@@ -684,13 +704,13 @@ async fn expedition_resume(pool: PgPool) {
 async fn expedition_settlement(pool: PgPool) {
     use engine::adventure::{Command, Context, Event, Fate, Game};
     use protocol::play::Move;
-    use termyra_server::characters::{Status, play::World};
+    use termyra_server::characters::Status;
     for realm in ["west", "iron"] {
         let s = store(&pool, realm).await;
         let roster = s.for_account(1).unwrap();
         let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
         let session = roster.enter(id).await.unwrap();
-        let world = World::load(
+        let world = load_world(
             &pool,
             realm,
             game_content::load_play("../../content", s.catalog()).unwrap(),
@@ -718,21 +738,31 @@ async fn expedition_settlement(pool: PgPool) {
             *run = (0..200)
                 .find_map(|seed| {
                     let mut sample = Game::new(game.hero.clone(), seed, &book);
-                    let spec = &sample.board()?[0].spec;
-                    if !spec.requires_group(&spec.definition(&book)?.boss) {
-                        return None;
-                    }
-                    sample.apply(&book, Command::Depart(0)).ok()?;
+                    let id = sample
+                        .board()?
+                        .iter()
+                        .find(|o| {
+                            o.spec
+                                .inhabitants
+                                .iter()
+                                .any(|lead| o.spec.requires_group(lead))
+                        })?
+                        .id;
+                    sample.apply(&book, Command::Depart(id)).ok()?;
                     let Context::Dungeon(r) = sample.context else {
                         return None;
                     };
                     Some(r)
                 })
                 .unwrap();
-            let defeated = run.groups.iter_mut().find(|g| g.guardian).unwrap();
+            let defeated = run
+                .groups
+                .iter_mut()
+                .find(|g| run.spec.generated().unwrap().requires_group(&g.lead))
+                .unwrap();
             defeated.resolution = engine::adventure::GroupResolution::Victory;
             defeated.members.clear();
-            assert!(run.guardian_defeated());
+            assert!(run.quest_complete());
             run.gold = 7;
             game.pack.push("rowan".into());
             Move::Extract
@@ -789,14 +819,22 @@ async fn expedition_settlement(pool: PgPool) {
         let terminal:String=sqlx::query_scalar("SELECT initial_state::text FROM play_history WHERE realm=$1 AND owner=1 AND revision=2").bind(realm).fetch_one(&pool).await.unwrap();
         let snapshot: Game = serde_json::from_str(&terminal).unwrap();
         if realm == "west" {
-            assert_eq!((result.gold.as_str(), result.xp.as_str()), ("17", "50"));
-            assert_eq!(play(&session, &world, id, cmd).await.unwrap().gold, "17");
+            let Context::Dungeon(run) = &game.context else {
+                panic!()
+            };
+            let book = game_content::load_play("../../content", s.catalog()).unwrap();
+            let (base, bonus) = run.settlement_xp(&book, true).unwrap();
+            let reward = run.earned + base + bonus;
+            let gold = (game.gold + 7 + u64::from(run.spec.bounty())).to_string();
+            let xp = (game.xp + u64::from(reward)).to_string();
+            assert_eq!((&result.gold, &result.xp), (&gold, &xp));
+            assert_eq!(play(&session, &world, id, cmd).await.unwrap().gold, gold);
             assert_eq!(
                 play(&roster.enter(id).await.unwrap(), &world, id, None)
                     .await
                     .unwrap()
                     .xp,
-                "50"
+                xp
             );
             let next = roster.enter(id).await.unwrap();
             let protocol::play::PlayState::Tavern(home) = result.state else {
@@ -816,7 +854,7 @@ async fn expedition_settlement(pool: PgPool) {
             for _ in 0..2 {
                 let receipt = next.receipt(&world, id, "3", 0, 0).await.unwrap();
                 assert!(receipt.valid());
-                assert_eq!(receipt.xp, 50);
+                assert_eq!(receipt.xp, reward);
                 assert!(receipt.rows.iter().all(|r| r.receipt));
                 assert_eq!(receipt.rows[0].name, "Rowan cordial");
             }
@@ -868,12 +906,11 @@ async fn stage_expedition(pool: &PgPool, realm: &str, game: &engine::adventure::
 #[sqlx::test(migrations = "../../migrations")]
 async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
     use protocol::play::{Move, PlayState, Verb};
-    use termyra_server::characters::play::World;
     let s = store(&pool, "west").await;
     let roster = s.for_account(1).unwrap();
     let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
     let session = roster.enter(id).await.unwrap();
-    let world = World::load(
+    let world = load_world(
         &pool,
         "west",
         game_content::load_play("../../content", s.catalog()).unwrap(),
@@ -887,7 +924,7 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
     let mut game = load_expedition(&pool).await;
     let book = game_content::load_play("../../content", s.catalog()).unwrap();
     // Pick a generated site deterministically. Never replace an existing room's objects.
-    let (context, i, n) = (0..64)
+    let (context, i, n) = (0..512)
         .find_map(|seed| {
             let mut fixture = engine::adventure::Game::new(game.hero.clone(), seed, &book);
             fixture.company = game.company.clone();
@@ -898,6 +935,10 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
             let engine::adventure::Context::Dungeon(run) = &fixture.context else {
                 panic!()
             };
+            // Isolate discovery from patrols that could start combat after Search.
+            if !run.groups.is_empty() {
+                return None;
+            }
             let family = run.spec.definition(&book)?;
             let (i, n) = run.rooms.iter().enumerate().find_map(|(i, room)| {
                 room.objects
@@ -906,7 +947,7 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
                         family
                             .objects
                             .iter()
-                            .any(|d| d.id == o.id && d.kind == engine::adventure::Kind::Rubble)
+                            .any(|d| d.id == o.id && d.cache == Some(Verb::Move))
                     })
                     .map(|n| (i, n as u8))
             })?;
@@ -976,13 +1017,13 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
         }
         book
     };
-    let revised_world = World::load(&pool, "west", revised()).await.unwrap();
+    let revised_world = load_world(&pool, "west", revised()).await.unwrap();
     let resumed = play(&session, &revised_world, id, None).await.unwrap();
     assert!(resumed.description.contains("new inscription"));
     assert_eq!(saved, load_expedition(&pool).await);
     let mut incompatible = revised();
     incompatible.enemies[0].hp += 1;
-    assert!(World::load(&pool, "west", incompatible).await.is_err());
+    assert!(load_world(&pool, "west", incompatible).await.is_err());
     assert_eq!(saved, load_expedition(&pool).await);
     let new_session = roster.enter(id).await.unwrap();
     assert_eq!(
@@ -994,10 +1035,10 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
     extra.id = "unused_enemy".into();
     expanded.enemies.push(extra);
     expanded.market.upgrade += 1;
-    let expanded = World::load(&pool, "west", expanded).await.unwrap();
+    let expanded = load_world(&pool, "west", expanded).await.unwrap();
     play(&new_session, &expanded, id, None).await.unwrap();
     assert_eq!(saved, load_expedition(&pool).await);
-    assert!(World::load(&pool, "west", revised()).await.is_err());
+    assert!(load_world(&pool, "west", revised()).await.is_err());
     assert_eq!(
         sqlx::query_scalar::<_, i64>(
             "SELECT count(*) FROM play_history WHERE realm='west' AND owner=1"
@@ -1012,9 +1053,8 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
 #[sqlx::test(migrations = "../../migrations")]
 async fn expedition_inventory(pool: PgPool) {
     use protocol::play::{InventoryAction::*, Move};
-    use termyra_server::characters::play::World;
     let s = store(&pool, "west").await;
-    let world = World::load(
+    let world = load_world(
         &pool,
         "west",
         game_content::load_play("../../content", s.catalog()).unwrap(),
@@ -1071,9 +1111,8 @@ async fn expedition_merchant(pool: PgPool) {
         inventory::{InventoryAction, Trade},
         play::Move,
     };
-    use termyra_server::characters::play::World;
     let s = store(&pool, "west").await;
-    let world = World::load(
+    let world = load_world(
         &pool,
         "west",
         game_content::load_play("../../content", s.catalog()).unwrap(),
@@ -1126,10 +1165,9 @@ async fn expedition_merchant(pool: PgPool) {
 async fn expedition_company(pool: PgPool) {
     use engine::adventure::{Context, Direction};
     use protocol::play::{CompanyAction::*, Decision, Move, PlayState, Skill};
-    use termyra_server::characters::play::World;
     let s = store(&pool, "west").await;
     let book = game_content::load_play("../../content", s.catalog()).unwrap();
-    let world = World::load(
+    let world = load_world(
         &pool,
         "west",
         game_content::load_play("../../content", s.catalog()).unwrap(),
@@ -1217,22 +1255,9 @@ async fn expedition_company(pool: PgPool) {
     let at = run.rooms[0].at.step(direction);
     let room = run.rooms.iter().position(|r| r.at == at).unwrap();
     let family = run.spec.definition(&book).unwrap();
-    // Move an existing guardian to the exit, or arrange a matching lair.
-    run.groups.retain(|g| g.home != room);
-    if let Some(guardian) = run.groups.iter_mut().find(|g| g.guardian) {
-        guardian.location = room;
-    } else {
-        run.rooms[room].archetype.clone_from(&family.lair);
-        for p in run.paths.iter_mut().filter(|p| p.ends.contains(&room)) {
-            p.visible = !p.ends.iter().any(|&i| {
-                family
-                    .rooms
-                    .iter()
-                    .any(|r| r.id == run.rooms[i].archetype && r.obscured)
-            });
-        }
-        run.place_group(&book, room, &family.boss).unwrap();
-    }
+    // Arrange hostile contact at the first exit.
+    run.place_group(&book, room, &family.inhabitants[0])
+        .unwrap();
     save_expedition(&pool, &game).await;
     let mut view = play(&a, &world, id, Some((4, action))).await.unwrap();
     let second = roster.enter(id).await.unwrap();
@@ -1262,9 +1287,8 @@ async fn expedition_company(pool: PgPool) {
 #[sqlx::test(migrations = "../../migrations")]
 async fn expedition_advanced_sheets(pool: PgPool) {
     use protocol::{company::CompanyAction::*, play::Move};
-    use termyra_server::characters::play::World;
     let store = store(&pool, "west").await;
-    let world = World::load(
+    let world = load_world(
         &pool,
         "west",
         game_content::load_play("../../content", store.catalog()).unwrap(),
@@ -1346,10 +1370,9 @@ async fn expedition_advanced_sheets(pool: PgPool) {
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn expedition_incompatible_release_preserves_active_and_settled_states(pool: PgPool) {
-    use termyra_server::characters::play::World;
     let s = store(&pool, "west").await;
     let load = || game_content::load_play("../../content", s.catalog()).unwrap();
-    let world = World::load(&pool, "west", load()).await.unwrap();
+    let world = load_world(&pool, "west", load()).await.unwrap();
     let roster = s.for_account(1).unwrap();
     let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
     let session = roster.enter(id).await.unwrap();
@@ -1358,7 +1381,7 @@ async fn expedition_incompatible_release_preserves_active_and_settled_states(poo
     // Exercise catalogue rejection independently of the save-format constraint.
     for (release, active) in [(12, true), (12, false), (13, true), (13, false)] {
         let mut prior = serde_json::to_value(&game).unwrap();
-        // Schema 21 rejects an inconsistent save identity even before
+        // The schema rejects an inconsistent save identity even before
         // the catalogue check. Keep that independent guard in the test.
         let rejected=sqlx::query("UPDATE play_states SET state=jsonb_set(state,'{release}',to_jsonb($1::int)) WHERE realm='west'")
             .bind(release).execute(&pool).await.unwrap_err();
@@ -1388,7 +1411,7 @@ async fn expedition_incompatible_release_preserves_active_and_settled_states(poo
         .await
         .unwrap();
         assert!(matches!(
-            World::load(&pool, "west", load()).await,
+            load_world(&pool, "west", load()).await,
             Err(Error::Content(_))
         ));
         let unchanged: String =
@@ -1406,7 +1429,6 @@ async fn expedition_incompatible_release_preserves_active_and_settled_states(poo
 #[sqlx::test(migrations = "../../migrations")]
 async fn story_recovery_and_duplicate_settlement(pool: PgPool) {
     use protocol::play::Move::*;
-    use termyra_server::characters::play::World;
     let s = store(&pool, "west").await;
     let catalogue = || {
         let mut book = game_content::load_play("../../content", s.catalog()).unwrap();
@@ -1436,7 +1458,7 @@ async fn story_recovery_and_duplicate_settlement(pool: PgPool) {
         book.campaigns.clear();
         book
     };
-    let world = World::load(&pool, "west", catalogue()).await.unwrap();
+    let world = load_world(&pool, "west", catalogue()).await.unwrap();
     let roster = s.for_account(1).unwrap();
     let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
     let first = roster.enter(id).await.unwrap();
@@ -1457,7 +1479,7 @@ async fn story_recovery_and_duplicate_settlement(pool: PgPool) {
     );
     assert_eq!(before, load_expedition(&pool).await);
     drop(world);
-    let world = World::load(&pool, "west", catalogue()).await.unwrap();
+    let world = load_world(&pool, "west", catalogue()).await.unwrap();
     let resumed = roster.enter(id).await.unwrap();
     let scene = play(&resumed, &world, id, None).await.unwrap();
     assert_eq!(scene.location, "Pier");
@@ -1490,10 +1512,9 @@ async fn story_recovery_and_duplicate_settlement(pool: PgPool) {
 #[sqlx::test(migrations = "../../migrations")]
 async fn additive_dialogue_preserves_two_companies(pool: PgPool) {
     use protocol::play::Move::*;
-    use termyra_server::characters::play::World;
     let s = store(&pool, "west").await;
     let load = || game_content::load_play("../../content", s.catalog()).unwrap();
-    let world = World::load(&pool, "west", load()).await.unwrap();
+    let world = load_world(&pool, "west", load()).await.unwrap();
     let roster = s.for_account(1).unwrap();
     let first = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
     let other = s.for_account(2).unwrap();
@@ -1533,7 +1554,7 @@ async fn additive_dialogue_preserves_two_companies(pool: PgPool) {
             game_content::load_dialogue(&yaml).unwrap();
         b
     };
-    let updated = World::load(&pool, "west", extend("welcome")).await.unwrap();
+    let updated = load_world(&pool, "west", extend("welcome")).await.unwrap();
     for id in [first, second] {
         let session = (if id == first { &roster } else { &other })
             .enter(id)
@@ -1566,23 +1587,22 @@ async fn additive_dialogue_preserves_two_companies(pool: PgPool) {
     }
     assert_eq!(before, snapshot().await.unwrap());
     let mut invalid = extend("return");
-    World::load(&pool, "west", extend("return")).await.unwrap();
+    load_world(&pool, "west", extend("return")).await.unwrap();
     invalid.release.version += 1;
     assert!(matches!(
-        World::load(&pool, "west", invalid).await,
+        load_world(&pool, "west", invalid).await,
         Err(Error::Content(_))
     ));
-    assert!(World::load(&pool, "west", load()).await.is_err());
+    assert!(load_world(&pool, "west", load()).await.is_err());
     assert_eq!(before, snapshot().await.unwrap());
 }
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn reconnect_preserves_the_meal_quake_and_return(pool: PgPool) {
     use protocol::play::Move::*;
-    use termyra_server::characters::play::World;
     let s = store(&pool, "west").await;
     let book = game_content::load_play("../../content", s.catalog()).unwrap();
-    let world = World::load(&pool, "west", book).await.unwrap();
+    let world = load_world(&pool, "west", book).await.unwrap();
     let roster = s.for_account(1).unwrap();
     let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
     let mut session = roster.enter(id).await.unwrap();
@@ -1628,10 +1648,9 @@ async fn reconnect_preserves_the_meal_quake_and_return(pool: PgPool) {
 #[sqlx::test(migrations = "../../migrations")]
 async fn promised_contract_survives_concurrent_departure_and_catalogue_addition(pool: PgPool) {
     use protocol::play::{Move::*, PlayState};
-    use termyra_server::characters::play::World;
     let s = store(&pool, "west").await;
     let load = || game_content::load_play("../../content", s.catalog()).unwrap();
-    let world = World::load(&pool, "west", load()).await.unwrap();
+    let world = load_world(&pool, "west", load()).await.unwrap();
     let roster = s.for_account(1).unwrap();
     let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
     let session = roster.enter(id).await.unwrap();
@@ -1713,7 +1732,7 @@ async fn promised_contract_survives_concurrent_departure_and_catalogue_addition(
     expanded.requests.push(
         serde_json::from_str(r#"{"sites":["drugs"],"source":77,"request":"The dispensary needs supplies.","id":"supplies","skill":"investigation","task":"Collect the supplies.","ending":"Delivered.","all":[{"Collected":"shipment"}]}"#).unwrap()
     );
-    let world = World::load(&pool, "west", expanded).await.unwrap();
+    let world = load_world(&pool, "west", expanded).await.unwrap();
     let resumed = roster.enter(id).await.unwrap();
     assert!(matches!(
         play(&resumed, &world, id, None).await.unwrap().state,
@@ -1725,12 +1744,11 @@ async fn promised_contract_survives_concurrent_departure_and_catalogue_addition(
 #[sqlx::test(migrations = "../../migrations")]
 async fn roster_tracks_applied_growth_across_pages(pool: PgPool) {
     use protocol::{company::CompanyAction::Advance, play::Move};
-    use termyra_server::characters::play::World;
 
     let s = store_with_slots(&pool, "west", 10).await;
     let book = game_content::load_play("../../content", s.catalog()).unwrap();
     assert_eq!(book.classes.len(), 9);
-    let world = World::load(
+    let world = load_world(
         &pool,
         "west",
         game_content::load_play("../../content", s.catalog()).unwrap(),
@@ -1819,7 +1837,6 @@ async fn roster_tracks_applied_growth_across_pages(pool: PgPool) {
 async fn harvest_gate_and_additive_upgrade_preserve_saved_decisions(pool: PgPool) {
     use engine::adventure::Verb;
     use protocol::play::Move::*;
-    use termyra_server::characters::play::World;
     let s = store_with_slots(&pool, "west", 5).await;
     let catalogue = |requirement: &str, expanded: bool| {
         let mut b = game_content::load_play("../../content", s.catalog()).unwrap();
@@ -1832,7 +1849,7 @@ async fn harvest_gate_and_additive_upgrade_preserve_saved_decisions(pool: PgPool
             game_content::load_dialogue(&yaml).unwrap();
         b
     };
-    let old = World::load(&pool, "west", catalogue("outcome_69_1", false))
+    let old = load_world(&pool, "west", catalogue("outcome_69_1", false))
         .await
         .unwrap();
     let roster = s.for_account(1).unwrap();
@@ -2117,13 +2134,13 @@ async fn harvest_gate_and_additive_upgrade_preserve_saved_decisions(pool: PgPool
         .fetch_all(&pool)
     };
     let before = snapshot().await.unwrap();
-    let updated = World::load(&pool, "west", catalogue("outcome_69_1", true))
+    let updated = load_world(&pool, "west", catalogue("outcome_69_1", true))
         .await
         .unwrap();
     assert_eq!(before, snapshot().await.unwrap());
     for incompatible in ["outcome_68_1", "outcome_69_2"] {
         assert!(matches!(
-            World::load(&pool, "west", catalogue(incompatible, true)).await,
+            load_world(&pool, "west", catalogue(incompatible, true)).await,
             Err(Error::Content(_))
         ));
     }
@@ -2140,10 +2157,9 @@ async fn forged_stock_survives_restart_and_concurrent_purchase(pool: PgPool) {
         inventory::{InventoryAction, Trade},
         play::Move,
     };
-    use termyra_server::characters::play::World;
     let s = store(&pool, "west").await;
     let load = || game_content::load_play("../../content", s.catalog()).unwrap();
-    let world = World::load(&pool, "west", load()).await.unwrap();
+    let world = load_world(&pool, "west", load()).await.unwrap();
     let roster = s.for_account(1).unwrap();
     let id = roster.create(key(1), &draft(&s, "Indigo")).await.unwrap();
     let a = roster.enter(id).await.unwrap();
@@ -2166,7 +2182,7 @@ async fn forged_stock_survives_restart_and_concurrent_purchase(pool: PgPool) {
     }
     let before = load_expedition(&pool).await;
     let (piece, price) = &before.inventory.account.consignments[0];
-    let reopened = World::load(&pool, "west", load()).await.unwrap();
+    let reopened = load_world(&pool, "west", load()).await.unwrap();
     let b = roster.enter(id).await.unwrap();
     play(&b, &reopened, id, Some((2, Move::Extract)))
         .await
@@ -2192,5 +2208,74 @@ async fn forged_stock_survives_restart_and_concurrent_purchase(pool: PgPool) {
     assert_eq!(
         after.inventory.account.consignments,
         &before.inventory.account.consignments[1..]
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn current_save_validation_covers_every_actor_and_reader(pool: PgPool) {
+    use protocol::{company::CompanyAction::Hire, play::Move};
+    let store = store(&pool, "west").await;
+    let book = game_content::load_play("../../content", store.catalog()).unwrap();
+    let condition = book.guide.conditions.first().unwrap().id;
+    let world = load_world(&pool, "west", book).await.unwrap();
+    let roster = store.for_account(1).unwrap();
+    let id = roster.create(key(1), &draft(&store, "Riva")).await.unwrap();
+    let session = roster.enter(id).await.unwrap();
+    play(&session, &world, id, None).await.unwrap();
+    let page = session.company(&world, id, "0", 0).await.unwrap();
+    let hire = Move::Company(Hire(page.rows[0].key, page.fee));
+    play(&session, &world, id, Some((0, hire))).await.unwrap();
+
+    let original = load_expedition(&pool).await;
+    let invalid_version = engine::adventure::Game::SAVE_VERSION - 1;
+    let mut prior = serde_json::to_value(&original).unwrap();
+    prior["version"] = invalid_version.into();
+    assert!(serde_json::from_value::<engine::adventure::Game>(prior.clone()).is_err());
+    let rejected = sqlx::query("UPDATE play_states SET state=$1 WHERE realm='west'")
+        .bind(prior)
+        .execute(&pool)
+        .await
+        .unwrap_err();
+    assert_eq!(
+        rejected.as_database_error().and_then(|e| e.constraint()),
+        Some("play_states_state_check")
+    );
+    assert_eq!(original, load_expedition(&pool).await);
+
+    for actor in 0..3 {
+        for invalid in [Some((condition, 127)), Some((255, 0)), None] {
+            let mut damaged = original.clone();
+            let company = damaged.company.as_mut().unwrap();
+            let hero = match actor {
+                0 => &mut damaged.hero,
+                1 => &mut company.members[0].hero,
+                _ => &mut company.candidates[0].hero,
+            };
+            if invalid.is_none() {
+                hero.hp = hero.max_hp + 1;
+            } else {
+                hero.health.condition = invalid;
+            }
+            save_expedition(&pool, &damaged).await;
+            assert!(matches!(
+                play(&session, &world, id, Some((1, Move::Depart(0)))).await,
+                Err(Error::Content(_))
+            ));
+            assert!(matches!(
+                session.bag(&world, id, "1", 0, false).await,
+                Err(Error::Content(_))
+            ));
+            assert!(matches!(
+                roster.character(&world, id, None, None).await,
+                Err(Error::Content(_))
+            ));
+            assert_eq!(damaged, load_expedition(&pool).await);
+        }
+    }
+    save_expedition(&pool, &original).await;
+    let reentered = roster.enter(id).await.unwrap();
+    assert_eq!(
+        play(&reentered, &world, id, None).await.unwrap().revision,
+        "1"
     );
 }

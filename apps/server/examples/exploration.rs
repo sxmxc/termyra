@@ -41,10 +41,6 @@ fn main() {
             let mut queue = vec![0];
             while let Some(i) = queue.pop() {
                 let at = d.rooms[i].at;
-                if d.rooms[i].archetype == f.lair {
-                    known.remove(&i);
-                    continue;
-                }
                 d.rooms[i].visited = true;
                 d.groups.retain(|g| g.location != i);
                 d.rooms[i].gold = 0;
@@ -71,7 +67,10 @@ fn main() {
                     }
                     let def = f.objects.iter().find(|v| v.id == o.id).unwrap();
                     let command = |v| Command::Interact(j as u8, v);
-                    if large && def.kind == Kind::Lever && !scenes.contains_key("explore-map") {
+                    if large
+                        && def.passage == Some(Barrier::Hidden)
+                        && !scenes.contains_key("explore-map")
+                    {
                         scenes.insert(
                             "explore-hidden",
                             project(&book, &game, 31, &[], false).unwrap(),
@@ -85,7 +84,7 @@ fn main() {
                     if def
                         .technique
                         .as_ref()
-                        .is_some_and(|t| t.verb == Verb::Vent && t.skill == "medicine")
+                        .is_some_and(|t| t.verb == Verb::Vent && t.check.skill == "medicine")
                         && i != 0
                     {
                         let mut after = game.clone();
@@ -94,7 +93,9 @@ fn main() {
                             .entry("explore-complete")
                             .or_insert_with(|| project(&book, &after, 8, &log, false).unwrap());
                     }
-                    if let Some(t) = &def.technique {
+                    if let Some(t) = &def.technique
+                        && t.unavailable(&game.hero).is_none()
+                    {
                         let mut after = game.clone();
                         let log = after.apply(&book, command(t.verb)).unwrap();
                         let Event::Interaction(result) = &log[0] else {
@@ -109,7 +110,7 @@ fn main() {
                             .entry(label)
                             .or_insert_with(|| project(&book, &after, 9, &log, false).unwrap());
                     }
-                    if o.hazard.is_some() && def.kind == Kind::Rubble {
+                    if o.hazard.is_some() && def.cache == Some(Verb::Move) {
                         let mut after = game.clone();
                         let log = after.apply(&book, command(Verb::Move)).unwrap();
                         scenes

@@ -16,7 +16,7 @@ impl Site {
     /// groups contributes a single instance. Reject cycles before recursing.
     pub(super) fn include<'a>(
         &'a self,
-        b: &'a Book,
+        definitions: &'a [Site],
         sites: &mut Vec<&'a Site>,
         stack: &mut Vec<&'a str>,
     ) -> bool {
@@ -28,7 +28,11 @@ impl Site {
         }
         stack.push(&self.id);
         for id in &self.requires {
-            if !b.site(id).is_some_and(|dep| dep.include(b, sites, stack)) {
+            if !definitions
+                .iter()
+                .find(|s| &s.id == id)
+                .is_some_and(|dep| dep.include(definitions, sites, stack))
+            {
                 return false;
             }
         }
@@ -68,17 +72,19 @@ impl Request {
     pub(super) fn covers(&self, family: &str) -> bool {
         self.families.is_empty() || self.families.iter().any(|id| id == family)
     }
-    fn available(&self, offer: &Offer) -> bool {
+    pub(super) fn available(&self, offer: &Offer) -> bool {
         self.covers(&offer.family)
             && self.all.iter().chain(&self.any).all(|c| match c {
                 super::Condition::Peace(id) | super::Condition::Defeated(id) => {
-                    offer.featured.as_ref() == Some(id)
+                    offer.inhabitants.contains(id)
                 }
-                super::Condition::Cleared => offer.mobile,
+                super::Condition::DefeatedAll(ids) => {
+                    offer.inhabitants.iter().any(|id| ids.contains(id))
+                }
                 _ => true,
             })
     }
-    fn matches_sites(&self, sites: &[&Site]) -> bool {
+    pub(super) fn matches_sites(&self, sites: &[&Site]) -> bool {
         let starts_true = |c: &super::Condition| {
             matches!(c,super::Condition::Accessible(key) if
             sites.iter().flat_map(|s|&s.members).any(|m|m.key==*key && m.access.iter().any(|a|matches!(a,Access::Open))))
@@ -92,23 +98,23 @@ impl Request {
 impl Offer {
     /// The entrance, farthest room and up to two optional branches are
     /// reserved by geography. Each other room has at least six free slots.
-    fn draw_sites<'a>(&self, b: &'a Book, pinned: Option<&'a Site>) -> Vec<&'a Site> {
+    fn draw_sites<'a>(&self, definitions: &'a [Site], pinned: Option<&'a Site>) -> Vec<&'a Site> {
         let mut rng = Stream::new(self.seed ^ 0x3a4c);
         let count = 1 + rng.index(MAX_SITES);
         let mut chosen = Vec::new();
         if let Some(site) = pinned
-            && !site.include(b, &mut chosen, &mut Vec::new())
+            && !site.include(definitions, &mut chosen, &mut Vec::new())
         {
             return Vec::new();
         }
         while chosen.len() < count {
             let mut choices = Vec::new();
-            for site in &b.sites {
+            for site in definitions {
                 if !site.families.contains(&self.family) || chosen.iter().any(|s| s.id == site.id) {
                     continue;
                 }
                 let mut next = chosen.clone();
-                if site.include(b, &mut next, &mut Vec::new())
+                if site.include(definitions, &mut next, &mut Vec::new())
                     && (next.len() <= usize::from(self.size.saturating_sub(4))
                         || next.iter().map(|s| s.slots()).sum::<usize>() <= 6)
                 {
@@ -123,9 +129,9 @@ impl Offer {
         chosen
     }
 
-    pub fn populate_sites(&mut self, b: &Book) {
+    pub fn populate_sites(&mut self, sites: &[Site]) {
         self.sites = self
-            .draw_sites(b, None)
+            .draw_sites(sites, None)
             .into_iter()
             .map(|site| site.id.clone())
             .collect();
@@ -134,7 +140,7 @@ impl Offer {
     fn issue(&mut self, b: &Book, recent: &[String], source: Option<u32>, followup: bool) {
         self.quest = None;
         let mut rng = Stream::new(self.seed ^ 0xce83);
-        let mut sites = self.draw_sites(b, None);
+        let mut sites = self.draw_sites(&b.sites, None);
         let eligible = |r: &&Request| r.source == source && r.available(self);
         let mut requests: Vec<_> = b
             .requests
@@ -157,7 +163,7 @@ impl Offer {
                 })
                 .collect();
             if let Some(site) = rng.weighted(&pool, |s| usize::from(s.weight)) {
-                sites = self.draw_sites(b, Some(site));
+                sites = self.draw_sites(&b.sites, Some(site));
                 requests.extend(
                     b.requests
                         .iter()
@@ -214,9 +220,12 @@ impl Game {
                 .filter(|f| {
                     r.covers(&f.id)
                         && (r.sites.is_empty()
-                            || r.sites
-                                .iter()
-                                .any(|id| b.site(id).is_some_and(|s| s.families.contains(&f.id))))
+                            || r.sites.iter().any(|id| {
+                                b.sites
+                                    .iter()
+                                    .find(|site| &site.id == id)
+                                    .is_some_and(|s| s.families.contains(&f.id))
+                            }))
                 })
                 .collect();
             let mut rng = Stream::new(entries[0].spec.seed ^ (u64::from(id) << 32));
@@ -288,21 +297,22 @@ impl Director<'_> {
             }
         }
     }
-
+}
+impl Region<'_> {
     pub(in crate::adventure) fn place_sites(
         &self,
         s: &Offer,
         rooms: &mut [RoomPlan],
         far: usize,
     ) -> Result<(), Error> {
-        let b = self.0;
-        let f = s.definition(b).ok_or(Error::InvalidDefinition)?;
+        let b = self;
+        let f = self.family;
         let groups = if s.sites.is_empty() && !s.has_quest() {
-            s.draw_sites(b, None)
+            s.draw_sites(b.sites, None)
         } else {
             s.sites
                 .iter()
-                .map(|id| b.site(id))
+                .map(|id| b.sites.iter().find(|site| &site.id == id))
                 .collect::<Option<Vec<_>>>()
                 .ok_or(Error::InvalidDefinition)?
         };
@@ -338,6 +348,9 @@ impl Director<'_> {
         if path.len() < 2 {
             return Err(Error::InvalidDefinition);
         }
+        let window = b
+            .forces
+            .map_or(rooms.len(), |v| usize::from(v.settings.placement));
         let mut sites = Sites {
             rooms,
             pressure: distance
@@ -347,7 +360,7 @@ impl Director<'_> {
                 .collect(),
             path,
             rng: &mut rng,
-            window: usize::from(b.director.placement),
+            window,
         };
 
         let mut population = Stream::new(s.seed ^ 0xf163);
@@ -482,7 +495,7 @@ impl Sites<'_> {
                 .iter()
                 .any(|o| o.key.as_ref() == Some(key))
         }) {
-            let carrier = super::super::generation::key_carrier(f, self.rng)?;
+            let carrier = super::super::generation::place_key(f, self.rng)?;
             if self.rooms[0].objects.len() >= 8 {
                 return Err(Error::Limit);
             }
@@ -496,16 +509,20 @@ impl Sites<'_> {
         let existing = self.rooms[i].objects.iter().find(|o| {
             f.objects
                 .iter()
-                .any(|d| d.id == o.id && d.kind == Kind::Chest)
+                .any(|d| d.id == o.id && d.cache == Some(Verb::Open))
         });
         let avoid = existing
             .filter(|o| {
                 f.objects
                     .iter()
-                    .any(|d| d.kind == Kind::Chest && d.id != o.id)
+                    .any(|d| d.cache == Some(Verb::Open) && d.id != o.id)
             })
             .map(|o| o.id.as_str());
-        let mut chest = super::super::generation::feature(f, Kind::Chest, self.rng, avoid)?;
+        let mut chest = super::super::generation::feature(
+            f,
+            |d| d.cache == Some(Verb::Open) && Some(d.id.as_str()) != avoid,
+            self.rng,
+        )?;
         chest.locked = true;
         chest.requires = Some(key.clone());
         let slot = self.rooms[i].objects.len();

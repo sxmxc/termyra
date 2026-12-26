@@ -380,8 +380,8 @@ fn invalid_family_references_and_sizes() {
             "/0/exploration/cache_gold",
             json!([6, 2]),
         ),
-        ("play/families/mine.json", "/0/lair", json!("missing")),
-        ("play/families/warren.json", "/0/boss", json!("scout")),
+        ("play/features/mine.json", "/2/passage", json!("Open")),
+        ("play/features/warren.json", "/3/cache", json!("pray")),
         (
             "play/families/warren.json",
             "/0/rooms/1/features/0",
@@ -428,6 +428,16 @@ fn invalid_family_references_and_sizes() {
             json!("choke_gas"),
         ),
         ("play/features/crypt.json", "/1/aliases", json!(["\u{1b}"])),
+        (
+            "play/features/crypt.json",
+            "/5/technique/check/skill",
+            json!("unknown"),
+        ),
+        (
+            "play/features/glasshouse.json",
+            "/3/technique/treats",
+            json!(255),
+        ),
         (
             "play/sites/locations.json",
             "/0/requires/0",
@@ -625,9 +635,9 @@ fn authored_condition_treatment_training_and_enemy_overrides() {
     );
     let t = b.tonics.iter().find(|t| t.id == "brine").unwrap();
     let before = h.attack_bonus();
-    h.health.contract(&b, 1).unwrap();
+    h.health.contract(&b.guide, 1).unwrap();
     assert!(!t.usable(&h, c));
-    h.health.contract(&b, 2).unwrap();
+    h.health.contract(&b.guide, 2).unwrap();
     assert_eq!(h.attack_bonus(), before - 2);
     assert!(t.usable(&h, c));
     assert!(t.description(&b.guide).contains("Chill"));
@@ -683,10 +693,14 @@ fn reject_incompatible_dependencies_and_unbound_narration() {
         (
             "families/archive",
             "/0/parley/accepts",
-            json!(["ferry_bell"]),
+            json!([["ferry_bell", "consecrate"]]),
         ),
         ("families/archive", "/0/parley/place", json!("missing")),
-        ("families/archive", "/0/parley/accepts/0", json!("missing")),
+        (
+            "families/archive",
+            "/0/parley/accepts/0/0",
+            json!("missing"),
+        ),
         (
             "entities/people",
             "/0/observation/0",
@@ -720,10 +734,11 @@ fn author_without_new_dispatch() {
     // peaceful occupants so a pursuit cannot interrupt the interaction sequence.
     for family in ["mine", "crypt", "warren", "archive", "glasshouse"] {
         tree.edit(&format!("play/families/{family}.json"), |v| {
-            for p in v[0]["populations"].as_array_mut().unwrap() {
-                p["disposition"] = json!("Neutral");
-                p["hostile_to"] = json!([]);
-            }
+            v[0]["populations"] = json!([{
+                "id":"locals", "leads":v[0]["inhabitants"], "hostile_to":[],
+                "disposition":"Neutral", "hearing":0, "investigate":false,
+                "pursuit":0, "radius":0, "cautious":false
+            }]);
         });
     }
     tree.edit("play/families/mine.json", |v| {
@@ -744,7 +759,7 @@ fn author_without_new_dispatch() {
     });
     tree.edit("play/features/mine.json", |v| {
         for (n, x) in v.as_array_mut().unwrap().iter_mut().enumerate() {
-            if x["kind"] == "Chest" {
+            if x["cache"] == "open" {
                 x["id"] = json!(format!("locker_{}", x["id"].as_str().unwrap()));
                 x["name"] = json!(format!("Iron locker {n}"));
                 x["observation"] = json!("An iron locker stands on short legs.");
@@ -777,7 +792,11 @@ fn author_without_new_dispatch() {
     tree.edit("play/sites/locations.json", |v| {
         for site in v.as_array_mut().unwrap() {
             match site["id"].as_str().unwrap() {
-                "loading" => site["members"][0]["choose"] = json!(["schedule"]),
+                "signal" => site["members"][0]["choose"] = json!(["alarm_wire"]),
+                "loading" => {
+                    site["members"][0]["choose"] = json!(["schedule"]);
+                    site["members"][0]["access"] = json!(["Open"]);
+                }
                 "handlers" => {
                     site["members"][0]["choose"] = json!(["reeve"]);
                     site["members"][1]["choose"] = json!(["foal", "mare"]);

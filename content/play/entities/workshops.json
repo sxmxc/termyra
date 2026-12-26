@@ -21,15 +21,78 @@
     "investigate": {
       "skill": "perception",
       "dc": 14,
-      "success": "The crown is the right way round on the die. It’ll come out backwards on the coins.",
-      "failure": "The fine cuts run together. A look at the stamped coins might help."
+      "success": "The crown faces left on the die. A nick under the leftmost point catches your nail.",
+      "failure": "The smallest cuts are clogged with wax."
     }
   },
   {
     "id": "feed_card",
     "name": "feed card",
     "aliases": ["card", "instructions"],
-    "observation": ["A card tied to a sack of oats bears a sketch of a grey mare."],
-    "reading": "Mind the buckle. She shies at the clink of iron. Cup it in your hand and let her smell the oats."
+    "observation": ["A card tied to a sack of oats shows a buckle wrapped in wool."],
+    "reading": "Wrap the bells and buckles in wool. Let the team smell the oats before you touch a rein."
+  },
+  {
+    "id": "relief_guard",
+    "name": "relief guard",
+    "aliases": ["guard", "watchman", "night guard"],
+    "observation": ["A guard in a borrowed coat has rolled the sleeves up to her elbows."],
+    "dialogue": ["I can let the carts pass if the seal is good. Where’s the dispatch?"],
+    "after": ["The relief guard keeps the gate open with one boot."],
+    "persuade": {
+      "skill": "deception",
+      "dc": 11,
+      "success": "She nods at the carts. “Through you go.”",
+      "failure": "She shakes her head. “Fetch the dispatch.”"
+    }
+  },
+  {
+    "id": "groom_note",
+    "name": "groom’s note",
+    "aliases": ["note", "instructions"],
+    "observation": ["A strip of paper sticks out of an old nosebag."],
+    "reading": "Stuff wool in anything that rings. One team bolted at the jingle of my keys.",
+    "portable": true
+  },
+  {
+    "id": "proof_sheet",
+    "name": "proof sheet",
+    "aliases": ["sheet", "proof", "stamp"],
+    "observation": ["Two columns of crowns fill a sheet from the press."],
+    "reading": "Approve the coins on the left. Melt down the batch on the right.",
+    "investigate": {
+      "skill": "history",
+      "dc": 12,
+      "success": "The rejected crowns face right. Each bears a nick under the last point.",
+      "failure": "The sheet folds across the finest points of the crowns."
+    }
+  },
+  {
+    "id": "inspector",
+    "name": "inspector",
+    "aliases": [],
+    "observation": ["An inspector kneels to look under an empty cart."],
+    "dialogue": ["I want a description of the goods. I’ve already had three people claim them."],
+    "after": ["The inspector ticks off the last claim and shuts his book."],
+    "persuade": {
+      "skill": "persuasion",
+      "dc": 14,
+      "success": "He puts a tick by your name and waves the cart on.",
+      "failure": "He spits on his pencil. “What did the goods look like?”"
+    }
+  },
+  {
+    "id": "receiver",
+    "name": "receiver",
+    "aliases": [],
+    "observation": ["A woman in a carter’s coat locks the strongbox."],
+    "dialogue": ["I’ve a cart ready to go. Do you even know what we’re looking for?"],
+    "after": ["The receiver gives the driver a nod."],
+    "persuade": {
+      "skill": "deception",
+      "dc": 12,
+      "success": "“That’ll do.” She taps the driver on the shoulder.",
+      "failure": "“Tell me what it looks like. I’ve got all day.”"
+    }
   }
 ]

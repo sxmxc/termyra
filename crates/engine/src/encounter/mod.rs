@@ -83,16 +83,16 @@ impl Foe {
         e: &Enemy,
         level: u8,
         variant: Option<Variant>,
-        book: &Book,
+        forces: crate::adventure::Forces<'_>,
         challenge: Challenge,
         id: u16,
     ) -> Result<Self, Error> {
-        if !e.valid_formation() {
+        if !e.valid_formation() || !forces.difficulty.valid() {
             return Err(Error::InvalidDefinition);
         }
         let level = level.clamp(e.levels[0], e.levels[1]);
         let steps = i16::from(level - 1);
-        let d = &book.progression.difficulty;
+        let d = forces.difficulty;
         let mut maximum = e.hp + steps * i16::from(e.hp_tenths) / 10;
         if let Some(divisor) = e.company_divisor {
             maximum += (i32::from(maximum)
@@ -107,7 +107,7 @@ impl Foe {
             mends: 0,
             armor: e.ac
                 + steps / i16::from(d.armor_levels)
-                + i16::from(book.director.armored) * i16::from(variant == Some(Variant::Armored)),
+                + i16::from(forces.settings.armored) * i16::from(variant == Some(Variant::Armored)),
             attack: e.attack + steps / i16::from(d.attack_levels),
             damage_bonus: steps / i16::from(d.damage_levels),
             id,
@@ -255,7 +255,7 @@ impl Encounter {
             company_percent: 100,
             seed: rng.seed(),
         };
-        let roster = Self::form(room, lead, challenge, book, &[])?;
+        let roster = Self::form(room, lead, challenge, book.forces(), &[])?;
         Self::begin_formed(room, exit, roster, challenge, hero, book, rng, None, (0, 0))
     }
     /// Formations and variants are fixed before contact. This consumes no initiative or attack rolls.
@@ -263,13 +263,12 @@ impl Encounter {
         group_id: u8,
         lead: &Enemy,
         challenge: Challenge,
-        book: &Book,
+        director: crate::adventure::Forces<'_>,
         previous: &[Vec<String>],
     ) -> Result<Vec<Foe>, Error> {
         if !challenge.valid() {
             return Err(Error::InvalidDefinition);
         }
-        let director = crate::adventure::Director::new(book);
         let mut draw = challenge.formation_stream(group_id);
         director
             .group(lead, challenge, previous, &mut draw)?
@@ -280,7 +279,7 @@ impl Encounter {
                     e,
                     level,
                     director.variant(e, level, &mut draw),
-                    book,
+                    director,
                     challenge,
                     (i + 1) as u16,
                 )
@@ -452,7 +451,7 @@ impl Encounter {
         }
         self.serial = id;
         let initiative = rng.roll(Die::D20) + modifier(e.dexterity) + self.pressure;
-        let mut f = Foe::build(e, level, variant, book, self.challenge, id)?;
+        let mut f = Foe::build(e, level, variant, book.forces(), self.challenge, id)?;
         f.initiative = initiative;
         f.ready = ready;
         if self.foes.len() < Self::MAX_FOES {

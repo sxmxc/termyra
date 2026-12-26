@@ -7,7 +7,7 @@
     "patrol": 6,
     "cache": 26,
     "assignment": 12,
-    "guardian": 48,
+    "elite": 48,
     "threat": 5,
     "thresholds": [35, 85, 112, 130],
     "unique": 90,

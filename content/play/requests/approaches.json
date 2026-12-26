@@ -2,7 +2,7 @@
   {
     "id": "mine_approach",
     "families": ["mine"],
-    "request": "Another shift lost to the Deep Borer. We need the drill pit back.",
+    "request": "The Deep Borer broke through again. We’ve lost two shifts already.",
     "task": "Defeat the Deep Borer.",
     "ending": "The miners light their lamps and head back down.",
     "skill": "survival",
@@ -11,9 +11,9 @@
   {
     "id": "crypt_approach",
     "families": ["crypt"],
-    "request": "The mourners need a safe way to the graves.",
+    "request": "The mourners want the Bell Widow gone, or a map for their guides.",
     "task": "Defeat the Bell Widow or return to the entrance with at most one room unvisited.",
-    "ending": "At dusk the mourners make their way inside.",
+    "ending": "The guides gather round the fire to hear your report.",
     "skill": "religion",
     "any": [{"Defeated": "widow"}, {"Survey": 1}]
   },
@@ -24,7 +24,7 @@
     "task": "Defeat the Scrapfang Chief or defeat every patrol.",
     "ending": "The road opens to carts again.",
     "skill": "stealth",
-    "any": [{"Defeated": "chief"}, "Cleared"]
+    "any": [{"Defeated": "chief"}, {"DefeatedAll": ["piper", "scout", "cook", "slinger", "shield", "brute", "hexer", "captain", "pantry_watch", "rat"]}]
   },
   {
     "id": "glasshouse_approach",

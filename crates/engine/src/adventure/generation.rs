@@ -47,13 +47,13 @@ pub(super) fn grow(n: usize, rng: &mut Stream) -> Result<Vec<Place>, Error> {
 }
 
 type Graph = Vec<Vec<usize>>;
-fn distances(edges: &Graph) -> Vec<usize> {
+fn distances(edges: &Graph, blocked: Option<usize>) -> Vec<usize> {
     let mut distance = vec![usize::MAX; edges.len()];
     distance[0] = 0;
     let mut queue = VecDeque::from([0]);
     while let Some(i) = queue.pop_front() {
         for &j in &edges[i] {
-            if distance[j] == usize::MAX {
+            if distance[j] == usize::MAX && Some(j) != blocked {
                 distance[j] = distance[i] + 1;
                 queue.push_back(j)
             }
@@ -88,7 +88,7 @@ fn connect(places: &[Place], rules: &Environment, rng: &mut Stream) -> Result<Gr
         }
         graph[i].push(j);
         graph[j].push(i);
-        if distances(&graph).into_iter().max().unwrap_or(0) < minimum {
+        if distances(&graph, None).into_iter().max().unwrap_or(0) < minimum {
             graph[i].pop();
             graph[j].pop();
         }
@@ -98,9 +98,9 @@ fn connect(places: &[Place], rules: &Environment, rng: &mut Stream) -> Result<Gr
 
 /// Split a shortest route at a seeded stair, then attach side branches to
 /// their nearest route room. Cross-floor shortcuts cannot bypass the stair.
-fn floors(graph: &mut Graph, dist: &[usize], boss: usize, seed: u64) -> Result<Vec<bool>, Error> {
-    let mut spine = vec![boss];
-    let mut at = boss;
+fn floors(graph: &mut Graph, dist: &[usize], far: usize, seed: u64) -> Result<Vec<bool>, Error> {
+    let mut spine = vec![far];
+    let mut at = far;
     while at != 0 {
         at = *graph[at]
             .iter()
@@ -140,72 +140,60 @@ fn floors(graph: &mut Graph, dist: &[usize], boss: usize, seed: u64) -> Result<V
 
 pub(super) fn feature(
     f: &Family,
-    kind: Kind,
+    eligible: impl Fn(&FeatureDefinition) -> bool,
     rng: &mut Stream,
-    avoid: Option<&str>,
 ) -> Result<Object, Error> {
-    let mut candidates: Vec<_> = f
-        .objects
-        .iter()
-        .filter(|d| d.kind == kind && Some(d.id.as_str()) != avoid)
-        .collect();
+    let mut candidates: Vec<_> = f.objects.iter().filter(|d| eligible(d)).collect();
     let def = choose(&mut candidates, rng).ok_or(Error::InvalidDefinition)?;
     Ok(Object {
         id: def.id.clone(),
         ..Default::default()
     })
 }
-pub(super) fn key_carrier(f: &Family, rng: &mut Stream) -> Result<Object, Error> {
-    let kind = if f.objects.iter().any(|d| d.kind == Kind::BookPage) {
-        Kind::BookPage
-    } else {
-        Kind::Chest
-    };
-    let mut carrier = feature(f, kind, rng, None)?;
-    carrier.key = Some(f.exploration.key.clone());
-    Ok(carrier)
+
+pub(super) fn place_key(f: &Family, rng: &mut Stream) -> Result<Object, Error> {
+    if f.exploration.key.is_empty() {
+        return Err(Error::InvalidDefinition);
+    }
+    let mut source = feature(f, |d| d.key_source, rng)?;
+    source.key = Some(f.exploration.key.clone());
+    Ok(source)
 }
 
 pub(super) fn populate(
-    book: &Book,
+    book: Region<'_>,
     spec: &Offer,
     places: &[Place],
     map_seed: u64,
 ) -> Result<Vec<RoomPlan>, Error> {
     let n = places.len();
-    let f = spec.definition(book).ok_or(Error::InvalidDefinition)?;
+    let f = book.family;
     let rules = &f.exploration;
     if n != usize::from(spec.size)
         || !(5..=22).contains(&n)
         || !(1..=20).contains(&spec.level)
         || spec.threat > 5
         || !f.names.contains(&spec.name)
-        || book.tonics.is_empty()
-        || !f.boss.is_empty() && !book.enemies.iter().any(|e| e.id == f.boss)
+        || rules.cache_gold[0] > rules.cache_gold[1]
     {
         return Err(Error::InvalidDefinition);
     }
     let mut root = Stream::new(map_seed);
     let (mut topology, mut flavor, mut encounters, mut loot) =
         (root.fork(), root.fork(), root.fork(), root.fork());
-    let guardian = spec.featured.as_ref() == Some(&f.boss);
     let mut graph = connect(places, rules, &mut topology)?;
-    let dist = distances(&graph);
-    let boss = (1..n)
+    let dist = distances(&graph, None);
+    let far = (1..n)
         .max_by_key(|&i| dist[i])
         .ok_or(Error::InvalidDefinition)?;
     let lower = if f.lower_floor {
-        floors(&mut graph, &dist, boss, map_seed)?
+        floors(&mut graph, &dist, far, map_seed)?
     } else {
         vec![false; n]
     };
-    let dist = distances(&graph);
+    let dist = distances(&graph, None);
     let mut rooms: Vec<RoomPlan> = Vec::with_capacity(n);
-    let templates: Vec<_> = f
-        .rooms
-        .iter()
-        .filter(|t| t.id != f.entry && t.id != f.lair)
-        .collect();
+    let templates: Vec<_> = f.rooms.iter().filter(|t| t.id != f.entry).collect();
     let mut pool = templates.clone();
     for (i, &at) in places.iter().enumerate() {
         let links = graph[i]
@@ -223,8 +211,6 @@ pub(super) fn populate(
             .collect::<Result<Vec<_>, Error>>()?;
         let archetype = if i == 0 {
             f.entry.clone()
-        } else if i == boss && guardian && !f.lair.is_empty() {
-            f.lair.clone()
         } else {
             if pool.is_empty() {
                 pool.clone_from(&templates)
@@ -249,7 +235,7 @@ pub(super) fn populate(
                 .clone()
         };
         rooms.push(RoomPlan {
-            enemy: (i == boss).then(|| spec.featured.clone()).flatten(),
+            enemy: None,
             links: Some(links),
             room: Room {
                 lower: lower[i],
@@ -267,17 +253,19 @@ pub(super) fn populate(
     }
     // Place linked features on open routes. No particular floor, feature kind
     // or reason for entry is required to use them.
-    if let Some(rule) = &f.parley
-        && spec.featured.as_ref() == Some(&rule.lead)
-    {
-        let mut available: Vec<_> = (0..n).filter(|&i| i != boss).collect();
+    let parley = f
+        .parley
+        .as_ref()
+        .filter(|rule| spec.inhabitants.contains(&rule.lead));
+    if let Some(rule) = parley {
+        let mut available: Vec<_> = (0..n).filter(|&i| i != far).collect();
         available.sort_by_key(|&i| dist[i]);
         let place = available.pop().ok_or(Error::InvalidDefinition)?;
         rooms[place].objects.push(Object {
             id: rule.place.clone(),
             ..Default::default()
         });
-        for id in &rule.accepts {
+        for (id, _) in &rule.accepts {
             let def = f
                 .objects
                 .iter()
@@ -285,8 +273,7 @@ pub(super) fn populate(
                 .ok_or(Error::InvalidDefinition)?;
             let room = choose(&mut available, &mut topology).ok_or(Error::InvalidDefinition)?;
             rooms[room].objects.push(Object {
-                id: id.clone(),
-                key: (def.kind == Kind::BookPage).then(|| rules.key.clone()),
+                id: def.id.clone(),
                 ..Default::default()
             });
         }
@@ -298,7 +285,7 @@ pub(super) fn populate(
             .any(|o| o.id == side.feature)
     {
         let available: Vec<_> = (0..n)
-            .filter(|&i| i != boss && rooms[i].objects.is_empty())
+            .filter(|&i| i != far && rooms[i].objects.is_empty())
             .collect();
         let i = topology.weighted(&available, |_| 1).copied().unwrap_or(0);
         rooms[i].objects.push(Object {
@@ -307,15 +294,13 @@ pub(super) fn populate(
         });
     }
     let mut leaves: Vec<_> = (1..n)
-        .filter(|&i| {
-            i != boss && rooms[i].objects.is_empty() && graph[i].len() == 1 && dist[i] >= 2
-        })
+        .filter(|&i| i != far && rooms[i].objects.is_empty() && graph[i].len() == 1 && dist[i] >= 2)
         .collect();
 
     let mut optional = vec![];
-    for (chance, barrier, kind) in [
-        (rules.gate, Barrier::Locked, Kind::Gate),
-        (rules.secret, Barrier::Hidden, Kind::Lever),
+    for (chance, barrier) in [
+        (rules.gate, Barrier::Locked),
+        (rules.secret, Barrier::Hidden),
     ] {
         if topology.index(100) >= usize::from(chance) {
             continue;
@@ -336,47 +321,35 @@ pub(super) fn populate(
                 .ok_or(Error::InvalidDefinition)?;
             edge.barrier = barrier;
         }
-        let mut door = feature(f, kind, &mut flavor, None)?;
+        let mut door = feature(f, |d| d.passage == Some(barrier), &mut flavor)?;
         door.passage_to = Some(leaf);
-        door.locked = kind == Kind::Gate;
+        door.locked = barrier == Barrier::Locked;
         door.requires = door.locked.then_some(rules.key.clone());
         rooms[parent].objects.push(door);
         optional.push(leaf);
     }
-    // Keep a reachable key on the open graph. A locked cache may share it.
-    let mut open: Vec<_> = (1..n)
-        .filter(|i| *i != boss && !optional.contains(i) && rooms[*i].objects.len() < 2)
-        .collect();
-    let locked = rooms.iter().any(|r| r.objects.iter().any(|o| o.locked));
-    let mut key = rooms
-        .iter()
-        .flat_map(|r| &r.objects)
-        .any(|o| o.key.is_some());
-    if !key
-        && (locked || loot.index(2) == 0)
-        && (locked || f.objects.iter().any(|d| d.kind == Kind::BookPage))
-        && let Some(i) = choose(&mut open, &mut loot)
-    {
-        rooms[i].objects.push(key_carrier(f, &mut flavor)?);
-        key = true;
-    }
-    if locked && !key {
-        return Err(Error::InvalidDefinition);
-    }
-    let mut guards: Vec<_> = (1..n)
-        .filter(|i| *i != boss && !optional.contains(i))
-        .collect();
-    let count = if spec.mobile && !f.inhabitants.is_empty() {
-        (1 + usize::from(spec.threat) + (n - 5) / 8)
-            .saturating_sub(usize::from(spec.featured.is_some() && !guardian))
-    } else {
-        0
-    };
-    for _ in 0..count {
+    let locks = !rules.key.is_empty() && f.objects.iter().any(|d| d.key_source);
+    let mut guards: Vec<_> = (1..n).filter(|i| !optional.contains(i)).collect();
+    // Place a potential negotiating party first. Its presence must not cut
+    // off the meeting place or the evidence needed to reach an agreement.
+    let mut leads: Vec<_> = spec.inhabitants.iter().collect();
+    leads.sort_by_key(|id| !parley.is_some_and(|rule| rule.lead == **id));
+    for id in leads {
         // Avoid converging on the entrance. Shelter and junctions attract occupants.
         let indices: Vec<_> = (0..guards.len()).collect();
         let Some(&slot) = encounters.weighted(&indices, |&slot| {
             let i = guards[slot];
+            if let Some(rule) = parley.filter(|p| &p.lead == id) {
+                let distances = distances(&graph, Some(i));
+                if rooms.iter().enumerate().any(|(j, r)| {
+                    distances[j] == usize::MAX
+                        && r.objects
+                            .iter()
+                            .any(|o| rule.place == o.id || rule.action(&o.id).is_some())
+                }) {
+                    return 0;
+                }
+            }
             let adjacent = graph[i].iter().any(|&j| rooms[j].enemy.is_some());
             let shelter = f
                 .rooms
@@ -388,34 +361,14 @@ pub(super) fn populate(
                 3 + usize::from(shelter) * 3 + usize::from(graph[i].len() > 2)
             }
         }) else {
-            break;
+            return Err(Error::InvalidDefinition);
         };
         let i = guards.swap_remove(slot);
-        let id = Director::new(book).inhabitant(
-            spec,
-            f,
-            &mut encounters,
-            |id| {
-                rooms
-                    .iter()
-                    .filter(|r| r.enemy.as_deref() == Some(id))
-                    .count()
-            },
-            |id| {
-                graph[i]
-                    .iter()
-                    .any(|&j| rooms[j].enemy.as_deref() == Some(id))
-            },
-        )?;
-        rooms[i].enemy = Some(id);
+        rooms[i].enemy = Some(id.clone());
     }
     let mut used = std::collections::BTreeSet::new();
     for (i, room) in rooms.iter_mut().enumerate().skip(1) {
-        if (i == boss && guardian)
-            || optional.contains(&i)
-            || room.objects.len() >= 2
-            || flavor.index(5) == 0
-        {
+        if optional.contains(&i) || room.objects.len() >= 2 || flavor.index(5) == 0 {
             continue;
         }
         let template = f
@@ -427,16 +380,12 @@ pub(super) fn populate(
             .objects
             .iter()
             .filter(|d| {
-                matches!(
-                    d.kind,
-                    Kind::Clue | Kind::Rubble | Kind::Chest | Kind::Shrine
-                ) && !f
-                    .parley
-                    .as_ref()
-                    .is_some_and(|rule| rule.place == d.id || rule.accepts.contains(&d.id))
+                d.freestanding()
+                    && !parley
+                        .is_some_and(|rule| rule.place == d.id || rule.action(&d.id).is_some())
                     && f.relief.as_ref().is_none_or(|side| d.id != side.feature)
                     && !room.objects.iter().any(|o| o.id == d.id)
-                    && (d.kind == Kind::Chest || !used.contains(&d.id))
+                    && (d.cache == Some(Verb::Open) || !used.contains(&d.id))
             })
             .collect();
         let Some(&d) = flavor.weighted(&choices, |d| {
@@ -451,7 +400,7 @@ pub(super) fn populate(
             continue;
         };
         used.insert(&d.id);
-        let locked = d.kind == Kind::Chest && key && loot.index(2) == 0;
+        let locked = d.cache == Some(Verb::Open) && locks && loot.index(4) == 0;
         room.objects.push(Object {
             id: d.id.clone(),
             locked,
@@ -459,41 +408,58 @@ pub(super) fn populate(
             ..Default::default()
         });
     }
-    for &i in &optional {
-        let chest = feature(
-            f,
-            if f.objects.iter().any(|d| d.kind == Kind::Chest) {
-                Kind::Chest
-            } else {
-                Kind::Rubble
-            },
-            &mut flavor,
-            None,
-        )?;
-        if loot.index(3) == 0 && f.objects.iter().filter(|d| d.kind == Kind::Chest).count() > 1 {
-            rooms[i]
-                .objects
-                .push(feature(f, Kind::Chest, &mut flavor, Some(&chest.id))?)
-        }
-        rooms[i].objects.push(chest)
+    // Add exactly one matching source on a reachable route when a lock exists.
+    if rooms.iter().any(|r| r.objects.iter().any(|o| o.locked)) {
+        let source = place_key(f, &mut flavor)?;
+        let mut open: Vec<_> = (1..n)
+            .filter(|i| {
+                *i != far
+                    && !optional.contains(i)
+                    && !rooms[*i].objects.iter().any(|o| o.id == source.id)
+            })
+            .collect();
+        let i = choose(&mut open, &mut loot).unwrap_or(0);
+        rooms[i].objects.push(source);
     }
+    for &i in &optional {
+        let mut caches: Vec<_> = f.objects.iter().filter(|d| d.cache.is_some()).collect();
+        let count = if loot.index(3) == 0 { 2 } else { 1 };
+        for _ in 0..count {
+            if let Some(d) = choose(&mut caches, &mut flavor) {
+                rooms[i].objects.push(Object {
+                    id: d.id.clone(),
+                    ..Default::default()
+                });
+            }
+        }
+    }
+    // Stock all caches together, including those introduced by site access rules.
+    book.place_sites(spec, &mut rooms, far)?;
     for (i, room) in rooms.iter_mut().enumerate() {
-        if room.enemy.is_some() && dist[i] > 1 {
+        if rules.stock_inhabited && room.enemy.is_some() && dist[i] > 1 {
             room.gold = 1 + loot.index(5) as u16;
-            if i == boss || loot.index(2) == 0 {
+            if !book.tonics.is_empty() && loot.index(2) == 0 {
                 room.tonic = Some(book.tonics[loot.index(book.tonics.len())].id.clone())
             }
         }
         let guarded = room.enemy.is_some();
         for obj in &mut room.objects {
+            if obj.state.is_some() {
+                continue;
+            }
             let def = f
                 .objects
                 .iter()
                 .find(|d| d.id == obj.id)
                 .ok_or(Error::InvalidDefinition)?;
-            if matches!(def.kind, Kind::Chest | Kind::Rubble) {
+            if def.gold {
                 let [low, high] = rules.cache_gold;
-                obj.reward = low + loot.index(usize::from(high - low + 1)) as u8;
+                if low == 0 || low > high {
+                    return Err(Error::InvalidDefinition);
+                }
+                obj.reward = low + loot.index(usize::from(high - low) + 1) as u8;
+            }
+            if def.cache.is_some() {
                 // Short unguarded routes always involve a hazard or a check.
                 if !rules.traps.is_empty()
                     && ((dist[i] <= 2 && !guarded)
@@ -504,6 +470,5 @@ pub(super) fn populate(
             }
         }
     }
-    Director::new(book).place_sites(spec, &mut rooms, boss)?;
     Ok(rooms)
 }

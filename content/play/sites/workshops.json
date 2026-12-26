@@ -5,7 +5,7 @@
     "weight": 6,
     "requires": ["letters"],
     "members": [
-      {"key": "gate_watch", "choose": ["night_guard"], "support": {"Collected": "shipment"}}
+      {"key": "gate_watch", "choose": ["night_guard", "relief_guard"], "support": {"Collected": "shipment"}}
     ]
   },
   {
@@ -14,14 +14,14 @@
     "weight": 5,
     "requires": ["coins"],
     "members": [
-      {"key": "tool", "choose": ["trial_die"], "support": {"Examined": "trace"}}
+      {"key": "tool", "choose": ["trial_die", "proof_sheet"], "support": {"Examined": "trace"}}
     ]
   },
   {
     "id": "stables",
     "families": ["warren", "mine", "glasshouse", "archive", "crypt"],
     "weight": 4,
-    "members": [{"key": "tack", "choose": ["feed_card"]}]
+    "members": [{"key": "tack", "choose": ["feed_card", "groom_note"]}]
   },
   {
     "id": "stray_team",
@@ -29,7 +29,25 @@
     "weight": 6,
     "requires": ["stables"],
     "members": [
-      {"key": "traveller", "choose": ["mare"], "needs_help": true, "support": {"Read": "tack"}}
+      {"key": "traveller", "choose": ["mare", "mule"], "needs_help": true, "support": {"Read": "tack"}}
+    ]
+  },
+  {
+    "id": "hitching_rail",
+    "families": ["warren", "mine", "glasshouse", "archive", "crypt"],
+    "weight": 4,
+    "requires": ["stables"],
+    "members": [
+      {"key": "risk", "choose": ["alarm_wire", "bell_frame"], "support": {"Read": "tack"}}
+    ]
+  },
+  {
+    "id": "inspection",
+    "families": ["mine", "archive", "warren", "crypt", "glasshouse"],
+    "weight": 3,
+    "requires": ["goods"],
+    "members": [
+      {"key": "gate_watch", "choose": ["inspector", "receiver"], "support": {"Examined": "shipment"}}
     ]
   }
 ]

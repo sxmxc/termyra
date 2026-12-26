@@ -7,8 +7,8 @@
       "The Sunk Registry",
       "Tide Library"
     ],
-    "boss": "notary",
     "inhabitants": [
+      "notary",
       "redactor",
       "rat",
       "sentry",
@@ -21,6 +21,7 @@
       "fry"
     ],
     "objects": [
+      "iron_key",
       "debt_writ",
       "roller_lever",
       "iron_gate",
@@ -228,13 +229,13 @@
       }
     ],
     "entry": "sluice",
-    "lair": "court_of_debts",
     "passage": "A rack swings back on iron rollers.",
     "exploration": {
       "loops": 37,
       "secret": 63,
       "gate": 35,
       "key": "Iron",
+      "stock_inhabited": true,
       "cache_gold": [
         2,
         7
@@ -348,11 +349,11 @@
       "lead": "notary",
       "place": "tide_altar",
       "accepts": [
-        "debt_writ",
-        "ferry_bell"
+        ["debt_writ", "read"],
+        ["ferry_bell", "consecrate"]
       ],
       "hint": "Read the debt writ or help the Boatmen at the ferry bell.",
-      "ready": "Parley at the Tide altar outside combat. The Notary keeps the treasure.",
+      "ready": "Parley at the Tide altar outside combat.",
       "result": "The Notary strikes the debt from the register. The drowned sweep out to sea."
     }
   }

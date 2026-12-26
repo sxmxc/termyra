@@ -28,19 +28,25 @@ impl Expedition {
                 .and_then(|o| o.state.as_ref())
                 .is_some_and(|t| t.helped == Some(true))
     }
-    fn related_name<'a>(&self, b: &'a Book, r: &Room, s: &State) -> Option<&'a str> {
+    fn related_name<'a>(&self, b: FieldRules<'a>, r: &Room, s: &State) -> Option<&'a str> {
         let n = s.subject.or(s.source)?;
         let id = &r.objects.get(usize::from(n))?.id;
         b.entity(id).map(|d| d.name.as_str()).or_else(|| {
-            self.spec
-                .definition(b)?
+            b.family?
                 .objects
                 .iter()
                 .find(|d| &d.id == id)
                 .map(|d| d.name.as_str())
         })
     }
-    fn dialogue(&self, b: &Book, r: &Room, s: &State, d: &Entity, slot: usize) -> Option<String> {
+    fn dialogue(
+        &self,
+        b: FieldRules<'_>,
+        r: &Room,
+        s: &State,
+        d: &Entity,
+        slot: usize,
+    ) -> Option<String> {
         let lines = if s.source.is_some_and(|n| r.obstructed(n)) && !d.trapped_dialogue.is_empty() {
             &d.trapped_dialogue
         } else if Self::changed(r, s) && !(s.source.is_some() && d.reply.is_empty()) {
@@ -68,7 +74,14 @@ impl Expedition {
         let mut rng = Stream::new(seed ^ (room as u64) << 32 ^ slot as u64 ^ 0xfaaa);
         lines.get(rng.index(lines.len())).map(String::as_str)
     }
-    fn line(&self, b: &Book, r: &Room, s: &State, lines: &[String], slot: usize) -> Option<String> {
+    fn line(
+        &self,
+        b: FieldRules<'_>,
+        r: &Room,
+        s: &State,
+        lines: &[String],
+        slot: usize,
+    ) -> Option<String> {
         let text = Self::variant(self.spec.seed(), self.position, slot, lines)?;
         Some(if text.contains("{subject}") {
             text.replace("{subject}", self.related_name(b, r, s)?)
@@ -78,24 +91,23 @@ impl Expedition {
     }
     /// A linked result can replace a roll or make another attempt possible.
     /// This reads the same live state on independent and paid visits.
-    fn supported(&self, s: &State) -> bool {
-        s.support.as_ref().is_some_and(|c| c.holds(self)) || self.heard(&s.key)
+    fn supported(&self, s: &State, verb: Verb) -> bool {
+        s.support.as_ref().is_some_and(|c| c.holds(self))
+            || (verb == Investigate && self.heard(&s.key))
     }
     /// The projection and execution use the same eligibility and retry rules.
     pub fn actions(&self, b: &Book, slot: usize) -> Option<Vec<Verb>> {
+        self.actions_in(b.field_rules(&self.spec), slot)
+    }
+    pub fn actions_in(&self, b: FieldRules<'_>, slot: usize) -> Option<Vec<Verb>> {
         let r = self.rooms.get(self.position)?;
         let o = r.objects.get(slot)?;
         let Some(s) = o.state.as_ref() else {
-            let d = self
-                .spec
-                .definition(b)?
-                .objects
-                .iter()
-                .find(|d| d.id == o.id)?;
+            let d = b.family?.objects.iter().find(|d| d.id == o.id)?;
             return Some(o.available(d, &self.keys));
         };
         let d = b.entity(&o.id)?;
-        let supported = self.supported(s);
+        let supported = |v| self.supported(s, v);
         let untried = |v| !o.tried.contains(&v);
         let mut verbs = vec![];
         if !o.examined {
@@ -105,13 +117,14 @@ impl Expedition {
             verbs.push(Talk)
         }
         if let Some(n) = s.source
+            && !o.collected
             && r.obstructed(n)
         {
-            if !d.blocked.is_empty()
+            if d.can_free
                 && let Some(controller) = r.objects.get(usize::from(n))
                 && let Some(obstacle) = &controller.state
                 && obstacle.cleared == Some(false)
-                && (!controller.tried.contains(&Move) || self.supported(obstacle))
+                && (!controller.tried.contains(&Move) || self.supported(obstacle, Move))
             {
                 verbs.push(Free)
             }
@@ -123,29 +136,29 @@ impl Expedition {
         if d.reading.is_some() && untried(Read) {
             verbs.push(Read)
         }
-        if s.proven == Some(false) && (untried(Investigate) || supported) {
+        if s.proven == Some(false) && (untried(Investigate) || supported(Investigate)) {
             verbs.push(Investigate)
         }
         if s.cleared == Some(false) {
-            if untried(Move) || supported {
+            if untried(Move) || supported(Move) {
                 verbs.push(Move)
             }
             verbs.push(Force)
         }
         if s.disabled == Some(false) {
-            if untried(Disarm) || supported {
+            if untried(Disarm) || supported(Disarm) {
                 verbs.extend([Disarm, Secure])
             }
             verbs.push(Force)
         }
-        if s.helped == Some(false) && (untried(Calm) || supported) {
+        if s.helped == Some(false) && (untried(Calm) || supported(Calm)) {
             verbs.extend([Calm, Help])
         }
         if s.disposition == Some(Disposition::Unwilling) && !untried(Talk) {
             if untried(Persuade) {
                 verbs.push(Persuade)
             }
-            if supported {
+            if supported(Present) {
                 verbs.push(Present)
             }
             if r.objects.iter().any(|v| {
@@ -158,26 +171,42 @@ impl Expedition {
         }
         Some(verbs)
     }
-    fn attempt<'a>(&self, b: &'a Book, slot: usize, v: Verb) -> Option<&'a Attempt> {
-        let (r, o, s) = self.contact(slot)?;
+    fn action_target(&self, slot: usize, verb: Verb) -> Option<usize> {
+        Some(if verb == Free {
+            usize::from(self.contact(slot)?.2.source?)
+        } else {
+            slot
+        })
+    }
+
+    /// Pick the acting instance before deciding whether assistance replaces
+    /// a check. Present is an alternative to Persuade, never a bonus to it.
+    fn attempt<'a>(
+        &self,
+        b: FieldRules<'a>,
+        slot: usize,
+        verb: Verb,
+    ) -> Option<(&'a Attempt, bool)> {
+        let target = self.action_target(slot, verb)?;
+        let (_, o, s) = self.contact(target)?;
         let d = b.entity(&o.id)?;
-        match v {
-            Free => b
-                .entity(&r.objects.get(usize::from(s.source?))?.id)?
-                .shift
-                .as_ref(),
-            Move => d.shift.as_ref(),
+        let test = match verb {
+            Move | Free => d.shift.as_ref(),
             Disarm | Secure => d.disarm.as_ref(),
             Calm | Help => d.calm.as_ref(),
             Persuade => d.persuade.as_ref(),
             Investigate => d.investigate.as_ref(),
             _ => None,
-        }
+        }?;
+        Some((test, verb == Persuade || !self.supported(s, verb)))
     }
     pub fn observe_entity(&self, b: &Book, slot: usize) -> Option<Observation> {
+        self.observe_in(b.field_rules(&self.spec), slot)
+    }
+    pub fn observe_in(&self, b: FieldRules<'_>, slot: usize) -> Option<Observation> {
         let (r, o, s) = self.contact(slot)?;
         let d = b.entity(&o.id)?;
-        let actions = self.actions(b, slot)?;
+        let actions = self.actions_in(b, slot)?;
         let obstruction = s.source.filter(|&n| !o.collected && r.obstructed(n));
         let state = if o.collected {
             format!("You have the {}.", d.name)
@@ -193,13 +222,7 @@ impl Expedition {
                     format!("You see the {} beyond the {other}.", d.name)
                 }
             } else {
-                let name = &self
-                    .spec
-                    .definition(b)?
-                    .objects
-                    .iter()
-                    .find(|v| v.id == h.id)?
-                    .name;
+                let name = &b.family?.objects.iter().find(|v| v.id == h.id)?.name;
                 format!(
                     "You see the {} inside the {} {}.",
                     d.name,
@@ -246,6 +269,13 @@ impl Expedition {
                 finished
             } else if obstruction.is_some() || !o.tried.contains(&attempt) {
                 state.as_str()
+            } else if attempt == Investigate
+                && self.instances().any(|o| {
+                    o.state.as_ref().and_then(|v| v.knows.as_deref()) == Some(&s.key)
+                        && !o.tried.contains(&Talk)
+                })
+            {
+                "Failed. A witness may have more information."
             } else if s.support.is_some() && attempt != Persuade {
                 "Failed. More help could change the odds."
             } else {
@@ -269,7 +299,7 @@ impl Expedition {
         if d.portable {
             explain(&[Take], if o.collected { finished } else { &state })
         }
-        if !d.blocked.is_empty() && s.source.is_some() {
+        if d.can_free && s.source.is_some() {
             explain(
                 &[Free],
                 match obstruction {
@@ -291,14 +321,7 @@ impl Expedition {
             explain(&[Move], reason(done, Move))
         }
         if let Some(done) = s.proven {
-            explain(
-                &[Investigate],
-                if !done && obstruction.is_none() && o.tried.contains(&Investigate) {
-                    "Failed. More information could help."
-                } else {
-                    reason(done, Investigate)
-                },
-            )
+            explain(&[Investigate], reason(done, Investigate))
         }
         if let Some(value) = s.disposition {
             let done = value != Disposition::Unwilling;
@@ -333,7 +356,7 @@ impl Expedition {
     }
     pub(in crate::adventure) fn act_on_entity(
         &mut self,
-        b: &Book,
+        b: FieldRules<'_>,
         hero: &mut Hero,
         slot: usize,
         help: &std::collections::BTreeMap<String, String>,
@@ -341,18 +364,22 @@ impl Expedition {
         out: &mut Outcome,
     ) -> Result<(), Error> {
         let v = out.verb;
-        let view = self
-            .observe_entity(b, slot)
-            .ok_or(Error::InvalidDefinition)?;
+        let view = self.observe_in(b, slot).ok_or(Error::InvalidDefinition)?;
         let (room, o, state) = self.contact(slot).ok_or(Error::Unavailable)?;
         let d = b.entity(&o.id).ok_or(Error::InvalidDefinition)?;
         let speech = self.dialogue(b, room, state, d, slot);
-        let exam = view
-            .actions
-            .iter()
-            .copied()
-            .find(|&a| self.attempt(b, slot, a).is_some());
-        let test = self.attempt(b, slot, if v == Examine { exam.unwrap_or(v) } else { v });
+        let preview = if v == Examine {
+            view.actions.iter().find_map(|&a| {
+                let (t, roll) = self.attempt(b, slot, a)?;
+                Some(if roll {
+                    format!("{a:?} · {} DC {}.", t.skill.replace('_', " "), t.dc)
+                } else {
+                    format!("{a:?} · No roll needed.")
+                })
+            })
+        } else {
+            None
+        };
         let owner = state
             .owner
             .as_ref()
@@ -364,39 +391,23 @@ impl Expedition {
                     .find(|o| o.state.as_ref().is_some_and(|a| &a.key == key))
             })
             .and_then(|o| b.entity(&o.id));
-        let pressure = self.pressure(b);
-        let hazard = state.disabled.is_some();
-        let supported = if v == Free {
-            self.supported(
-                room.objects
-                    .get(usize::from(state.source.ok_or(Error::InvalidDefinition)?))
-                    .ok_or(Error::InvalidDefinition)?
-                    .state
-                    .as_ref()
-                    .ok_or(Error::InvalidDefinition)?,
-            )
-        } else {
-            self.supported(state)
-        };
+        let pressure = self.pressure(b.alert_room);
         let before = self.quest_complete();
-        let forfeited = self.forced_objective() || v == Force && self.relevant_force(room, slot);
-        let check = matches!(v, Move | Free | Calm | Help | Secure | Disarm | Investigate)
-            && !supported
-            || v == Persuade;
-        let target = if v == Free {
-            usize::from(state.source.ok_or(Error::InvalidDefinition)?)
-        } else {
-            slot
-        };
+        let target = self
+            .action_target(slot, v)
+            .ok_or(Error::InvalidDefinition)?;
+        let subject = self.contact(target).ok_or(Error::InvalidDefinition)?.2;
+        let hazard = subject.disabled.is_some();
+        let supported = self.supported(subject, v);
         let mark = match v {
             Free => Move,
             Help => Calm,
             Secure => Disarm,
             _ => v,
         };
-        let difficulty = test.map(|t| t.dc);
-        if check {
-            let t = test.ok_or(Error::InvalidDefinition)?;
+        let plan = self.attempt(b, slot, v);
+        let test = plan.map(|(t, _)| t);
+        if let Some((t, true)) = plan {
             let index = *b
                 .guide
                 .attributes
@@ -431,13 +442,8 @@ impl Expedition {
                     out.followup
                         .push(format!("The {} belongs to the {}.", d.name, owner.name));
                 }
-                if let Some(t) = test
-                    && let Some(dc) = difficulty
-                    && let Some(a) = exam
-                    && !supported
-                {
-                    out.followup
-                        .push(format!("{a:?} · {} DC {dc}.", t.skill.replace('_', " ")));
+                if let Some(text) = preview {
+                    out.followup.push(text);
                 }
             }
             Talk => {
@@ -497,7 +503,7 @@ impl Expedition {
                         .force
                         .as_ref()
                         .ok_or(Error::InvalidDefinition)?
-                        .apply(hero, b, out)?;
+                        .apply(hero, b.guide, out)?;
                     text = subject.forced.clone().ok_or(Error::InvalidDefinition)?;
                 } else {
                     text = test.ok_or(Error::InvalidDefinition)?.success.clone()
@@ -520,7 +526,7 @@ impl Expedition {
                             .is_some_and(|s| s.source == Some(target as u8))
                         {
                             let actor = b.entity(&a.id).ok_or(Error::InvalidDefinition)?;
-                            if actor.blocked.is_empty() {
+                            if !actor.can_free {
                                 out.followup
                                     .push(format!("The {} is within reach.", actor.name));
                                 continue;
@@ -539,7 +545,7 @@ impl Expedition {
             }
             _ => return Err(Error::Unavailable),
         }
-        let now = self.pressure(b);
+        let now = self.pressure(b.alert_room);
         if pressure != now {
             out.followup.push(
                 match now {
@@ -553,7 +559,7 @@ impl Expedition {
         out.text = text;
         out.discovery = !matches!(v, Examine | Talk | Force | Threaten);
         if !before && !self.prize_claimed && self.quest_complete() {
-            if !forfeited {
+            if !self.forced_objective() {
                 out.gold = if supported { 6 } else { 2 };
                 self.gold = self.gold.checked_add(out.gold.into()).ok_or(Error::Limit)?;
                 if hero.hp > 0 {
@@ -572,13 +578,16 @@ impl Expedition {
             for (n, o) in r.objects.iter().enumerate() {
                 let Some(s) = &o.state else { continue };
                 let Some(d) = b.entity(&o.id) else { continue };
+                if s.disabled == Some(true) {
+                    notes.push(format!("Disabled · {}", d.name));
+                }
                 if s.helped == Some(true) {
                     notes.push(format!("Helped · {}", d.name));
                 }
                 if o.collected {
                     notes.push(format!("Secured · {}", d.name));
                 }
-                if !d.blocked.is_empty() && s.source.is_some_and(|n| r.cleared_obstacle(n)) {
+                if d.can_free && s.source.is_some_and(|n| r.cleared_obstacle(n)) {
                     notes.push(format!("Freed · {}", d.name))
                 }
                 if let Some(key) = &s.knows
@@ -600,9 +609,6 @@ impl Expedition {
             if let Some(check) = b.entity(&obj.id).and_then(|d| d.investigate.as_ref()) {
                 notes.push(check.success.clone());
             }
-        }
-        if self.any(|s| s.disabled == Some(true)) {
-            notes.push("Danger stopped.".into())
         }
         notes
     }
@@ -627,26 +633,31 @@ impl Expedition {
     pub fn terms(&self, b: &Book) -> Option<String> {
         let q = self.reward()?;
         if self.quest_complete() {
-            return Some(q.ending.clone());
+            return None;
         }
         if let Some(hint) = self.parley_hint(b) {
             return Some(hint);
         }
-        for condition in q.conditions() {
+        let alternative_done = q.any.iter().any(|c| c.holds(self));
+        for condition in q
+            .all
+            .iter()
+            .chain(q.any.iter().filter(|_| !alternative_done))
+        {
             match condition {
-                Condition::Survey(n) => {
-                    return Some(format!(
-                        "{} · Mapped {}/{} · return to the entrance",
-                        q.request,
-                        self.trail.len(),
-                        self.rooms.len().saturating_sub(usize::from(*n))
-                    ));
+                Condition::Survey(n) if !condition.holds(self) => {
+                    let target = self.rooms.len().saturating_sub(usize::from(*n));
+                    let visited = self.rooms.iter().filter(|room| room.visited).count();
+                    return Some(if visited >= target {
+                        format!("{} · Survey ready. Return to the entrance.", q.request)
+                    } else {
+                        format!("{} · Survey progress {visited}/{target}", q.request)
+                    });
                 }
-                Condition::Cleared
-                    if self
-                        .groups
-                        .iter()
-                        .any(|g| !g.guardian && g.resolution == GroupResolution::Defeated) =>
+                Condition::DefeatedAll(ids)
+                    if self.groups.iter().any(|g| {
+                        ids.contains(&g.lead) && g.resolution == GroupResolution::Defeated
+                    }) =>
                 {
                     return Some(format!(
                         "{} · A rival defeated one group. Choose another approach.",

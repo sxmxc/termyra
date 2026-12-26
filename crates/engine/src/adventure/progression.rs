@@ -11,6 +11,13 @@ pub struct Difficulty {
     pub damage_levels: u8,
     pub armor_levels: u8,
 }
+impl Difficulty {
+    pub(crate) fn valid(&self) -> bool {
+        (2..=10).contains(&self.attack_levels)
+            && (2..=10).contains(&self.damage_levels)
+            && (3..=10).contains(&self.armor_levels)
+    }
+}
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Progression {
@@ -122,12 +129,7 @@ impl Progression {
             || self.training_levels[0] < 2
             || self.training_levels[3] > 20
             || self.completion.len() != 6
-            || {
-                let d = &self.difficulty;
-                !(2..=10).contains(&d.attack_levels)
-                    || !(2..=10).contains(&d.damage_levels)
-                    || !(3..=10).contains(&d.armor_levels)
-            }
+            || !self.difficulty.valid()
             || !(2..=9).contains(&self.fatal_wounds)
             || self.thresholds[0] != 0
             || self.thresholds.windows(2).any(|v| v[0] >= v[1])
@@ -267,6 +269,12 @@ impl Progression {
         let [entry, _, direction, _] = self.path_levels;
         let masters = usize::from(h.level >= self.master);
         (1..=20).contains(&h.level)
+            && h.max_hp > 0
+            && (0..=h.max_hp).contains(&h.hp)
+            && h.points <= h.capacity(c)
+            && h.health.condition.is_none_or(|(id, attack)| {
+                book.guide.condition(id).is_some_and(|c| c.attack == attack)
+            })
             && h.initial
                 .iter()
                 .zip(h.attributes)
@@ -779,11 +787,7 @@ impl Expedition {
             .map_or(0, |r| u32::from(r.bonus));
         Ok((
             u32::from(completion),
-            relief
-                + self
-                    .spec
-                    .adventure(b)
-                    .map_or(0, |a| u32::from(self.agreed_bonus.unwrap_or(a.bonus_xp))),
+            relief + self.spec.adventure(b).map_or(0, |a| u32::from(a.bonus_xp)),
         ))
     }
 }

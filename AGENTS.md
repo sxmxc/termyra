@@ -1,6 +1,6 @@
 # Termyra engineering guide
 
-Termyra is pre-stable. Approved product decisions supersede conflicting earlier architectural assumptions. Before adding code, decide whether to extend, simplify, replace or remove what exists. Keep each abstraction tied to a current consumer. A replacement removes superseded code, configuration, content, tests and documentation together. Compatibility layers, legacy readers and historical conversions require explicit owner direction. Protect running installations and preserve current-version integrity and recovery independently of source compatibility.
+Termyra is pre-stable. Approved product decisions supersede conflicting earlier architectural assumptions. Before adding code, decide whether to extend, simplify, replace or remove what exists. Keep each abstraction tied to a current consumer. A replacement removes superseded code, configuration, content, tests and documentation together. Historical save compatibility begins at stable 1.0.0. Before then, validate and recover current saves, reject incompatible builds with explicit reset guidance and protect existing installations. Never reset automatically.
 
 ## Environment Independence
 

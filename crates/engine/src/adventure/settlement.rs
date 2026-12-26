@@ -138,8 +138,6 @@ impl Game {
         );
         if old.accord() {
             summary.push_str(" / peace agreed");
-        } else if old.guardian_defeated() {
-            summary.push_str(" / guardian defeated");
         }
         if let Some(f) = old.spec.generated().and_then(|c| c.definition(b))
             && let Some(relief) = &f.relief

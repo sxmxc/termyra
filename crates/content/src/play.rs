@@ -5,7 +5,7 @@ use engine::{
     resolution::{Dice, Die},
 };
 
-/// Separate version boundary so P3 snapshots remain byte-for-byte compatible.
+/// Load the play catalogue against the supplied creation definitions.
 pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book, String> {
     let root = root.as_ref().join("play");
     let release: Release = read(&root.join("release.json"))?;
@@ -57,7 +57,12 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
             requires: vec![],
         })
     }
-    let policy: RecruitmentPolicy = read(&root.join("recruitment.json"))?;
+    let recruitment_path = root.join("recruitment.json");
+    let policy = if recruitment_path.try_exists().map_err(|e| e.to_string())? {
+        read(&recruitment_path)?
+    } else {
+        RecruitmentPolicy::default()
+    };
     let recruitment = Recruitment::build(policy, creation).map_err(
         |_| "recruitment.json: invalid groups, fees, personalities or recommended builds",
     )?;
@@ -92,11 +97,9 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
                 parley: f.parley,
                 names: f.names,
                 entry: f.entry,
-                lair: f.lair,
                 rooms: f.rooms,
                 inhabitants: f.inhabitants,
                 populations: f.populations,
-                boss: f.boss,
                 exploration: f.exploration,
                 relief: f.relief,
             })
@@ -148,20 +151,6 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         .map_err(|e| format!("{}: {e}", root.join("field.json").display()))?;
     book.validate_world()?;
     crate::narrative::validate(&book, creation)?;
-    for f in &mut book.families {
-        for t in f.objects.iter_mut().filter_map(|o| o.technique.as_mut()) {
-            let stat = creation
-                .skills
-                .iter()
-                .find(|k| k.id == t.skill)
-                .ok_or_else(|| format!("{} unknown skill {}", f.id, t.skill))?
-                .attribute;
-            if t.attribute.is_some_and(|a| a != stat) {
-                return Err(format!("{} mismatched technique attribute", f.id));
-            }
-            t.attribute = Some(stat);
-        }
-    }
     validate(&book, creation).map_err(|e| format!("{}: {e}", root.display()))?;
     Ok(book)
 }
@@ -230,7 +219,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
     }
     if !(1..=Release::MAX_OFFERS as usize).contains(&r.board_tiers.len())
         || r.board_tiers.iter().any(|t| *t > 3)
-        || r.version != 31
+        || r.version != 32
         || r.sizes.is_empty()
         || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
         || book.families.is_empty()
@@ -240,7 +229,6 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
     }
     let mut names = std::collections::BTreeSet::new();
     for f in &book.families {
-        use Kind::*;
         validate_populations(f)?;
         let rules = &f.exploration;
         use engine::adventure::Consequence;
@@ -254,7 +242,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
         if [rules.loops, rules.gate, rules.secret]
             .iter()
             .any(|n| *n > 100)
-            || low == 0
+            || low == 0 && (high > 0 || f.objects.iter().any(|d| d.gold))
             || low > high
             || high > 20
             || rules.traps.len() > 4
@@ -264,7 +252,8 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                 f.id
             ));
         }
-        if !label(&rules.key) || rules.key.len() > 32 {
+        let has_key = f.objects.iter().any(|d| d.key_source);
+        if (has_key || !rules.key.is_empty()) && (!label(&rules.key) || rules.key.len() > 32) {
             return Err(format!("{} invalid key", f.id));
         }
         for (i, h) in rules.traps.iter().enumerate() {
@@ -283,13 +272,31 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             }
         }
         for o in &f.objects {
+            if o.passage.is_some_and(|v| {
+                !matches!(v, Barrier::Hidden | Barrier::Locked)
+                    || o.cache.is_some()
+                    || o.key_source
+                    || o.technique.is_some()
+            }) || o
+                .cache
+                .is_some_and(|v| !matches!(v, Verb::Move | Verb::Open))
+                || o.key_source && o.cache == Some(Verb::Move)
+                || o.gold && o.cache.is_none()
+                || o.salvage && o.cache.is_none() && o.technique.is_none()
+            {
+                return Err(format!("{} incompatible capabilities on {}", f.id, o.id));
+            }
             let valid = match &o.technique {
-                None => o.kind != Clue && !o.reveal && o.noise == 0,
+                None => !o.reveal && o.noise == 0,
                 Some(t) => {
-                    creation.skills.iter().any(|skill| skill.id == t.skill)
-                        && (5..=30).contains(&t.dc)
-                        && label(&t.success)
-                        && label(&t.failure)
+                    let check = &t.check;
+                    let treatment = t.healing > 0 || t.treats.is_some();
+                    o.freestanding()
+                        && o.cache != Some(Verb::Open)
+                        && creation.skills.iter().any(|skill| skill.id == check.skill)
+                        && (5..=30).contains(&check.dc)
+                        && label(&check.success)
+                        && label(&check.failure)
                         && o.noise <= 2
                         && matches!(
                             t.verb,
@@ -300,17 +307,18 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                                 | Verb::Brace
                                 | Verb::Interpret
                                 | Verb::Sneak
+                                | Verb::Pray
                         )
-                        && match o.kind {
-                            Clue => t
-                                .neutralizes
-                                .as_ref()
-                                .map_or(o.reveal || o.noise > 0, |id| {
-                                    rules.traps.iter().any(|h| h.id == *id)
-                                }),
-                            Rubble => t.neutralizes.is_none(),
-                            _ => false,
-                        }
+                        && t.neutralizes
+                            .as_ref()
+                            .is_none_or(|id| rules.traps.iter().any(|h| &h.id == id))
+                        && t.treats.is_none_or(|id| book.guide.condition(id).is_some())
+                        && (treatment
+                            || o.reveal
+                            || o.noise > 0
+                            || o.cache.is_some()
+                            || o.salvage
+                            || t.neutralizes.is_some())
                 }
             };
             if !valid {
@@ -318,25 +326,24 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             }
         }
         let valid_id = |id: &str| valid_key(id) && id.len() <= 40;
-        let has = |kind| f.objects.iter().any(|o| o.kind == kind);
         if f.parley.as_ref().is_some_and(|p| {
-            p.lead.is_empty() || (p.lead != f.boss && !f.inhabitants.contains(&p.lead))
+            p.lead.is_empty() || !f.inhabitants.contains(&p.lead)
                 || ![&p.hint, &p.ready, &p.result].into_iter().all(|s| label(s))
-                || !f.objects.iter().any(|o| o.id == p.place && !matches!(o.kind, Gate | Lever | BookPage))
+                || !f.objects.iter().any(|o| o.id == p.place && o.freestanding())
                 // Reserve separate rooms for the encounter and meeting place
                 // even on a five-room map. One action must work after a failed roll.
                 || p.accepts.len() > 3
-                || !p.accepts.is_empty() && !f.objects.iter().any(|o| matches!(o.kind,BookPage | Chest) && p.accepts.contains(&o.id))
-                || p.accepts.iter().enumerate().any(|(index, id)| {
-                    id == &p.place
-                        || p.accepts[..index].contains(id)
-                        || !f
-                            .objects
-                            .iter()
-                            .any(|o| &o.id == id && !matches!(o.kind, Gate | Lever))
+                || !p.accepts.is_empty() && !p.accepts.iter().any(|(_,v)|matches!(v,Verb::Read|Verb::Open))
+                || p.accepts.iter().enumerate().any(|(index, (id,v))| {
+                    id == &p.place || p.accepts[..index].iter().any(|(other,_)|other==id)
+                        || !f.objects.iter().any(|o| &o.id == id && o.freestanding() && match v {
+                            Verb::Read => o.inscription.is_some(),
+                            Verb::Open => o.cache == Some(Verb::Open),
+                            _ => o.technique.as_ref().is_some_and(|t| t.verb == *v && t.cost == 0 && t.healing == 0 && t.treats.is_none()),
+                        })
                 })
         }) || !label(&f.title)
-            || !label(&f.passage)
+            || (rules.secret > 0 || !f.passage.is_empty()) && !label(&f.passage)
             || f.passage.len() > 80
             || f.names.is_empty()
             || !f
@@ -350,17 +357,13 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                         && e.eligible(level)
                 })
             })
-            || !f.boss.is_empty() && !book.enemies.iter().any(|e| e.id == f.boss)
-            || f.inhabitants.contains(&f.boss)
             || f.inhabitants.iter().collect::<BTreeSet<_>>().len() != f.inhabitants.len()
             || !f
                 .inhabitants
                 .iter()
                 .all(|id| book.enemies.iter().any(|e| e.id == *id))
-            || !f.rooms.iter().any(|r| r.id != f.entry && r.id != f.lair)
-            || f.entry == f.lair
+            || !f.rooms.iter().any(|r| r.id != f.entry)
             || !f.rooms.iter().any(|r| r.id == f.entry)
-            || !f.lair.is_empty() && !f.rooms.iter().any(|r| r.id == f.lair)
             || !f.rooms.iter().enumerate().all(|(i, r)| {
                 valid_id(&r.id)
                     && label(&r.name)
@@ -370,13 +373,12 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                     })
                     && !f.rooms[..i].iter().any(|a| a.id == r.id)
             })
-            || (rules.secret > 0 || rules.gate > 0) && !has(Chest) && !has(Rubble)
-            || rules.secret > 0 && !has(Lever)
-            || rules.gate > 0 && (!has(Gate) || !(has(BookPage)||has(Chest)))
+            || rules.secret > 0 && !f.objects.iter().any(|d| d.passage == Some(Barrier::Hidden))
+            || rules.gate > 0 && (!has_key || !f.objects.iter().any(|d| d.passage == Some(Barrier::Locked)))
             || f.relief.as_ref().is_some_and(|side| {
                 !f.objects
                     .iter()
-                    .any(|o| o.id == side.feature && o.kind == Clue && o.technique.is_some())
+                    .any(|o| o.id == side.feature && o.cache.is_none() && o.technique.is_some())
             })
             || !f.objects.iter().enumerate().all(|(i, o)| {
                 valid_id(&o.id)
@@ -418,10 +420,6 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             || e.pattern.is_empty()
             || e.pattern.len() > 8
             || e.pattern.contains(&Intent::Interrupted)
-            || e.allies.len() > 8
-            || e.levels[0] == 0
-            || e.levels[0] > e.levels[1]
-            || e.levels[1] > 20
             || !e.valid_formation()
             || !e
                 .pattern
@@ -462,10 +460,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
         }
         if e.name.len() > 18
             || !label(&e.name)
-            || !(1..=1000).contains(&e.hp)
-            || !(3..=18).contains(&e.ac)
             || !(1..=30).contains(&e.dexterity)
-            || !(-10..=20).contains(&e.attack)
             || e.weight == 0
             || e.damage.parse::<Dice>().is_err()
         {
