@@ -4,7 +4,7 @@ sidebar:
   order: 3
 ---
 
-Press <kbd>B</kbd> in the Tavern. A highlight alone never commits you to a trip. [Compare contracts and learn what counts as completion](/termyra/playing/exploration/).
+Press <kbd>B</kbd> in the Tavern. Move the highlight to read a job without accepting it. [The Dungeon Master](/termyra/playing/dungeon-master/) can give different employers an interest in the same incident. [Check what earns the bounty](/termyra/playing/exploration/#choose-an-offer) before choosing.
 
 [![Four contracts with threat, bounty, assignment and readiness panels](/termyra/screens/board.webp)](/termyra/screens/board.webp)
 

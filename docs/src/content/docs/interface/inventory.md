@@ -17,6 +17,10 @@ Use <kbd>I</kbd> at the inn or `inventory` between fights. See [item ownership, 
 5. **Load.** Compare carried weight with capacity and check what is still at risk.
 6. **Actions.** <kbd>Enter</kbd> shows available actions, <kbd>C</kbd> compares and <kbd>K</kbd> switches to Equipment.
 
+## Compare a change
+
+Read **Current** and **Proposed** for the selected member. Check the off hand as well as damage when considering a two-handed weapon. A bonus against a particular enemy can appear below the totals. See the [helmet comparison](/termyra/playing/equipment/#inspect-and-compare) for an example.
+
 ## Equipment
 
 [![Equipment tab showing the Sword in Main hand and Travel Lute on Back](/termyra/screens/equipment.webp)](/termyra/screens/equipment.webp)

@@ -12,6 +12,7 @@ Look for the highlight and the **>** beside a selected row. Brackets around a le
 | Planning a trip | [Board and preparation](/termyra/interface/board/) · [Company](/termyra/interface/company/) |
 | In the field | [Exploration](/termyra/interface/exploration/) · [Combat](/termyra/interface/combat/) |
 | Reviewing a member | [Character sheet and advancement](/termyra/interface/sheet/) · [Inventory and equipment](/termyra/interface/inventory/) |
+| In chat | [Messages and whispers](/termyra/playing/tavern/#send-a-message) · [Reporting](/termyra/interface/tavern/#report-a-message) |
 | At Orla’s counter | [Merchant and storage](/termyra/interface/merchant/) |
 
 ## Navigation

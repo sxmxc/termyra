@@ -21,10 +21,11 @@ Press <kbd>C</kbd> at the Tavern, type `score` while exploring or use <kbd>S</kb
 
 [![Advance tab previewing the change from level one to two](/termyra/screens/advance.webp)](/termyra/screens/advance.webp)
 
-*A single earned level can give automatic improvements.*
+*Here Neris can apply an earned level without making any choices.*
 
-1. **Member.** Confirm the name before planning levels.
-2. **Level.** <kbd>Up</kbd> / <kbd>Down</kbd> moves between earned steps.
-3. **Improvements.** Compare HP and training. When alternatives appear, use <kbd>[</kbd> and <kbd>]</kbd> to change a choice.
-4. **Plan.** Later choices carry forward where eligible. Review any replacements. Plans without choices apply with one press of Enter. <kbd>R</kbd> restores defaults.
-5. **Review.** <kbd>Enter</kbd> shows the whole plan. <kbd>Enter</kbd> again commits it. <kbd>Esc</kbd> goes back.
+1. **Member.** Confirm the name. Use <kbd>Q</kbd> and <kbd>E</kbd> to switch members.
+2. **Level.** Check which level you are applying. If you earned several, use <kbd>Up</kbd> and <kbd>Down</kbd> to read each step.
+3. **Improvements.** Compare HP, abilities and training. At levels with choices, use <kbd>[</kbd> and <kbd>]</kbd> to compare alternatives. Later choices carry forward when eligible.
+4. **Apply.** Press <kbd>Enter</kbd> to commit this automatic improvement, or <kbd>Esc</kbd> to wait.
+
+When the footer says **Review all** instead, press <kbd>Enter</kbd> to inspect the whole plan, then <kbd>Enter</kbd> again to commit or <kbd>Esc</kbd> to edit. <kbd>R</kbd> restores the default plan. See [level choices and retraining](/termyra/playing/characters/#level-up).

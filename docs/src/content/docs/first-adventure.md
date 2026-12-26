@@ -4,7 +4,7 @@ sidebar:
   order: 3
 ---
 
-Follow Neris, a Dwarf Bard, on an ordinary job from the Tin Bell. Your board, rooms, opponents and rewards can differ. Take your time. The game waits for your decisions.
+Follow Neris, a Dwarf Bard, on an ordinary job from the Tin Bell. You can follow the same steps with another class. [The Dungeon Master](/termyra/playing/dungeon-master/) can give you different jobs, rooms, opponents and rewards. Take your time. The game waits for your decisions.
 
 ## Choose a realm
 
@@ -27,11 +27,11 @@ Follow Neris, a Dwarf Bard, on an ordinary job from the Tin Bell. Your board, ro
 
 ## Arrive at the Tin Bell
 
-Select your new character and press <kbd>Enter</kbd>. The Dungeon Master begins with a memory. <kbd>Enter</kbd> advances, <kbd>Space</kbd> speeds up the text and <kbd>X</kbd> skips ahead. You can reread it in the Journal.
+Select your new character and press <kbd>Enter</kbd>. The Dungeon Master begins with a memory. <kbd>Enter</kbd> advances, <kbd>Space</kbd> speeds up the text and <kbd>X</kbd> skips ahead. Press <kbd>Enter</kbd> when you see **Enter the Tin Bell**. You can reread the story under [Discoveries in the Journal](/termyra/interface/conversations/#journal).
 
 [![Opening narration about the silver vein beneath the Dwarf halls](/termyra/screens/opening.webp)](/termyra/screens/opening.webp)
 
-*The opening draws on your choices at creation.*
+*Neris remembers a vein of silver, a set of dice and the rhythm of a song. These details come from her race, background and class.*
 
 At the [Tavern](/termyra/interface/tavern/), press <kbd>Right</kbd> to switch from Services to People.
 
@@ -39,11 +39,11 @@ At the [Tavern](/termyra/interface/tavern/), press <kbd>Right</kbd> to switch fr
 
 *On a small terminal, look below the names for a detail about the selected person.*
 
-Highlight Edric Vale, the innkeeper, and press <kbd>Enter</kbd>. Pick a question with the arrows. Read his answer before choosing a reply. <kbd>Esc</kbd> leaves the conversation.
+Highlight Edric Vale, the innkeeper, and press <kbd>Enter</kbd>. Use the arrows to select **Did you carve those horses?** and press <kbd>Enter</kbd>. Read his answer before [choosing a reply](/termyra/interface/conversations/). <kbd>Esc</kbd> leaves the conversation.
 
 [![Edric answers a question about the wooden horses on his mantel](/termyra/screens/edric.webp)](/termyra/screens/edric.webp)
 
-*On the native terminal, the line beginning with > is your question.*
+*A > in the conversation marks what you said. The highlight below it shows the next reply you can choose.*
 
 ## Pick an ordinary job
 
@@ -90,7 +90,7 @@ Type `objective` to check what remains. The rat was only a patrol. Neris follows
 1. Check for loose belongings with `loot`.
 2. When the terms are met, type `return`, read the proposed settlement and press <kbd>Y</kbd> to confirm.
 
-If you need a break instead, disconnect and select the character later.
+If the job is still open and you want to keep your finds, [withdraw from the entrance](/termyra/playing/exploration/#journal-and-withdrawal). For a break, simply disconnect and select the character later.
 
 [![Neris returns to the Tin Bell with 12 gold, 74 XP and Level up available](/termyra/screens/home.webp)](/termyra/screens/home.webp)
 
@@ -104,10 +104,12 @@ Press <kbd>I</kbd>, then <kbd>R</kbd> to see the receipt before leaving again. T
 
 ## Review an earned level
 
-If you earned a level, select the member to advance. You can leave it for later and press <kbd>L</kbd> at the inn. Read each improvement, compare alternatives with <kbd>[</kbd> and <kbd>]</kbd> when offered, then press <kbd>Enter</kbd> to review.
+If you earned a level, select the member to advance. You can leave it for later and press <kbd>L</kbd> at the inn. The [Advance tab](/termyra/interface/sheet/#level-advancement) shows what will change.
 
-[![Neris’s level two confirmation with HP and ability improvements](/termyra/screens/confirm.webp)](/termyra/screens/confirm.webp)
+[![Neris’s level two preview with HP and ability improvements](/termyra/screens/advance.webp)](/termyra/screens/advance.webp)
 
-*<kbd>Enter</kbd> confirms the plan. <kbd>Esc</kbd> returns to editing.*
+*When the footer says **Apply**, <kbd>Enter</kbd> commits the improvements immediately. <kbd>Esc</kbd> leaves them for later.*
+
+At levels with choices, compare alternatives with <kbd>[</kbd> and <kbd>]</kbd>. **Review all** lets you check the plan before confirming.
 
 If you are still level one, check the [XP table](/termyra/reference/advancement/) and your sheet. You can rest upstairs, talk to the [people at the Tin Bell](/termyra/playing/tavern/) or take another contract whenever you’re ready.

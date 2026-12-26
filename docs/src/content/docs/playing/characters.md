@@ -4,9 +4,11 @@ sidebar:
   order: 2
 ---
 
+Your character leads the company even if you send a companion ahead to examine a dangerous room. Decide which jobs you want to handle yourself. A [companion](/termyra/playing/company/) can cover other skills, but your own class determines the [personal campaign](/termyra/quests/#class-campaigns) you can play.
+
 ## Create and manage characters
 
-Choose <kbd>Q</kbd> for Quick creation or <kbd>C</kbd> for Custom. Both ask for a [race](/termyra/reference/races/) and [class](/termyra/reference/classes/). A class sets your combat menu, training and personal story. A background tells you how you made a living before seeking work at the Tin Bell. **Class and background are permanent.**
+Choose <kbd>Q</kbd> for Quick creation or <kbd>C</kbd> for Custom. Both ask for a [race](/termyra/reference/races/) and [class](/termyra/reference/classes/). A class sets your combat menu, training and resource pool. A background tells you how you made a living before seeking work at the Tin Bell. **Class and background are permanent.**
 
 [![Bard class profile and the class list](/termyra/screens/class.webp)](/termyra/screens/class.webp)
 
@@ -15,7 +17,7 @@ Choose <kbd>Q</kbd> for Quick creation or <kbd>C</kbd> for Custom. Both ask for 
 Choose **Quick** for a complete suggestion. Use **Custom** if you want to make any of these decisions yourself.
 
 1. Pick a [background](/termyra/reference/backgrounds/). Look at possessions as well as trained skills.
-2. Allocate [attributes](/termyra/reference/rules/#attributes-and-training). Compare your class’s primary score with the attribute your weapon uses.
+2. Allocate [attributes](/termyra/reference/rules/#attributes-and-training). Compare your class’s primary score with the attribute your weapon uses. A score of 14 or 15 gives the same +2 modifier. Raising 15 to 16 makes it +3.
 3. Resolve overlapping training. A repeated skill gives you a replacement. Choose up to two compatible [traits](/termyra/reference/traits/) if their drawbacks suit you.
 4. Compare kits. For example, a Bard choosing the sword kit starts with a [Travel Lute](/termyra/reference/equipment/travel-lute/).
 
@@ -54,15 +56,15 @@ Use <kbd>Left</kbd> / <kbd>Right</kbd> for tabs and <kbd>Up</kbd> / <kbd>Down</k
 
 ## Level up
 
-When the company earns levels, choose a member to advance or leave it for later. At the Tin Bell press <kbd>L</kbd> to return. From Company, <kbd>A</kbd> selects the highlighted member’s Advancement tab. Check who you are developing with <kbd>Q</kbd> / <kbd>E</kbd>.
+When the company earns levels, choose a member to advance or leave it for later. At the Tin Bell press <kbd>L</kbd> to return. If only your own character has a level ready, this opens Advance directly. From Company, <kbd>A</kbd> selects the highlighted member’s Advancement tab. Check who you are developing with <kbd>Q</kbd> / <kbd>E</kbd>.
 
 Deployed members earn full expedition XP and reserves half, with a floor two earned levels behind you. New prospects start at that floor.
 
 1. Move through earned levels with <kbd>Up</kbd> / <kbd>Down</kbd>. Use <kbd>[</kbd> and <kbd>]</kbd> to compare alternatives. The plan starts with the first choice at each step.
-2. Work from the earliest decision forward. Later choices carry forward where eligible. Review any replacements. Plans without choices apply with one press of Enter. <kbd>R</kbd> restores the whole plan. Use <kbd>Page Up</kbd> / <kbd>Page Down</kbd> to read longer descriptions.
-3. Press <kbd>Enter</kbd> to review every level for this member. <kbd>Esc</kbd> goes back. A second <kbd>Enter</kbd> commits the plan. <kbd>Space</kbd> speeds up the reveal and <kbd>X</kbd> finishes it.
+2. Work from the earliest decision forward. Later choices carry forward where eligible. Review any replacements. <kbd>R</kbd> restores the whole plan. Use <kbd>Page Up</kbd> / <kbd>Page Down</kbd> to read longer descriptions.
+3. Check the footer. **Apply** commits automatic improvements with one press of <kbd>Enter</kbd>. **Review all** opens a summary first. From the summary, <kbd>Esc</kbd> goes back and <kbd>Enter</kbd> commits the plan. <kbd>Space</kbd> speeds up the reveal and <kbd>X</kbd> finishes it.
 
-[![Level two raises Neris’s maximum HP to 15 and improves ability attacks](/termyra/screens/level.webp)](/termyra/screens/level.webp)
+[![Level two raises Neris’s maximum HP to 15 and improves ability attacks](/termyra/screens/advance.webp)](/termyra/screens/advance.webp)
 
 *The preview lists each change before you commit.*
 

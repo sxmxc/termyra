@@ -1,6 +1,5 @@
 ---
 title: The Tavern
-tableOfContents: false
 sidebar:
   order: 2
 ---
@@ -17,3 +16,17 @@ The Tin Bell is a safe location. <kbd>Left</kbd> / <kbd>Right</kbd> switches bet
 4. **Chat.** Press <kbd>/</kbd> to write. The bracketed channel shows who will hear you.
 5. **Adventurers.** Press <kbd>P</kbd> to select another player for a whisper, inspection or block. **You** marks your own entry.
 6. **Shortcuts.** <kbd>Tab</kbd> moves focus. <kbd>B</kbd> opens the [board](/termyra/interface/board/), <kbd>M</kbd> opens the shop and <kbd>Esc</kbd> opens the game menu.
+
+## Report a message
+
+Move focus to the chat tabs with <kbd>Tab</kbd> and press <kbd>H</kbd> for history. Highlight the message with the arrows and press <kbd>Enter</kbd>. Check the sender before continuing.
+
+[![Report player dialog with a selected message, reason list, optional block and explanation field](/termyra/screens/report.webp)](/termyra/screens/report.webp)
+
+*This example uses a fictional player. The selected message still needs verification and “Also block” is off.*
+
+1. Select a reason with <kbd>Up</kbd> or <kbd>Down</kbd>. Type an explanation if needed.
+2. Press <kbd>Tab</kbd> if you also want to block the sender.
+3. Press <kbd>Enter</kbd> to review, then confirm or use <kbd>Esc</kbd> to back out. Keep your report number private.
+
+Read [what the realm can verify](/termyra/playing/tavern/#reporting). Staff can open [Moderation](/termyra/moderation/) from the game menu.
