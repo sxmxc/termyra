@@ -78,6 +78,14 @@ def seek_battle(page):
         frame = page.locator("pre").text_content()
         if "ROUND 01" in frame:
             return
+        # A wary group can hold the route without initiating combat. Use
+        # the ordinary confirmation if the company meets one on the way.
+        if re.search(r"Here · .*? · (wary|fighting|about to attack)", frame):
+            page.get_by_label("Command",exact=True).fill("attack 1")
+            press(page,"Enter")
+            if "Their group will fight you" in page.locator("pre").text_content():
+                press(page,"y")
+                continue
         exit = re.search(r"Exits\s+.*?(North|South|East|West)\?",frame)
         if exit:
             direction = exit[1]
@@ -138,6 +146,8 @@ def exercise(tool, snapshot, root):
             page.get_by_role("button", name=amber, exact=True).press("Enter")
             visible(page,"The Tin Bell")
             page.keyboard.press("b")
+            visible(page, "ADVENTURE BOARD")
+            press(page,"q")
             press(page,"Enter")
             visible(page, "PREPARE EXPEDITION")
             press(page, "d")

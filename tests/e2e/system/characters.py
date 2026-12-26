@@ -26,6 +26,7 @@ def exercise(page, term, capture, output, journey="all"):
         quick(page, character)
         press(page, "Escape")
         visible(page, "Choose a realm")
+        press(page, "r")
     else:
         browser_quick(page, character, output)
     if journey == "characters":
@@ -397,12 +398,20 @@ def native_custom(term, character, capture):
     capture(term, "saved", "1/5 active", "Character saved.")
 
 
-def mine_offer(character, slot):
-    # A reproducible offer on the disposable realm. Only the seed and public
-    # contract inputs are selected. Both clients follow the generated exits.
+def mine_spec(**changes):
+    spec = dict(level=1, family="mine", name="Cinderdeep", incident="post",
+                setting="depot", goal="Explore", targets=[], followup=False,
+                seed=12710348155395669505, size=12, threat=0, bounty=10)
+    spec.update(changes)
+    return json.dumps(spec)
+
+
+def mine_offer(character, slot, **changes):
+    # A reproducible quest on the disposable realm. Its rooms, inhabitants,
+    # loot and checks use the production generator.
     from .private import sql
     assert re.fullmatch("[A-Za-z]+", character) and slot in (0, 1)
-    spec = '{"level":1,"family":"mine","name":"Cinderdeep","incident":"post","setting":"depot","goal":"Explore","targets":[],"followup":false,"seed":12710348155395669505,"size":12,"threat":0,"bounty":10}'
+    spec = mine_spec(**changes)
     assert sql(f"""UPDATE play_states s SET state=jsonb_set(state,'{{board,entries,{slot},spec}}','{spec}'::jsonb)
       FROM characters c WHERE s.character_id=c.id AND s.realm=c.realm AND s.owner=c.owner
       AND c.creation->'draft'->>'name'='{character}' AND s.revision=1 RETURNING 1""", normal=True) == "1"
@@ -428,7 +437,7 @@ def expedition(page, term, character, capture, output):
     if "DUNGEON MASTER" in page.locator("pre").text_content():
         press(page,"x")
     visible(page, "The Tin Bell")
-    mine_offer(character,0)
+    mine_offer(character,0,seed=144156)
     press(page, "Escape")
     press(page, "l")
     button(page, character).press("Enter")
@@ -446,7 +455,9 @@ def expedition(page, term, character, capture, output):
     press(page, "Escape")
     button(page, "Adventure board").click()
     visible(page, "ADVENTURE BOARD")
+    visible(page,"Explore ·")
     screenshot(page, path=output / "board.png")
+    press(page, "q")
     press(page, "Enter")
     visible(page, "Depart")
     screenshot(page, path=output / "departure.png")
@@ -474,9 +485,6 @@ def expedition(page, term, character, capture, output):
     def frame():
         return page.locator("pre").text_content()
 
-    def unexplored():
-        return re.search(r"(North|East|South|West)\?", frame())[1]
-
     command("score")
     visible(page, "Saved gold")
     press(page, "Escape")
@@ -484,9 +492,16 @@ def expedition(page, term, character, capture, output):
     command("examine nonexistent statue")
     visible(page,"No matching item here.")
     expect(page.get_by_label("Command", exact=True)).to_be_focused()
-    first = unexplored()
+    # Equipment now comes from caches and victories. Walking into a room
+    # gives no free equipment. This seed has a trapped pay chest by the entry.
+    first = "East"
+    visible(page, first + "?")
     command("go " + first)
-    visible(page, "Salt altar")
+    visible(page, "Pay chest")
+    command("examine pay chest")
+    visible(page, "strip of lead")
+    command("open pay chest")
+    visible(page, "under the lid")
     command("search belongings")
     visible(page, "Pit Helmet")
     button(page,"Command").first.click()
@@ -517,8 +532,13 @@ def expedition(page, term, character, capture, output):
     print("Loot retrieved and equipped, sheet armor matches comparison", flush=True)
     press(page,"Escape")
     press(page,"Escape")
-    command("examine altar")
-    visible(page, "Hundreds of hands")
+    # Opening the trapped cache can attract a patrol. It reaches us as
+    # we enter the altar room. Inspecting actions costs no simulation turn.
+    second = "North"
+    visible(page, second + "?")
+    command(second)
+    visible(page, "Salt altar")
+    visible(page, "about to attack")
     field = page.get_by_label("Command", exact=True)
     field.fill("help search")
     page.locator("html").evaluate("el=>el.style.zoom='150%'")
@@ -535,7 +555,7 @@ def expedition(page, term, character, capture, output):
     os.write(term.master, b"r")
     term.expect(character, "1/5 active", "On expedition", "Armor class")
     os.write(term.master, b"\r")
-    capture(term, "mine", "Salt altar", "Hundreds of hands")
+    capture(term, "mine", "Salt altar", "about to attack")
     assert " ".join(term.screen.display).count("Inventory updated.") <= 1
     print("Native DM", dungeon_message("\n".join(term.screen.display)), flush=True)
     # Wait for the input to appear before submitting it after a resize.
@@ -559,7 +579,7 @@ def expedition(page, term, character, capture, output):
     os.write(term.master, b"l")
     term.expect("1/5 active")
     button(page,character).press("Enter")
-    visible(page, "Hundreds of hands")
+    visible(page, "about to attack")
     # Arrange a wounded hero carrying a tonic in this disposable journey.
     from .private import sql
     assert re.fullmatch("[A-Za-z]+",character)
@@ -567,8 +587,7 @@ def expedition(page, term, character, capture, output):
       '{{hero,hp}}',to_jsonb((state->'hero'->>'max_hp')::int-1))
       FROM characters c WHERE s.character_id=c.id AND s.realm=c.realm AND s.owner=c.owner
       AND c.creation->'draft'->>'name'='{character}' RETURNING 1""",normal=True)=="1"
-    second = unexplored()
-    command(second)
+    command("wait")
     visible(page, "YOUR TURN")
     visible(page,"ROUND 01")
     press(page,"i")
@@ -652,12 +671,17 @@ def expedition(page, term, character, capture, output):
             else:
                 press(page,"2")
                 visible(page,"COST")
-                if "Depleted" in frame():
+                # The selected ability persists between rounds. A depleted
+                # ability elsewhere in the list does not describe this row.
+                for _ in range(4):
+                    if "> Cutting Note" in frame():
+                        break
                     press(page,"ArrowDown")
+                visible(page,"> Cutting Note")
                 press(page,"Enter")
                 visible(page,"CHOOSE TARGET")
             press(page,"Enter")
-        elif "Keeper slain" in view and not re.search(r"Take \d+ gold", view):
+        elif "guardian slain" in view and not re.search(r"Take \d+ gold", view):
             command("return")
             visible(page, "Return for 10 gold?")
             press(page, "y")
@@ -729,15 +753,14 @@ def focused(stack, journey, restart):
     if journey=="gameplay":
         from .private import sql
         # Reuse the same public inputs for a second run on this private realm.
-        spec = '{"level":1,"family":"mine","name":"Cinderdeep","incident":"post","setting":"depot","goal":"Explore","targets":[],"followup":false,"seed":12710348155395669505,"size":12,"threat":0,"bounty":10}'
         def issue(offer):
             assert sql(f"""UPDATE play_states SET state=jsonb_set(state,'{{board,entries,0,spec}}','{offer}'::jsonb)
               WHERE state->>'context'='Home' RETURNING 1""",normal=True)=="1"
         # A generated Dire rescue with independent side approaches on either
         # side of the entrance. The rolls and consequences are real.
-        issue(json.dumps(dict(json.loads(spec),seed=898678443509785172,setting="convoy",
+        issue(mine_spec(seed=898678443509785172,setting="convoy",
             incident="detention",goal="Rescue",targets=["workers"],family="crypt",
-            name="Blackstone Ossuary",level=20,threat=4,size=22,bounty=56)))
+            name="Blackstone Ossuary",level=20,threat=4,size=22,bounty=56))
         def state():
             return json.loads(sql("SELECT state::text FROM play_states",normal=True))
         def command(line):
@@ -763,8 +786,15 @@ def focused(stack, journey, restart):
         visible(page,"1/5 active")
         press(page,"Enter")
         visible(page,"The Tin Bell")
+        # The previous expedition can leave the founder on a single hit
+        # point. Rest before testing a deliberately damaging alternative.
+        press(page,"r")
+        visible(page,"Restore full HP")
+        press(page,"r")
+        visible(page,"Rest complete")
         press(page,"b")
         visible(page,"ADVENTURE BOARD")
+        press(page,"q")
         press(page,"Enter")
         visible(page,"PREPARE EXPEDITION")
         press(page,"d")
@@ -779,7 +809,7 @@ def focused(stack, journey, restart):
         dm("threaten")
         time.sleep(1.05)
         command("intimidate porter")
-        dm("alerts new foes")
+        dm("alerts nearby foes")
         command("south")
         dm("Back at")
         command("south")
@@ -819,7 +849,7 @@ def focused(stack, journey, restart):
         visible(page,"Game menu")
         press(page,"l")
         visible(page,"1/5 active")
-        issue(json.dumps(dict(json.loads(spec),seed=498,setting="counting",incident="mint",goal="Investigate",targets=["trace"])))
+        issue(mine_spec(seed=498,setting="counting",incident="mint",goal="Investigate",targets=["trace"]))
         press(page,"Enter")
         visible(page,"The Tin Bell")
         press(page,"r")
@@ -856,6 +886,8 @@ def focused(stack, journey, restart):
         press(page,"Escape")
         time.sleep(1.05)
         press(page,"b")
+        visible(page,"ADVENTURE BOARD")
+        press(page,"q")
         visible(page,"Investigate the mint shortage")
         press(page,"Enter")
         visible(page,"PREPARE EXPEDITION")
@@ -896,14 +928,9 @@ def focused(stack, journey, restart):
         visible(page,"Game menu")
         press(page,"l")
         visible(page,"1/5 active")
-        # Match the price of one piece so this purchase leaves the same
-        # recruitment budget. Keep the generated stock through the restart.
-        item,price=consignment[0]
-        assert sql(f"""UPDATE play_states SET state=jsonb_set(state,'{{gold}}',
-            to_jsonb((state->>'gold')::bigint+{price})) RETURNING 1""",normal=True)=="1"
         # Keep the earned referral and arrange a repeatable collapse layout
         # at low threat for the three-actor contact and rescue below.
-        issue(json.dumps(dict(json.loads(spec),seed=7802,followup=True,setting="works",incident="collapse",goal="Rescue",targets=["workers"])))
+        issue(mine_spec(seed=187,followup=True,setting="works",incident="collapse",goal="Rescue",targets=["workers"]))
         press(page,"Enter")
         visible(page,"The Tin Bell")
         press(page,"i")
@@ -984,6 +1011,7 @@ def focused(stack, journey, restart):
         visible(page,"The Tin Bell")
         button(page,"Adventure board").click()
         visible(page,"ADVENTURE BOARD")
+        press(page,"q")
         press(page,"Enter")
         visible(page,"PREPARE EXPEDITION")
         # Arrange two injured actors to exercise prayer and rescue. Rolls,
@@ -1108,12 +1136,22 @@ def focused(stack, journey, restart):
         onward()
         visible(page,"Salt altar")
         command("secure the alarm wire")
-        dm("New foes lose 1 initiative")
+        dm("Nearby foes lose 1 initiative")
         assert any(o["id"]=="alarm_wire" and o["state"]["disabled"] is True for r in state()["context"]["Dungeon"]["rooms"] for o in r["objects"])
         time.sleep(1.05)
         command("pray altar")
         visible(page,"vs DC")
-        onward()
+        visible(page,"West?")
+        back.append("East")
+        command("west")
+        visible(page,"wary")
+        before = state()
+        command("attack 1")
+        visible(page,"Their group will fight you")
+        press(page,"Escape")
+        assert state()==before
+        command("attack 1")
+        press(page,"y")
         visible(page,"YOUR TURN")
         press(page,"c")
         visible(page,"Wounds")
@@ -1133,7 +1171,8 @@ def focused(stack, journey, restart):
         press(page,"Enter")
         visible(page,"YOUR TURN")
         assert sql(query,normal=True)==before
-        print("Secured mine and committed patrol survived realm restart",flush=True)
+        assert state()["inventory"]["account"]["consignments"]==consignment
+        print("Secured mine, merchant stock and committed patrol survived realm restart",flush=True)
         # Arrange the resolved Rescue equipment bonus for any possible healer.
         assert sql("""UPDATE play_states SET state=jsonb_set(jsonb_set(jsonb_set(state,
             '{hero,triggers}','[["Rescue",3]]'),'{company,members,0,hero,triggers}','[["Rescue",3]]'),
@@ -1186,11 +1225,25 @@ def focused(stack, journey, restart):
         if "LEVEL UP · EARNED" in page.locator("pre").text_content():
             press(page,"Escape")
         visible(page,"Withdrew · no bounty")
-        assert state()["record"]["receipt"]["bounty"]==0
+        returned = state()
+        assert returned["record"]["receipt"]["bounty"]==0
+        # Returning with a victory refreshes stock even if the quest remains
+        # unfinished. Check the new stock survives reopening before purchase.
+        refreshed = returned["inventory"]["account"]["consignments"]
+        assert refreshed and refreshed != consignment
+        item, price = refreshed[0]
+        press(page,"Escape")
+        visible(page,"Game menu")
+        press(page,"l")
+        visible(page,"1/5 active")
+        assert sql(f"""UPDATE play_states SET state=jsonb_set(state,'{{gold}}',
+            to_jsonb((state->>'gold')::bigint+{price})) RETURNING 1""",normal=True)=="1"
+        press(page,"Enter")
+        visible(page,"The Tin Bell")
         time.sleep(1.05)
         press(page,"m")
         visible(page,"Orla Reed")
-        assert state()["inventory"]["account"]["consignments"]==consignment
+        assert state()["inventory"]["account"]["consignments"]==refreshed
         gold=state()["gold"]
         press(page,"Enter")
         visible(page,"Inspect")
@@ -1206,9 +1259,9 @@ def focused(stack, journey, restart):
         visible(page,"BACKPACK")
         bought=state()
         assert bought["gold"]==gold-price
-        assert bought["inventory"]["account"].get("consignments",[])==consignment[1:]
+        assert bought["inventory"]["account"].get("consignments",[])==refreshed[1:]
         assert any(s.get("roll")==item["roll"] for s in bought["inventory"]["stacks"])
-        print("Orla's forged stock survived reopen, restart and withdrawal before purchase",flush=True)
+        print("Refreshed stock survived reopen and the exact selected item transferred once",flush=True)
         press(page,"Escape")
         press(page,"Escape")
         visible(page,"[Services]")
@@ -1237,12 +1290,13 @@ def focused(stack, journey, restart):
             ("warren","Bristleburrow",4624277244200424494,7,12,"works","blast","Prevent",
              ["risk"],"south","demolition charge"),
         ]:
-            issue(json.dumps(dict(json.loads(spec),family=family,name=name,seed=seed,level=level,
-                                  size=size,setting=setting,incident=event,goal=goal,targets=targets)))
+            issue(mine_spec(family=family,name=name,seed=seed,level=level,
+                                  size=size,setting=setting,incident=event,goal=goal,targets=targets))
             press(page,"Enter")
             visible(page,"The Tin Bell")
             press(page,"b")
             visible(page,"ADVENTURE BOARD")
+            press(page,"q")
             press(page,"Enter")
             visible(page,"PREPARE EXPEDITION")
             press(page,"d")
@@ -1266,15 +1320,16 @@ def focused(stack, journey, restart):
             press(page,"l")
             visible(page,"1/5 active")
             print("Visited",name,"and withdrew after finding",subject,flush=True)
-        offer=json.dumps(dict(json.loads(spec),seed=13104706638876267668,setting="works",
+        offer=mine_spec(seed=28,setting="works",
             incident="blast",goal="Investigate",targets=["trace"],name="The Hollow Excavation",
-            level=4,threat=3,size=19,bounty=34))
+            level=4,threat=3,size=19,bounty=34)
         assert sql(f"""UPDATE play_states SET state=jsonb_set(state,'{{board,entries,1,spec}}','{offer}'::jsonb)
             WHERE state->>'context'='Home' RETURNING 1""",normal=True)=="1"
         press(page,"Enter")
         visible(page,"The Tin Bell")
         press(page,"b")
         visible(page,"ADVENTURE BOARD")
+        press(page,"q")
         press(page,"ArrowDown")
         press(page,"Enter")
         visible(page,"PREPARE EXPEDITION")

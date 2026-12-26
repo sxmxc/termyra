@@ -161,6 +161,7 @@ def exercise(stack, server):
     pair(9,"Restore full HP")
     both("Escape")
     both("b")
+    both("q")
     both("ArrowDown")
     pair(8,"ADVENTURE BOARD")
     both("Enter")
@@ -172,7 +173,7 @@ def exercise(stack, server):
         page.get_by_label("Command",exact=True).fill(direction)
         press(page,"Enter")
         if direction == "East":
-            wait("Salt altar")
+            wait("alarm wire")
     wait("YOUR TURN")
     pair(11,"COMBAT LOG")
     both("2")
