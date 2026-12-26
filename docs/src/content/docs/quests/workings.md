@@ -2,10 +2,12 @@
 title: The Harrowden Workings
 ---
 
-From the winding cage the haul runs east towards the powder door. A northern timber run and a dark store offer another approach. Look for this journey after [the relief decision](/termyra/quests/relief/), before the pump stairs.
+From the winding cage the haul runs east towards the powder door. A northern timber run and a dark store offer another approach. Look for this optional journey after [the relief decision](/termyra/quests/relief/), before the pump stairs.
 
 <details data-pagefind-ignore>
 <summary>Spoilers — route and decisions in The Harrowden Workings</summary>
+
+Take the job before assigning Sella’s fitters or completing [the pump stairs](/termyra/quests/stairs/). Once you start the Workings, finish them before returning to the stairs.
 
 At the cage, take the brass runners to slide a miner out, pay for a refit or haul by hand. Bare tubs will complicate a second evacuation in [The Falling Ward](/termyra/quests/falling-ward/).
 

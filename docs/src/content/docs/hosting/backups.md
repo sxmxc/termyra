@@ -41,6 +41,8 @@ Neither dump includes the following files and volumes.
 
 ## Restore in isolation
 
+To restore a realm from a single dump, check its permanent identity and the Accounts registry first. A matching display name alone cannot establish that this is the same realm.
+
 Use a different project with fresh volumes, separate ports, private image tags, no external delivery and no route to live services. Restore copies. Keep the original archives intact. Check every database target before connecting. Never start setup with missing credentials or a missing issuer.
 
 | Backup | Restoration procedure |

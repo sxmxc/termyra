@@ -32,6 +32,12 @@ The Version column shows each realm’s advertised server version. On narrow scr
 
 *Read the recovery rule before joining. Realm names vary by server.*
 
+### Return to your game
+
+Sign in on the same server, join the same realm and select your character with <kbd>Enter</kbd>. If you left in a fight, you return to the saved decision. The realm keeps your progress even if you didn’t choose Remember me.
+
+If a character seems to be missing, check the server address and realm first. Then [check the next roster page and the archives](/termyra/playing/characters/#return-to-a-character).
+
 ### Leave or sign out
 
 | Goal | Action |

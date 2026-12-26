@@ -45,11 +45,11 @@ just realm admin-password normal devadmin
 just realm roles normal
 ```
 
-The last grant gives ordinary moderator access immediately. The password command provisions or rotates a **separate** administrator credential. Enter 15–128 characters twice at the masked terminal prompt. Never pass it on the command line or in chat. Changing role or rotating this credential invalidates prior elevation. Use `just realm revoke normal alice moderator` or `just realm revoke normal devadmin administrator` to remove privileges.
+Granting the administrator role gives `devadmin` ordinary moderator access immediately. For administrator actions, `devadmin` must also elevate in the client. Use `just realm admin-password normal devadmin` to set or rotate the **separate** administrator credential. Enter 15–128 characters twice at the masked terminal prompt. Never pass it on the command line or in chat. Changing role or rotating this credential invalidates prior elevation. Use `just realm revoke normal alice moderator` or `just realm revoke normal devadmin administrator` to remove privileges.
 
 ### Review reports privately
 
-In the game menu press **M** for Moderation. Select a player or highlight a message in history and press **M** to work from that sender. Review the subject and any verified evidence before acting. A player's explanation is an allegation. Only the realm can attach a verified message. An expired message may leave a report without evidence.
+For the private queue and in-game actions, follow [moderation in the client](/termyra/moderation/). The commands below run on the installation host.
 
 | Task | Installation command |
 | --- | --- |
@@ -61,11 +61,7 @@ In the game menu press **M** for Moderation. Select a player or highlight a mess
 | Review active restrictions and recent actions | `just realm restrictions normal` and `just realm history normal` |
 | Close with a reason | `just realm resolve normal 42 Warning issued` or `just realm dismiss normal 42 Insufficient evidence` |
 
-In client chat use slash commands such as `/reports`, `/report 42`, `/warn @alice Respect other players`, `/silence #42 24h Repeated spam` and `/resolve 42 Warning issued`. You can also target a quoted character name. Target the account that has joined this realm. Restrictions apply across its characters here. Use a finite duration like `30m`, `24h` or `7d`, or `indefinite` for a restriction that must be lifted manually. Moderators cannot sanction staff. An elevated administrator can sanction a moderator. Handle administrator misconduct through installation access.
-
 ### Operate a live realm
-
-Administrators open **Administration** with **A** in the game menu, or use `/admin login`. Enter the separate credential only in the dedicated prompt. Use `/admin status` to check connections, capacity and maintenance. Elevation ends on `/admin logout`, disconnect, loss of authorization or 15 minutes without administrative activity. Playing does not extend it.
 
 ```sh
 just realm announce normal "Maintenance in 15 minutes"
@@ -75,7 +71,7 @@ just realm shutdown-cancel normal
 
 The last line cancels a pending shutdown. Scheduling closes admission and sends countdown notices. Cancellation preserves any independent drain. At the deadline the realm stops and keeps a durable stop flag through automatic restarts. Run `just realm start normal` and check `just realm status normal`. Use `just realm enable normal` to reopen a drained realm. Expeditions resume from committed state.
 
-In the client use `/announce MESSAGE`, `/shutdown 15m REASON`, `/shutdown cancel`, `/drain`, `/enable` and `/kick @alice REASON`. Kicking disconnects the player once. The installation equivalent is `just realm kick normal alice REASON`. Installation directory controls can still prevent entry independently of the live realm.
+Use `just realm kick normal alice REASON` to disconnect one player. Directory controls can prevent entry independently of the live realm.
 
 ### Data retention
 

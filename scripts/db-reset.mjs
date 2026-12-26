@@ -253,7 +253,7 @@ async function reset(target) {
     console.error(
       "Keep services stopped. Restore",
       path,
-      "with matching software and configuration. See docs/deployment.md.",
+      "with matching software and configuration. See docs/src/content/docs/hosting/backups.md.",
     );
     throw error;
   }

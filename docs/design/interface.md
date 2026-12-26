@@ -6,7 +6,7 @@ Use the [player guide](https://sxmxc.github.io/termyra/playing/) for current con
 
 Use the owner-supplied Termyra-Company-Pack.zip for composition and the earlier Termyra, combat, sheet and inventory studies for detailed interactions. The paired PNGs and cell grids govern both sizes. Use one shared Rust implementation. Keep the study and its sample data outside release artifacts.
 
-The Termyra reference set takes precedence over earlier studies. Changing a selection updates the contract or attack preview in place. Spells replace the action workspace while retaining tactical context. Sample values illustrate layout. [Gameplay rules](../../product/mechanics.md) govern the outcome.
+The Termyra reference set takes precedence over earlier studies. Changing a selection updates the contract or attack preview in place. Spells replace the action workspace while retaining tactical context. Sample values illustrate layout. [Gameplay rules](../src/content/docs/reference/rules.md) govern the outcome.
 
 ## Shared language and input
 
@@ -19,7 +19,7 @@ The Termyra reference set takes precedence over earlier studies. Changing a sele
 
 ## Termyra acceptance
 
-The paired grids and interactive reference supersede earlier proposals. Use [shared interface conventions](../../engineering/interface.md) for theme inheritance, tabs and dialogs. The PNGs are visual targets, never runtime assets. The original cell grids at revision 8a83388 define the palette and coordinates. The [live gallery procedure](../../testing/checks.md) uses the same Rust controllers as normal play.
+The paired grids and interactive reference supersede earlier proposals. Use [shared interface conventions](../src/content/docs/development/client.md) for theme inheritance, tabs and dialogs. The PNGs are visual targets, never runtime assets. The original cell grids at revision 8a83388 define the palette and coordinates. The [live gallery procedure](../src/content/docs/development/testing.md) uses the same Rust controllers as normal play.
 
 At 80×24 the two columns begin at x=2 and 49 and span 46 and 29 cells. At 112×30 they begin at x=2 and 72 and span 69 and 38 cells. The rows begin at 1 and 11 or 1 and 14 respectively. The Tavern and character occupy the upper row. Place Services and People directly under the named Tavern title. Measure feedback and wrapped introductions before sizing the list. People uses its own available height and shows the selected description. Chat and presence share the lower row. Use the company panel for solo and deployed members.
 
@@ -80,7 +80,7 @@ Each needs its own controller, return path and subsequent rendered review. Propo
 
 ## Interaction boundaries
 
-Keep scene controllers separate from the roster. Show only authorized, discovered facts. Provide a bounded inspection path for costs, requirements, effects and legal targets. The realm revalidates every action. Follow the [runtime contracts](../../architecture/system.md#private-company-play) for compatibility and [test procedures](../../testing/checks.md) for resume, retry and cross-client handoff.
+Keep scene controllers separate from the roster. Show only authorized, discovered facts. Provide a bounded inspection path for costs, requirements, effects and legal targets. The realm revalidates every action. Follow the [runtime contracts](../src/content/docs/development/architecture.md#private-company-play) for compatibility and [test procedures](../src/content/docs/development/testing.md) for resume, retry and cross-client handoff.
 
 Keep difficulty independent of readiness. Reference art grants no authority to add mechanics, new failure consequences or balance changes. Seek owner approval for those choices and for visual acceptance.
 
@@ -90,7 +90,7 @@ Use the supplied Termyra Sheet Pack for the six inspection tabs and overlays. Du
 
 ## Corrective sequence and acceptance
 
-Use Termyra-Company-Pack.zip for the integrated journey. Preserve the exploration editor, combat actions and shared sheet. Keep services and private party above public chat and presence. Show the selected actor, rank, recipient and cost before confirmation. Compare both clients against all 40 pairs at final review. P4-INFRA is complete.
+Use Termyra-Company-Pack.zip for the integrated journey. Preserve the exploration editor, combat actions and shared sheet. Keep services and private party above public chat and presence. Show the selected actor, rank, recipient and cost before confirmation. Compare both clients against all 40 pairs at final review.
 
 Preserve the six-tab sheet for inspection. Confirm changes separately. Review affected scenes on both clients with the following evidence.
 

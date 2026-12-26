@@ -6,4 +6,4 @@ Keep fetch same-origin, credentials in protected cookies, admission on verified 
 
 Run `just verify wasm`, relevant `just test cli` filters and focused Chromium checks. Use `just review` for a full comparison. Check high density, narrow windows, keyboard and pointer behavior after resize. Update the build and deployment guides with any change to browser dependencies or assets.
 
-Separate pushed events from request replies. Preserve native input composition and prevent pointer events through overlays. Measure the effective Canvas grid before accepting [reference comparisons](../../docs/testing/checks.md).
+Separate pushed events from request replies. Preserve native input composition and prevent pointer events through overlays. Measure the effective Canvas grid before accepting [reference comparisons](../../docs/src/content/docs/development/testing.md).

@@ -15,7 +15,7 @@ Start at [the Tin Bell](/termyra/world/tin-bell/) with a seat by the mantel, tra
 
 ## Atlas and field guides
 
-[Surface kingdoms](/termyra/world/atlas/) · [Eight underground regions](/termyra/world/underground/) · [Expeditions in order](/termyra/quests/fieldwork/)
+[Surface kingdoms](/termyra/world/atlas/) · [Eight underground regions](/termyra/world/underground/) · [Expeditions by campaign](/termyra/quests/fieldwork/) · [Procedural adventures](/termyra/quests/#procedural-adventures)
 
 | Subject | Articles |
 | --- | --- |
@@ -38,8 +38,10 @@ Follow a class into its [specializations](/termyra/reference/specializations/) o
 | What makes a find different? | [Unique equipment](/termyra/reference/unique/) and [materials and modifiers](/termyra/reference/forge/) |
 | What should I carry? | [Items and quest possessions](/termyra/items/) and [conditions and treatments](/termyra/reference/conditions/) |
 
+## Game mechanics
+
+Look up [proficiency, armor class and dice rolls](/termyra/reference/rules/) to understand a check or attack. For a worked example of how a contract comes together, read [The Dungeon Master](/termyra/playing/dungeon-master/). Tables follow the current game. Older realms and adventures in progress may use earlier values.
+
 ## Bestiary (spoilers)
 
 [Dungeon families](/termyra/reference/families/) list recurring hazards, inhabitants and finds. The [bestiary](/termyra/reference/enemies/) shows who can accompany or summon whom. For tactics without a list of opponents see [reading intentions](/termyra/interface/combat/).
-
-[Rules and rolls](/termyra/reference/rules/) explains checks, attacks and settlement. Tables follow the current game. Older realms and adventures in progress may use earlier values.

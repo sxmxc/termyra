@@ -5,6 +5,7 @@ on:
     paths:
       - 'docs/src/**'
       - 'docs/public/**'
+      - 'docs/notes/**'
       - 'docs/*.mjs'
       - 'docs/*.json'
       - 'content/**'

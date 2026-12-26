@@ -89,7 +89,7 @@ test("public help and invalid arguments work before setup and cannot run externa
       assert.equal(help.status, 0, help.stderr);
       assert.match(help.stdout, /Usage:/);
       if (!tool.startsWith("lib/"))
-        assert.ok(source("scripts/README.md").includes(file));
+        assert.ok(source("docs/src/content/docs/development/commands.md").includes(file));
       const invalid = {
         setup: ["--base", "--database-only"],
         dev: ["normal", "migarte"],

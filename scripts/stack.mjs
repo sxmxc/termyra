@@ -230,7 +230,7 @@ async function doctor() {
     true,
   );
   if (!bundle) console.log(
-    "For Linux journeys activate .venv, install tests/requirements.txt, Chromium with dependencies, libnss3-tools and Caddy 2.11. See docs/development.md.",
+    "For Linux journeys activate .venv, install tests/requirements.txt, Chromium with dependencies, libnss3-tools and Caddy 2.11. See docs/src/content/docs/development/testing.md.",
   );
   for (const file of [
     "compose.yaml",

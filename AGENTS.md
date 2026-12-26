@@ -25,16 +25,16 @@ Follow higher-level operating instructions and the user's explicit request first
 | Question | Source and authority |
 | --- | --- |
 | How do I work here? | This guide applies throughout. Read every ancestor AGENTS.md down to each file you touch. The nearest guide refines local procedures. Cross-component changes follow all affected guides. |
-| What must players experience? | [Approved requirements](docs/product/requirements.md) govern product behavior. [Mechanics](docs/product/mechanics.md) distinguish implemented rules and provisional tuning. [P5 product direction](docs/product/gameplay.md#p5--dynamic-adventures-and-itemization) is complete under the owner’s conditional closure authorization. |
-| Which designs are settled? | Accepted [decisions](docs/decisions/) govern architecture subject to approved product decisions. [System documentation](docs/architecture/system.md) describes implementation and labels future boundaries. |
-| What comes next? | [Roadmap](docs/roadmap.md) sets milestone order. [Backlog](TODO.md) owns task state, dependencies and acceptance. [Open verification](docs/handoff.md) records evidence gaps. |
+| What must players experience? | [Approved requirements](docs/product/requirements.md) govern product behavior. Distinguish [implemented rules](docs/src/content/docs/reference/rules.md) from [tuning analysis](docs/product/mechanics.md). [P5 product direction](docs/product/requirements.md#dynamic-adventures-and-itemization) is complete under the owner’s conditional closure authorization. |
+| Which designs are settled? | Accepted [decisions](docs/decisions/) govern architecture subject to approved product decisions. [System documentation](docs/src/content/docs/development/architecture.md) describes implementation and labels future boundaries. |
+| What comes next? | [Roadmap](docs/roadmap.md) sets milestone order. [Backlog](TODO.md) owns task state, dependencies and acceptance. [Open verification](TODO.md#release-prerequisites) records evidence gaps. |
 | What actually happens? | Inspect source, configuration, tests and runtime evidence. Code can contain defects and tests can encode wrong assumptions. Neither overrides approved behavior. |
 
 Update the owning decision when superseded. In documentation-only work, identify runtime conflicts explicitly without enshrining them as requirements. If code violates a clear requirement, treat it as a defect. If binding sources conflict or a choice would change product behavior, security, architecture or scope beyond authorization, surface the conflict and ask for the specific decision. Continue independent work. Never settle a conflict by silently changing a requirement or test.
 
 ## Development workflow
 
-- Read all applicable ancestor and scoped instructions, [handoff](docs/handoff.md), active roadmap, dependencies, relevant decisions, requirements and source. Check branch, status, tracked and staged diffs, untracked work and relevant ignored state. Preserve user edits. Do not resume a handoff automatically.
+- Read all applicable ancestor and scoped instructions, [release prerequisites](TODO.md#release-prerequisites), active roadmap, dependencies, relevant decisions, requirements and source. Check branch, status, tracked and staged diffs, untracked work and relevant ignored state. Preserve user edits. Do not resume outstanding work automatically.
 - Define the bounded outcome, failure cases, prerequisites and evidence. Trace callers and tests. Fix related structural issues and record unrelated debt with the affected path, remedy and verification. Ask before changing approved behavior, security, infrastructure, mechanics or scope.
 - Deliver working paths across affected layers. Keep fixtures outside production. Use original content under owner direction, shared validation and versioned definitions per [ADR 002](docs/decisions/002-content.md). Avoid speculative dependencies and workarounds.
 
@@ -72,7 +72,7 @@ Treat configuration as an operator interface. Keep .env.example accurate and doc
 
 These rules apply to tracked and ignored paths. A clean Git status is insufficient.
 
-- Reserve docs/node_modules, docs/.astro and docs/dist for optional documentation tooling, docs/src/content/docs/generated for reference Markdown, target for Cargo, .runtime for application state and local proxy settings, .venv for declared Python packages, apps/web/dist for packaged assets, artifacts/review for generated comparisons, artifacts/playtest for preserved independent evidence and backups for operator recovery. See [development](docs/development.md).
+- Reserve docs/node_modules, docs/.astro and docs/dist for optional documentation tooling, docs/src/content/docs/generated for reference Markdown, target for Cargo, .runtime for application state and local proxy settings, .venv for declared Python packages, apps/web/dist for packaged assets, artifacts/review for generated comparisons, artifacts/playtest for preserved independent evidence and backups for operator recovery. See [development](docs/src/content/docs/development/setup.md).
 - Use private OS temporary directories for scripts, transient logs, test copies, credentials and certificates. Prefer direct output. Never accumulate numbered outputs or install unrelated tools in the checkout. Use scoped cleanup on success, failure and interruption. Inspect ownership before removing leftovers. Never follow symlinks out of managed paths or infer ownership from names.
 - Keep reusable commands in scripts, helpers under scripts/lib and test implementations in tests or their component. Reuse tests/support and tests/e2e/system. Keep just out of runtime images.
 
@@ -86,11 +86,11 @@ These rules apply to tracked and ignored paths. A clean Git status is insufficie
 
 ## Clients
 
-Follow [ADR 008](docs/decisions/008-unified-client.md), [interface conventions](docs/engineering/interface.md) and [approved gameplay design](docs/design/gameplay/README.md). Keep reference assets unchanged and outside releases. Share Rust controllers, rendering and semantic actions. Protect typing, visible keyboard focus, drafts, selection, scroll, hierarchy and resize recovery. Keep lifecycle actions behind Manage with safe cancellation. Test real clients where affected. Respect owner approval gates for future mechanics and visual checkpoints.
+Follow [ADR 008](docs/decisions/008-unified-client.md), [interface conventions](docs/src/content/docs/development/client.md) and [approved gameplay design](docs/design/interface.md). Keep reference assets unchanged and outside releases. Share Rust controllers, rendering and semantic actions. Protect typing, visible keyboard focus, drafts, selection, scroll, hierarchy and resize recovery. Keep lifecycle actions behind Manage with safe cancellation. Test real clients where affected. Respect owner approval gates for future mechanics and visual checkpoints.
 
 ## Security and durable state
 
-Read [security and persistence](docs/engineering/security.md) when changing trust boundaries, configuration, storage or logging.
+Read [security and persistence](docs/src/content/docs/development/security.md) when changing trust boundaries, configuration, storage or logging.
 
 - **Network boundaries.** Treat network data as hostile. Validate type, length, state and origin. Bound rates and resources. Reject terminal controls and unsafe HTML. Return safe errors. Never commit or log credentials, tokens or raw private messages. Limit host publication of unauthenticated development services to loopback. Use explicit private listeners within trusted service networks.
 - **Realm rules.** Persist stable identity and a named version. Normal supports recovery. Hardcore death is permanent with memorial archival and slot release. Reject unknown versions and contradictory flags. Reject incompatible data without modifying it. Pin each adventure to its ruleset version.
@@ -105,7 +105,7 @@ Mark breaking changes with `!` before the colon or a `BREAKING CHANGE: descripti
 
 ## Application releases
 
-After authorized changes identify all affected applications, including effects from internal libraries. Assess [SemVer impact](docs/development.md#application-versions), verify focused paths and obtain required owner approval. Use `just version` and preview `just bump` before applying authorized increments at release preparation or milestone closure. Commit selected manifests with Cargo.lock. Avoid per-checkpoint bumps. Client and browser share one version. Accounts and realms advance independently. Preserve protocol, content, migration and save identities unless each independently needs change. The A9 baseline already includes this milestone. Require separate authorization for 1.0, tagging, publication and deployment.
+After authorized changes identify all affected applications, including effects from internal libraries. Assess [SemVer impact](docs/src/content/docs/development/releases.md#application-versions), verify focused paths and obtain required owner approval. Use `just version` and preview `just bump` before applying authorized increments at release preparation or milestone closure. Commit selected manifests with Cargo.lock. Avoid per-checkpoint bumps. Client and browser share one version. Accounts and realms advance independently. Preserve protocol, content, migration and save identities unless each independently needs change. The A9 baseline already includes this milestone. Require separate authorization for 1.0, tagging, publication and deployment.
 
 ## Protocol evolution
 
@@ -157,9 +157,9 @@ Follow [ADR 005](docs/decisions/005-deployment.md) and [ADR 007](docs/decisions/
 
 ## Verification matrix
 
-Normally use `just check` while editing and `just verify changed` before completion. The latter includes static checks for any nonempty selection. Avoid repeating identical checks on unchanged inputs. Inspect `just verify changed --dry-run` and add direct gameplay, deployment, documentation, security, migration or diagnostic evidence where warranted. Use [comprehensive verification](docs/testing/checks.md#change-verification) for broad changes, releases and explicit requests.
+Normally use `just check` while editing and `just verify changed` before completion. The latter includes static checks for any nonempty selection. Avoid repeating identical checks on unchanged inputs. Inspect `just verify changed --dry-run` and add direct gameplay, deployment, documentation, security, migration or diagnostic evidence where warranted. Use [comprehensive verification](docs/src/content/docs/development/testing.md#change-verification) for broad changes, releases and explicit requests.
 
-Select the smallest [checks](docs/testing/checks.md) for the changed behavior. T0 static, T1 behavior, T2 boundaries, T3 clients and T4 infrastructure are independent. Reuse existing coverage and test enduring guarantees. Keep one-off diagnostics in private OS temporary directories. Avoid unnecessary dependencies. Use preview, capture and review for the canonical gallery. Gameplay and visual acceptance require owner review.
+Select the smallest [checks](docs/src/content/docs/development/testing.md) for the changed behavior. T0 static, T1 behavior, T2 boundaries, T3 clients and T4 infrastructure are independent. Reuse existing coverage and test enduring guarantees. Keep one-off diagnostics in private OS temporary directories. Avoid unnecessary dependencies. Use preview, capture and review for the canonical gallery. Gameplay and visual acceptance require owner review.
 
 Never verify against a working installation. Use owned disposable projects for mutations including setup, mail, sessions, migrations, restarts and outages. Validate selectors, endpoints, ports, mounts, images and cleanup ownership before starting. Fail closed on uncertainty. Preserve developer data, credentials, CA, inbox and availability.
 
@@ -167,15 +167,15 @@ Run broad checks once when justified. Record revision, timing and limitations. R
 
 ## Documentation maintenance
 
-Follow [wiki maintenance](docs/website.md). Use ordinary Starlight Markdown for public guides. The hosting articles also ship offline. Keep engineering notes, campaign designs and answers outside the collection. Generate references from the validated Rust catalogue with `just docs-build`. Never edit generated pages or derive mechanics in the wiki. Select screenshots from disposable connected journeys, crop private identifiers and inspect numbered legends at desktop and mobile sizes.
+Follow [wiki maintenance](docs/src/content/docs/website.md). Use ordinary Starlight Markdown for public guides. The hosting articles also ship offline. Keep engineering notes, campaign designs and answers outside the collection. Generate references from the validated Rust catalogue with `just docs-build`. Never edit generated pages or derive mechanics in the wiki. Select screenshots from disposable connected journeys, crop private identifiers and inspect numbered legends at desktop and mobile sizes.
 
-Update the document that owns the behavior. Describe player-visible rules and operational consequences there. Link from other guides. Keep implementation history in Git, completed work out of the active backlog and only meaningful verification gaps in the handoff. Avoid per-assignment reports. Preserve approvals and unique evidence.
+Follow [documentation ownership](docs/README.md). Update the guide that owns the behavior. Keep public instructions in Starlight, internal canon in narrative design and historical decisions in ADRs. Describe player-visible rules and operational consequences there. Link from other guides. Keep implementation history in Git, completed work out of the active backlog and actionable verification gaps in TODO. Avoid per-assignment reports. Preserve approvals and unique evidence.
 
 ## Completion
 
-Review architecture, environment independence, security, data integrity, client parity, maintainability and failure recovery. Inspect the full diff, staged changes, new files and ignored outputs. Remove task-owned scratch. Update command help, [script reference](scripts/README.md), setup, development, deployment, configuration, design and player documentation with affected behavior. Run just check for links, formatting and recipe coverage. Update TODO and handoff under the documentation rule above. Report unverified requirements explicitly. Respect branch and commit instructions. Never push or deploy without authorization.
+Review architecture, environment independence, security, data integrity, client parity, maintainability and failure recovery. Inspect the full diff, staged changes, new files and ignored outputs. Remove task-owned scratch. Update command help, [script reference](docs/src/content/docs/development/commands.md), setup, development, deployment, configuration, design and player documentation with affected behavior. Run just check for links, formatting and recipe coverage. Update TODO only when outstanding work changes. Report unverified requirements explicitly. Respect branch and commit instructions. Never push or deploy without authorization.
 
-Keep NPC dialogue in [native Dramaturge YAML](content/README.md#people-and-dialogue). Use its graph and runtime directly. Query game facts through host hooks and commit gameplay effects with the accepted command.
+Keep NPC dialogue in [native Dramaturge YAML](docs/src/content/docs/authoring/dialogue.md). Use its graph and runtime directly. Query game facts through host hooks and commit gameplay effects with the accepted command.
 
 ## Specialist delegation
 
@@ -202,7 +202,7 @@ Assign substantial work to the relevant specialists. Normally include independen
 
 Aim for a personable, experienced tabletop game master. Ground dark fantasy in ordinary work, companionship, warmth and dry humour. Let distinct people and cultures pursue their own ends amid supernatural discovery, danger and horror. Use clear language that fits the setting. Give the player a history and meaningful choices while leaving personality and judgment open. Judge enjoyment as well as correctness.
 
-Use [narrative design](docs/design/narrative/README.md) for canon and creative direction. Check proposed staging against [authored play](content/play/), [mechanics](docs/product/mechanics.md) and the engine. Compare relevant creation passages, [illustrations](apps/client/assets/illustrations.json), [shared views](apps/client/src/accounts/view/gameplay/) and [public articles](docs/src/content/docs/world/). Surface discrepancies. Neither a defect nor a proposal establishes canon.
+Use [narrative design](docs/design/narrative/README.md) for canon and creative direction. Check proposed staging against [authored play](content/play/), [mechanics](docs/src/content/docs/reference/rules.md) and the engine. Compare relevant creation passages, [illustrations](apps/client/assets/illustrations.json), [shared views](apps/client/src/accounts/view/gameplay/) and [public articles](docs/src/content/docs/world/). Surface discrepancies. Neither a defect nor a proposal establishes canon.
 
 For substantial narrative work, delegate in order to the [project agents](.codex/agents/). Use actual named executions and disclose unavailable roles. Never present a self-review as independent.
 

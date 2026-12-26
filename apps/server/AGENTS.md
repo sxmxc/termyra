@@ -1,6 +1,6 @@
 # Realm server
 
-Read [security and persistence](../../docs/engineering/security.md) before changing handlers, startup, SQL or tracing. See [runtime limits](../../docs/architecture/system.md) for the current contract.
+Read [security and persistence](../../docs/src/content/docs/development/security.md) before changing handlers, startup, SQL or tracing. See [runtime limits](../../docs/src/content/docs/development/architecture.md) for the current contract.
 
 ## Startup and storage
 
@@ -21,7 +21,7 @@ Read [security and persistence](../../docs/engineering/security.md) before chang
 
 ## Verify from the root
 
-Run `cargo test --locked -p termyra-server closed_configuration` without a database or `node scripts/check.mjs --integration server` with the [test database prerequisites](../../docs/testing/checks.md). Use an isolated launcher for startup, probe and live-client changes. Check both clients after handshake changes. Test timeouts, resource release and rejection paths affected by the change.
+Run `cargo test --locked -p termyra-server closed_configuration` without a database or `node scripts/check.mjs --integration server` with the [test database prerequisites](../../docs/src/content/docs/development/testing.md). Use an isolated launcher for startup, probe and live-client changes. Check both clients after handshake changes. Test timeouts, resource release and rejection paths affected by the change.
 
 Keep social membership tied to the admitted owner, selected epoch and realm. Derive Tavern access from authorized home state, independently of display labels. Keep message bodies out of logs. Verify routing, replacement and departure using `cargo test -p termyra-server social` and the three-account journey.
 

@@ -2,15 +2,17 @@
 title: Quests
 ---
 
-Follow a story through the people who ask for help. Read the [Journal](/termyra/interface/conversations/) to find the promise you last made. Check the story board after reporting back. A personal campaign may have one or two more journeys after the first commission. Some open when you reach the relevant district on the main road. Open the named expedition for the site, route, checks and alternatives.
+An invitation to supper starts the main campaign. Your class adds a personal story, and the inn’s regulars have smaller requests of their own. You can alternate between stories and [ordinary contracts](#procedural-adventures).
 
-[Browse the expeditions in order](/termyra/quests/fieldwork/) for field routes, including the journeys after each class’s first commission.
+If you’ve been away, open **Active** in the [Journal](/termyra/interface/conversations/#journal) to find your last promise. Some jobs begin with a conversation after you report back. Others appear directly on the Adventure Board.
+
+[Browse fixed expeditions by campaign](/termyra/quests/fieldwork/) for individual routes and alternatives. The chapter guides cover conversations between journeys.
 
 ## Main campaign
 
 [The Roads Below](/termyra/quests/roads/) begins at the Grey Lanterns’ table. Browse by chapter.
 
-1. [The Broken Culvert](/termyra/quests/culvert/) (optional), [An Empty Chair](/termyra/quests/chair/) and [the request](/termyra/quests/relief/)
+1. [The Broken Culvert](/termyra/quests/culvert/) (optional), [An Empty Chair](/termyra/quests/chair/) [the request](/termyra/quests/relief/) and [The Harrowden Workings](/termyra/quests/workings/) (optional)
 2. [The People Below](/termyra/quests/people/)
 3. [The Names of the Dead](/termyra/quests/names/)
 4. [Chapter IV](/termyra/quests/muster-chapter/)
@@ -34,4 +36,12 @@ After the opening supper, check People at the inn. Your own class selects one st
 
 ## Other quests
 
-[Edric’s breakfast song](/termyra/quests/breakfast/) can be finished without leaving the common room. [Elian’s contract](/termyra/quests/medicine/) is one of several [personal board requests](/termyra/quests/postings/). For changing contracts see [field interactions](/termyra/playing/exploration/#field-interactions).
+[Edric’s breakfast song](/termyra/quests/breakfast/) can be finished without leaving the common room. [Elian’s contract](/termyra/quests/medicine/) is one of several [personal board requests](/termyra/quests/postings/).
+
+## Procedural adventures
+
+Two offers in an abandoned mine can ask you to do quite different things. [The Dungeon Master](/termyra/playing/dungeon-master/) assembles a site and its troubles for the job. Even a request from someone you know may send you to a new place. Read the terms before deciding what to investigate.
+
+- [Compare difficulty and rewards](/termyra/playing/exploration/#choose-an-offer) before accepting.
+- Check [field interactions](/termyra/playing/exploration/#field-interactions) for ways to question a witness or work with an object.
+- Browse [dungeon families](/termyra/reference/families/) for recurring threats and equipment. These lists reveal possible encounters.

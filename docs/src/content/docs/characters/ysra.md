@@ -16,7 +16,7 @@ Ysra Dain has given up going out with a company. She still mends packs for frien
 
 ## The buckle test
 
-Ysra works with a bent awl that has a habit of rolling away. She may ask a visitor with a Warrior or Paladin along to lend her a strong arm. Once the strap holds, she wants to know whether you can get it off with one hand pinned. Suggest cutting it and she’ll have you try reaching your knife from that side.
+Ysra wears her hair close cropped and a short travelling cape over broad shoulders. A narrow sheath at her hip holds her bent awl. Once out of the sheath it has a habit of rolling away. She may ask a visitor with a Warrior or Paladin along to lend her a strong arm. Once the strap holds, she wants to know whether you can get it off with one hand pinned. Suggest cutting it and she’ll have you try reaching your knife from that side.
 
 She’ll unpick her own stitches if a finger won’t fit under the strap. A Sailor can suggest a long loop. Ysra wants to see exactly how long it should be to admit a glove without catching every branch along the road.
 

@@ -12,15 +12,17 @@ title: Elian Voss
   </dl>
 </aside>
 
-The [Grey Lanterns’](/termyra/world/lanterns/) physician keeps a roll of linen handy at the long table. If you find her there before supper, she’ll pull up a dry stool for you.
+The [Grey Lanterns’](/termyra/world/lanterns/) physician is a lean woman with long fingers callused where the needle rests. A seam has come apart in her own coat. She keeps a roll of linen in one pocket. If you find her at the long table in [the Tin Bell](/termyra/world/tin-bell/) before supper, she’ll pull up a dry stool for you.
 
 ## Working with Brin
 
-On the [coach road](/termyra/quests/culvert/), Elian notices dry boots by the drain and stops the captain’s hammer. On the road [Brin Tallow](/termyra/characters/brin/) holds the patient still while Elian operates. According to Elian, reversing the arrangement meant coping with a fainting surgeon. For all their teasing, Brin makes a point of having guests greet Elian before they sit down. Meeting her opens the invitation to [supper](/termyra/quests/chair/).
+On the [coach road](/termyra/quests/culvert/), Elian notices dry boots by the drain and stops the captain’s hammer. When the pair have a casualty, [Brin Tallow](/termyra/characters/brin/) holds the patient still while Elian operates. According to Elian, reversing the arrangement meant coping with a fainting surgeon. For all their teasing, Brin makes a point of having guests greet Elian before they sit down. Speak to Elian and finish any culvert job you’ve started before asking Brin about [supper](/termyra/quests/chair/).
 
 ## Two winters of study
 
-Elian, 42, apprenticed to a [Greywake](/termyra/world/greywake/) bonesetter and studied at the Rest in two short winters. She writes the patient's favourite food on the outside of a folded case history so the cook can help without learning the rest. Her younger sister teaches letters in Lastbridge. Elian buys her a new slate every year because the children keep taking them home. She joined [Brin](/termyra/characters/brin/) on the fog road and stayed for the pleasure of having someone around who could be relied on to carry one end without argument. She cannot stand the risk Brin takes to be first through a breach.
+Elian, 42, apprenticed to a [Greywake](/termyra/world/greywake/) bonesetter and studied at [Saint Orra’s Rest](/termyra/world/orra/) in two short winters. She writes the patient’s favourite food on the outside of a folded case history so the cook can help without learning the rest. Her younger sister teaches letters in Lastbridge. Elian buys her a new slate every year because the children keep taking them home.
+
+She joined Brin on [the fog road](/termyra/world/lanterns/#the-fog-road) and stayed for the pleasure of having someone around who could be relied on to carry one end without argument. She cannot stand the risk Brin takes to be first through a breach.
 
 <details data-pagefind-ignore>
 <summary>Spoilers — Elian’s account of Harrowden</summary>

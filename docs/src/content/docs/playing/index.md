@@ -4,7 +4,18 @@ sidebar:
   order: 1
 ---
 
-Start with [your first adventure](/termyra/first-adventure/), or choose a task below. If you need to find a control, use the [illustrated interface guide](/termyra/interface/).
+Each journey starts and ends at the Tin Bell. Choose a job, prepare your company and follow the evidence in the field. A contract pays when you meet its terms and return. Back at the inn you can spend the proceeds, train and rest before the next trip.
+
+Follow [your first adventure](/termyra/first-adventure/) step by step, or use the [illustrated interface guide](/termyra/interface/) to find a control.
+
+## How the game works
+
+| Question | Where to look |
+| --- | --- |
+| Why is this mine different from the last one? | [The Dungeon Master](/termyra/playing/dungeon-master/) explains procedural adventures, employers and clues. |
+| Am I ready for this contract? | Compare [difficulty and progression](/termyra/playing/rules/) with your company’s strengths. |
+| Who should attempt a check? | [Attributes and skill training](/termyra/reference/rules/) explain what each member adds to the die. |
+| What if I need to leave? | Compare [withdrawal, abandonment and pausing](/termyra/playing/exploration/#journal-and-withdrawal) with [rescue and defeat](/termyra/playing/recovery/). |
 
 ## Before you play
 
@@ -26,6 +37,8 @@ Start with [your first adventure](/termyra/first-adventure/), or choose a task b
 - <span id="tactical-combat"></span>[Understand a fight](/termyra/playing/combat/) and <span id="recovery"></span>[recover from injuries](/termyra/playing/recovery/).
 
 ## Common questions
+
+**Where did my story go?** Review your [Journal](/termyra/playing/tavern/#campaigns-and-the-journal) for promises and discoveries. A new chapter can begin with a conversation after the last expedition.
 
 **Why did my attack miss?** Press <kbd>L</kbd> to compare the die and attack bonus with armor class. A natural 1 misses. Check Fever, rank and disadvantage with <kbd>C</kbd> and the sheet.
 

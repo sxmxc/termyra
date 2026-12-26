@@ -12,7 +12,7 @@ title: Brother Cael
   </dl>
 </aside>
 
-Brother Cael is a travelling priest who helps companies bring their dead home. At [the Tin Bell](/termyra/world/tin-bell/) he can often be heard trying the same line of a burial verse in successively lower keys.
+Brother Cael is a travelling priest who helps companies bring their dead home. He wears a patched hood and prayer beads at his belt. Road dust has turned the hem of his robe pale. At [the Tin Bell](/termyra/world/tin-bell/) he can often be heard trying the same line of a burial verse in successively lower keys.
 
 ## On the ore road
 

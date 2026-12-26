@@ -6,7 +6,7 @@ Accepted under P4-INFRA. Supersedes the static directory, fixed ingress routes a
 
 Ashenfall uses local-normal, normal_v1, termyra_normal and /realms/normal/ws. Blackmarsh uses local-hardcore, hardcore_v1, termyra_hardcore and /realms/hardcore/ws. Both start with five slots. Slugs are stable DNS labels independent of display names and rulesets.
 
-Keep identities, database owners, credentials and the public CA with compatible backups. The [deployment workflow](../deployment.md) uses registration and leases.
+Keep identities, database owners, credentials and the public CA with compatible backups. The [deployment workflow](../src/content/docs/hosting/self-hosting.md) uses registration and leases.
 
 ## Target and ordering
 

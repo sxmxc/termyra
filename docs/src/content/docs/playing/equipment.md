@@ -1,8 +1,10 @@
 ---
 title: Equipment, trade and storage
 sidebar:
-  order: 7
+  order: 10
 ---
+
+A better piece for one member can be a poor trade for another. A two-handed weapon might cost your front fighter a shield. A lighter helmet might free enough weight to bring a tonic home. Check what changes for the wearer as well as what fits in the pack.
 
 Press <kbd>I</kbd> at the inn or type `inventory` between fights. A worn item still appears in the pack and counts towards weight once. Check the **state** of the stack before you move it. A find from this expedition is still at risk, even on a companion.
 
@@ -59,9 +61,13 @@ Starting implements grant their skill bonus **while worn on the back**. A [Trave
 
 [Tools](/termyra/reference/equipment/#tools) work from the pack. A Lockpick adds one to Sleight of Hand, a Field Journal to Investigation and a Herb Pouch to Medicine. Spare tools for the same skill give no further bonus. Stored items have no effect.
 
-Inspect the full list of [materials and modifiers](/termyra/reference/forge/). A property may require a particular action, class or specialization. A bonus for interrupting one target needs a successful interrupt. Another wearer can still use the base item.
+Two pit helmets can weigh different amounts. Steel lightens a helmet and iron makes it heavier. Rarity tells you how many modifiers a rolled piece carries. The short name can show only one, so inspect the full list before selling.
+
+Read any conditions on a property. For example, a ring **of the Guardian** grants a Ward when a Guardian defends. A different wearer can use the ring without gaining that protection. Check the [materials and modifiers](/termyra/reference/forge/) alongside the wearer’s [specialization](/termyra/reference/specializations/).
 
 ## Merchant and storage
+
+Before buying, compare the cost with [hiring another companion](/termyra/playing/company/) or [retraining](/termyra/playing/characters/#retraining). Resting at the inn is free. A tonic is most useful when you need treatment away from home.
 
 After you complete a job, check the top of Orla’s Buy tab for up to two forged pieces. Each is sold once. Compare the actual bonuses for your intended wearer before spending gold. If you leave a piece on the counter, completing another expedition replaces the selection. Resting, withdrawing or reconnecting keeps it available.
 
@@ -69,7 +75,7 @@ After you complete a job, check the top of Orla’s Buy tab for up to two forged
 2. Switch tabs with <kbd>Left</kbd> / <kbd>Right</kbd>. <kbd>Enter</kbd> opens actions.
 3. Adjust quantity with <kbd>Left</kbd> / <kbd>Right</kbd>, check weight and the total price, then confirm with <kbd>Enter</kbd> or cancel with <kbd>Esc</kbd>. Press <kbd>:</kbd> to use the commands below.
 
-| Goal | <kbd>Tab</kbd> and procedure | Command |
+| Goal | Tab and procedure | Command |
 | --- | --- | --- |
 | Buy | **Buy**. Cycle wearers with <kbd>W</kbd> and compare first. You can buy gear you can’t wear yet. It goes to the pack. Cancel the equipment prompt to keep it loose. | `buy 2 rowan` |
 | Store | **Sell / Store**. Unequip and deposit to remove the weight without selling. | `deposit sword` |
@@ -83,4 +89,4 @@ After you complete a job, check the top of Orla’s Buy tab for up to two forged
 
 [Inventory and Equipment screens](/termyra/interface/inventory/) · [Merchant and Storage screens](/termyra/interface/merchant/)
 
-At the merchant, highlight a spare item and use **S** to review a sale or **D** to review storage. **C** opens a comparison for equipment. Check the wearer, displaced equipment and price before confirming. **Esc** cancels.
+At the merchant, highlight a spare item and use <kbd>S</kbd> to review a sale or <kbd>D</kbd> to review storage. <kbd>C</kbd> opens a comparison for equipment. Check the wearer, displaced equipment and price before confirming. <kbd>Esc</kbd> cancels.

@@ -11,7 +11,7 @@ The Closing and the relationships below are established history. The atlas, hist
 - [Households, belief and craft](households.md) covers all eight peoples, rites, education, magic, trade and tools.
 - [The country under the divide](below.md) connects the eight regions, food, water, work and family life.
 - [Field natural history](wild.md) follows beasts, supernatural encounters, intelligent opponents and relics.
-- [The ground under the campaigns](routes.md) follows fixed sites through changes of access, damage and custody. Read it with the [cast](cast.md), [production capabilities](../../../content/README.md#stories) and the two treatments.
+- [The ground under the campaigns](routes.md) follows fixed sites through changes of access, damage and custody. Read it with the [cast](cast.md), [production capabilities](../../src/content/docs/authoring/catalogue.md) and the two treatments.
 
 Preserve canon across revisions. Record an intentional revision in the owning article and reconcile its consequences here and in the encyclopedia. A proposal in a treatment grants no playable action.
 
@@ -94,4 +94,4 @@ Use the five [families](../../../content/play/families/) as categories. A mine c
 
 Repeated [Keeper](../../../content/play/enemies/) titles such as the Deep Borer or the Notary can describe creatures or offices found at multiple sites. A procedural victory does not settle the fate of a named individual. When a campaign returns to a specific site or person, honour its identity, damage, agreements and losses. Never turn an ordinary repeatable job into repeated discovery of the same historic proof.
 
-Use the [dialogue authoring guide](../../../content/README.md#people-and-dialogue) for greetings, speaker changes, personal callbacks and mechanical choices. Put campaign additions in the person’s existing YAML file.
+Use the [dialogue authoring guide](../../src/content/docs/authoring/dialogue.md) for greetings, speaker changes, personal callbacks and mechanical choices. Put campaign additions in the person’s existing YAML file.

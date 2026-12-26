@@ -4,18 +4,6 @@ See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 
 ## P8 — Content expansion, hardening and release preparation
 
-### P8-01 — Campaign expansion and progression
-
-Accepted and closed. See the [campaign scope](docs/roadmap.md#p8-01--campaign-expansion-and-progression).
-
-### P8-02 — Procedural variety, equipment, economy and balance
-
-Accepted and closed by the owner. See [P8-02 acceptance](docs/roadmap.md#p8-02--procedural-variety-equipment-economy-and-balance), [diagnostic procedures](docs/testing/checks.md) and [verification limits](docs/handoff.md).
-
-### P8-03 — Player experience, accessibility and social safety
-
-Accepted and closed by the owner. See [P8-03](docs/roadmap.md#p8-03--player-experience-accessibility-and-social-safety) and [remaining operational verification](docs/handoff.md).
-
 ### P8-04 — Production hardening and release readiness
 
 #### Release prerequisites
@@ -26,7 +14,15 @@ Accepted and closed by the owner. See [P8-03](docs/roadmap.md#p8-03--player-expe
 - [ ] OPS-01 Exercise the installed native client and saved preferences on a separate Windows workstation with Credential Manager available and locked. Verify unlocked Linux Secret Service, credential recovery, private CA rejection and trusted restoration after restart on actual platforms.
 - [ ] OPS-02 With an authorized domain, ingress and operator-managed mail credentials, test external DNS, TLS, ACME renewal, HTTPS, WSS and any upstream proxy. Verify forwarded client addresses and rate limits, firewall and service exposure from another network, actual STARTTLS relay delivery and redemption for account verification and recovery.
 - [ ] Check supported native and browser platforms, architectures, release packages, installers and checksums. Reconcile player guides, game wiki and operator instructions with verified behavior.
-- [ ] Obtain explicit owner authorization before external release work. Confirm licensing and GitHub permissions. Verify hosted CI, native macOS and Linux ARM64 builds and both image platforms. Compare cold and warm hosted build times and verify cache reuse. With publication approval, publish independently and verify the [coordinated archive](docs/development.md#application-versions) using anonymous pulls. Keep 1.0, tagging and production deployment separately authorized.
+- [ ] Obtain explicit owner authorization before external release work. Confirm licensing and GitHub permissions. Verify hosted CI, native macOS and Linux ARM64 builds and both image platforms. Compare cold and warm hosted build times and verify cache reuse. With publication approval, publish independently and verify the [coordinated archive](docs/src/content/docs/development/releases.md#application-versions) using anonymous pulls. Keep 1.0, tagging and production deployment separately authorized.
+
+- [ ] Rehearse masked administrator setup, populated upgrade and explicit restart after scheduled shutdown in disposable Compose. Verify directory admission and resumption with another realm continuously available. Compare release fingerprints.
+- [ ] Review both signed-out menus with the owner. Preserve the paired captures under `artifacts/review/p8-03/`, the connected People gallery, independent archives and owner reference packs. Verify the installation page when published.
+- [ ] Compare negotiation variety, consecutive solo difficulty at level 20, developed companies, legendary frequency and late gold against the [diagnostic baseline](docs/roadmap.md#evaluation-baseline). Evaluate whether players discover advancement options, buy consignments and continue after each ending.
+
+## Client verification
+
+- [ ] Reconcile the staff panel row, preparation difficulty and combat miss label assertions in [the preview harness](tests/preview.py) with the centered browser panel, current opposition wording and native combat display. Check `just capture social-review 112 30`, `just capture prepare` and `just capture fight-08` on both clients.
 
 ## Developer portability
 

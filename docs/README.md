@@ -1,24 +1,9 @@
-# Documentation
+# Documentation ownership
 
-[Documentation website](https://sxmxc.github.io/termyra/) · [Site maintenance](website.md)
+Read the [Termyra documentation](https://sxmxc.github.io/termyra/) to play, host, write content or contribute. Edit the [Starlight collection](src/content/docs/) and follow [site maintenance](src/content/docs/website.md) to preview changes.
 
-[Start here](../README.md) · [Play](https://sxmxc.github.io/termyra/playing/) · [Development and change impact](development.md) · [Command reference](../scripts/README.md) · [Settings and realms](src/content/docs/hosting/configuration.md) · [Deployment and recovery](deployment.md) · [Diagnostics](testing/diagnostics.md)
-
-[Architecture decisions](decisions/) · [Player interface](engineering/interface.md) · [Content authoring](../content/README.md) · [Account API](api/openapi.json)
-
-| Document | Responsibility |
-| --- | --- |
-| [Product requirements](product/requirements.md) | Approved player experience and constraints |
-| [Narrative design](design/narrative/README.md) | World history, cast, opening, dialogue, The Roads Below and personal campaigns |
-| [Game mechanics](product/mechanics.md) | Implemented rules, active specialization schedules and provisional tuning |
-| [System architecture](architecture/system.md) | Runtime behavior and planned boundaries |
-| [Shared Rust client](decisions/008-unified-client.md) | Ratatui targets, platform adapters and [evaluation findings](ratzilla.md) |
-| [Foundation decision](decisions/001-foundation.md) | Rationale for the local architecture |
-| [Engineering guide](../AGENTS.md) | Development workflow, component guidance and completion criteria |
-| [Security and persistence](engineering/security.md) | Trust boundaries and data integrity |
-| [Verification procedures](testing/checks.md) | Test prerequisites, coverage and smoke checks |
-| [Roadmap](roadmap.md) | Milestone sequence |
-| [Backlog](../TODO.md) | Task IDs, dependencies and acceptance criteria |
-| [Handoff](handoff.md) | Outstanding verification |
-
-For gameplay design read [locations and private adventures](product/gameplay.md), [ADR 006](decisions/006-location-and-time.md) and the [rules reference](product/mechanics.md).
+- Public procedures and the Game Wiki live in Starlight. Server archives package the [hosting guides](src/content/docs/hosting/) at the release revision. The website follows main.
+- The [catalogue](../content/) and engine define gameplay. The [reference generator](../crates/content/examples/reference/) publishes facts alongside optional [editorial notes](notes/). The [Accounts API](api/openapi.json) owns HTTP request shapes.
+- Keep approved [product direction](product/requirements.md), [tuning evidence](product/mechanics.md), [interface references](design/interface.md) and [narrative canon and proposals](design/narrative/README.md) outside the public collection. The narrative material contains spoilers.
+- Record architecture decisions in [ADRs](decisions/), sequencing and acceptance in the [roadmap](roadmap.md) and outstanding tasks in [TODO](../TODO.md). Keep implementation history in Git.
+- Repository policies cover [contributions](../CONTRIBUTING.md) and [security reports](../SECURITY.md). [AGENTS.md](../AGENTS.md) and scoped instructions govern agent work.

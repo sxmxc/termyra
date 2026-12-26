@@ -1,8 +1,10 @@
 ---
-title: Recruitment and formation
+title: Building a company
 sidebar:
   order: 4
 ---
+
+You control every member, including the person who goes first into danger. Start alone or take up to three companions. [Ysra Dain](/termyra/characters/ysra/) introduces recruits at the Tin Bell. Your hires belong to this character. Changing the lineup leaves your own class campaign in place.
 
 ## Hire a companion
 
@@ -28,7 +30,7 @@ At the inn press <kbd>G</kbd> and highlight a companion. Check the name in the h
 | Exchange positions | <kbd>X</kbd>, select the other member, then <kbd>Enter</kbd> |
 | Move between front and back | <kbd>R</kbd> for the companion or <kbd>F</kbd> for yourself |
 | Review dismissal | <kbd>D</kbd>. Check loans and pack space first. |
-| <kbd>Enter</kbd> a command | <kbd>:</kbd> then `reserve Brunn` in Company or `hire Kelda` in Recruit, using the name on screen |
+| Type a command | <kbd>:</kbd> then `reserve Brunn` in Company or `hire Kelda` in Recruit, using the name on screen |
 
 :::caution[Dismissal is permanent]
 Check loans and pack space before confirming. <kbd>Esc</kbd> cancels a review.
@@ -48,6 +50,6 @@ Type `lead` during exploration to see your party and `lead <name>` to change who
 
 ### Formation in combat
 
-In combat the highlighted member acts. Front ranks screen the back. Melee attacks from behind an ally take a two-point penalty. Use <kbd>H</kbd> to rescue a downed ally. Choose a recipient for support with <kbd>Up</kbd> and <kbd>Down</kbd>, then press <kbd>Enter</kbd>. A surviving party can finish the battle even when you fall.
+In combat the highlighted member acts. Front ranks screen the back. A melee attacker behind a standing ally loses two points of accuracy and two damage. Bows and other ranged attacks avoid that penalty. A ranged foe can still reach the rear. Use <kbd>H</kbd> to rescue a downed ally. Choose a recipient for support with <kbd>Up</kbd> and <kbd>Down</kbd>, then press <kbd>Enter</kbd>. A surviving party can finish the battle even when you fall.
 
 [Read the Company screen](/termyra/interface/company/) · [Compare equipment](/termyra/playing/equipment/)

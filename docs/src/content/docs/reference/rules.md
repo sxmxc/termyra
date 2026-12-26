@@ -1,9 +1,12 @@
 ---
-title: Rules and rolls
+title: Proficiency, armor class and dice rolls
 ---
+
+Use this page to check a roll. For the controls that show the dice, see [combat and tactics](/termyra/playing/combat/). For help choosing an assignment, see [difficulty and progression](/termyra/playing/rules/).
+
 ## Attributes and training
 
-Spend 27 points on six scores from 8 to 15. Add +2 and +1 to different scores. Each pair of points above 10 adds one to the modifier. A 9 gives −1 and a 15 gives +2. The natural score cap is 20.
+Spend 27 points on six scores from 8 to 15. Add +2 and +1 to different scores. To find the modifier, subtract 10 from the score, divide by two and round down. A 9 gives −1 and a 15 gives +2. The natural score cap is 20.
 
 Race, class and background grant training in that order. Overlap earns a replacement choice.
 
@@ -13,6 +16,18 @@ Race, class and background grant training in that order. Overlap earns a replace
 
 [Equipment proficiency](/termyra/reference/proficiencies/) lets you wear or wield an item. [Skill training](/termyra/reference/skills/) changes what you add to a roll. Compare the company’s skill bonuses before changing the lead.
 
+### Proficiency bonus
+
+Proficiency grows with your applied level. Your rank determines how much of that bonus you add to a skill check. Use just the highest rank you have in that skill. An untrained character still adds the attribute modifier.
+
+| Level | Proficiency |
+| --- | ---: |
+| 1–4 | +2 |
+| 5–8 | +3 |
+| 9–12 | +4 |
+| 13–16 | +5 |
+| 17–20 | +6 |
+
 | Training | Add to the roll | How to get it |
 | --- | --- | --- |
 | Trained | Proficiency | Race, background or class |
@@ -21,11 +36,40 @@ Race, class and background grant training in that order. Overlap earns a replace
 
 ## Checks and saves
 
-Roll a d20 and meet the difficulty. Add the named attribute modifier and proficiency if trained. Proficiency starts at +2 and rises by one at levels 5, 9, 13 and 17. Equipment, path bonuses, traits and Exhaustion can change the result. A matching race or background specialty adds +2 once, even when both match.
+A skill check succeeds when the total meets or beats the difficulty class (DC). Roll a twenty-sided die (d20), then add the attribute modifier and the bonus for your skill rank. Equipment, path bonuses and traits can change the total. Exhaustion subtracts one. A matching race or background specialty adds +2 once, even when both match.
 
 A standing, deployed ally trained in the skill can assist. Advantage keeps the higher of two dice, disadvantage the lower. They cancel each other. Changing the lead cannot reopen a spent approach.
 
-Saving throws use the indicated attribute, class save proficiency when applicable and wound penalties. Death saves use an unmodified d20 against 10.
+### Worked example — Investigation
+
+A level 1 [Mage](/termyra/reference/classes/mage/) with Intelligence 17 and training in [Investigation](/termyra/reference/skills/investigation/) inspects a closed ore chest in the Mine. Assume no other bonuses or penalties. Before examination, the Investigation check has DC 15.
+
+| Part of the check | Value |
+| --- | ---: |
+| Die roll | 10 |
+| Intelligence modifier | +3 |
+| Trained at level 1 | +2 |
+| **Total** | **15** |
+
+The check succeeds exactly. A roll of 9 would give 14 and fail. Using `examine` **before** investigating lowers this chest’s DC to 10. The same roll of 9 would then succeed. Examining the chest after a failed roll won’t restore the attempt.
+
+### Environmental checks
+
+When you enter a room the company can notice a trap passively. The scout’s Perception bonus plus 10 must meet the trap’s notice threshold. Bonuses specific to active checks do not apply.
+
+| Approach | Skill | DC |
+| --- | --- | ---: |
+| Search a chest or rubble, even if safe | Perception | 10 |
+| Investigate an ordinary chest, rubble, page or lever | Investigation | 15, or 10 after examination |
+| Pick a lock | Sleight of Hand | 10 |
+| Force a lock or move ordinary rubble | Athletics | 15 |
+| Pray for healing at a shrine | Religion | 10 |
+
+Disarming uses Sleight of Hand against the trap’s own difficulty. [Evidence in a procedural investigation](/termyra/playing/dungeon-master/#investigation-and-testimony) can require a different skill entirely. Check the available approaches before choosing your lead.
+
+### Saving throws
+
+A save is a reaction to danger. Add the indicated attribute modifier and your proficiency if the class lists that save. Subtract one per wound, up to two. Triggering a trap calls for a DC 10 save. The danger determines the attribute, such as Dexterity against blades or Constitution against gas. [Death saves](/termyra/playing/recovery/) use an unmodified d20 against 10.
 
 ## Reading opposition
 
@@ -35,7 +79,9 @@ Compare LV, HP and the announced intention. Inspect an opponent for armor, condi
 
 ## Attacks and healing
 
-Initiative uses Dexterity. A living front rank screens the rear. Melee attacks from behind that screen lose 2 accuracy and damage. Ranged attacks avoid the penalty.
+Initiative is a d20 plus your Dexterity modifier. Restless adds one and Deep Sleeper subtracts one. Opponents add the current alert modifier. Dexterity breaks ties, then the game uses a fixed order. A living front rank screens the rear. Melee attacks from behind that screen lose 2 accuracy and damage. Ranged attacks avoid the penalty.
+
+**Armor class (AC)** is the number an attack needs to hit. Without armor, start with 10 plus your Dexterity modifier. Light armor replaces the base 10. Medium armor caps the Dexterity bonus at +2 and heavy armor ignores Dexterity. Add your shield and any other armor bonuses.
 
 Meet armor class with a d20 plus proficiency and the weapon or class modifier, adjusted by gear, training and conditions. A natural 1 misses. A natural 20 hits and doubles the damage dice.
 
@@ -47,6 +93,23 @@ Single-target hits gain 2 damage against Crush, Surface, Mend, Alarm, Toll and S
 
 ## Contracts and settlement
 
-The board lists what earns payment. Actions on people and objects count as soon as the world meets those terms. Extraction pays once. During exploration use `company` for ranks and equipment. A loan remains at risk if it was found on this trip. Forcing a required obstruction or danger forfeits the extra prize and bonus gold.
+The [Dungeon Master](/termyra/playing/dungeon-master/) builds a situation that can support several tasks. The board lists what earns payment. Actions on people and objects count as soon as the world meets those terms. Extraction pays once. During exploration use `company` for ranks and equipment. A loan remains at risk if it was found on this trip. Forcing a required obstruction or danger forfeits the extra prize and bonus gold.
 
 Return from the entrance after exploring to keep field spoils without a bounty. Abandoning sacrifices those spoils. Rescue preserves earned encounter and discovery XP. Check the receipt at the inn before choosing your next expedition.
+
+A personal commission records the promised outcome on successful extraction. For a surviving company, withdrawing, abandoning or suffering defeat leaves the promise open. The next offer can send you somewhere else. An authored expedition checks both its destination and its additional requirements. Decisions made along the way can stand even if you withdraw.
+
+<details data-pagefind-ignore>
+<summary>Spoilers — Alternatives on Keeper contracts</summary>
+
+Check your own terms before attempting any alternative.
+
+| Assignment | Alternative to defeating the Keeper |
+| --- | --- |
+| Crypt survey | Visit every room or leave just one unexplored, then return to the entrance. |
+| Warrens patrol | Win at least one fight and leave only the Keeper standing. |
+| An accord in the Glass Garden or Drowned Archive | Follow signs to the writ and altar. Read the writ or successfully help the local community, then parley at the altar. |
+
+An accord grants encounter XP but the Keeper leaves with its loot. Helping the Gardeners or Boatmen requires the upper-floor clue technique. The whole company shares the attempt. Success neutralizes the corresponding hazard. Completing the contract and extracting then earns another 10 XP and a favor with the community. If the attempt fails, the writ stays available.
+
+</details>

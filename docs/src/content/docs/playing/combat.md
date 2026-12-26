@@ -1,20 +1,26 @@
 ---
 title: Combat and tactics
 sidebar:
-  order: 6
+  order: 8
 ---
 
-Read LV alongside HP and the current intention. Inspect a foe to see armor, rank, role, visible variants and discoveries. A defender can cover an ally and a healer can restore one. Watch for changes in protection before committing a limited resource. Weapon accuracy, damage, armor and wards still matter against higher levels.
+Check whose turn comes next. A foe with only a few hit points left can still bring down an ally before your healer gets to act. Its announced **intention** tells you what to prepare for.
+
+Compare level (LV) and hit points (HP). Inspect a foe to see armor, rank, role, visible variants and discoveries. A defender can cover an ally and a healer can restore one. Watch for changes in protection before committing a limited resource. Weapon accuracy, damage, armor and wards still matter against higher levels.
 
 [![Rock Rat with 3 HP, AC 12 and Attack under Intent](/termyra/screens/intent.webp)](/termyra/screens/intent.webp)
 
 *Attack is the next move. Neris can act before the rat attacks.*
 
+## Turn order and attack rolls
+
 A hostile room suspends the command prompt. Read the order below the hero panel. Each living actor rolls initiative once. The realm resolves enemy turns up to your next decision. Take as long as you need.
 
 Brackets mark the current actor. The round number after the divider starts the next turn order. An asterisk marks a delayed foe. Summons join next round. Rally and Banner can queue a heavy attack for a later decision. They leave the announced move intact.
 
-With **Detailed rolls** on, the highlighted d20 shows the actual face. Read the signed modifier and total beside it, then the target’s AC or the check’s DC. A natural 20 uses gold and a natural 1 uses crimson. In monochrome, read the number and the written outcome. Initiative is shown as a total.
+For an ordinary attack, add the attack bonus to the roll of a twenty-sided die (d20). Match or beat the enemy’s armor class (AC) to hit. Against the rat’s AC of 12, a bonus of +5 means a roll of 7 is enough. A natural 1 always misses and a natural 20 always hits. Check [damage, healing and defenses](/termyra/reference/rules/#attacks-and-healing) if the result surprises you.
+
+With **Detailed rolls** on, the highlighted d20 shows the actual face. Read the signed modifier and total beside it, then the target’s AC or the difficulty class (DC) of a check. A natural 20 uses gold and a natural 1 uses crimson. In monochrome, read the number and the written outcome. Initiative is shown as a total.
 
 Watch actions, rolls, hits and conditions in order. <kbd>Space</kbd> speeds up the remaining exchange. <kbd>X</kbd> shows the final state immediately. Neither confirms a choice. During combat <kbd>L</kbd> pauses playback for history and <kbd>Esc</kbd> resumes. Reconnecting shows the saved decision. Use [Settings](/termyra/interface/#settings-and-playback) to change the pace.
 
@@ -78,6 +84,8 @@ A foe preparing a heavy blow or channel leaves an opening. A single-target attac
 
 ## Leaving a fight
 
-**More → Flee** shows the destination and odds. Failure costs a turn. <kbd>Escape</kbd> keeps the expedition active. A member at zero HP can be rescued while an ally stands. Only a wiped company rolls death saves. **Hardcore death is permanent.**
+**More → Flee** shows the destination and odds. Failure costs a turn. Success ends this exchange, exhausts the active party and leaves you on the expedition. Check your [route to the entrance](/termyra/playing/exploration/#read-the-map) before deciding whether to press on.
+
+A member at zero HP can be rescued while an ally stands. Only a wiped company rolls death saves. **Hardcore death is permanent.**
 
 [Combat screen](/termyra/interface/combat/) · [Recovery and death saves](/termyra/playing/recovery/)

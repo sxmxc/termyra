@@ -12,7 +12,9 @@ title: Nett
   </dl>
 </aside>
 
-Nett is a Goblin courier who carries letters between surface towns and underground workshops. He can be found playing draughts with coat buttons at [the Tin Bell](/termyra/world/tin-bell/). An elbow on his board can disrupt months of correspondence.
+Nett is a young [Goblin](/termyra/world/goblin/) courier who carries letters between surface towns and underground workshops. His flat bag fits snugly against his ribs. Every other button is missing from his coat.
+
+At [the Tin Bell](/termyra/world/tin-bell/) he sets out coat buttons on a draughts board. An elbow in the wrong place can disrupt months of correspondence.
 
 ## A game in two towns
 

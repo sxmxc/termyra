@@ -14,7 +14,9 @@ title: Edric Vale
   </dl>
 </aside>
 
-Edric keeps [the Tin Bell](/termyra/world/tin-bell/) in [Lastbridge](/termyra/world/lastbridge/). He likes new arrivals to come round to the end where he can hear them. On a second visit he’ll make room at the end seat, provided you shift the basket.
+Edric keeps [the Tin Bell](/termyra/world/tin-bell/) in [Lastbridge](/termyra/world/lastbridge/). Look for the broad cheeks, heavy brows and thick moustache above a spotless apron. The nails on both his thumbs are worn flat.
+
+He likes new arrivals to come round to the end of the counter where he can hear them. On a second visit he’ll make room at the end seat, provided you shift the basket.
 
 <blockquote>
   <p>“If you’re staying, mind the third stair. It tips.”</p>
@@ -56,7 +58,9 @@ Ask about his whistling to start [Edric’s breakfast song](/termyra/quests/brea
 
 ## The inheritance
 
-Edric, 58, took over the inn from his mother's elder sister after a winter of repairing the roof in return for board. She left him the bell, three good pans and a debt to the maltster. It took six years to pay. He can read a tally upside down from the other side of the counter. His sister keeps the accounts because he forgets to charge people he enjoys talking to. He makes a broad-wheeled horse for each new child in her house. He thinks the Guest comes in the form of a troublesome customer and occasionally regrets saying so within earshot of [Orla](/termyra/characters/orla/).
+Edric, 58, took over the inn from his mother’s elder sister after a winter of repairing the roof in return for board. She left him the bell, three good pans and a debt to the maltster. It took six years to pay.
+
+He can read a tally upside down from the other side of the counter. His sister keeps the accounts because he forgets to charge people he enjoys talking to. He makes a broad-wheeled horse for each new child in her house. He thinks the Guest comes in the form of a troublesome customer and occasionally regrets saying so within earshot of [Orla](/termyra/characters/orla/).
 
 <details data-pagefind-ignore>
 <summary>Spoilers — An Empty Chair</summary>

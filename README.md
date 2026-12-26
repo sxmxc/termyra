@@ -22,13 +22,13 @@ Termyra is a keyboard-first online RPG for terminals and browsers. Meet other pl
 
 ## Self-host
 
-Gateway (Caddy) routes HTTPS and realm WebSockets. Existing operators should [transition to Gateway](docs/src/content/docs/hosting/updates.md#gateway-transition) before updating. Start with [installation and recovery](docs/deployment.md). The server archive includes the same operator guides in Markdown. Keep your databases, installation settings and trust material together when changing versions.
+Gateway (Caddy) routes HTTPS and realm WebSockets. Existing operators should [transition to Gateway](https://sxmxc.github.io/termyra/updates/#gateway-transition) before updating. Start with [installation and recovery](https://sxmxc.github.io/termyra/self-hosting/). The server archive includes the same operator guides in Markdown. Keep your databases, installation settings and trust material together when changing versions.
 
 ## First checkout
 
-Clone the project with `git clone https://github.com/sxmxc/termyra.git` and enter `termyra`. Follow [local setup](docs/src/content/docs/hosting/self-hosting.md#secure-local-stack) to run the game. For a native development client use [just cli](scripts/README.md#just-cli).
+Clone the project with `git clone https://github.com/sxmxc/termyra.git` and enter `termyra`. Follow [local setup](https://sxmxc.github.io/termyra/self-hosting/#secure-local-stack) to run the game. For a native development client use [just cli](https://sxmxc.github.io/termyra/development/commands/#just-cli).
 
-[Development](docs/development.md) · [Checks](docs/testing/checks.md) · [Content authoring](content/README.md) · [Wiki maintenance](docs/website.md) · [Repository documentation](docs/README.md)
+[Development](https://sxmxc.github.io/termyra/development/) · [Checks](https://sxmxc.github.io/termyra/development/testing/) · [Content authoring](https://sxmxc.github.io/termyra/authoring/) · [Wiki maintenance](https://sxmxc.github.io/termyra/website/) · [Repository documentation](docs/README.md)
 
 ## Community and licensing
 

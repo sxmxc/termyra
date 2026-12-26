@@ -12,7 +12,9 @@ title: Orla Reed
   </dl>
 </aside>
 
-Orla Reed buys and sells equipment at [the Tin Bell](/termyra/world/tin-bell/). She does some of her best work with a needle. A fine scabbard comes across her counter and she’ll turn it over to examine the seam before drawing the blade.
+Orla Reed buys and sells equipment at [the Tin Bell](/termyra/world/tin-bell/). She wears her hair swept back from a narrow face, a leather guard on one finger and a belt with twice as many holes as it needs.
+
+She does some of her best work with a needle. A fine scabbard comes across her counter and she’ll turn it over to examine the seam before drawing the blade.
 
 ## A leaking scabbard
 

@@ -1,6 +1,17 @@
-# Player interface
+---
+title: Shared client development
+---
 
-**The world is fantasy. The interface is a terminal.** Both clients share this identity. Let narrative, characters and decisions convey atmosphere. Build hierarchy with alignment, spacing, selection and contextual actions. Artwork is optional. Avoid decorative fantasy elements, artificial activity, boot effects, CRT filters and dashboard cards. Use btop, lazygit, k9s and htop as references for organization and keyboard interaction. Keep the workspace dense enough to compare decisions and sparse enough to scan them. Show working actions and meaningful technical information. Keep developer diagnostics separate.
+The native terminal and browser use the same Rust controllers and Ratatui views. A change to the way a player chooses a reply, for example, belongs in the shared client. The browser also needs a focusable target that covers every line of that reply.
+
+| Task | Start here |
+| --- | --- |
+| Change what a key does | Find the controller in [accounts](https://github.com/sxmxc/termyra/tree/main/apps/client/src/accounts). For example, [story input](https://github.com/sxmxc/termyra/blob/main/apps/client/src/accounts/play/story.rs) handles selecting and sending replies. |
+| Change what appears on screen | Edit the [shared views](https://github.com/sxmxc/termyra/tree/main/apps/client/src/accounts/view). Have the renderer measure the visible rows and register the matching targets. |
+| Translate device input | Check [native terminal handling](https://github.com/sxmxc/termyra/blob/main/apps/client/src/accounts/native.rs) or [browser controls](https://github.com/sxmxc/termyra/blob/main/apps/client/src/accounts/web/controls.rs). Keep native text editing and browser shortcuts available. |
+| Check the result | [Preview both clients](/termyra/development/setup/#scene-previews), then exercise the [connected journey](/termyra/development/testing/#connected-journeys-and-gameplay-diagnostics) for actions that require the server. |
+
+Build hierarchy with alignment, spacing, selection and contextual actions. Leave enough space to compare choices. Let the narrative and artwork convey atmosphere. When space runs short, preserve the text and controls first. Keep developer diagnostics separate.
 
 ## Shell and navigation
 
@@ -13,7 +24,7 @@
 
 The opening menu replaces the compact header. Keep the server, connection state, version and feedback in the footer. Native **S** changes server and **Q** quits. The browser stays on its origin. Use the shared menu rows for labels, selection and pointer targets. Keep decorative cells out of the transcript and announcements.
 
-The owner supplied the Dusk artwork in Termyra-dusk-kit. The client embeds [dusk.json](../../apps/client/assets/dusk.json) as reserved creative material under the [repository policy](../../README.md#community-and-licensing). It needs no exporter or external files. The [shared view](../../apps/client/src/accounts/view/dusk.rs) validates the embedded palette and indices once. Each palette entry gives a single-cell glyph, foreground and background. Every patch replaces offset and palette-index pairs on a fresh 132×33 base. The 55×4 logo starts at column 38, row 3, counting from zero. Keep both half-block colors. Use a full block when illuminated halves collapse to one color.
+The owner supplied the Dusk artwork in Termyra-dusk-kit. The client embeds [dusk.json](https://github.com/sxmxc/termyra/blob/main/apps/client/assets/dusk.json) as reserved creative material under the [repository policy](https://github.com/sxmxc/termyra/blob/main/README.md#community-and-licensing). It needs no exporter or external files. The [shared view](https://github.com/sxmxc/termyra/blob/main/apps/client/src/accounts/view/dusk.rs) validates the embedded palette and indices once. Each palette entry gives a single-cell glyph, foreground and background. Every patch replaces offset and palette-index pairs on a fresh 132×33 base. The 55×4 logo starts at column 38, row 3, counting from zero. Keep both half-block colors. Use a full block when illuminated halves collapse to one color.
 
 Use the Termyra theme and true color for reference comparisons. Terminal inherits the background. Compact layouts place the inn and cemetery beside the controls. Below 80×24 omit the landscape. Below 55 columns or in ASCII mode use a text title. Keep custom branding visible.
 
@@ -21,10 +32,10 @@ The native event loop and browser adapter schedule visible scenery at 125 ms int
 
 ## Presentation
 
-The shared renderer loads [illustrations](../../apps/client/assets/illustrations.json) once, using a palette of single-cell ASCII glyphs and foreground colors. Preserve the underlying panel background, including in empty spaces. Keep silhouettes readable in terminal ink alone, with subdued accents for identifying details. The owner’s Termyra ASCII studies supplied the Warlock, Bell Widow, Goblin Scout, Tin Bell, Edric and Crypt. These and the other emblems are reserved creative material. Stable catalogue identities select pictures independently of labels. Missing artwork leaves the text controls available. The browser omits decorative cells from its readable frame.
+The shared renderer loads [illustrations](https://github.com/sxmxc/termyra/blob/main/apps/client/assets/illustrations.json) once, using a palette of single-cell ASCII glyphs and foreground colors. Preserve the underlying panel background, including in empty spaces. Keep silhouettes readable in terminal ink alone, with subdued accents for identifying details. The owner’s Termyra ASCII studies supplied the Warlock, Bell Widow, Goblin Scout, Tin Bell, Edric and Crypt. These and the other emblems are reserved creative material. Stable catalogue identities select pictures independently of labels. Missing artwork leaves the text controls available. The browser omits decorative cells from its readable frame.
 
 
-[Browser CSS](../../apps/web/public/screen.css) and [terminal theme](../../apps/client/src/accounts/view/theme.rs) own semantic colors. Use #0C1521 for the dark ground, #192D41 for fields, #155571 for selection, #E3EDF7 for ordinary text, #94ACBF for secondary text and #38546A for separators. Subdue supporting text and disabled controls while keeping them legible. Cyan identifies focus, keys and headings, blue marks secondary actions, green signals availability and amber warns of consequences. Use red for errors and danger and purple for magic. Pair color with text. In controlled play use the [gameplay color roles](../design/gameplay/README.md#shared-language-and-input).
+[Browser CSS](https://github.com/sxmxc/termyra/blob/main/apps/web/public/screen.css) and [terminal theme](https://github.com/sxmxc/termyra/blob/main/apps/client/src/accounts/view/theme.rs) own semantic colors. Use #0C1521 for the dark ground, #192D41 for fields, #155571 for selection, #E3EDF7 for ordinary text, #94ACBF for secondary text and #38546A for separators. Subdue supporting text and disabled controls while keeping them legible. Cyan identifies focus, keys and headings, blue marks secondary actions, green signals availability and amber warns of consequences. Use red for errors and danger and purple for magic. Pair color with text. In controlled play use the [gameplay color roles](https://github.com/sxmxc/termyra/blob/main/docs/design/interface.md#shared-language-and-input).
 
 Use ordinary monospace fonts in the browser, semantic controls, visible focus and polite status updates. Respect terminal defaults. Native TERMYRA_THEME=terminal inherits the profile background. TERMYRA_THEME=termyra opts into the full Canvas palette. TERMYRA_THEME=monochrome or NO_COLOR keeps reversed focus and default colors. TERMYRA_BACKGROUND=light adjusts accents in terminal mode. TERMYRA_COLOR accepts truecolor, 256, ansi and mono. A nonempty NO_COLOR wins. Otherwise detect COLORTERM and TERM. TERMYRA_ASCII=1 uses simple separators. Measure terminal cells at grapheme boundaries. Restore terminal state on exit. No essential action may depend on color, font weight, glyph set or theme.
 
@@ -49,21 +60,21 @@ Keep combat targets, hero resources, dice results, inventory and action choices 
 
 ## Visual review
 
-Check real keyboard and pointer flows on both targets. Use `just review` for a full [gallery](../testing/checks.md). Verify compact and wide layouts, browser zoom, visible focus and readable status announcements.
+Check real keyboard and pointer flows on both targets. Use `just review` for a full [gallery](/termyra/development/testing/). Verify compact and wide layouts, browser zoom, visible focus and readable status announcements.
 
 ### Expedition scenes
 
 Render the realm’s available services in order and use typed equipment categories for inspection. Keep shortcuts and labels in the shared view. Display text cannot authorize an action.
 
-Follow the [canonical gameplay design](../design/gameplay/README.md) for dedicated layouts, navigation, evidence and owner approval. The [installed controls](https://sxmxc.github.io/termyra/playing/) cover current solo and company play. Preserve the distinction between extraction and completion and warn of permanent death risk before departure.
+Follow the [canonical gameplay design](https://github.com/sxmxc/termyra/blob/main/docs/design/interface.md) for dedicated layouts, navigation, evidence and owner approval. The [installed controls](/termyra/playing/) cover current solo and company play. Preserve the distinction between extraction and completion and warn of permanent death risk before departure.
 
 ## Termyra widgets
 
-The [approved study](../design/gameplay/README.md) governs cell roles. Use Ratatui Layout, Block, ListState, TableState, Tabs, LineGauge, Paragraph and Clear. Keep ASCII meters for terminals without line glyphs. [ratatui-textarea](https://docs.rs/ratatui-textarea/0.9.5/ratatui_textarea/) supplies the chat editor without its default Crossterm feature. Browser fields retain IME, selection and paste. Built-in tabs need no additional tab manager. Wrapped histories use Paragraph line counts and offsets to avoid allocating a scrollview buffer. Centered rectangles keep popup and pointer geometry together. The map uses cardinal coordinates and fog, so automatic node layout would distort known exits. Connection feedback stays event-driven without timer-based spinner frames.
+The [approved study](https://github.com/sxmxc/termyra/blob/main/docs/design/interface.md) governs cell roles. Use Ratatui Layout, Block, ListState, TableState, Tabs, LineGauge, Paragraph and Clear. Keep ASCII meters for terminals without line glyphs. [ratatui-textarea](https://docs.rs/ratatui-textarea/0.9.5/ratatui_textarea/) supplies the chat editor without its default Crossterm feature. Browser fields retain IME, selection and paste. Built-in tabs need no additional tab manager. Wrapped histories use Paragraph line counts and offsets to avoid allocating a scrollview buffer. Centered rectangles keep popup and pointer geometry together. The map uses cardinal coordinates and fog, so automatic node layout would distort known exits. Connection feedback stays event-driven without timer-based spinner frames.
 
 ## Settings and event playback
 
-Use the shared [Settings editor](https://sxmxc.github.io/termyra/interface/#settings-and-playback) for device preferences. Keep a draft for preview and write only on Apply. Platform adapters own storage and wakeups. Pause the presentation while reading combat history, editing settings or chatting. Consume playback controls before evaluating gameplay input. Keep outcome dialogs readable until dismissed.
+Use the shared [Settings editor](/termyra/interface/#settings-and-playback) for device preferences. Keep a draft for preview and write only on Apply. Platform adapters own storage and wakeups. Pause the presentation while reading combat history, editing settings or chatting. Consume playback controls before evaluating gameplay input. Keep outcome dialogs readable until dismissed.
 
 Name the actor and target. Group a cost with the action and reveal damage, healing and conditions with the corresponding meters. Keep full calculations in expanded history. Distinguish witness speech, observable events and available commands. Describe payment, optional work and losses separately.
 

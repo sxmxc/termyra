@@ -1,6 +1,6 @@
 # ADR 006 · Persistent locations and private gameplay time
 
-Accepted. The [runtime](../architecture/system.md) implements the first solo contexts. Applies [account isolation](003-accounts.md) and [shared construction](002-content.md) to the [approved loop](../product/gameplay.md).
+Accepted. The [runtime](../src/content/docs/development/architecture.md) implements the first solo contexts. Applies [account isolation](003-accounts.md) and [shared construction](002-content.md) to the [approved loop](../product/requirements.md).
 
 ## Context
 

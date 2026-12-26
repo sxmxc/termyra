@@ -17,7 +17,7 @@ Harrowden follows the [Mythril](/termyra/reference/materials/mythril/) seams int
 
 Enchanted lights let miners inspect the face. Lifting gear, furnaces and magic share the workshops. A shorter job can mean time to make a shaft safe or a demand for another load. [Bryn Fold](/termyra/characters/bryn/) counts the men on day wages whenever a stoppage threatens.
 
-At the Bell, [Edric](/termyra/characters/edric/) can explain why even a perfectly laid track might have to come up again. One of his former crew is in Harrowden. [Cael](/termyra/characters/cael/) calls at the lodging houses for news of miners who died a long way from their families.
+At [the Tin Bell](/termyra/world/tin-bell/), [Edric](/termyra/characters/edric/) can explain why even a perfectly laid track might have to come up again. One of his former crew is in Harrowden. [Cael](/termyra/characters/cael/) calls at the lodging houses for news of miners who died a long way from their families.
 
 ## Marks of the trade
 
@@ -27,9 +27,13 @@ One pear punch appears on both kitchen utensils and armour. [Orla](/termyra/char
 
 Harrowden fills a hanging valley, roughly fifteen hundred people and a second population on short hires.
 
-A row of turf-roofed huts around a red prospecting cut became terraces of slate lodging houses. The low street gets an hour of winter sun. People dry wet sleeves on the warm wall of the assay furnace. Behind it a path rises to the cage house, the only building with a roof high enough to turn a timber upright. Lodging mothers choose a speaker who can stop a winding if the tally of beds and boots disagrees. A pit master can hire another crew. Their fiercest quarrel is over who counts the men sleeping rough. The shrine of the Cup receives the first clear dip from a new drain. The night cook makes pepper dumplings shaped like boots and serves them in pairs. A knock from inside the limestone was a dead man's good luck until men began following it into rotten ground.
+A row of turf-roofed huts around a red prospecting cut became terraces of slate lodging houses. The low street gets an hour of winter sun. People dry wet sleeves on the warm wall of the assay furnace. Behind it a path rises to the cage house, the only building with a roof high enough to turn a timber upright.
 
-[Roads and travel times in the March](/termyra/world/march/)
+Lodging mothers choose a speaker who can stop a winding if the tally of beds and boots disagrees. A pit master can hire another crew. Their fiercest quarrel is over who counts the men sleeping rough.
+
+The shrine of the Cup receives the first clear dip from a new drain. The night cook makes pepper dumplings shaped like boots and serves them in pairs. A knock from inside the limestone was a dead man's good luck until men began following it into rotten ground.
+
+[The Upper Workings](/termyra/world/upper-workings/) · [Roads and travel times in the March](/termyra/world/march/)
 
 [Expedition walkthrough](/termyra/quests/workings/) · [Other campaign sites](/termyra/quests/fieldwork/)
 

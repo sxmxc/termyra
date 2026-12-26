@@ -71,7 +71,7 @@ test("documentation covers every public just recipe and names valid commands", (
         (match) => match[1],
       )
     : list.stdout.trim().split(/\s+/);
-  const manual = source("scripts/README.md");
+  const manual = source("docs/src/content/docs/development/commands.md");
   for (const name of recipes)
     assert.ok(new RegExp("just " + name + "(?![a-z0-9-])").test(manual), name);
   for (const file of markdown()) {
@@ -124,7 +124,7 @@ test("Pages prefers matching installers and falls back only to stable native pai
 test("server bundles have readable, self-contained operator guides", async () => {
   const { operatorDocs } = await import("../scripts/lib/operator-docs.mjs");
   const docs = operatorDocs();
-  for (const name of ["deployment", "configuration", "pki", "updates", "backups", "commands"])
+  for (const name of ["deployment", "configuration", "networking", "moderation", "pki", "updates", "backups", "commands"])
     assert.match(docs.get(name + ".md"), /^# /);
   for (const [name, body] of docs) {
     for (const [, url] of body.matchAll(/\]\(([^)]+)\)/g)) {

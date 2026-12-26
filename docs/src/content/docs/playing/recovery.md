@@ -1,7 +1,7 @@
 ---
 title: Recovery, defeat and Hardcore
 sidebar:
-  order: 8
+  order: 9
 ---
 
 ## When someone falls

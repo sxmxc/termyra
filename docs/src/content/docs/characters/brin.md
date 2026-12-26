@@ -12,7 +12,9 @@ title: Brin Tallow
   </dl>
 </aside>
 
-Brin Tallow captains the [Grey Lanterns](/termyra/world/lanterns/). At [the Bell](/termyra/world/tin-bell/) she likes elbow room, good stories about bad meals and a proper introduction for her physician [Elian Voss](/termyra/characters/elian/). Either woman can introduce the other.
+Brin Tallow captains the [Grey Lanterns](/termyra/world/lanterns/). Her usual seat at [the Tin Bell](/termyra/world/tin-bell/) is at the stair end of the long table. She wears a high collar, her hair drawn back from her temples and brass heels on her boots. One finger is short by a joint.
+
+Brin likes elbow room, good stories about bad meals and a proper introduction for her physician [Elian Voss](/termyra/characters/elian/). Either woman can introduce the other.
 
 <blockquote>
   <p>“Sometimes all they want is somebody to walk home with them.”</p>
@@ -21,7 +23,7 @@ Brin Tallow captains the [Grey Lanterns](/termyra/world/lanterns/). At [the Bell
 
 ## Work and supper
 
-[Mara](/termyra/characters/mara/) finds them ugly jobs. A three-day stint shovelling a culvert earned them payment in onions, which accounts for the stew.
+[Mara](/termyra/characters/mara/) finds the Lanterns ugly jobs. A three-day stint shovelling a culvert earned them payment in onions, which accounts for the stew.
 
 On [The Broken Culvert](/termyra/quests/culvert/) Brin holds the arch while Elian looks for signs of the missing worker. The pair have already done one job here. Mara wants the cause of the blockage found before a loaded coach comes through.
 
@@ -36,7 +38,7 @@ Brin, 38, grew up trailing a Whiteback drover between two farms. Her mother stil
 
 Ask how to find someone buried in a fall before [joining supper](/termyra/quests/chair/). Two short taps and a scrape ask whether anyone’s alive on the other side. Elian answers under the table. If you try it, Brin answers on the table leg. Iron pipe carries the sound for some distance.
 
-When the floor heaves, Brin catches the pot between her boots and directs everyone away from the chimney. At dawn she takes the first coach to Harrowden. Her last request is for Edric to keep their seats.
+When the floor heaves, Brin catches the pot between her boots and directs everyone away from the chimney. At dawn she takes the first coach to [Harrowden](/termyra/world/harrowden/). Before she leaves she asks [Edric](/termyra/characters/edric/) to keep their seats.
 
 </details>
 

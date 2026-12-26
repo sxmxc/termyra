@@ -16,11 +16,13 @@ A visitor to [the Tin Bell](/termyra/world/tin-bell/) can usually find Mara Venn
 
 ## What constitutes a job
 
-Mara takes work from the watch, traders and families. Eleven neighbours once came to her about a blocked drain. Each signed and contributed a penny. She remembers that they paid promptly. [Brin Tallow](/termyra/characters/brin/) credits her with finding particularly unpleasant work for the Grey Lanterns, including a culvert job paid in onions.
+Mara takes work from the watch, traders and families. Eleven neighbours once came to her about a blocked drain. Each signed and contributed a penny. She remembers that they paid promptly. [Brin Tallow](/termyra/characters/brin/) credits her with finding particularly unpleasant work for the [Grey Lanterns](/termyra/world/lanterns/), including a culvert job paid in onions.
 
-The line Mara is striking out in red reads “Recover the goods.” The client walked all the way from [Greywake](/termyra/world/greywake/), so she lent him a pen and waited. Eventually they got as far as six rolls of undyed linen. Then came the problem of distinguishing his linen from the rest of the cargo.
+Mara pins her dark hair clear of her face. The middle finger of her writing hand is red to the first knuckle. The line she’s striking out reads “Recover the goods.” The client walked all the way from [Greywake](/termyra/world/greywake/), so she lent him a pen and waited. Eventually they got as far as six rolls of undyed linen. Then came the problem of distinguishing his linen from the rest of the cargo.
 
-Mara will take sides when she has the agreement to hand. She’s wary of extra tasks added on the road. A request to bring back a cart once involved hauling it up from over the edge. A second company got hired and both submitted bills. She likes a price beside every addition. Ask what’s going to open the [Adventure Board](/termyra/interface/board/).
+Mara will take sides when she has the agreement to hand. She’s wary of extra tasks added on the road. A request to bring back a cart once involved hauling it up from over the edge. A second company got hired and both submitted bills. She likes a price beside every addition.
+
+Ask “Can I see the work on the board?” to open the [Adventure Board](/termyra/interface/board/).
 
 ## A disputed horse
 

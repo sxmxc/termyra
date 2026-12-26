@@ -12,4 +12,4 @@ Third-party components, generated third-party templates, assets and supplied ref
 
 ## Matching source
 
-Use the [repository](https://github.com/sxmxc/termyra) at the exact revision. The native client prints its revision with `termyra --version`. Official native release tags follow `termyra-client-vX.Y.Z`. Images record org.opencontainers.image.revision. The server archive lists separate source links for the operator files and each image in SOURCE.txt. Check out the matching revision with Git to obtain the code, build scripts and lockfile. See docs/development.md there for build instructions.
+Use the [repository](https://github.com/sxmxc/termyra) at the exact revision. The native client prints its revision with `termyra --version`. Official native release tags follow `termyra-client-vX.Y.Z`. Images record org.opencontainers.image.revision. The server archive lists separate source links for the operator files and each image in SOURCE.txt. Check out the matching revision with Git to obtain the code, build scripts and lockfile. See docs/src/content/docs/development/setup.md there for build instructions.

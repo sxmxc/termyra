@@ -84,6 +84,8 @@ For incompatible development schemas see [fresh initialization](/termyra/updates
 
 ## After startup
 
+Give staff the [in-game moderation and administration guide](/termyra/moderation/). They can review reports without shell access.
+
 Check the public HTTPS address from a player’s network. Verify a test account can receive mail and join each enabled realm. For local defaults, open [the game](https://localhost:8443/) and the loopback [Mailpit inbox](http://127.0.0.1:8025/). Never expose that inbox to players.
 
 - [Set registration and email delivery](/termyra/configuration/#account-email)

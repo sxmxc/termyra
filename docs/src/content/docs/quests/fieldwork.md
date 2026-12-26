@@ -2,7 +2,7 @@
 title: Expeditions by campaign
 ---
 
-Choose a chapter or class for the conversations between journeys. Each row lists its fixed expeditions in story order. The Broken Culvert is optional. The last leg of a personal story may have to wait for a particular journey in [The Roads Below](/termyra/quests/roads/). Check the [story board](/termyra/quests/) after reporting at the inn.
+Choose a chapter or class for the conversations between journeys. Each row lists its fixed expeditions in story order. The Broken Culvert and The Harrowden Workings are optional. The last leg of a personal story may have to wait for a particular journey in [The Roads Below](/termyra/quests/roads/). Check the [story board](/termyra/quests/) after reporting at the inn.
 
 ## On the road
 

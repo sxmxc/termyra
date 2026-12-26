@@ -3,10 +3,10 @@ title: The Kept Towns
 tableOfContents: false
 ---
 
-This account reveals a major discovery in [The Roads Below](/termyra/quests/roads/). It covers the inhabitants beyond the old gates and the lives of their families.
+This account reveals a major discovery in [The Roads Below](/termyra/quests/roads/).
 
 <details data-pagefind-ignore>
-<summary>Spoilers — the people below and their eight centuries apart</summary>
+<summary>Spoilers — the far side of the gates</summary>
 
 In company with strangers people say **the Kept Towns**, a term from the bakeries for a hearth kept alight through winter. A riverman may laugh at being kept by anyone. Some families call themselves Avarren still. Most give a stair, boat or oven before a country. Descendants of all eight peoples share these names. An oven child might be called Lin of Third Fire in the market and Linn Vale at a family visit. Fell can describe a landing. The same surname reaching daylight by another road proves little.
 
