@@ -40,7 +40,7 @@ To connect a posting to a promise, follow [Elian’s medicine request](/termyra/
 
 The required `board_tiers` list in [play/release.json](https://github.com/sxmxc/termyra/blob/main/content/play/release.json) provides one opportunity per entry in authored order. Direct visits are available separately. Use at least one tier and keep tiers and independent postings within 24 entries combined. Each tier is an integer 0–3 controlling the existing guards, hazard and bounty rules. Repeated tiers are allowed.
 
-The three inclusive sizes default to 5–8, 9–14 and 15–22. Tier and size are separate. A seeded rotation varies families and name selection. The board shows the midpoint of the authored size band. A guardian can occupy a farthest reachable room. Optional gates and hidden passages can protect side rooms. The key must be accessible before the lock.
+The three inclusive sizes default to 5–8, 9–14 and 15–22. Tier and size are separate. Posted jobs rotate through families and names. For a direct visit each family draws its own name, size band and base threat (0–3) independently of the postings. Both kinds of visit raise a base threat of 2 or higher by one at level 10 and again at 15. Threat above 3 requires at least 15 rooms. The board shows the midpoint of the authored size band. A guardian can occupy a farthest reachable room. Optional gates and hidden passages can protect side rooms. The key must be accessible before the lock.
 
 ## Prepare a family
 
@@ -50,13 +50,15 @@ Give each object a short first-sight `observation` (up to 86 bytes) and a closer
 
 Each family’s exploration block specifies loop, gate and secret chances in percent, a key label, inclusive `cache_gold` bounds of 1–20 and up to four traps. Each trap needs a stable `id`, a unique display name, a save attribute and a consequence. Use `{"Damage": 2}` for HP, `{"Drain": 1}` for class points (both 1–6), `{"Condition": 1}` or `"Exhaustion"`.
 
+The game supplies the actual key label when describing a lock. Keep key names out of reusable gate details.
+
 A DC 10 save prevents that consequence. Passive notice, disarm and technique targets range from 5 to 30.
 
 Give a Clue a `technique` with a known skill, DC, verb and success and failure text. Supported verbs include `sound`, `consecrate`, `silence`, `vent`, `interpret`, `sneak` and `brace`. Set `neutralizes` inside the technique to a family trap ID to remove that hazard here and one open passage away. Alternatively, set `noise` (1–2 passages) or `reveal` (true) on the feature itself for a signal or a look through open passages into adjacent rooms. A successful lookout reports nearby groups after movement, including an explicit result when none are present. See the [mine features](https://github.com/sxmxc/termyra/blob/main/content/play/features/mine.json). A Rubble technique offers another way to expose a cache and cannot neutralize a named hazard. Use `just test content invalid_family` to exercise validation.
 
 An optional family `accord` requires two floors and a guardian and supplies the guardian’s response. Provide an upper BookPage and lower Shrine with clear clues. The generator selects reachable sites independently, including a separate upper Clue for relief. Write an accord that works with either testimony or a writ and avoids repeating the rescue. The server adds the outcome of attempted aid. Match aliases and instructions to executable verbs and keep purely decorative details clear.
 
-Optional family `relief` names its exact Clue in `feature`. Only success on that instance can grant aid. It can appear elsewhere on the upper floor. Give its `group` a short label (up to 18 bytes) and set `bonus` to 1–50 XP. Success on the clue technique qualifies the company for that bonus and a remembered favor at successful settlement. See [Glass Garden](https://github.com/sxmxc/termyra/blob/main/content/play/families/glasshouse.json). Keep each family ID stable across releases.
+Optional family `relief` names its exact Clue in `feature`. Only success on that instance can grant aid. It can appear elsewhere on the upper floor. Give its `group` a short label (up to 18 bytes) and set `bonus` to 1–50 XP. Success on the clue technique qualifies the company for that bonus and a remembered favor on quest completion and extraction. Independent exploration can still benefit from hazard relief. See [Glass Garden](https://github.com/sxmxc/termyra/blob/main/content/play/families/glasshouse.json). Keep each family ID stable across releases.
 
 ## Test the posting
 

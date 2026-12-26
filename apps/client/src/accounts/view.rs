@@ -145,6 +145,9 @@ impl Form {
             if let Mode::Create(editor) = &r.mode {
                 editor.hints(&mut commands)
             } else if let Mode::Play(play) = &r.mode {
+                // The footer and browser controls are built before the journal
+                // body. Use this frame's width including both panel edges.
+                play.reading.compact.set(w < 88);
                 play.hints(&mut commands)
             } else if !matches!(r.mode, Mode::List) {
                 if matches!(r.mode, Mode::Confirm(..)) {
@@ -884,6 +887,17 @@ fn scrollbar(f: &mut ratatui::Frame<'_>, r: Rect, total: usize, position: usize,
         r,
         &mut ScrollbarState::new(total - usize::from(r.height) + 1).position(position),
     );
+}
+
+fn expedition_xp(earned: u32, completion: u32, bonus: u32) -> String {
+    let mut summary = format!("Field {earned} XP");
+    if completion > 0 {
+        summary.push_str(&format!(" · Completion {completion} XP"));
+    }
+    if bonus > 0 {
+        summary.push_str(&format!(" · Bonus {bonus} XP"));
+    }
+    summary
 }
 
 fn tonics(count: u8) -> String {

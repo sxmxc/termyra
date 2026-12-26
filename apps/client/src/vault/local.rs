@@ -167,9 +167,12 @@ fn isolated_rotation() {
     use std::os::unix::fs::{PermissionsExt, symlink};
     let root = tempfile::Builder::new()
         .permissions(std::fs::Permissions::from_mode(0o700))
-        .tempdir_in("/tmp")
+        .tempdir()
         .unwrap();
-    let open = |o| Local::at(root.path(), o);
+    // The OS temporary directory itself can be a symlink. Resolve it before
+    // exercising the vault's strict no-follow policy inside the fixture.
+    let base = root.path().canonicalize().unwrap();
+    let open = |o| Local::at(&base, o);
     let origin = "https://game.test";
     let s = open(origin).unwrap();
     assert!(open(origin).is_err());

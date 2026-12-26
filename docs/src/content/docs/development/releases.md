@@ -12,41 +12,39 @@ A release begins with one decision per application. Which users need new softwar
 | `server` | `apps/server/Cargo.toml` | The realm image shared by all realm instances |
 | `accounts` | `apps/accounts/Cargo.toml` | The Accounts image |
 
-Use [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html) for application versions. Internal crates use the workspace default. Assess every shipped application affected by shared changes. Milestones, wire versions, content releases, saves and migrations have separate lifecycles. Only the owner can authorize 1.0.
+Use [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html) for application versions. Internal crates use the workspace default. Assess every shipped application affected by shared changes. Milestones, wire versions, content releases, saves and migrations have separate lifecycles. Only the owner can authorize stable 1.0.0.
+
+The client (native and browser), realm server and Accounts enter alpha together at `1.0.0-alpha.1`. This is a local version change. Gameplay protocol 36 and play release 30 stay in place. Realm startup [upgrades populated saves](/termyra/updates/#upgrade-a-populated-play-29-or-30-realm) to format 16.
 
 | Stage | Release policy |
 | --- | --- |
-| Development (0.x) | Active development. Use patch for compatible fixes and minor for features or breaking changes. Document incompatibilities and recovery explicitly. |
-| Alpha | Early playable testing. Expect substantial adjustments. Disclose breaking changes and any incompatible development data. |
-| Beta | Intended feature scope complete. Focus on gameplay quality, stability, balance and defects. Preserve compatible progress wherever possible. Exceptional incompatibilities require explicit owner approval. |
-| Release candidate | Intended final release. Only release-blocking corrections, no new features. Verify installation, upgrades, recovery and distribution. |
-| Stable (1.0 onward) | Generally available and supported. Publish compatibility and upgrade expectations. Preserve supported player progress through the published upgrade paths. |
+| 1.0.0-alpha.1 | Freeze major feature scope. Establish a playable baseline with focused regression checks, connected play and existing progress intact. |
+| 1.0.0-alpha.x | Evaluate gameplay and both clients independently. Refine balance, content and usability based on demonstrated issues. |
+| 1.0.0-beta.x | Freeze features and content. Verify security, reliability, operations, populated upgrades, recovery and distribution on supported platforms. |
+| Stable 1.0.0 | Complete release prerequisites, publish compatibility and upgrade commitments and preserve supported player progress. Stable publication needs explicit owner approval. |
 
 Public commitments include documented client and server combinations, public API behavior for supported consumers, operator commands and configuration, and supported upgrades and recovery for accounts, realm identities, characters and saved progress. After 1.0 use patch for compatible corrections, minor for compatible features and content, and major for incompatible changes to those commitments. A coordinated internal protocol revision can preserve the supported upgrade contract. Assess that contract independently of protocol, save, content and migration numbers.
 
 ## Prepare a numbered prerelease
 
-Run `just version` first. If the server is already at `1.1.1-rc.1`, `just bump server prerelease --dry-run` previews `1.1.1-rc.2`. For a new line choose an exact target instead.
-
-Any major, minor or patch target can use any subset of alpha, beta and rc. Start a new target with an exact version. Prefer numbered identifiers starting at .1. Bare `-alpha`, `-beta` and `-rc` are valid. Use lowercase, no leading zeroes or build metadata. Registry tags allow 128 characters. Realm registration allows 48 characters including any development suffix, so leave room for `.dev+g0123456789ab-dirty` on development builds.
+Run `just version` first. Use an exact version to start a new target. The plan for 1.0.0 goes from alpha through beta directly to stable. The tooling also supports `rc` for other release plans. Prefer numbered identifiers starting at .1. Bare `-alpha`, `-beta` and `-rc` are valid. Use lowercase, no leading zeroes or build metadata. Registry tags allow 128 characters. Realm registration allows 48 characters including any development suffix, so leave room for `.dev+g0123456789ab-dirty` on development builds.
 
 Each row shows an independent preview. Use the actual version reported for your application when choosing the next step.
 
 | Current server | Command | Proposed server |
 | --- | --- | --- |
-| 0.30.0 | `just bump server 0.31.0-alpha.1 --dry-run` | 0.31.0-alpha.1 |
-| 0.31.0-alpha.1 | `just bump server prerelease --dry-run` | 0.31.0-alpha.2 |
-| 0.31.0-alpha.2 | `just bump server beta --dry-run` | 0.31.0-beta.1 |
-| 0.31.0-beta.1 | `just bump server rc --dry-run` | 0.31.0-rc.1 |
-| 0.31.0-rc.1 | `just bump server stable --dry-run` | 0.31.0 |
-| 0.31.0 | `just bump server patch --dry-run` | 0.31.1 |
+| 0.31.0 | `just bump all 1.0.0-alpha.1 --dry-run` | 1.0.0-alpha.1 |
+| 1.0.0-alpha.1 | `just bump server prerelease --dry-run` | 1.0.0-alpha.2 |
+| 1.0.0-alpha.2 | `just bump server beta --dry-run` | 1.0.0-beta.1 |
+| 1.0.0-beta.1 | `just bump server stable --dry-run` | 1.0.0 |
+| 1.0.0 | `just bump server patch --dry-run` | 1.0.1 |
 
-Here `stable` removes the suffix. The project remains in development until 1.0. Numeric increments require inputs without prerelease suffixes. Relative steps advance each selected application independently. For example, `just bump client,server prerelease --dry-run` requires both applications to be on prereleases. Exact targets can synchronize applications, skipping those already there. A downgrade, an entirely unchanged selection or any invalid component rejects the whole plan.
+Here `stable` removes the suffix. Numeric increments require inputs without prerelease suffixes. Relative steps advance each selected application independently. For example, `just bump client,server prerelease --dry-run` requires both applications to be on prereleases. Exact targets can synchronize applications, skipping those already there. A downgrade, an entirely unchanged selection or any invalid component rejects the whole plan.
 
 ## Prepare the version commit
 
-1. Run `just version`, identify affected applications, verify changes and obtain required approvals. Preview with `just bump client,server minor --dry-run`. The first invocation installs the pinned [bump tool](/termyra/development/commands/#just-bump-client-patch) outside the repository. Even previews run against a temporary Cargo workspace.
-2. During authorized release preparation choose one increment, for example `just bump client patch`, `just bump client,server minor`, `just bump accounts patch` or `just bump all patch`. Review `git diff -- apps/*/Cargo.toml Cargo.lock` for selected versions only. Run `cargo metadata --locked --no-deps --format-version=1`. Commit the reviewed release preparation separately. The disposable tool checks run with `node --test tests/versions.test.mjs`.
+1. Run `just version`, identify affected applications, verify changes and obtain required approvals. Preview with `just bump client,server prerelease --dry-run`. The first invocation installs the pinned [bump tool](/termyra/development/commands/#just-bump-client-prerelease) outside the repository. Even previews run against a temporary Cargo workspace.
+2. During authorized release preparation apply the reviewed command without `--dry-run`. Review `git diff -- apps/*/Cargo.toml Cargo.lock` for selected versions only. Run `cargo metadata --locked --no-deps --format-version=1`. Commit the reviewed release preparation separately. The disposable tool checks run with `node --test tests/versions.test.mjs`.
 3. Require a clean, reviewed main revision with matching versions and passing checks. Clean matching tags identify releases in release-derived Cargo profiles (including dist) and explicit image metadata. Local debug builds stay development versions. Embedded Git status refreshes when package inputs or watched Git references change. Use `just version` or `just status` for live status. Historical short tags remain readable. Use the namespaced tags below for all new publications.
 
 ## Distribution and publication
@@ -66,7 +64,7 @@ just version
 just release --dry-run
 ```
 
-Review the proposed tags before running `just release` to publish. The default selects all three applications. For a coordinated subset use `just release client,server`. For one application use `just release server` or pin the expected manifest version with `just release server 0.12.0`. Append `--dry-run` to any selection to check it without changes. Use `--no-build` for publication alone.
+Review the proposed tags before running `just release` to publish. The default selects all three applications. For a coordinated subset use `just release client,server`. For one application use `just release server` or pin the expected manifest version with `just release server 1.0.0-alpha.1`. Append `--dry-run` to any selection to check it without changes. Use `--no-build` for publication alone.
 
 The command checks clean main against live origin/main and checks selected Cargo.lock entries. It requests an atomic push of only missing annotated tags. It never pushes a branch or moves a release tag. A previously released version keeps its original commit, even when main has advanced. Bump affected versions before releasing changed code. If a push fails, run the preview again to check which tags reached origin. A retry reuses matching tags and pushes only the missing ones.
 
@@ -78,7 +76,7 @@ The [Application images workflow](https://github.com/sxmxc/termyra/blob/main/.gi
 
 Build jobs push by digest and pass their digest files to the publication job. It checks the complete Linux platform list before assigning the version tag and verifies the resulting index. If a job fails before publication, retry the failed jobs while digest artifacts are available or rerun the full workflow. If the version exists, inspect it before any further action. The workflow refuses to replace it.
 
-The client tag starts native distribution and the web image. The other tags each publish one service image. Use `node scripts/distribution.mjs image termyra-server-vVERSION` with the full server manifest version to preview the exact match, Dockerfile and image. Use namespaced tags such as `termyra-client-v1.0.0-alpha.1`, `termyra-server-v1.0.0-beta.2` and `termyra-accounts-v1.0.0-rc.1`. The generated native workflow uses cargo-dist’s prerelease flag. [GitHub Pages](/termyra/website/#publication) publishes documentation from main independently of server packages. It selects only verified stable installer pairs. Image publication uses only the exact application version. The bundle workflow reads prerelease status from the validated versions in release.json and always disables latest. See [GitHub release behavior](https://docs.github.com/en/rest/releases/releases) and [OCI tag constraints](https://github.com/opencontainers/distribution-spec/blob/main/spec.md#pulling-manifests).
+The client tag starts native distribution and the web image. The other tags each publish one service image. Use `node scripts/distribution.mjs image termyra-server-vVERSION` with the full server manifest version to preview the exact match, Dockerfile and image. Use namespaced tags such as `termyra-client-v1.0.0-alpha.1`, `termyra-server-v1.0.0-beta.2` and `termyra-accounts-v1.0.0`. The generated native workflow uses cargo-dist’s prerelease flag. [GitHub Pages](/termyra/website/#publication) publishes documentation from main independently of server packages. It selects only verified stable installer pairs. Image publication uses only the exact application version. The bundle workflow reads prerelease status from the validated versions in release.json and always disables latest. See [GitHub release behavior](https://docs.github.com/en/rest/releases/releases) and [OCI tag constraints](https://github.com/opencontainers/distribution-spec/blob/main/spec.md#pulling-manifests).
 
 Wait for successful jobs. Link all packages to sxmxc/termyra, grant this repository Actions access and set each package public for anonymous pulls. Confirm both Linux architectures, source revision, labels and client checksums. Check compatibility including protocol versions, database migrations and matching content before selecting a bundle revision. Never reuse a tag for different bits. Retry only failed jobs on the original revision after transient failures. If an artifact exists, compare its digest and identity before proceeding. For any correction requiring different published contents, prepare a new affected version. Withhold the bundle until all components are available.
 

@@ -33,7 +33,7 @@ Plain prose supports paragraph breaks with two escaped line feeds. UTF-8 byte ce
 
 The realm registers the creation catalogue by digest. Changing a starting grant or preset changes that identity. A character already owns separate item instances and keeps earlier choices. The realm refuses an incompatible catalogue. It will never rebuild the character with new defaults. Opening paragraphs are editorial and excluded from that digest.
 
-Application versions identify independently released binaries. Protocol numbers decide which operations clients and realms can exchange. Play release 30 defines how rules and references are interpreted. Save format 15 defines the stored game structure. The realm checks the complete digest of the definitions registered in PostgreSQL. Startup validates the entire incoming book and compares its mechanics with that baseline.
+Application versions identify independently released binaries. Protocol numbers decide which operations clients and realms can exchange. Play release 30 defines how rules and references are interpreted. Save format 16 defines the stored game structure. The realm checks the complete digest of the definitions registered in PostgreSQL. Startup validates the entire incoming book and compares its mechanics with that baseline.
 
 | Change | Operator action |
 | --- | --- |
@@ -45,7 +45,7 @@ Application versions identify independently released binaries. Protocol numbers 
 
 The [compatibility comparison](https://github.com/sxmxc/termyra/blob/main/crates/content/src/catalogue.rs) checks whether removing additions would reproduce the registered mechanics and ordered selections. Moving a standalone quest into a campaign can restrict acceptance. Adding an otherwise new enemy to an existing pool can change a seeded draw. Neither is a safe independent addition.
 
-Play 30 uses symbolic replies and save 15. The [one-time upgrade](/termyra/updates/#upgrade-a-populated-play-29-realm) applies only to matching play 29 mechanics and save 14. You can reorder responses, rewrite greetings, split speeches and replace ordinary branches. The catalogue compares each host operation list and its immediate condition by option within the script. Keep eligibility on the consequential choice itself. Test the whole route after changing earlier gates. See [upgrades](/termyra/updates/#independent-updates).
+The [one-time upgrade](/termyra/updates/#upgrade-a-populated-play-29-or-30-realm) accepts matching play 29 mechanics with save 14 or compatible play 30 mechanics with save 15. Play 30 uses symbolic replies. You can reorder responses, rewrite greetings, split speeches and replace ordinary branches. The catalogue compares each host operation list and its immediate condition by option within the script. Keep eligibility on the consequential choice itself. Test the whole route after changing earlier gates. See [upgrades](/termyra/updates/#independent-updates).
 
 ## Try an upgrade safely
 

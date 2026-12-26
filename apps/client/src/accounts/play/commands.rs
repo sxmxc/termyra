@@ -246,18 +246,29 @@ fn approaches(e: &Exploration, choices: &[ChoiceView], i: usize) -> String {
     if o.actions.contains(&Verb::Disarm) && o.aliases.iter().any(|s| s == "trap") {
         text.push_str(" · Failure can spring the trap.")
     }
-    if let Some(key) = &o.key
-        && !o.actions.contains(&Verb::Unlock)
-    {
-        text.push_str(&format!(" · Unlock with the {key}."))
+    if let Some(key) = &o.key {
+        if o.actions.contains(&Verb::Unlock) {
+            text.push_str(&format!(" · You have the {key}."));
+        } else {
+            text.push_str(&format!(" · Unlock requires the {key}."));
+        }
     }
     for (v, why) in &o.unavailable {
-        if matches!(v, Verb::Secure | Verb::Help | Verb::Talk)
-            || *v == Verb::Read && o.detail.as_ref() == Some(why)
-        {
-            continue;
-        }
-        text.push_str(&format!(" · {} — {why}", verb_name(*v)));
+        let also = |other| {
+            o.unavailable
+                .iter()
+                .any(|(verb, reason)| *verb == other && reason == why)
+        };
+        let label = match v {
+            Verb::Calm if also(Verb::Help) => "calm/help",
+            Verb::Disarm if also(Verb::Secure) => "disarm/secure",
+            Verb::Help if also(Verb::Calm) => continue,
+            Verb::Secure if also(Verb::Disarm) => continue,
+            Verb::Talk if why == &o.state => continue,
+            Verb::Read if o.detail.as_ref() == Some(why) => continue,
+            _ => verb_name(*v),
+        };
+        text.push_str(&format!(" · {label} — {why}"));
     }
     text
 }
@@ -711,7 +722,7 @@ impl Play {
                 .enumerate()
                 .filter(|(i, (_, name))| {
                     number.map_or_else(
-                        || normalize(name).starts_with(noun_phrase(arg)),
+                        || !arg.is_empty() && normalize(name).starts_with(noun_phrase(arg)),
                         |n| n == i + 1,
                     )
                 })
@@ -1125,20 +1136,17 @@ impl Play {
             .copied()
             .find(|a| verb_name(*a) == verb_name(v))
             .unwrap_or(v);
-        if let Some(k) = key.map(noun_phrase)
-            && k != "key"
-            && !o
-                .key
-                .as_ref()
-                .is_some_and(|name| name.eq_ignore_ascii_case(k) && e.keys.contains(name))
-        {
-            return Err("No matching key for that target.".into());
-        }
-        if v == Verb::Unlock && !o.actions.contains(&v) {
-            return Err(o.key.as_ref().map_or_else(
-                || "That isn't locked.".into(),
-                |name| format!("Requires a {name}."),
-            ));
+        if v == Verb::Unlock {
+            let name = o.key.as_ref().ok_or("That isn't locked.")?;
+            if let Some(k) = key.map(noun_phrase)
+                && k != "key"
+                && !name.eq_ignore_ascii_case(k)
+            {
+                return Err(format!("That key doesn't fit. Requires the {name}."));
+            }
+            if !o.actions.contains(&v) {
+                return Err(format!("Requires the {name}."));
+            }
         }
         if !o.actions.contains(&v) {
             self.prompt.feedback = Some(

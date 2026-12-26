@@ -8,7 +8,7 @@ sidebar:
 
 At the Tin Bell, press <kbd>B</kbd> for the Adventure Board. Use the arrows or click a row to compare level, estimated rooms and threat. Choose what to do on this trip.
 
-- <kbd>E</kbd> takes you to exploration. Visit the Crypt, Goblin Warrens, Abandoned Mine, Glass Garden or Drowned Archive. You can go looking for a hidden passage, pick a fight or leave with what you find. There’s no bounty or required objective.
+- <kbd>E</kbd> takes you to exploration. Visit the Crypt, Goblin Warrens, Abandoned Mine, Glass Garden or Drowned Archive. Each destination has its own estimated size and threat, independent of the posted quests. You can go looking for a hidden passage, pick a fight or leave with what you find. There’s no bounty or required objective.
 - <kbd>Q</kbd> jumps to quests. Check the task before setting out. Surviving a hazard and disabling it are different outcomes. Use `objective` in the field to review what earns payment.
 - <kbd>S</kbd> jumps to the first available Story row. [Campaign expeditions](/termyra/quests/fieldwork/) lead to particular places and can offer different ways home.
 
@@ -59,7 +59,7 @@ Use <kbd>~</kbd> to inspect the map without losing a draft. Arrows and <kbd>Tab<
 
 ### When wording gets in the way
 
-`look at the statue` and `x statue` also examine it. For a tool and target try `use a key on the door`. A detected trigger names its object. Read a document to learn its contents. Other options include `sound`, `turn`, `repair`, `sneak past` and `pray at`. The game accepts `seal` for `secure`, `intimidate` for `threaten` and `withdraw` for `return`.
+`look at the statue` and `x statue` also examine it. For a tool and target try `use a key on the door`. Use `actions` followed by the lock’s name to see which key it needs and whether you have it. A detected trigger names its object. Read a document to learn its contents. Other options include `sound`, `turn`, `repair`, `sneak past` and `pray at`. The game accepts `seal` for `secure`, `intimidate` for `threaten` and `withdraw` for `return`.
 
 ## Field interactions
 
@@ -75,7 +75,7 @@ If a completed expedition supplied a unique item needed for delivery, you can st
 
 After meeting the terms you can return immediately. Look for indications of better salvage before risking another fight. Caches behind a key or on a lower floor and elite patrols improve your odds. The Warrens offer bows, the Mine hammers, the Archive books and harpoons, the Crypt blades and the Garden specialized gloves. In the Mine, Archive and Crypt, some equipment can turn up in lighter Mythril. Check the property description for a required class, specialization or action before choosing a wearer. A Keeper draws from rare or advanced bases. Quality still varies.
 
-Actions change the site even when they’re optional. The company holds recovered subjects separately from your pack. When the assignment is complete, `return` shows field XP, completion XP, bonuses and bounty before you decide. Check the room cache before leaving. Open the journal with <kbd>J</kbd> in your pack.
+Actions change the site even when they’re optional. The company holds recovered subjects separately from your pack. Use `return` to check your field XP, carried gold and any keys that will expire. If you completed an assignment, you can also check the payment and any XP bonuses before you decide. Check the room cache before leaving. Open the journal with <kbd>J</kbd> in your pack.
 
 ## Victory and quest credit
 
@@ -89,7 +89,7 @@ Press <kbd>J</kbd> inside the pack for expedition summaries, newest first. Use <
 
 If you’ve just arrived, you can pause immediately. To return or abandon the expedition, you must first visit a room beyond the entrance. Disconnecting leaves the same expedition open.
 
-You keep experience already earned in the field when you return or abandon an expedition. Completion pays extra experience and the bounty. Check the room for uncollected items before you leave.
+You keep experience already earned in the field when you return or abandon an expedition. Look for **Returned from exploration** on a free trip. Complete an assignment and return to earn its promised payment. Check the room for uncollected items before you leave.
 
 | Situation | How to leave | What you keep |
 | --- | --- | --- |

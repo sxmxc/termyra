@@ -284,14 +284,12 @@ impl Game {
                 advertised.extend(entries.iter().filter_map(|entry| {
                     let s = &entry.spec;
                     let plan = s.plan(b)?;
-                    Some(plan.assignment(b.setting(&s.setting)?, s.incident(b)?))
+                    Some(plan.assignment(b.setting(&s.quest.as_ref()?.setting)?, s.incident(b)?))
                 }));
             }
             let mut rng = Stream::new(entries[0].spec.seed ^ (u64::from(id) << 32));
             let mut spec = entries[rng.index(entries.len())].spec.clone();
             spec.seed = rng.fork().seed();
-            spec.source = Some(id);
-            spec.followup = false;
             let offset = rng.index(b.families.len());
             // A second population draw can give an employer a different
             // objective for the same incident. Never displace a sole posting.
@@ -303,16 +301,22 @@ impl Game {
                 let f = &b.families[(i + offset) % b.families.len()];
                 spec.family.clone_from(&f.id);
                 if director
-                    .choose_quest(&mut spec, &self.record.recent, &advertised)
+                    .choose_quest(&mut spec, &self.record.recent, &advertised, Some(id), false)
                     .is_some()
                 {
                     spec.name.clone_from(&f.names[rng.index(f.names.len())]);
                     if entries.iter().any(|entry| {
-                        let s = &entry.spec;
-                        s.setting == spec.setting
-                            && s.incident == spec.incident
-                            && s.goal == spec.goal
-                            && s.targets == spec.targets
+                        entry
+                            .spec
+                            .quest
+                            .as_ref()
+                            .zip(spec.quest.as_ref())
+                            .is_some_and(|(a, b)| {
+                                a.setting == b.setting
+                                    && a.incident == b.incident
+                                    && a.goal == b.goal
+                                    && a.targets == b.targets
+                            })
                     }) {
                         fallback.get_or_insert_with(|| spec.clone());
                         continue;
@@ -333,7 +337,8 @@ impl Director<'_> {
     pub(in crate::adventure) fn offer_quests(&self, board: &mut Board, recent: &[String]) {
         let mut advertised = vec![];
         for entry in &mut board.entries {
-            if let Some(job) = self.choose_quest(&mut entry.spec, recent, &advertised) {
+            if let Some(job) = self.choose_quest(&mut entry.spec, recent, &advertised, None, false)
+            {
                 advertised.push(job);
             }
         }
@@ -344,6 +349,8 @@ impl Director<'_> {
         s: &mut Offer,
         recent: &[String],
         advertised: &[Assignment<'a>],
+        source: Option<u32>,
+        followup: bool,
     ) -> Option<Assignment<'a>> {
         let mut rng = Stream::new(s.seed ^ 0xce83);
         let mut settings: Vec<_> = self
@@ -369,8 +376,7 @@ impl Director<'_> {
             let n = rng.index(pool.len().max(1));
             pool.rotate_left(n);
             for event in pool {
-                let Some(plan) = event.plan(self.0, setting, s.seed, s.followup, s.source, None)
-                else {
+                let Some(plan) = event.plan(self.0, setting, s.seed, followup, source, None) else {
                     continue;
                 };
                 if plan.objective.change == Goal::Explore && s.boss(self.0).is_none() {
@@ -410,11 +416,15 @@ impl Director<'_> {
             }
             (*deferred, penalty)
         })?;
-        s.bounty = Offer::base_bounty(s.threat) + best.employer.bonus;
-        s.setting = best.setting.to_owned();
-        s.incident = best.incident.to_owned();
-        s.goal = best.objective.change;
-        s.targets.clone_from(&best.objective.targets);
+        s.quest = Some(QuestTerms {
+            source,
+            followup,
+            bounty: Offer::base_bounty(s.threat) + best.employer.bonus,
+            setting: best.setting.to_owned(),
+            incident: best.incident.to_owned(),
+            goal: best.objective.change,
+            targets: best.objective.targets.clone(),
+        });
         Some(best)
     }
     pub(in crate::adventure) fn place_sites(
@@ -478,6 +488,7 @@ impl Director<'_> {
             state.knows = plan.cause.is_some_and(|c| d.accounts.contains_key(&c.id));
             Ok(state)
         };
+        let followup = s.quest.as_ref().is_some_and(|q| q.followup);
         for group in plan.groups {
             let need = group
                 .members
@@ -489,11 +500,12 @@ impl Director<'_> {
                     )
                 })
                 .sum::<usize>();
-            let assigned = group
-                .members
-                .iter()
-                .any(|m| s.targets.contains(&m.placement.key));
-            let approach = if s.followup && matches!(group.site.location, LocationRule::Approach) {
+            let assigned = group.members.iter().any(|m| {
+                s.quest
+                    .as_ref()
+                    .is_some_and(|q| q.targets.contains(&m.placement.key))
+            });
+            let approach = if followup && matches!(group.site.location, LocationRule::Approach) {
                 sites.path.iter().copied().skip(1).find(|&i| {
                     sites.rooms[i].enemy.is_none() && sites.rooms[i].objects.len() + need <= 8
                 })
@@ -505,7 +517,7 @@ impl Director<'_> {
                 None => sites.room(
                     need,
                     matches!(group.site.location, LocationRule::Anywhere),
-                    if assigned && !s.followup { s.threat } else { 0 },
+                    if assigned && !followup { s.threat } else { 0 },
                 )?,
             };
             let mut slots = Vec::new();
@@ -669,7 +681,7 @@ impl Board {
                 let spec = &entry.spec;
                 Some(
                     spec.plan(b)?
-                        .assignment(b.setting(&spec.setting)?, spec.incident(b)?),
+                        .assignment(b.setting(&spec.quest.as_ref()?.setting)?, spec.incident(b)?),
                 )
             })
             .collect();
@@ -687,10 +699,9 @@ impl Board {
             s.family.clone_from(&f.id);
             s.name = f.names[Stream::new(s.seed ^ 0xa11).index(f.names.len())].clone();
         }
-        s.followup = true;
         // Compare the replacement with the three offers that remain.
         if Director::new(b)
-            .choose_quest(&mut s, &[previous.into()], &advertised)
+            .choose_quest(&mut s, &[previous.into()], &advertised, None, true)
             .is_some()
         {
             if !s.valid_offer(b) {
@@ -703,18 +714,19 @@ impl Board {
 }
 impl Offer {
     fn plan<'a>(&self, b: &'a Book) -> Option<Plan<'a>> {
-        let setting = b.setting(&self.setting)?;
+        let terms = self.quest.as_ref()?;
+        let setting = b.setting(&terms.setting)?;
         let event = self.incident(b)?;
         if !setting.allows(b, event, &self.family) {
             return None;
         }
-        event.plan(b, setting, self.seed, self.followup, self.source, None)
+        event.plan(b, setting, self.seed, terms.followup, terms.source, None)
     }
     pub(super) fn cause<'a>(&self, b: &'a Book) -> Option<&'a Cause> {
         self.plan(b)?.placements.cause
     }
     pub(super) fn proposal<'a>(&self, b: &'a Book) -> Option<&'a str> {
-        b.setting(&self.setting)?
+        b.setting(&self.quest.as_ref()?.setting)?
             .sites
             .iter()
             .filter_map(|id| b.site(id))
@@ -724,7 +736,7 @@ impl Offer {
         let c = self.incident(b)?;
         let plan = self.plan(b)?;
         let name = || Some(b.entity(plan.target()?)?.name.as_str());
-        Some(match self.goal {
+        Some(match self.quest.as_ref()?.goal {
             Goal::Recover => format!("Recover the {}", name()?),
             Goal::Rescue => format!("Free the {}", name()?),
             Goal::Investigate => format!("Investigate {}", c.title),
@@ -758,7 +770,7 @@ impl Offer {
         })
     }
     pub fn other_terms(&self, b: &Book) -> Option<String> {
-        if self.goal != Goal::Explore {
+        if self.quest.as_ref()?.goal != Goal::Explore {
             return None;
         }
         let f = self.definition(b)?;
@@ -781,20 +793,13 @@ impl Offer {
             && self
                 .definition(b)
                 .is_some_and(|f| f.names.contains(&self.name))
-            && (if !self.has_quest() {
-                self.source.is_none()
-                    && self.setting.is_empty()
-                    && self.targets.is_empty()
-                    && self.bounty == 0
-                    && !self.followup
-                    && self.goal == Goal::Explore
-            } else {
+            && self.quest.as_ref().is_none_or(|q| {
                 self.plan(b).is_some_and(|p| {
-                    (self.source.is_none() || !self.followup)
-                        && (self.goal != Goal::Explore || self.boss(b).is_some())
-                        && self.bounty == Self::base_bounty(self.threat) + p.employer.bonus
-                        && p.objective.change == self.goal
-                        && p.objective.targets == self.targets
+                    (q.source.is_none() || !q.followup)
+                        && (q.goal != Goal::Explore || self.boss(b).is_some())
+                        && q.bounty == Self::base_bounty(self.threat) + p.employer.bonus
+                        && p.objective.change == q.goal
+                        && p.objective.targets == q.targets
                 })
             })
     }

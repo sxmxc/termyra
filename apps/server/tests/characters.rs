@@ -450,7 +450,7 @@ async fn expedition_resume(pool: PgPool) {
         Err(Error::Content(_))
     ));
     sqlx::query(
-        "UPDATE play_states SET state=jsonb_set(state, '{board,entries,0,spec,bounty}', '26')
+        "UPDATE play_states SET state=jsonb_set(state, '{board,entries,0,spec,quest,bounty}', '26')
          WHERE realm='west' AND owner=1",
     )
     .execute(&pool)
@@ -522,6 +522,65 @@ async fn expedition_resume(pool: PgPool) {
     group.population = None;
     group.attitude = engine::adventure::Attitude::Hostile;
     save_expedition(&pool, &game).await;
+    // Each corruption still decodes. None may be silently repaired, accepted
+    // by another reader or allowed to become the next committed revision.
+    let saved = serde_json::to_value(&game).unwrap();
+    let replace = "UPDATE play_states SET state=$1 WHERE realm='west' AND owner=1";
+    for defect in [
+        "missing group",
+        "altered attack",
+        "orphaned lock",
+        "floor",
+        "visibility",
+        "placement",
+    ] {
+        let mut damaged = saved.clone();
+        let run = &mut damaged["context"]["Dungeon"];
+        match defect {
+            "missing group" => {
+                run["groups"].as_array_mut().unwrap().pop();
+            }
+            "altered attack" => {
+                let group = run["groups"].as_array_mut().unwrap().last_mut().unwrap();
+                group["members"][0]["attack"] = 99.into();
+            }
+            "orphaned lock" => run["paths"][0]["barrier"] = "Locked".into(),
+            "floor" => run["rooms"][0]["lower"] = true.into(),
+            "visibility" => {
+                run["paths"][0]["visible"] = (!run["paths"][0]["visible"].as_bool().unwrap()).into()
+            }
+            "placement" => {
+                run["rooms"][1]["archetype"] = run["rooms"][0]["archetype"].clone();
+            }
+            _ => unreachable!(),
+        }
+        assert_ne!(damaged, saved);
+        sqlx::query(replace)
+            .bind(&damaged)
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert!(
+            matches!(
+                play(&replacement, &world, id, next.clone()).await,
+                Err(Error::Content(_))
+            ),
+            "{defect}"
+        );
+        assert!(matches!(
+            replacement.bag(&world, id, "1", 0, false).await,
+            Err(Error::Content(_))
+        ));
+        assert_eq!(
+            serde_json::to_value(load_expedition(&pool).await).unwrap(),
+            damaged
+        );
+    }
+    sqlx::query(replace)
+        .bind(&saved)
+        .execute(&pool)
+        .await
+        .unwrap();
     let battle = play(&replacement, &world, id, next).await.unwrap();
     assert_eq!(battle.revision, "2");
     let saved = serde_json::to_value(load_expedition(&pool).await).unwrap();
@@ -659,7 +718,9 @@ async fn expedition_settlement(pool: PgPool) {
             *run = (0..200)
                 .find_map(|seed| {
                     let mut sample = Game::new(game.hero.clone(), seed, &book);
-                    if sample.board()?[0].spec.goal != engine::adventure::Goal::Explore {
+                    if sample.board()?[0].spec.quest.as_ref()?.goal
+                        != engine::adventure::Goal::Explore
+                    {
                         return None;
                     }
                     sample.apply(&book, Command::Depart(0)).ok()?;
@@ -712,12 +773,7 @@ async fn expedition_settlement(pool: PgPool) {
             game = terminal.unwrap();
             Move::DeathSave
         };
-        sqlx::query("UPDATE play_states SET state=$2::text::jsonb WHERE realm=$1 AND owner=1")
-            .bind(realm)
-            .bind(serde_json::to_string(&game).unwrap())
-            .execute(&pool)
-            .await
-            .unwrap();
+        stage_expedition(&pool, realm, &game).await;
         let cmd = Some((1, action));
         let (x, y) = tokio::join!(
             play(&session, &world, id, cmd.clone()),
@@ -789,8 +845,22 @@ async fn load_expedition(pool: &PgPool) -> engine::adventure::Game {
     serde_json::from_str(&json).unwrap()
 }
 async fn save_expedition(pool: &PgPool, game: &engine::adventure::Game) {
-    sqlx::query("UPDATE play_states SET state=$1::text::jsonb WHERE realm='west' AND owner=1")
+    stage_expedition(pool, "west", game).await;
+}
+
+// Fixtures that substitute a whole expedition must stage its departure too.
+async fn stage_expedition(pool: &PgPool, realm: &str, game: &engine::adventure::Game) {
+    sqlx::query(
+        "WITH changed AS (
+             UPDATE play_states SET state=$1::text::jsonb WHERE realm=$2 AND owner=1
+             RETURNING realm, owner, character_id, state
+         )
+         UPDATE play_history h SET initial_state=s.state
+         FROM changed s JOIN characters c ON (c.realm,c.owner,c.id)=(s.realm,s.owner,s.character_id)
+         WHERE (h.realm,h.owner,h.character_id,h.revision)=(s.realm,s.owner,s.character_id,c.adventure_id)"
+    )
         .bind(serde_json::to_string(game).unwrap())
+        .bind(realm)
         .execute(pool)
         .await
         .unwrap();
@@ -1147,8 +1217,23 @@ async fn expedition_company(pool: PgPool) {
     };
     let at = run.rooms[0].at.step(direction);
     let room = run.rooms.iter().position(|r| r.at == at).unwrap();
-    run.place_group(&book, room, run.spec.boss(&book).unwrap())
-        .unwrap();
+    let family = run.spec.definition(&book).unwrap();
+    // Move an existing guardian to the exit, or arrange a matching lair.
+    run.groups.retain(|g| g.home != room);
+    if let Some(guardian) = run.groups.iter_mut().find(|g| g.guardian) {
+        guardian.location = room;
+    } else {
+        run.rooms[room].archetype.clone_from(&family.lair);
+        for p in run.paths.iter_mut().filter(|p| p.ends.contains(&room)) {
+            p.visible = !p.ends.iter().any(|&i| {
+                family
+                    .rooms
+                    .iter()
+                    .any(|r| r.id == run.rooms[i].archetype && r.obscured)
+            });
+        }
+        run.place_group(&book, room, &family.boss).unwrap();
+    }
     save_expedition(&pool, &game).await;
     let mut view = play(&a, &world, id, Some((4, action))).await.unwrap();
     let second = roster.enter(id).await.unwrap();
@@ -1607,7 +1692,10 @@ async fn promised_contract_survives_concurrent_departure_and_catalogue_addition(
     let engine::adventure::Context::Dungeon(run) = &saved.context else {
         panic!()
     };
-    assert_eq!(run.spec.generated().unwrap().source, Some(5));
+    assert_eq!(
+        run.spec.generated().unwrap().quest.as_ref().unwrap().source,
+        Some(5)
+    );
     assert_eq!(saved.story.quests[&31], None);
     drop(world);
     let mut expanded = load();

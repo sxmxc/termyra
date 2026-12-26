@@ -121,7 +121,7 @@ impl Destination {
     }
     pub fn bounty(&self) -> u16 {
         match self {
-            Self::Generated(c) => c.bounty,
+            Self::Generated(c) => c.quest.as_ref().map_or(0, |q| q.bounty),
             Self::Authored { bounty, .. } => *bounty,
         }
     }

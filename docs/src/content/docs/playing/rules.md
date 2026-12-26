@@ -39,7 +39,7 @@ Dire patrols can add an elite escort. Mythic allows one even alongside an elite 
 
 ## What earns experience?
 
-Winning an encounter earns 12 experience points (XP). A qualifying discovery or successful technique earns 6 once for that object. Simply opening a secret route earns nothing by itself. Completing the assignment and extracting adds [completion XP by threat](/termyra/reference/advancement/). Some authored expeditions award extra XP.
+Winning an encounter earns 12 experience points (XP). A qualifying discovery or successful technique earns 6 XP once per object. In a story expedition, that credit stays with your character even if you withdraw or abandon the trip. You can reread a clue to meet an objective on a later visit. Only the first discovery earns XP. New objects on newly generated trips can earn their own credit. Simply opening a secret route earns nothing by itself. Completing the assignment and extracting adds [completion XP by threat](/termyra/reference/advancement/). Some authored expeditions award extra XP.
 
 Even a rescued company keeps earned encounter and discovery XP. Check the [terms for leaving](/termyra/playing/exploration/#journal-and-withdrawal) separately for loot and payment. The latest receipt and eight previous receipts give you a short history. Discoveries and campaign outcomes can outlast those receipts in the Journal.
 

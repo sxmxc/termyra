@@ -27,7 +27,7 @@
     "aliases": [
       "door"
     ],
-    "detail": "The lock takes an iron key."
+    "detail": "Rust has eaten away the rim of the lock."
   },
   {
     "id": "travel_chest",

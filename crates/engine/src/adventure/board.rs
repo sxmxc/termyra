@@ -43,38 +43,24 @@ impl Board {
         let mut board = Self::from_offers(
             tiers.iter().enumerate().map(|(i, &base)| {
                 let f = families[i % families.len()];
-                let [min, max] = book.release.sizes
-                    [(first_size + i + i / families.len()) % book.release.sizes.len()];
-                let shift = u8::from(level >= 10) + u8::from(level >= 15);
-                let threat = if base >= 2 { base + shift } else { base };
+                let band = (first_size + i + i / families.len()) % book.release.sizes.len();
                 let seed = rng.fork().seed();
-                let size = min + rng.index(usize::from(max - min + 1)) as u8;
+                let (size, threat) = book.release.scale_visit(rng, band, base, level);
                 Offer {
-                    source: None,
+                    quest: None,
                     level: level
                         .saturating_add_signed(book.director.level_offsets[usize::from(base)])
                         .clamp(1, 20),
-                    incident: String::new(),
-                    setting: String::new(),
-                    goal: Goal::Explore,
-                    targets: vec![],
-                    followup: false,
                     seed,
                     family: f.id.clone(),
                     name: f.names[(i / families.len() + offset) % f.names.len()].clone(),
-                    size: if threat > 3 { size.max(15) } else { size },
+                    size,
                     threat,
-                    bounty: Offer::base_bounty(threat),
                 }
             }),
             start,
         );
         Director::new(book).offer_quests(&mut board, recent);
-        for e in &mut board.entries {
-            if !e.spec.has_quest() {
-                e.spec.bounty = 0;
-            }
-        }
         board
     }
 }
@@ -83,15 +69,25 @@ impl Game {
     /// Direct access does not depend on a posting or on accepting a quest.
     /// A visit consumes a fresh seed on departure, never during inspection.
     pub fn destinations(&self, book: &Book) -> Vec<Opportunity> {
-        let Some(entries) = self.board() else {
+        if !matches!(self.context, Context::Home) {
             return vec![];
-        };
+        }
+        let mut preview = self.opportunities;
+        let visit = preview.fork();
         book.families
             .iter()
             .enumerate()
             .filter_map(|(i, f)| {
-                let base = entries.get(i % entries.len().max(1))?;
-                let mut rng = Stream::new(base.spec.seed ^ 0x7761 ^ i as u64);
+                // Key each visit by family, independently of catalogue order
+                // and the terms or position of any posting.
+                let mut rng = f.id.bytes().fold(visit, |stream, byte| {
+                    Stream::new(stream.seed() ^ u64::from(byte)).fork()
+                });
+                let band = rng.index(book.release.sizes.len());
+                let base = rng.index(book.director.level_offsets.len()) as u8;
+                let (size, threat) =
+                    book.release
+                        .scale_visit(&mut rng, band, base, self.hero.level);
                 Some(Opportunity {
                     id: self
                         .board
@@ -101,16 +97,10 @@ impl Game {
                         family: f.id.clone(),
                         name: f.names[rng.index(f.names.len())].clone(),
                         level: self.hero.level,
-                        threat: base.spec.threat,
-                        size: base.spec.size,
-                        seed: rng.seed(),
-                        source: None,
-                        incident: String::new(),
-                        setting: String::new(),
-                        targets: vec![],
-                        goal: Goal::Explore,
-                        followup: false,
-                        bounty: 0,
+                        threat,
+                        size,
+                        seed: rng.fork().seed(),
+                        quest: None,
                     },
                 })
             })
@@ -145,6 +135,14 @@ impl Game {
 }
 
 impl Release {
+    fn scale_visit(&self, rng: &mut Stream, band: usize, base: u8, level: u8) -> (u8, u8) {
+        let shift = u8::from(level >= 10) + u8::from(level >= 15);
+        let threat = if base >= 2 { base + shift } else { base };
+        let [min, max] = self.sizes[band];
+        let size = min + rng.index(usize::from(max - min + 1)) as u8;
+        (if threat > 3 { size.max(15) } else { size }, threat)
+    }
+
     // Bound work and the serialized public projection, independently of layout.
     pub const SOURCE_IDS: u32 = 1024;
     pub const MAX_OFFERS: u32 = 24;
@@ -152,7 +150,7 @@ impl Release {
 
 impl Offer {
     pub fn has_quest(&self) -> bool {
-        !self.incident.is_empty()
+        self.quest.is_some()
     }
     pub(super) fn base_bounty(threat: u8) -> u16 {
         match threat {

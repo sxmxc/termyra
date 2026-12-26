@@ -10,7 +10,7 @@ fn realm() -> Realm {
         realm: "west".into(),
         title: "West".into(),
         ruleset: Ruleset::NormalV1,
-        slots: 8.try_into().unwrap(),
+        slots: 9.try_into().unwrap(),
     }
 }
 
@@ -51,7 +51,7 @@ async fn prior_release_upgrade(pool: PgPool) {
     let file = std::env::var_os("TERMYRA_PREVIOUS_FIXTURE").unwrap();
     let (old, cases): (Value, Vec<(Value, Value, u64, Value)>) =
         serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap();
-    assert_eq!(cases.len(), 8);
+    assert_eq!(cases.len(), 9);
     sqlx::migrate!("../../migrations")
         .run_to(18, &pool)
         .await
@@ -72,7 +72,7 @@ async fn prior_release_upgrade(pool: PgPool) {
     for (state, events, id, start) in &cases {
         let draft = Draft {
             name: [
-                "Alder", "Bran", "Cedar", "Dawn", "Elan", "Fern", "Garth", "Hild",
+                "Alder", "Bran", "Cedar", "Dawn", "Elan", "Fern", "Garth", "Hild", "Iris",
             ][*id as usize - 1]
                 .into(),
             pronouns: None,
@@ -161,7 +161,8 @@ async fn prior_release_upgrade(pool: PgPool) {
         .fetch_one(&pool)
         .await
         .unwrap();
-        assert_eq!(after["version"], 15);
+        assert_eq!(after["version"], Game::SAVE_VERSION);
+        let old_shape = v15(&serde_json::from_value(after.clone()).unwrap());
         assert_eq!(after["release"], 30);
         for k in [
             "hero",
@@ -176,7 +177,7 @@ async fn prior_release_upgrade(pool: PgPool) {
             "seconds",
             "story",
         ] {
-            assert_eq!(before[k], after[k], "changed {k}");
+            assert_eq!(before[k], old_shape[k], "changed {k}");
         }
         let prior = &before["context"]["Dungeon"];
         let current = &after["context"]["Dungeon"];
@@ -286,6 +287,197 @@ async fn prior_release_upgrade(pool: PgPool) {
         let account = store.for_account(1).unwrap();
         let session = account.enter(character).await.unwrap();
         let (scene, _) = session.play(&world, character, None, 1).await.unwrap();
+        assert_eq!(scene.revision, "2");
+    }
+}
+
+pub(super) fn v15(game: &Game) -> Value {
+    fn terms(spec: &mut Value) {
+        let offer = spec.as_object_mut().unwrap();
+        let fields = offer.remove("quest").unwrap_or_else(|| {
+            json!({"incident":"","setting":"","goal":"Explore","targets":[],"followup":false,"bounty":0})
+        });
+        offer.extend(fields.as_object().unwrap().clone());
+    }
+    let mut value = json!(game);
+    value["version"] = 15.into();
+    value["story"].as_object_mut().unwrap().remove("credits");
+    for e in value["board"]["entries"].as_array_mut().unwrap() {
+        terms(&mut e["spec"]);
+    }
+    if value["context"]["Dungeon"]["spec"]["source"] == "Generated" {
+        terms(&mut value["context"]["Dungeon"]["spec"]);
+    }
+    value
+}
+
+#[sqlx::test(migrations = false)]
+async fn populated_quest_terms_upgrade(pool: PgPool) {
+    use engine::{
+        adventure::{Command, Context},
+        combat::Hero,
+    };
+    sqlx::migrate!("../../migrations")
+        .run_to(19, &pool)
+        .await
+        .unwrap();
+    let cfg = realm();
+    cfg.register(&pool).await.unwrap();
+    let store = Store::load(
+        pool.clone(),
+        cfg.realm.clone(),
+        cfg.slots,
+        game_content::load(ROOT).unwrap(),
+    )
+    .await
+    .unwrap();
+    let book = game_content::load_play(ROOT, store.catalog()).unwrap();
+    World::load(
+        &pool,
+        "west",
+        game_content::load_play(ROOT, store.catalog()).unwrap(),
+    )
+    .await
+    .unwrap();
+    let owner = store.for_account(1).unwrap();
+    let data = store.catalog();
+    let mut cases = vec![];
+    for (request, name) in [(1_u128, "Alder"), (2, "Bran")] {
+        let draft = Draft {
+            name: name.into(),
+            pronouns: None,
+            build: data.recommend("human", "warrior", None).unwrap(),
+        };
+        let id = owner
+            .create(request.try_into().unwrap(), &draft)
+            .await
+            .unwrap();
+        let (actor, grants) = data.resolve(&draft.build).unwrap();
+        let class = book
+            .classes
+            .iter()
+            .find(|c| c.id == draft.build.class)
+            .unwrap();
+        let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+        let game = (0..100)
+            .find_map(|seed| {
+                let mut game = Game::new(hero.clone(), seed, &book);
+                game.initialize_company(&book, id).unwrap();
+                let offer = if request == 1 {
+                    game.destinations(&book)[0].id
+                } else {
+                    game.board()?[0].id
+                };
+                game.apply(&book, Command::Depart(offer)).ok()?;
+                let Context::Dungeon(run) = &game.context else {
+                    return None;
+                };
+                (!run.groups.is_empty()).then_some(game)
+            })
+            .unwrap();
+        let k = id.0.get() as i64;
+        sqlx::query(
+            "UPDATE characters SET adventure_id=1 WHERE realm='west' AND owner=1 AND id=$1",
+        )
+        .bind(k)
+        .execute(&pool)
+        .await
+        .unwrap();
+        sqlx::query("INSERT INTO play_states SELECT realm,1,$1,digest,1,$2,$3 FROM play_releases")
+            .bind(k)
+            .bind(v15(&game))
+            .bind(json!([Event::Departed]))
+            .execute(&pool)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO play_history SELECT realm,owner,character_id,revision,'null',events,state FROM play_states WHERE character_id=$1")
+            .bind(k).execute(&pool).await.unwrap();
+        cases.push((id, game));
+    }
+    discoveries::tests::prepare(&pool, &store, &book).await;
+    // Reject a missing group even when local indices are valid. The first
+    // character's conversion and the schema must both roll back.
+    sqlx::query("UPDATE play_states SET state=jsonb_set(state,'{context,Dungeon,groups}','[]') WHERE character_id=2")
+        .execute(&pool).await.unwrap();
+    assert!(migrate(&pool, &cfg, Path::new(ROOT)).await.is_err());
+    assert!(
+        sqlx::query_scalar::<_, bool>("SELECT bool_and(state->>'version'='15') FROM play_states")
+            .fetch_one(&pool)
+            .await
+            .unwrap()
+    );
+    // A counter finished the resumed battle before the next decision.
+    // Recreate its persisted end state while keeping the original checkpoint.
+    let mut pending = cases[1].1.clone();
+    let Context::Dungeon(run) = &mut pending.context else {
+        panic!()
+    };
+    run.groups[0].location = 0;
+    run.groups[0].attitude = Attitude::Hostile;
+    pending.apply(&book, Command::Engage(0)).unwrap();
+    let Context::Dungeon(run) = &mut pending.context else {
+        panic!()
+    };
+    let battle = run.encounter.as_mut().unwrap();
+    assert!(!battle.wiped());
+    for enemy in &mut battle.foes {
+        enemy.hp = 0;
+    }
+    battle.pending.clear();
+    sqlx::query("UPDATE play_states SET state=$1,events=$2 WHERE character_id=2")
+        .bind(v15(&pending))
+        .bind(json!([Event::Waited]))
+        .execute(&pool)
+        .await
+        .unwrap();
+    migrate(&pool, &cfg, Path::new(ROOT)).await.unwrap();
+    migrate(&pool, &cfg, Path::new(ROOT)).await.unwrap();
+    discoveries::tests::verify(&pool, &store, &book).await;
+    let world = World::load(
+        &pool,
+        "west",
+        game_content::load_play(ROOT, store.catalog()).unwrap(),
+    )
+    .await
+    .unwrap();
+    for (id, game) in cases {
+        let saved: Value = sqlx::query_scalar(
+            "SELECT state FROM play_states WHERE character_id=$1 AND revision=2",
+        )
+        .bind(id.0.get() as i64)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        if id.0.get() == 2 {
+            let mut restored: Game = serde_json::from_value(saved.clone()).unwrap();
+            assert!(restored.resolve_pending_victory(&book).unwrap().is_none());
+            let Context::Dungeon(run) = &restored.context else {
+                panic!()
+            };
+            assert!(run.encounter.is_none() && run.engaged.is_none());
+            assert_eq!(run.groups[0].resolution, GroupResolution::Victory);
+            assert_eq!(run.battles, 1);
+            assert_eq!(run.earned, u32::from(book.progression.encounter));
+            assert_eq!(restored.seconds, pending.seconds);
+            assert_eq!(restored.xp, pending.xp);
+            assert_eq!(restored.gold, pending.gold);
+            assert!(restored.inventory.stacks.iter().any(|s| s.room == Some(0)));
+        } else {
+            assert_eq!(saved, json!(game));
+        }
+        let history: Vec<Value> = sqlx::query_scalar(
+            "SELECT initial_state FROM play_history WHERE character_id=$1 ORDER BY revision",
+        )
+        .bind(id.0.get() as i64)
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+        assert_eq!(history, [v15(&game), saved]);
+        let session = owner.enter(id).await.unwrap();
+        let (scene, _) = session.play(&world, id, None, 1).await.unwrap();
+        if id.0.get() == 2 {
+            assert!(scene.log.iter().any(|line| line == "Victory."));
+        }
         assert_eq!(scene.revision, "2");
     }
 }

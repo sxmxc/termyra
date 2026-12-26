@@ -487,6 +487,8 @@ mod tests {
                 .into();
         t.board.destinations[0].warning =
             "Hooks / Falling shale / Gardeners favor 10 / aid +50 XP".into();
+        t.board.journeys[play.journey].name =
+            "A Cordon for the Flooded Crossing · Blackwater Wharf".into();
         for mode in [ScreenMode::Board, ScreenMode::Prepare] {
             play.mode = mode;
             for (width, height) in [(80, 24), (42, 13), (120, 32)] {
@@ -504,7 +506,17 @@ mod tests {
                         break;
                     }
                 }
-                for word in ["Families", "crossing.", "cordon", "out.", "XP", "Suggested"] {
+                for word in [
+                    "Cordon",
+                    "Blackwater",
+                    "Wharf",
+                    "Families",
+                    "crossing.",
+                    "cordon",
+                    "out.",
+                    "XP",
+                    "Suggested",
+                ] {
                     assert!(
                         visible.contains(word),
                         "{width}x{height} missing {word} in {visible}"

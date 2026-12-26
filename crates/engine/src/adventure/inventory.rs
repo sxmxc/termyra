@@ -4,6 +4,14 @@ use super::*;
 use crate::modifier;
 pub use market::*;
 use std::collections::BTreeMap;
+
+#[derive(Clone, Copy)]
+pub(super) enum Find {
+    Victory(usize),
+    Feature(u8),
+    Assignment,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Slot {
     Main,
@@ -524,13 +532,52 @@ impl Game {
         &mut self,
         prior: &Game,
         b: &Book,
-        c: Command,
+        command: &Command,
     ) -> Result<(), Error> {
-        let inv = &mut self.inventory;
         let (Context::Dungeon(old), Context::Dungeon(r)) = (&prior.context, &mut self.context)
         else {
             return Ok(());
         };
+        let find = if let Command::Interact(n, _) = *command {
+            if r.quest_route() == Some(Route::Assignment)
+                && !old.quest_complete()
+                && !old.forced_objective()
+                && !r.forced_objective()
+            {
+                Some(Find::Assignment)
+            } else if r.rooms[r.position]
+                .objects
+                .get(n as usize)
+                .is_some_and(|o| {
+                    o.open
+                        && !o.collected
+                        && !r.opened.contains(&(r.position, n))
+                        && r.spec.definition(b).is_some_and(|f| {
+                            f.objects.iter().any(|d| {
+                                d.id == o.id
+                                    && !d.reveal
+                                    && d.noise == 0
+                                    && matches!(d.kind, Kind::Chest | Kind::Rubble | Kind::Clue)
+                            })
+                        })
+                })
+            {
+                r.opened.push((r.position, n));
+                Some(Find::Feature(n))
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        self.place_treasure(b, find)
+    }
+
+    pub(super) fn place_treasure(&mut self, b: &Book, find: Option<Find>) -> Result<(), Error> {
+        let Context::Dungeon(r) = &mut self.context else {
+            return Err(Error::Unavailable);
+        };
+        let inv = &mut self.inventory;
         if r.encounter.is_none()
             && !r
                 .groups
@@ -552,42 +599,8 @@ impl Game {
                 },
             )?;
         }
-        let room = &r.rooms[r.position];
-        let prize = matches!(c, Command::Interact(..))
-            && r.quest_route() == Some(Route::Assignment)
-            && !old.quest_complete()
-            && !old.forced_objective()
-            && !r.forced_objective();
-        let source = match c {
-            _ if prize => 32,
-
-            Command::Decide(_)
-                if old
-                    .engaged
-                    .is_some_and(|i| r.groups[i].resolution == GroupResolution::Victory)
-                    && old.position == r.position =>
-            {
-                1
-            }
-            Command::Interact(n, _)
-                if room.objects.get(n as usize).is_some_and(|o| {
-                    o.open
-                        && !o.collected
-                        && !r.opened.contains(&(r.position, n))
-                        && r.spec.definition(b).is_some_and(|f| {
-                            f.objects.iter().any(|d| {
-                                d.id == o.id
-                                    && !d.reveal
-                                    && d.noise == 0
-                                    && matches!(d.kind, Kind::Chest | Kind::Rubble | Kind::Clue)
-                            })
-                        })
-                }) =>
-            {
-                r.opened.push((r.position, n));
-                2 + usize::from(n)
-            }
-            _ => return Ok(()),
+        let Some(find) = find else {
+            return Ok(());
         };
         let Some(spec) = r.spec.generated() else {
             return Ok(());
@@ -595,31 +608,33 @@ impl Game {
         let Some(table) = b.treasures.iter().find(|t| t.id == spec.family) else {
             return Ok(());
         };
-        let mut rng = Stream::new(
-            spec.seed
-                ^ 0xeebda172
-                ^ (old.engaged.map_or(r.position, |i| old.groups[i].home) as u64 * 256
-                    + source as u64),
-        );
-        let p = &b.forge.pools;
-        let contested = match c {
-            Command::Decide(_) => old.engaged.map(|i| &old.groups[i].lead).is_some_and(|id| {
-                b.enemies
+        // Identify a defeated group by its original home and lead, even
+        // after it moved, lost its leader or resumed a suspended fight.
+        let room = &r.rooms[r.position];
+        let (source, origin, contested, guardian) = match find {
+            Find::Victory(i) => {
+                let group = &r.groups[i];
+                let elite = b
+                    .enemies
                     .iter()
-                    .any(|e| &e.id == id && e.rank == Rank::Elite)
-            }),
-            Command::Interact(n, _) if !prize => {
-                room.objects[usize::from(n)].requires.is_some() || room.lower
+                    .any(|e| e.id == group.lead && e.rank == Rank::Elite);
+                (1, group.home, elite, group.guardian)
             }
-            _ => false,
+            Find::Assignment => (32, r.position, false, false),
+            Find::Feature(n) => (
+                2 + usize::from(n),
+                r.position,
+                room.objects[usize::from(n)].requires.is_some() || room.lower,
+                false,
+            ),
         };
+        let mut rng = Stream::new(spec.seed ^ 0xeebda172 ^ (origin as u64 * 256 + source as u64));
+        let p = &b.forge.pools;
         let roll = rng.index(100)
             + usize::from(contested) * usize::from(p.source) * 2
             + usize::from(spec.threat) * usize::from(p.threat)
             + source.min(2) * usize::from(p.source);
-        let pool = if roll >= usize::from(p.rare)
-            || source == 1 && old.engaged.is_some_and(|i| old.groups[i].guardian)
-        {
+        let pool = if roll >= usize::from(p.rare) || guardian {
             if spec.threat >= p.advanced_tier
                 && !table.advanced.is_empty()
                 && rng.index(usize::from(p.advanced_one_in)) == 0
@@ -633,7 +648,7 @@ impl Game {
         } else {
             &table.common
         };
-        let item = if prize {
+        let item = if matches!(find, Find::Assignment) {
             let pool: Vec<_> = table
                 .common
                 .iter()
@@ -652,10 +667,7 @@ impl Game {
             b.good(&item)?,
             spec,
             b,
-            (
-                source,
-                source == 1 && old.engaged.is_some_and(|i| old.groups[i].guardian),
-            ),
+            Some((find, guardian)),
             &self.hero,
             &mut rng,
         );

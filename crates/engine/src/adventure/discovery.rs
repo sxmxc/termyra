@@ -243,6 +243,17 @@ impl Object {
 }
 
 impl Object {
+    /// Match the current lock, including when several instances share one feature.
+    pub fn detail(&self, def: &FeatureDefinition) -> String {
+        if self.locked
+            && let Some(key) = &self.requires
+        {
+            format!("{} Requires the {key} key.", def.detail)
+        } else {
+            def.detail.clone()
+        }
+    }
+
     pub fn safe_loot(&self, def: &FeatureDefinition, keys: &[Key]) -> bool {
         self.open
             && !self.locked
@@ -298,8 +309,8 @@ impl Object {
     }
 }
 impl Room {
-    pub(super) fn observe(&mut self, hero: &Hero, family: Option<&Family>) {
-        let score = 10 + hero.check_bonus("perception", hero.attributes[4]);
+    pub(super) fn observe(&mut self, perception: i16, family: Option<&Family>) {
+        let score = 10 + perception;
         for obj in &mut self.objects {
             obj.detected = obj.hazard.is_some()
                 && score >= family.and_then(|f| f.hazard(obj)).map_or(12, |h| h.notice);
@@ -407,10 +418,7 @@ impl Expedition {
         self.quest_route().is_some()
     }
     pub fn quest_route(&self) -> Option<Route> {
-        if !self.spec.generated()?.has_quest() {
-            return None;
-        }
-        if self.spec.generated()?.goal != Goal::Explore {
+        if self.spec.generated()?.quest.as_ref()?.goal != Goal::Explore {
             self.fulfilled().then_some(Route::Assignment)
         } else if self.guardian_defeated() {
             Some(Route::Guardian)
@@ -449,7 +457,10 @@ impl Expedition {
     }
     pub fn can_parley(&self, book: &Book) -> bool {
         self.groups.iter().any(|g| g.guardian && g.present())
-            && self.spec.generated().is_some_and(|c| !c.followup)
+            && self
+                .spec
+                .generated()
+                .is_some_and(|c| c.quest.as_ref().is_none_or(|q| !q.followup))
             && !self.accord()
             && !self.guardian_defeated()
             && !self.quest_complete()
@@ -535,16 +546,19 @@ impl Expedition {
                     t.dc,
                 ))
             }
-            Investigate => Some(("investigation", 3, if obj.examined { 10 } else { 15 })),
-            Search => Some(("perception", 4, 10)),
-            Disarm => Some((
-                "sleight_of_hand",
-                1,
-                trap.ok_or(Error::InvalidDefinition)?.disarm,
-            )),
-            Pick => Some(("sleight_of_hand", 1, 10)),
-            Force | Move => Some(("athletics", 0, 15)),
-            Pray => Some(("religion", 3, 10)),
+            Investigate | Search | Disarm | Pick | Force | Move | Pray => {
+                let (id, index) = book
+                    .guide
+                    .field_skill(verb)
+                    .ok_or(Error::InvalidDefinition)?;
+                let dc = match verb {
+                    Disarm => trap.ok_or(Error::InvalidDefinition)?.disarm,
+                    Investigate if !obj.examined => 15,
+                    Force | Move => 15,
+                    _ => 10,
+                };
+                Some((id, index, dc))
+            }
             _ => None,
         };
         if let Some(test) = skill {
@@ -582,7 +596,7 @@ impl Expedition {
                     if kind == Kind::BookPage && !obj.open {
                         "The writing is legible on closer inspection.".into()
                     } else {
-                        def.detail.clone()
+                        obj.detail(def)
                     }
                 }
                 Sound | Consecrate | Silence | Vent | Interpret | Sneak | Brace => {

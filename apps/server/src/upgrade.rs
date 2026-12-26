@@ -1,5 +1,6 @@
-//! Offline boundary between save 14 and 15. No prior-format readers are available
+//! Offline conversion from saves 14 and 15. No prior-format readers are available
 //! to player sessions. An interrupted upgrade rolls back both DDL and game data.
+mod discoveries;
 use super::Realm;
 use anyhow::{Context, Result, bail, ensure};
 use engine::{
@@ -22,17 +23,15 @@ pub(super) async fn migrate(pool: &PgPool, realm: &Realm, root: &Path) -> Result
     let mut migrations = sqlx::migrate!("../../migrations");
     migrations.run_to(18, pool).await?;
     let mut tx = pool.begin().await?;
-    // A concurrent launcher must recheck 19 *after* this transaction commits.
+    // Recheck after any concurrent launcher commits.
     sqlx::query("LOCK TABLE _sqlx_migrations IN SHARE ROW EXCLUSIVE MODE")
         .execute(&mut *tx)
         .await?;
     migrations.set_locking(false);
-    if !sqlx::query_scalar::<_, bool>(
-        "SELECT EXISTS(SELECT FROM _sqlx_migrations WHERE version=19)",
-    )
-    .fetch_one(&mut *tx)
-    .await?
-    {
+    let version: i64 = sqlx::query_scalar("SELECT max(version) FROM _sqlx_migrations")
+        .fetch_one(&mut *tx)
+        .await?;
+    if version < 20 {
         sqlx::query("LOCK TABLE play_releases, play_states, play_history IN ACCESS EXCLUSIVE MODE")
             .execute(&mut *tx)
             .await?;
@@ -54,7 +53,20 @@ pub(super) async fn migrate(pool: &PgPool, realm: &Realm, root: &Path) -> Result
                 "Restore the matching creation catalogue before upgrading");
             let book =
                 game_content::load_play(root, creation.data()).map_err(anyhow::Error::msg)?;
-            convert(&mut tx, id, prior, &book).await?;
+            if version < 19 {
+                convert(&mut tx, id, prior, &book).await?;
+                migrations.run_to(19, &mut *tx).await?;
+            } else {
+                ensure!(
+                    game_content::compatible_play(
+                        serde_json::from_str(prior)?,
+                        serde_json::to_value(&book)?
+                    )
+                    .is_some(),
+                    "Restore the matching play catalogue before upgrading"
+                );
+            }
+            upgrade_saves(&mut tx, id, &book, version < 19).await?;
         }
     }
     migrations.run(&mut *tx).await?;
@@ -82,7 +94,7 @@ async fn convert(
         hash == PREVIOUS
             && target_hash == game_content::PLAY_30_PIN
             && book.release.version == 30
-            && Game::SAVE_VERSION == 15,
+            && Game::SAVE_VERSION == 16,
         "Unsupported catalogue for save 14 conversion. Restore the matching release and backup."
     );
     // Only inside this exclusive transaction; SQL migration 19 checks every
@@ -102,13 +114,8 @@ async fn convert(
         ensure!(active == state["context"]["Dungeon"].is_object(), "Inconsistent expedition ownership");
         convert_snapshot(&mut state,&mut events,book,start)?;
         sqlx::query(
-            "WITH changed AS (
-                UPDATE play_states SET revision=revision+1,state=$4,events=$5
-                WHERE realm=$1 AND owner=$2 AND character_id=$3
-                RETURNING realm,owner,character_id,revision,events,state
-             )
-             INSERT INTO play_history (realm,owner,character_id,revision,command,events,initial_state)
-             SELECT realm,owner,character_id,revision,'null',events,state FROM changed"
+            "UPDATE play_states SET state=$4,events=$5
+             WHERE realm=$1 AND owner=$2 AND character_id=$3"
         ).bind(realm).bind(owner).bind(id).bind(state).bind(events).execute(&mut **tx).await?;
         last=id;
     }
@@ -136,10 +143,29 @@ fn convert_snapshot(
         state["version"] == 14 && state["release"] == 29,
         "Incompatible character snapshot"
     );
-    state["version"] = Game::SAVE_VERSION.into();
+    state["version"] = 15.into();
     state["release"] = book.release.version.into();
     if let Some(run) = state["context"].get_mut("Dungeon") {
-        *run = serde_json::to_value(expedition(run.take(), book, start)?)?;
+        let mut spec = run["spec"].clone();
+        let mut converted = expedition(run.take(), book, start)?;
+        spec["source"] = if converted.spec.generated().is_some() {
+            "Generated"
+        } else {
+            "Authored"
+        }
+        .into();
+        if !events
+            .as_array()
+            .context("Invalid gameplay result")?
+            .iter()
+            .any(|e| e["Combat"][0] == "Escaped")
+        {
+            converted.activity.clear();
+        } else {
+            ensure!(!converted.activity.is_empty(), "Missing last escape");
+        }
+        *run = serde_json::to_value(converted)?;
+        run["spec"] = spec;
     }
     for event in events
         .as_array_mut()
@@ -149,26 +175,92 @@ fn convert_snapshot(
             upgrade_battle(fight)?;
         }
     }
-    let last: Vec<Event> = serde_json::from_value(events.clone())?;
-    let mut game: Game = serde_json::from_value(state.take())?;
-    if last.iter().any(|e| {
-        matches!(
-            e,
-            Event::Combat(Some(engine::combat::BattleResult::Escaped), _)
-        )
-    }) && let engine::adventure::Context::Dungeon(run) = &mut game.context
-    {
-        // The previous processor appended the most recent escape last.
-        ensure!(!run.activity.is_empty(), "Missing last escape");
-    } else if let engine::adventure::Context::Dungeon(run) = &mut game.context {
-        run.activity.clear();
+    Ok(())
+}
+
+// The save 15 format stored placeholder quest fields on direct visits.
+// Reject inconsistent placeholders instead of forgetting invalid terms.
+fn quest_terms(spec: &mut Value) -> Result<()> {
+    let fields = spec.as_object_mut().context("Invalid offer")?;
+    ensure!(!fields.contains_key("quest"), "Duplicate quest terms");
+    let mut terms = json!({});
+    for k in [
+        "employer", "incident", "setting", "goal", "targets", "followup", "bounty",
+    ] {
+        if let Some(value) = fields.remove(k) {
+            terms[k] = value;
+        }
     }
-    game.refresh_dialogue(book);
-    ensure!(
-        game.company.is_some() && game.valid_world(book),
-        "Converted snapshot failed validation"
-    );
-    *state = serde_json::to_value(game)?;
+    if terms["incident"] == "" {
+        ensure!(
+            terms
+                == json!({"incident":"","setting":"","goal":"Explore","targets":[],"followup":false,"bounty":0}),
+            "Invalid independent expedition"
+        );
+    } else {
+        fields.insert("quest".into(), terms);
+    }
+    Ok(())
+}
+
+async fn upgrade_saves(
+    tx: &mut Transaction<'_, Postgres>,
+    realm: &str,
+    book: &Book,
+    from_14: bool,
+) -> Result<()> {
+    sqlx::query("ALTER TABLE play_states DROP CONSTRAINT play_states_state_check")
+        .execute(&mut **tx)
+        .await?;
+    let mut last = 0_i64;
+    while let Some((owner, id, active, mut state, events, start)) = sqlx::query_as::<_,(i64,i64,bool,Value,Value,Option<Value>)>(
+        "SELECT s.owner,s.character_id,c.adventure_id IS NOT NULL,s.state,s.events,
+                (SELECT h.initial_state #> '{context,Dungeon}'
+                 FROM play_history h
+                 WHERE (h.realm,h.owner,h.character_id)=(s.realm,s.owner,s.character_id)
+                   AND h.revision BETWEEN c.adventure_id AND s.revision AND h.initial_state IS NOT NULL
+                 ORDER BY h.revision DESC LIMIT 1)
+         FROM play_states s JOIN characters c ON (c.realm,c.owner,c.id)=(s.realm,s.owner,s.character_id)
+         WHERE s.realm=$1 AND s.character_id>$2 ORDER BY s.character_id LIMIT 1"
+    ).bind(realm).bind(last).fetch_optional(&mut **tx).await? {
+        ensure!(state["version"] == 15 && state["release"] == book.release.version, "Incompatible character snapshot");
+        ensure!(active == state["context"]["Dungeon"].is_object(), "Inconsistent expedition ownership");
+        state["version"] = Game::SAVE_VERSION.into();
+        for offer in state["board"]["entries"].as_array_mut().context("Missing board")? {
+            quest_terms(&mut offer["spec"])?;
+        }
+        if let Some(run) = state["context"].get_mut("Dungeon")
+            && run["spec"]["source"] == "Generated" {
+            quest_terms(&mut run["spec"])?;
+        }
+        discoveries::restore(tx, realm, owner, id, &mut state, book).await?;
+        let mut events: Vec<Event> = serde_json::from_value(events)?;
+        let mut game: Game = serde_json::from_value(state)?;
+        game.refresh_dialogue(book);
+        ensure!(game.company.is_some() && game.valid_world(book), "Converted snapshot failed validation");
+        if !from_14 && let engine::adventure::Context::Dungeon(run) = &game.context {
+            let mut start = start.context("Missing expedition checkpoint")?;
+            if start["spec"]["source"] == "Generated" {
+                quest_terms(&mut start["spec"])?;
+            }
+            ensure!(run.matches_checkpoint(&serde_json::from_value(start)?), "Expedition differs from checkpoint");
+        }
+        if let Some(victory) = game.resolve_pending_victory(book)
+            .map_err(|_| anyhow::anyhow!("Invalid pending victory"))? {
+            events.insert(0, victory);
+            ensure!(game.valid_world(book), "Invalid resolved expedition");
+        }
+        sqlx::query(
+            "WITH changed AS (
+                UPDATE play_states SET revision=revision+1,state=$4,events=$5
+                WHERE realm=$1 AND owner=$2 AND character_id=$3
+                RETURNING realm,owner,character_id,revision,events,state
+             )
+             INSERT INTO play_history (realm,owner,character_id,revision,command,events,initial_state)
+             SELECT realm,owner,character_id,revision,'null',events,state FROM changed"
+        ).bind(realm).bind(owner).bind(id).bind(serde_json::to_value(&game)?).bind(serde_json::to_value(events)?).execute(&mut **tx).await?;
+        last=id;
+    }
     Ok(())
 }
 
@@ -252,6 +344,9 @@ fn expedition(mut value: Value, book: &Book, start: Option<Value>) -> Result<Exp
         _ => bail!("Unknown expedition source"),
     }
     .into();
+    if value["spec"]["source"] == "Generated" {
+        quest_terms(&mut value["spec"])?;
+    }
     let destination: Destination = serde_json::from_value(value["spec"].clone())?;
     let family = destination.definition(book);
     let mut rooms: Vec<PreviousRoom> = serde_json::from_value(value["rooms"].take())?;

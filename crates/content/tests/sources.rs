@@ -86,6 +86,31 @@ impl Tree {
     }
 }
 #[test]
+fn standard_field_checks_follow_the_catalogue_attribute() {
+    use engine::{Attribute, adventure::Verb};
+    let tree = Tree::new();
+    tree.edit("skills/core.json", |skills| {
+        for skill in skills.as_array_mut().unwrap() {
+            if matches!(skill["id"].as_str(), Some("perception" | "sleight_of_hand")) {
+                skill["attribute"] = json!("intelligence");
+            }
+        }
+    });
+    let creation = load(&tree.0).unwrap();
+    let book = termyra_content::load_play(&tree.0, creation.data()).unwrap();
+    for (verb, id) in [
+        (Verb::Search, "perception"),
+        (Verb::Pick, "sleight_of_hand"),
+        (Verb::Disarm, "sleight_of_hand"),
+    ] {
+        assert_eq!(
+            book.guide.field_skill(verb),
+            Some((id, Attribute::Intelligence as usize))
+        );
+    }
+}
+
+#[test]
 fn field_labels_are_editorial_but_verbs_are_pinned() {
     use termyra_content::compatible_play;
 
@@ -502,7 +527,7 @@ fn content_only_danger_toggle_changes_available_actions() {
         let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
         let mut game = (0..128)
             .map(|seed| Game::new(hero.clone(), seed, &book))
-            .find(|g| g.board().unwrap()[0].spec.incident == "detention")
+            .find(|g| g.board().unwrap()[0].spec.quest.as_ref().unwrap().incident == "detention")
             .unwrap();
         game.apply(&book, Command::Depart(0)).unwrap();
         let Context::Dungeon(mut r) = game.context else {
@@ -698,7 +723,7 @@ fn author_without_new_dispatch() {
         let rows=v.as_array_mut().unwrap();
         rows.push(json!({"id":"reeve","name":"reeve","aliases":[],"observation":["A reeve holds a lead."],"after":["The reeve ties a loose knot."],"dialogue":["Can you help my {subject}?"],"reply":["My thanks. The {subject} is quiet again."]}));
         rows.push(json!({"id":"foal","name":"foal","aliases":[],"observation":["A foal shies."],"after":["The foal nuzzles your hand."],"calm":{"skill":"animal_handling","dc":9,"success":"The foal settles.","failure":"The foal bolts away."}}));
-        rows.push(json!({"id":"smith","name":"smith","aliases":[],"observation":["A smith watches."],"dialogue":["I keep tools for the crew."],"accounts":{"strut":["I heard a saw."]},"after":["The smith hands over the work order."],"persuade":{"skill":"persuasion","dc":9,"success":"The smith lets you pass.","failure":"The smith wants a receipt."}}));
+        rows.push(json!({"id":"smith","name":"smith","aliases":[],"observation":["A smith watches."],"dialogue":["I keep tools for the crew."],"accounts":{"strut":["I heard a saw."]},"after":["The smith hands over the work order."],"persuade":{"skill":"engineering","dc":9,"success":"The smith lets you pass.","failure":"The smith wants a receipt."}}));
     });
     tree.edit("play/entities/evidence.json",|v|{
         v.as_array_mut().unwrap().push(json!({"id":"kerf","name":"kerf","aliases":[],"observation":["A narrow cut marks the post."],"investigate":{"skill":"investigation","dc":11,"success":"You match the teeth.","failure":"The marks are too faint."}}));
@@ -795,7 +820,7 @@ fn author_without_new_dispatch() {
         let board = Game::new(hero.clone(), seed, &b);
         for offer in board.board().unwrap() {
             let mut g = board.clone();
-            if !read && offer.spec.incident == "rota" {
+            if !read && offer.spec.quest.as_ref().unwrap().incident == "rota" {
                 g.apply(&b, Command::Depart(offer.id)).unwrap();
                 assert!(
                     act(&mut g, &b, "schedule", Verb::Read)
@@ -804,7 +829,9 @@ fn author_without_new_dispatch() {
                 );
                 read = true;
             }
-            if offer.spec.setting != "works" || offer.spec.incident == "blast" {
+            if offer.spec.quest.as_ref().unwrap().setting != "works"
+                || offer.spec.quest.as_ref().unwrap().incident == "blast"
+            {
                 continue;
             }
             let mut other = Game::new(hero.clone(), seed, &edited);
@@ -852,8 +879,8 @@ fn author_without_new_dispatch() {
             let hp = g.hero.hp;
             act(&mut g, &b, "alarm_wire", Verb::Force);
             assert_eq!(g.hero.hp, hp - 2);
-            let goal = offer.spec.goal;
-            uses.insert(offer.spec.incident.clone());
+            let goal = offer.spec.quest.as_ref().unwrap().goal;
+            uses.insert(offer.spec.quest.as_ref().unwrap().incident.clone());
             if goal == Goal::Explore {
                 continue;
             }
@@ -903,6 +930,9 @@ fn author_without_new_dispatch() {
                         Some(h) if h.id == "smith" => {
                             custody.insert("held");
                             act(&mut g, &b, "smith", Verb::Talk);
+                            let mut try_talk = g.clone();
+                            let check = act(&mut try_talk, &b, "smith", Verb::Persuade);
+                            assert_eq!(check.check.unwrap().0, "engineering");
                             act(&mut g, &b, "smith", Verb::Threaten);
                         }
                         Some(_) => {
@@ -1860,6 +1890,10 @@ fn authored_help_leaves_unrelated_failed_move_closed() {
             rolled(2, Verb::Move).1,
             b.entity("grille").unwrap().shift.as_ref().unwrap().dc
         );
+        let engine::adventure::Context::Dungeon(site) = &g.context else {
+            panic!()
+        };
+        assert!(!site.note(&b).iter().any(|s| s.contains("Local help")));
         let prior = g.clone();
         assert!(g.apply(&b, Interact(0, Verb::Move)).is_err());
         assert_eq!(g, prior);
@@ -2032,9 +2066,12 @@ fn independent_employers_share_a_survey_without_changing_prior_offers() {
         assert_eq!(ordinary, g.board().unwrap());
         let offers = g.postings(&both);
         assert_eq!(offers.len(), 2);
-        let a = &offers[0].spec;
+        let a = offers[0].spec.quest.as_ref().unwrap();
         let b = &offers[1].spec;
-        shared |= a.incident == b.incident && a.setting == b.setting;
+        shared |= b
+            .quest
+            .as_ref()
+            .is_some_and(|q| a.incident == q.incident && a.setting == q.setting);
         changes.insert(format!("{:?}", a.goal));
         assert!(b.request(&both).unwrap().contains("Edric Vale"));
         g.apply(&both, Depart(offers[1].id)).unwrap();

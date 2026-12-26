@@ -47,6 +47,9 @@ pub struct Knowledge {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub enemies: BTreeMap<String, Vec<(tactics::Element, tactics::Affinity)>>,
     pub discoveries: BTreeSet<u32>,
+    /// Fixed objects are unique within an authored adventure. Reading them
+    /// again can satisfy local objectives, but cannot earn discovery XP twice.
+    pub(super) credits: BTreeSet<(u32, String)>,
     pub decisions: BTreeSet<String>,
     pub quests: BTreeMap<u32, Option<u32>>,
     /// Durable gameplay receipts, independent of conversational recollections.
@@ -68,6 +71,7 @@ impl Knowledge {
             met: BTreeSet::new(),
             enemies: BTreeMap::new(),
             discoveries: BTreeSet::new(),
+            credits: BTreeSet::new(),
             decisions: BTreeSet::new(),
             quests: BTreeMap::new(),
             claims: BTreeSet::new(),
@@ -754,6 +758,15 @@ impl Game {
         k.finished
             .iter()
             .all(|id| b.adventures.iter().any(|a| a.id == *id))
+            && k.credits.iter().all(|(adventure, object)| {
+                b.adventures.iter().any(|a| {
+                    a.id == *adventure
+                        && a.rooms.iter().any(|room| {
+                            room.entities.contains(object)
+                                || room.objects.iter().any(|o| o.feature == *object)
+                        })
+                })
+            })
             && k.enemies.iter().all(|(id, facts)| {
                 b.enemies.iter().any(|e| {
                     e.id == *id

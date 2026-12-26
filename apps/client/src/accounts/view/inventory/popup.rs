@@ -1,4 +1,18 @@
 use super::*;
+
+fn receipt_details(receipt: &protocol::inventory::Settlement, t: &Theme) -> Option<Line<'static>> {
+    let mut details = Vec::new();
+    if receipt.bounty > 0 {
+        details.push(format!("{} g reward", receipt.bounty));
+    }
+    match receipt.keys {
+        0 => {}
+        1 => details.push("1 key expired".into()),
+        count => details.push(format!("{count} keys expired")),
+    }
+    (!details.is_empty()).then(|| Line::styled(details.join(" / "), t.warning))
+}
+
 pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Play, d: Dialog) {
     use Dialog::*;
     use protocol::{inventory::Trade, play::PlayState};
@@ -194,7 +208,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     }
                     if kind == Trade::Buy {
                         lines.push(Line::styled(
-                            "Forged stock changes after a completed expedition.",
+                            "Forged stock refreshes on return after a completed quest, victory or new discovery.",
                             t.muted,
                         ));
                     }
@@ -226,15 +240,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
             ));
             lines.extend(page.journal.iter().map(|s| Line::styled(s, t.ink)));
             if let Some(r) = &page.receipt {
-                lines.push(Line::styled(
-                    format!(
-                        "{} {} expired / {} g reward",
-                        r.keys,
-                        if r.keys == 1 { "key" } else { "keys" },
-                        r.bounty
-                    ),
-                    t.warning,
-                ));
+                lines.extend(receipt_details(r, t));
                 lines.push(Line::styled(
                     if r.lost { "LOST" } else { "SECURED" },
                     if r.lost { t.danger } else { t.success },
@@ -259,13 +265,8 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                 lines.push(Line::styled("No expeditions yet.", t.muted))
             }
             if let Some(r) = &b.receipt {
-                lines.push(Line::styled(
-                    format!(
-                        "LATEST RECEIPT   {} g reward / {} expired keys",
-                        r.bounty, r.keys
-                    ),
-                    t.title,
-                ));
+                lines.push(Line::styled("LATEST RECEIPT", t.title));
+                lines.extend(receipt_details(r, t));
                 for row in b.rows.iter().filter(|row| row.receipt) {
                     lines.push(Line::styled(
                         format!(
@@ -306,11 +307,13 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
         if d == Extract
             && let PlayState::Expedition { exploration, .. } = &p.scene.state
         {
+            lines.push(Line::styled(&exploration.dungeon, t.ink));
             lines.push(Line::styled(&exploration.objective, t.title));
             lines.push(Line::styled(
-                format!(
-                    "Field {} XP · Completion {} XP · Bonus {} XP",
-                    p.scene.earned, exploration.completion_xp, exploration.bonus_xp
+                expedition_xp(
+                    p.scene.earned,
+                    exploration.completion_xp,
+                    exploration.bonus_xp,
                 ),
                 t.ink,
             ));
@@ -380,17 +383,11 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                 t,
                 t.success,
             ),
-            pair(
-                "Quest reward",
-                if bounty == 0 {
-                    "0 g".into()
-                } else {
-                    format!("{bounty} g")
-                },
-                w,
-                t,
-                t.ink,
-            ),
+        ]);
+        if bounty > 0 {
+            lines.push(pair("Quest reward", format!("{bounty} g"), w, t, t.ink));
+        }
+        lines.extend([
             t.divider(w.into()),
             Line::styled(
                 format!(
@@ -416,10 +413,15 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                 },
                 t.muted,
             ),
-            Line::styled(
-                if d == Extract {
-                    "Expedition keys expire on return."
-                } else if p.scene.next.is_some_and(|goal| {
+        ]);
+        if d == Extract {
+            if matches!(&p.scene.state, PlayState::Expedition { exploration, .. } if !exploration.keys.is_empty())
+            {
+                lines.push(Line::styled("Expedition keys expire on return.", t.title));
+            }
+        } else {
+            lines.push(Line::styled(
+                if p.scene.next.is_some_and(|goal| {
                     p.scene
                         .xp
                         .parse::<u64>()
@@ -430,8 +432,8 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     "Review the journal or prepare at the tavern."
                 },
                 t.title,
-            ),
-        ]);
+            ));
+        }
         action = if d == Extract && b.exit {
             "Extract"
         } else {

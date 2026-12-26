@@ -158,7 +158,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
                     read: false,
                     document: None,
                     unavailable: vec![],
-                    key: Some("Brass key".into()),
+                    key: Some("Iron key".into()),
                     name: "Rusted chest".into(),
                     aliases: vec!["chest".into()],
                     state: "locked".into(),
@@ -190,6 +190,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
         match name {
             "explore-treasure" => {
                 exploration.objects[0].state = "open".into();
+                exploration.objects[0].key = None;
                 exploration.objects[0].actions = vec![Verb::Loot, Verb::Close];
                 s.log = vec!["Coins shine inside. Loot the chest.".into()]
             }
@@ -1200,8 +1201,52 @@ mod tests {
                 assert!(company.contains(marker), "{marker} {company}");
             }
             let bag = render(&fixture("company-27"), w, h);
-            for marker in ["Field 12 XP", "Completion 50 XP", "Bonus 0 XP", "Extract"] {
+            for marker in ["Field 12 XP", "Completion 50 XP", "Extract"] {
                 assert!(bag.contains(marker), "{marker} {bag}");
+            }
+            assert!(!bag.contains("Bonus"), "{bag}");
+        }
+    }
+    #[test]
+    fn journal_wraps_rewards_and_exposes_open_on_the_first_compact_frame() {
+        let mut form = fixture("tavern");
+        let play = form.play_mut().unwrap();
+        play.scene.story.journal = [68, 12].map(|xp| {
+            JournalEntry::Expedition(format!(
+                "The Night Orchard / Complete / +{xp} XP / +16 g / rooms 6, fights 1, discoveries 1, doses 0 / stacks 1 secured"
+            ))
+        }).into();
+        play.open_journal();
+        play.reading.section = 1;
+        for (width, height) in [(100, 30), (80, 24), (100, 30)] {
+            let view = render(&form, width, height);
+            for amount in ["+68 XP", "+12 XP"] {
+                assert!(view.contains(amount), "{view}");
+            }
+            assert_eq!(view.contains("[Enter] Open"), width == 80, "{view}");
+            if width == 100 {
+                assert!(view.contains('…'), "{view}");
+            }
+        }
+    }
+
+    #[test]
+    fn returned_finds_need_no_quest_reward_on_receipt_or_journal() {
+        for scene in ["company-28", "company-34"] {
+            let mut form = fixture(scene);
+            let bag = &mut form.play_mut().unwrap().pack.as_mut().unwrap().data;
+            bag.journal = vec!["Bell Crypt / Returned / +8 XP".into()];
+            let receipt = bag.receipt.as_mut().unwrap();
+            receipt.bounty = 0;
+            receipt.keys = 1;
+            let view = render(&form, 80, 24);
+            assert!(view.contains("Bell Crypt / Returned"), "{view}");
+            assert!(
+                !view.contains("Quest reward") && !view.contains("0 g reward"),
+                "{view}"
+            );
+            if scene == "company-34" {
+                assert!(view.contains("1 key expired"), "{view}");
             }
         }
     }
@@ -1741,6 +1786,95 @@ mod exploration_tests {
         p.input(KeyCode::Enter)
     }
     #[test]
+    fn independent_return_shows_only_field_rewards_and_preserves_the_destination() {
+        for fixture_name in ["exploration", "company-27"] {
+            let mut f = fixture(fixture_name);
+            let p = f.play_mut().unwrap();
+            let PlayState::Expedition {
+                exploration,
+                choices,
+                ..
+            } = &mut p.scene.state
+            else {
+                panic!()
+            };
+            exploration.explore = true;
+            exploration.withdrawal = false;
+            exploration.dungeon = "Bell Crypt · Lost Singers".into();
+            exploration.objective = "Explore freely.".into();
+            exploration.terms = None;
+            exploration.completion_xp = 0;
+            exploration.bonus_xp = 0;
+            exploration.keys.clear();
+            p.scene.earned = 8;
+            if let Some(pack) = &mut p.pack {
+                pack.data.bounty = 0;
+                pack.data.xp = 8;
+            } else {
+                choices.push(ChoiceView {
+                    action: Move::Extract,
+                    label: "Return home with your finds".into(),
+                });
+                assert!(enter(p, "return").is_none());
+                assert_eq!(p.prompt.confirm, Some(Move::Extract));
+            }
+            for (width, height) in [(40, 24), (80, 24), (120, 36)] {
+                let text = tests::render(&f, width, height);
+                for part in [
+                    "Bell Crypt",
+                    "Lost Singers",
+                    "Field 8 XP",
+                    "Return home",
+                    "Esc",
+                ] {
+                    assert!(text.contains(part), "{part} missing in {text}");
+                }
+                for part in [
+                    "WITHDRAW",
+                    "Completion",
+                    "Bonus",
+                    "Quest reward",
+                    "keys expire",
+                ] {
+                    assert!(!text.contains(part), "unexpected {part} in {text}");
+                }
+            }
+            assert!(matches!(f.dispatch(KeyCode::Esc), Action::Stay));
+            assert!(f.play_mut().unwrap().prompt.confirm.is_none());
+        }
+    }
+    #[test]
+    fn assistance_feedback_shares_the_reason_for_equivalent_approaches() {
+        let mut f = fixture("exploration");
+        let p = f.play_mut().unwrap();
+        let PlayState::Expedition { exploration, .. } = &mut p.scene.state else {
+            panic!()
+        };
+        let o = &mut exploration.objects[0];
+        o.name = "Porters".into();
+        o.aliases.clear();
+        o.key = None;
+        o.actions.clear();
+        o.unavailable = vec![
+            (Verb::Help, "Already done.".into()),
+            (Verb::Calm, "Already done.".into()),
+        ];
+        assert!(enter(p, "actions porters").is_none());
+        let text = p.prompt.feedback.as_ref().unwrap();
+        assert!(text.contains("calm/help"));
+        assert_eq!(text.matches("Already done.").count(), 1);
+        for command in ["help porters", "aid porters", "calm porters"] {
+            assert!(enter(p, command).is_none());
+            assert!(
+                p.prompt
+                    .feedback
+                    .as_ref()
+                    .unwrap()
+                    .contains("Already done.")
+            );
+        }
+    }
+    #[test]
     fn perceived_groups_and_wait_use_authoritative_choices() {
         let mut f = fixture("exploration");
         let p = f.play_mut().unwrap();
@@ -1771,6 +1905,13 @@ mod exploration_tests {
                 ..
             })
         ));
+        let PlayState::Expedition { exploration, .. } = &mut p.scene.state else {
+            panic!()
+        };
+        exploration.engage.truncate(1);
+        assert!(enter(p, "attack").is_none());
+        assert!(p.prompt.confirm.is_none());
+        assert!(p.prompt.feedback.as_deref().unwrap().contains("1. Watch"));
     }
     #[test]
     fn authored_targets_share_completion_ambiguity_and_conversation() {
@@ -2108,6 +2249,15 @@ mod exploration_tests {
         use protocol::roster::CharacterCommand;
         let mut f = fixture("exploration");
         let p = f.play_mut().unwrap();
+        for (command, expected) in [
+            ("actions gate", "You have the Brass key."),
+            ("actions chest", "Unlock requires the Iron key."),
+            ("unlock chest with iron key", "Requires the Iron key."),
+            ("use iron key on gate", "Requires the Brass key."),
+        ] {
+            assert!(enter(p, command).is_none());
+            assert!(p.prompt.feedback.as_ref().unwrap().contains(expected));
+        }
         for line in [
             "use iron key on gate",
             "unlock gate with unknown",

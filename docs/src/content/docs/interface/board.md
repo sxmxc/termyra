@@ -9,7 +9,7 @@ Press <kbd>B</kbd> in the Tavern. Highlight a destination to explore it without 
 1. **Expeditions.** Use <kbd>Up</kbd> / <kbd>Down</kbd> to compare rows. Jump with <kbd>E</kbd> for exploration, <kbd>Q</kbd> for quests or <kbd>S</kbd> for a story when available.
 2. **Difficulty.** Compare level, estimated rooms and threat. The threat describes how much opposition can appear together.
 3. **Bounty.** This is the promised gold for completing the terms.
-4. **Details.** Read the location, warnings and any objective. Check for extra terms or rewards here.
+4. **Details.** Read the location, warnings and any objective. A generated quest pairs the task with the destination name. Check for extra terms or rewards here.
 5. **Readiness.** Compare HP, resource points, tonics, AC, load, level and rest status with the selected expedition.
 6. **Prepare.** <kbd>Enter</kbd> opens the review below. <kbd>C</kbd> opens your sheet. <kbd>Esc</kbd> returns to the inn.
 

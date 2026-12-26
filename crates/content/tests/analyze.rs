@@ -355,14 +355,16 @@ fn measure_posting(mut g: Game, b: &Book, rank: usize, source: u32, out: &mut Ou
         out.count(&format!("source {source} missing or extra"));
         return;
     };
-    let s = &job.spec;
+    let s = job.spec.quest.as_ref().unwrap();
     assert_eq!(s.source, Some(source));
     out.count(&format!("source {source} {} {:?}", s.incident, s.goal));
     if g.board().unwrap().iter().any(|e| {
-        e.spec.goal == s.goal
-            && e.spec.targets == s.targets
-            && e.spec.incident == s.incident
-            && e.spec.setting == s.setting
+        e.spec.quest.as_ref().is_some_and(|q| {
+            q.goal == s.goal
+                && q.targets == s.targets
+                && q.incident == s.incident
+                && q.setting == s.setting
+        })
     }) {
         out.count(&format!("source {source} repeated assignment"));
     }
@@ -406,14 +408,15 @@ fn campaign_board(game: &Game, b: &Book, seed: u64, out: &mut Output) {
         if let Some((outcome, _)) = route {
             for (source, expected) in [(15, outcome == 4), (19, outcome == 1)] {
                 assert_eq!(
-                    jobs.iter().any(|job| job.spec.source == Some(source)),
+                    jobs.iter()
+                        .any(|job| job.spec.quest.as_ref().unwrap().source == Some(source)),
                     expected && !settled
                 );
             }
         }
         let mut seen = Vec::new();
         for entry in g.board().unwrap().iter().chain(&jobs) {
-            let s = &entry.spec;
+            let s = entry.spec.quest.as_ref().unwrap();
             let key = (&s.setting, &s.incident, s.goal, &s.targets);
             if seen.contains(&key) {
                 out.count(&format!("{label} repeated assignment"));

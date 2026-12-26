@@ -177,9 +177,9 @@ pub(super) fn populate(
     let mut root = Stream::new(map_seed);
     let (mut topology, mut flavor, mut encounters, mut loot) =
         (root.fork(), root.fork(), root.fork(), root.fork());
-    let guardian = !f.boss.is_empty()
-        && !spec.followup
-        && (spec.goal == Goal::Explore && spec.has_quest() || encounters.index(3) == 0);
+    let followup = spec.quest.as_ref().is_some_and(|q| q.followup);
+    let required = spec.quest.as_ref().is_some_and(|q| q.goal == Goal::Explore);
+    let guardian = !f.boss.is_empty() && !followup && (required || encounters.index(3) == 0);
     let mut graph = connect(places, rules, &mut topology)?;
     let dist = distances(&graph);
     let boss = (1..n)
@@ -302,7 +302,7 @@ pub(super) fn populate(
         (rules.gate, Barrier::Locked, Kind::Gate),
         (rules.secret, Barrier::Hidden, Kind::Lever),
     ] {
-        if spec.followup || topology.index(100) >= usize::from(chance) {
+        if followup || topology.index(100) >= usize::from(chance) {
             continue;
         }
         let Some(leaf) = choose(&mut leaves, &mut topology) else {
@@ -350,13 +350,15 @@ pub(super) fn populate(
     let mut guards: Vec<_> = (1..n)
         .filter(|i| *i != boss && !optional.contains(i))
         .collect();
-    if spec.followup && guards.iter().any(|&i| dist[i] > 1) {
+    if followup && guards.iter().any(|&i| dist[i] > 1) {
         guards.retain(|&i| dist[i] > 1);
     }
     // A quiet visit must not shift the draw used to locate a patrol
     // when applying a quest to an otherwise identical occupied map.
     let quiet = root.fork().index(6) == 0;
-    let count = if !spec.has_quest() && quiet {
+    // A contract offering patrol clearance needs a patrol to clear.
+    let patrol = required && f.alternative == Some(Alternative::Patrol);
+    let count = if quiet && !patrol {
         0
     } else {
         1 + usize::from(spec.threat) + (n - 5) / 8

@@ -426,7 +426,7 @@ impl Forge {
         let bases: Vec<_> = Self::consignment_bases(b, table).collect();
         for _ in 0..12 {
             let d = *bases.get(rng.index(bases.len().max(1)))?;
-            let Some(mut roll) = self.roll(d, spec, b, (1, false), hero, rng) else {
+            let Some(mut roll) = self.roll(d, spec, b, None, hero, rng) else {
                 continue;
             };
             if roll.effects.is_empty()
@@ -463,15 +463,21 @@ impl Forge {
         d: &Good,
         spec: &Offer,
         book: &Book,
-        (source, guardian): (usize, bool),
+        find: Option<(Find, bool)>,
         hero: &Hero,
         rng: &mut Stream,
     ) -> Option<Box<Workmanship>> {
         let slot = d.slot?;
+        // Only an assignment prize can favor the incident's skill. A cache,
+        // defeated group or merchant uses the same roll with or without a job.
+        let assignment = match find {
+            Some((Find::Assignment, _)) => spec.incident(book),
+            _ => None,
+        };
         let weight = |a: &Affix| {
             let relevant = matches!(a.effect, Effect::Class(..) | Effect::Path(..))
                 && a.effect.inactive(hero, book).is_none()
-                || matches!(&a.effect,Effect::Skill(k) if spec.incident(book).is_some_and(|c| c.skill == *k))
+                || matches!(&a.effect,Effect::Skill(k) if assignment.is_some_and(|c| c.skill == *k))
                 || matches!(&a.effect,Effect::Hunt(k) if Some(k.as_str()) == spec.boss(book));
             usize::from(a.weight)
                 * if relevant {
@@ -486,18 +492,20 @@ impl Forge {
             .filter(|m| m.bases.contains(&d.id) && m.families.contains(&spec.family))
             .collect();
         let m = options.get(rng.index(options.len().max(1)))?;
-        let site = match source {
-            1 if guardian => "guardian",
-            1 => "patrol",
-            32 => "bounty",
-            _ => "cache",
+        let q = &self.tuning;
+        let (site, bonus, relic) = match find {
+            Some((Find::Victory(_), true)) => ("guardian", q.guardian, true),
+            Some((Find::Victory(_), false)) => ("patrol", q.patrol, false),
+            Some((Find::Assignment, _)) => ("bounty", q.assignment, true),
+            Some((Find::Feature(_), _)) => ("cache", q.cache, true),
+            None => ("consignment", q.patrol, false),
         };
         let mut item = Workmanship {
             quality: "Common".into(),
             name: format!("{} {}", m.name, d.name),
             origin: format!(
                 "{} · {}",
-                if guardian {
+                if matches!(find, Some((Find::Victory(_), true))) {
                     book.enemies
                         .iter()
                         .find(|e| Some(e.id.as_str()) == spec.boss(book))?
@@ -519,16 +527,9 @@ impl Forge {
             premium: m.value.into(),
             effects: vec![],
         };
-        let q = &self.tuning;
-        let bonus = match source {
-            _ if guardian => q.guardian,
-            1 => q.patrol,
-            32 => q.assignment,
-            _ => q.cache,
-        };
         let score =
             rng.index(100) + usize::from(spec.threat) * usize::from(q.threat) + usize::from(bonus);
-        if (guardian || source >= 2)
+        if relic
             && score >= usize::from(q.unique)
             && let Some(u) = self
                 .relics

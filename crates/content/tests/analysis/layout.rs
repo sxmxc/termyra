@@ -37,7 +37,12 @@ pub fn measure(d: &Expedition, b: &Book) -> Value {
             .objects
             .iter()
             .filter_map(|o| o.state.as_ref())
-            .filter(|s| d.spec.generated().unwrap().targets.contains(&s.key))
+            .filter(|s| {
+                d.spec
+                    .generated()
+                    .and_then(|c| c.quest.as_ref())
+                    .is_some_and(|q| q.targets.contains(&s.key))
+            })
         {
             assert_ne!(paths[i].0, usize::MAX);
             subjects.push(json!({"distance":paths[i].0,"exposure":paths[i].1,"restricted":s.source.is_some()||s.reference.is_some()}));

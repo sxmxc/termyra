@@ -423,20 +423,18 @@ impl Play {
                 } else {
                     (0, 0)
                 };
+                let keys = match (&action, e.keys.len()) {
+                    (Move::Parley, _) | (_, 0) => String::new(),
+                    (_, 1) => " / 1 key expires".into(),
+                    (_, count) => format!(" / {count} keys expire"),
+                };
                 let text = format!(
-                    "{warning}\n{} / {} rooms explored\n{}\nField {} XP · Completion {} XP · Bonus {} XP\n{} gold carried / {}\n{}\n\n{}",
+                    "{warning}\n{} / {} rooms explored\n{}\n{}\n{} gold carried{keys}\n{}\n\n{}",
                     e.dungeon,
                     e.rooms.len(),
                     e.objective,
-                    s.earned,
-                    completion,
-                    bonus,
+                    expedition_xp(s.earned, completion, bonus),
                     e.carried,
-                    if e.keys.len() == 1 {
-                        "1 key expires".to_owned()
-                    } else {
-                        format!("{} keys expire", e.keys.len())
-                    },
                     if action == Move::Parley {
                         "The guardian leaves with its treasure. You can keep exploring."
                     } else if action == Move::Abandon {

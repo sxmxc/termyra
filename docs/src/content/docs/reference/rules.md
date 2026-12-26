@@ -95,7 +95,7 @@ Single-target hits gain 2 damage against Crush, Surface, Mend, Alarm, Toll and S
 
 Each of the five dungeon families allows exploration without a quest. A quest can add targets or a reward to a trip. [Nearby groups](/termyra/playing/dungeon-master/) can move, withdraw or fight each other. Only your own victories count towards combat rewards. The board lists what earns payment. Actions on people and objects count as soon as the world meets those terms. Extraction pays once. During exploration use `company` for ranks and equipment. A loan remains at risk if it was found on this trip. Forcing a required obstruction or danger forfeits the extra prize and bonus gold.
 
-Return from the entrance after exploring to keep field spoils without a bounty. Abandoning sacrifices those spoils. Rescue preserves earned encounter and discovery XP. Check the receipt at the inn before choosing your next expedition.
+Return from the entrance after exploring to keep field spoils. Completion XP, a bounty and community favors require a completed assignment. Abandoning sacrifices those spoils. Rescue preserves earned encounter and discovery XP. Check the receipt at the inn before choosing your next expedition.
 
 A personal commission records the promised outcome on successful extraction. For a surviving company, withdrawing, abandoning or suffering defeat leaves the promise open. The next offer can send you somewhere else. An authored expedition checks both its destination and its additional requirements. Decisions made along the way can stand even if you withdraw.
 

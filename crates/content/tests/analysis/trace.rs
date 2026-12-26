@@ -28,7 +28,8 @@ fn choose(d: &Expedition, b: &Book, force: bool) -> Option<Command> {
     if d.quest_complete() {
         return Some(Command::Extract);
     }
-    if d.spec.generated().unwrap().goal == Goal::Explore {
+    let quest = d.spec.generated()?.quest.as_ref()?;
+    if quest.goal == Goal::Explore {
         if !force && d.alternative == Some(Alternative::Survey) {
             if d.rooms.iter().filter(|r| !r.visited).count() <= 1 {
                 return walk(d, 0);
@@ -58,11 +59,11 @@ fn choose(d: &Expedition, b: &Book, force: bool) -> Option<Command> {
     let target = |o: &Object| {
         o.state
             .as_ref()
-            .is_some_and(|s| d.spec.generated().unwrap().targets.contains(&s.key))
+            .is_some_and(|s| quest.targets.contains(&s.key))
     };
     let witness =
         |o: &Object| o.state.as_ref().is_some_and(|s| s.knows) && !o.tried.contains(&Talk);
-    let needs_report = d.spec.generated().unwrap().goal == Goal::Investigate
+    let needs_report = quest.goal == Goal::Investigate
         && !d
             .rooms
             .iter()
@@ -217,7 +218,7 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
     let obligation = run(&g)
         .spec
         .generated()
-        .and_then(|c| c.source)
+        .and_then(|c| c.quest.as_ref()?.source)
         .and_then(|id| b.postings().find(|(n, _)| *n == id)?.1.finish);
     let gold = g.gold;
     let xp = g.xp;

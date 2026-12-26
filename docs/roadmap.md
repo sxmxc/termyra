@@ -13,9 +13,9 @@
 | DIST-01 | Distribution and Self-Hosting | Engineering complete |
 | P6 | RPG Depth and Player Experience | Accepted under conditional authorization |
 | P7 | Campaigns, Class Identity and Company Progression | P7-01–07 accepted and closed |
-| P8 | [Content Expansion, Hardening and Release Preparation](#p8--content-expansion-hardening-and-release-preparation) | P8-01–04 |
+| P8 | [Content Expansion, Hardening and Release Preparation](#p8--content-expansion-hardening-and-release-preparation) | P8-01–03 closed, [P8-04](#p8-04--alpha-beta-and-stable-release) open |
 
-Older task references map P10-01 to community, P12-01 to challenges and P13-01 to [release readiness](../TODO.md#release-prerequisites).
+See [deferred work](../TODO.md#deferred-work) for community features and challenges.
 
 ## Acceptance across milestones
 
@@ -65,7 +65,7 @@ On both clients browse history and compare an eligible daily result. Test window
 
 ## P8 · Content Expansion, Hardening and Release Preparation
 
-P8 is the final planned development milestone before 1.0. Build on the accepted game so that a company can grow into its strongest abilities, reach a satisfying conclusion and still find reasons to take another job. Starting again with a different class or making different commitments should change the experience. The [four deliverables](../TODO.md#p8--content-expansion-hardening-and-release-preparation) below define the full scope. Release remains subject to verified prerequisites and owner approval.
+P8 is the final planned development milestone before 1.0. Build on the accepted game so that a company can grow into its strongest abilities, reach a satisfying conclusion and still find reasons to take another job. Starting again with a different class or making different commitments should change the experience. The four deliverables below define the full scope. [P8-04](../TODO.md#p8--content-expansion-hardening-and-release-preparation) remains open. Stable publication requires verified prerequisites and owner approval.
 
 ### What P7 showed
 
@@ -133,15 +133,33 @@ Make [current social play](product/requirements.md#optional-social-play) safe to
 
 **Acceptance.** Compare routine steps before and after on both clients. Demonstrate accessible core journeys with clear focus through resizing and repeated input. Trace a roll to its consequence, a discovery through quest completion and a member’s level choices from preview to applied gains. Show that players can report and block abuse and operators can review, escalate and enforce restrictions without disclosing private information across accounts or realms.
 
-### P8-04 — Production hardening and release readiness
+### P8-04 — Alpha, beta and stable release
 
-Agree measurable expectations with the owner before judging readiness. Specify balance bands, workloads, concurrency and response times, accessible journeys, supported platform and version combinations, upgrade paths, recovery time, data integrity and rollback criteria. Apply the [release prerequisites](../TODO.md#release-prerequisites) to the integrated game. Use actual supported systems and controlled external infrastructure wherever platform or network behavior matters. Emulation cannot close those checks.
+P8-04 is open and is the final planned milestone before stable 1.0.0. The owner accepts the v36 RPG engine and [Dungeon Master architecture](decisions/002-content.md#current-construction-boundary) at `de3d774` with the limits below. Major feature scope is frozen. The [release prerequisites](../TODO.md#release-prerequisites) apply before stable publication. Alpha can begin while production checks remain open.
 
-**Acceptance.** Demonstrate that operators can distribute, install, monitor, maintain, independently replace services, upgrade and recover the game with legitimate player data intact. Record measured results, unresolved limits and actual platform and hosted evidence. Keep unmet prerequisites open. External release work, 1.0, tagging, publication and production deployment each require explicit owner authorization.
+#### 1.0.0-alpha.1 — Initial integrated alpha
 
-Use the [expedition architecture](decisions/002-content.md#current-construction-boundary) for the integrated evaluation. Include consecutive visits without a quest, quest targets in the same environments, authored expeditions and pursuit across a save. Compare mechanical choices and perceived consequences across all five families. The engine transition does not reopen P7 or close P8-04.
+Establish a playable baseline across the native and browser client, realm server and Accounts. Correct confirmed defects, preserve [existing player data](#player-data-throughout-p8) and check the corrections with focused regression tests and connected play. Preparing these versions locally grants no publication or deployment authority.
+
+#### 1.0.0-alpha.x — Gameplay and experience
+
+Next, run one comprehensive independent gameplay evaluation against P6 and P7. Follow main and personal campaigns with contrasting decisions, solo and in a company. Advance naturally through level 20, including connected combat at levels 14–20 and continued play after the endings. Compare equipment discovery, purchases, economy, progression and balance with the [evaluation baseline](#evaluation-baseline).
+
+Explore all five families repeatedly, both independently and with optional quests. Compare emergent interactions, pursuit across a save and how decisions play out. Check for repetitive entrances and environmental interactions, predictable uses of features across families, limited circumstances beyond posted quests and repeated negotiation structures. Determine when inhabitant rivalries are available through progression and whether differences between expeditions sustain replay.
+
+Give `client_developer` a dedicated visual and usability review on both clients. Assess layout, information hierarchy, artwork, readability, controls, accessibility and responsive presentation. Correct demonstrated gameplay, usability and content deficiencies and verify each fix.
+
+#### 1.0.0-beta.x — Stabilization and distribution
+
+Freeze features and content. Verify security, authorization, social safety, performance, concurrency, reliability and recovery. Rehearse populated upgrades, backups, restoration and rollback. Demonstrate installation, packaging, independent service replacement, monitoring, operational tooling and deployment readiness. Use actual supported systems and controlled external infrastructure for platform and network checks, including OPS-01 and OPS-02.
+
+#### 1.0.0 — Stable release
+
+Meet remaining prerequisites and confirm supported compatibility and upgrade commitments. Record measured results, known limits and actual platform and hosted evidence. Obtain explicit owner approval for stable publication. External release work, tagging and production deployment each require separate authorization. The planned sequence goes directly from beta to stable.
 
 #### Evaluation baseline
+
+Compared with v36 at `de3d774`, the initial alpha kept all 2,000 sampled postings and room coordinates in `just analyze adventures 500`. In 341 layouts an unrelated quest had forced patrols into an otherwise quiet draw. After the correction, 576 of 636 simulated routes finished, up from 558. Both XP and gold matched on 524 routes. In `just analyze combat`, 570 cases no longer reached contact. All 20,551 fights played in both builds had the same win or loss result. Check the effect of quieter routes on progression, variety and risk in connected play.
 
 For the next comparison, all 3,832 sampled negotiations shared one structure. Level-20 solo follow-up wins were 47/126 focused, 79/128 area and 64/127 tactical. Controlled builds covered 135 path improvements and both advanced directions. These are headless comparisons. Connected testing covered one settlement and used arranged experience for late training. The play 26 upgrade included a personal expedition and pending advancement.
 
@@ -157,7 +175,7 @@ Use representative populated copies of previous installations to verify upgrade,
 
 Use existing automated checks, connected journeys and [deterministic diagnostics](src/content/docs/development/commands.md#just-analyze) throughout. Compare like samples before and after changes with `just analyze adventures` and `just analyze combat` where relevant. Record coverage and limitations. Simulated victories measure mechanical outcomes only.
 
-Once P8-01 through P8-03 are integrated, run one comprehensive independent release-candidate gameplay evaluation under P8-04. Follow natural main and personal progression, contrasting choices and outcomes, solo and company play and connected levels 14–20 through the cap. Assess equipment discovery, purchases, procedural variety and work after the ending. Exercise usability, accessibility and recovery on native and browser clients. Compare with P6 and P7, separating independent AI judgments, available human feedback and automated results.
+Separate independent AI judgments, available human feedback and automated results. Agree measurable expectations with the owner before judging readiness, including balance bands, accessible journeys, supported platforms and versions, workloads, concurrency, response times, upgrade paths, recovery time, data integrity and rollback criteria.
 
 Close against agreed behavior, demonstrated functionality and concrete release criteria. Correct confirmed defects and verify each fix directly. Scores, content quotas and optional refinements cannot move the acceptance threshold. No new test framework or recurring broad independent reviews are required.
 
@@ -165,4 +183,4 @@ Close against agreed behavior, demonstrated functionality and concrete release c
 
 The Tin Bell remains the only playable hub. Exclude other towns, open-world travel, multiplayer expeditions, guilds, expanded community features, daily challenges and public leaderboards. Keep [deferred work](../TODO.md#deferred-work) separate. No additional classes, levels above 20, prestige progression, full crafting, durability, mandatory upkeep, arbitrary fees, extra currencies, companion relationship simulation, independent player summons or persistent alternate forms. Endless content, progression and engagement are outside the 1.0 goal.
 
-Retain versioned content, authoritative deterministic rules, shared client presentation and transactional persistence. Exclude another procedural Dungeon Master replacement, general documentation overhaul and unrelated redesigns. Consider a new gameplay capability only when an approved outcome demonstrably requires it and existing systems cannot reasonably deliver it. Avoid hardcoded story, character, equipment or encounter cases and speculative frameworks. Leave new creative ideas outside P8.
+Retain versioned content, authoritative deterministic rules, shared client presentation and transactional persistence. Exclude another procedural Dungeon Master replacement, general documentation overhaul and unrelated redesigns. Avoid hardcoded story, character, equipment or encounter cases and speculative frameworks. Leave new creative ideas outside P8.

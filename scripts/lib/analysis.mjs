@@ -41,7 +41,7 @@ export async function summarize(dir) {
     );
     count(
       "repeatRecovery",
-      board.filter((v) => v.spec.goal === "Recover").length > 1,
+      board.filter((v) => v.spec.quest?.goal === "Recover").length > 1,
     );
     board = [];
   }
@@ -68,7 +68,7 @@ export async function summarize(dir) {
       count("peakFormation", layout.maxFrequency);
       const labels = ["all", s.family, "tier " + s.threat, s.family + "/" + s.threat];
       for (const label of labels) accumulate("layout " + label, layout);
-      labels.push(s.goal + "/" + s.threat);
+      if (s.quest) labels.push(s.quest.goal + "/" + s.threat);
       const far = subjects.sort((a, b) => b.distance - a.distance)[0];
       for (const label of labels) {
         if (far)
@@ -87,15 +87,9 @@ export async function summarize(dir) {
           });
         });
       }
-      for (const k of [
-        "goal",
-        "incident",
-        "family",
-        "threat",
-        "level",
-        "setting",
-      ])
-        count(k, s[k]);
+      for (const k of ["family", "threat", "level"]) count(k, s[k]);
+      if (s.quest)
+        for (const k of ["goal", "incident", "setting"]) count(k, s.quest[k]);
       count("size", r.size);
       count("founderLevel", r.level);
       count("company", r.party.map(([name]) => name).join("+"));
@@ -138,7 +132,7 @@ export async function summarize(dir) {
               knows,
             ].join("/"),
           );
-          if (s.targets.includes(key)) {
+          if (s.quest?.targets.includes(key)) {
             const gate = at(source);
             targets.push(
               gate
@@ -157,7 +151,7 @@ export async function summarize(dir) {
       count(
         "structure",
         [
-          s.goal,
+          s.quest?.goal ?? "Independent",
           ...targets.sort(),
           ...(!targets.length ? [r.alternative] : []),
         ].join("/"),
@@ -220,10 +214,10 @@ export async function summarize(dir) {
           accumulate("continueMinusExtract", diff);
         }
       }
-      if (r.next && route === "contract")
+      if (r.next && route === "contract" && board.at(-1)?.spec.quest)
         count(
           "recentRepeat",
-          r.next.some((e) => e.spec.incident === board.at(-1)?.spec.incident),
+          r.next.some((e) => e.spec.quest?.incident === board.at(-1).spec.quest.incident),
         );
       accumulate(route, {
         completed: +(r.status === "completed"),

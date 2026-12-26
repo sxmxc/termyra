@@ -143,8 +143,7 @@ impl Play {
         } else {
             f.render_widget(line, tabs);
         }
-        let compact = body.width < 84;
-        r.compact.set(compact);
+        let compact = r.compact.get();
         let Some(page) = pages.get(selected) else {
             f.render_widget(
                 Line::styled(
@@ -177,14 +176,26 @@ impl Play {
                 if i == 0 || pages[i - 1].group != page.group {
                     lines.push(Line::styled(page.group, t.title));
                 }
-                lines.push(Line::styled(
-                    format!("{} {}", if i == selected { ">" } else { " " }, page.title),
-                    if i == selected {
-                        t.selected
-                    } else {
-                        t.ink.into()
-                    },
-                ));
+                let width = usize::from(list.width.saturating_sub(2));
+                let mut label = Pane::new(t, width);
+                label.text(page.title, t.ink);
+                let more = label.lines.len() > 2;
+                for (n, line) in label.lines.into_iter().take(2).enumerate() {
+                    let mut text = line.to_string();
+                    if n == 1 && more {
+                        let prefix = sheet::fit(&text, width.saturating_sub(1));
+                        text = format!("{}…", prefix.trim_end());
+                    }
+                    let marker = if i == selected && n == 0 { ">" } else { " " };
+                    lines.push(Line::styled(
+                        format!("{marker} {text}"),
+                        if i == selected {
+                            t.selected
+                        } else {
+                            t.ink.into()
+                        },
+                    ));
+                }
                 ratatui::widgets::ListItem::new(lines)
             });
             let mut state = ListState::default().with_selected(Some(selected));

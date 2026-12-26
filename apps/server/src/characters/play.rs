@@ -45,12 +45,46 @@ struct Save {
     state: String,
     events: String,
     release: Vec<u8>,
+    checkpoint: Option<String>,
 }
+
+impl Save {
+    async fn load(
+        tx: &mut Tx<'_>,
+        realm: &str,
+        owner: i64,
+        id: i64,
+    ) -> Result<Option<Self>, Error> {
+        // Keep all readers on the same ownership and checkpoint boundary.
+        let row = sqlx::query_as(
+            "SELECT s.revision,s.state::text,s.events::text,s.release,
+                    (SELECT h.initial_state #>> '{context,Dungeon}'
+                     FROM play_history h
+                     WHERE (h.realm,h.owner,h.character_id)=(s.realm,s.owner,s.character_id)
+                       AND h.revision BETWEEN c.adventure_id AND s.revision AND h.initial_state IS NOT NULL
+                     ORDER BY h.revision DESC LIMIT 1) AS checkpoint
+             FROM play_states s JOIN characters c ON (c.realm,c.owner,c.id)=(s.realm,s.owner,s.character_id)
+             WHERE s.realm=$1 AND s.owner=$2 AND s.character_id=$3"
+        ).bind(realm).bind(owner).bind(id).fetch_optional(&mut **tx).await?;
+        Ok(row)
+    }
+}
+
 impl World {
-    fn resume(&self, state: &str, release: &[u8]) -> Result<Game, Error> {
-        let mut game: Game = decode(state)?;
+    fn resume(&self, row: &Save) -> Result<Game, Error> {
+        let mut game: Game = decode(&row.state)?;
         game.refresh_dialogue(&self.book);
-        if release != self.digest
+        let checkpoint = match &game.context {
+            Context::Dungeon(run) => row
+                .checkpoint
+                .as_deref()
+                .map(decode::<Expedition>)
+                .transpose()?
+                .is_some_and(|initial| run.matches_checkpoint(&initial)),
+            _ => row.checkpoint.is_none(),
+        };
+        if row.release != self.digest
+            || !checkpoint
             || !game.valid_world(&self.book)
             || game.release != self.book.release.version
             || game.company.is_none()
@@ -144,14 +178,9 @@ impl Session<'_> {
         let owner = self.roster.owner;
         let mut tx = self.roster.store.pool.begin().await?;
         self.lock(&mut tx).await?;
-        let row:Option<Save>=sqlx::query_as("SELECT revision,state::text,events::text,release FROM play_states WHERE realm=$1 AND owner=$2 AND character_id=$3")
-          .bind(realm).bind(owner).bind(self.id).fetch_optional(&mut *tx).await?;
+        let row = Save::load(&mut tx, realm, owner, self.id).await?;
         let (mut rev, mut game, mut events): (i64, Game, Vec<Event>) = match row {
-            Some(row) => (
-                row.revision,
-                world.resume(&row.state, &row.release)?,
-                decode(&row.events)?,
-            ),
+            Some(row) => (row.revision, world.resume(&row)?, decode(&row.events)?),
             None if decision.is_none() => (0, self.initialize(&mut tx, world).await?, vec![]),
             None => return Err(Error::Unavailable),
         };

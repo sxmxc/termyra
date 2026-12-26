@@ -210,7 +210,7 @@ fn every_founder_can_reach_the_ward_and_only_the_warlock_hears_the_levy() {
             assert_eq!(work.len(), usize::from(route != 4));
             assert!(g.postings(&b).is_empty());
             if let Some(e) = work.first() {
-                assert_eq!(e.spec.source, Some(route));
+                assert_eq!(e.spec.quest.as_ref().unwrap().source, Some(route));
                 reject(&mut g, &b, Depart(e.id));
                 let mut other = run.clone();
                 play(&mut other, &b, &[Depart(e.id)]);
@@ -240,7 +240,7 @@ fn every_founder_can_reach_the_ward_and_only_the_warlock_hears_the_levy() {
                     ],
                 );
                 let job = run.postings(&b).pop().unwrap();
-                assert_eq!(job.spec.source, Some(5));
+                assert_eq!(job.spec.quest.as_ref().unwrap().source, Some(5));
                 let mut attempt = run.clone();
                 play(&mut attempt, &b, &[Depart(job.id)]);
                 let Context::Dungeon(r) = &attempt.context else {
@@ -284,6 +284,44 @@ fn every_founder_can_reach_the_ward_and_only_the_warlock_hears_the_levy() {
         }
     }
     assert!(withdrew);
+}
+
+#[test]
+fn night_book_reread_preserves_objective_but_only_first_read_refreshes_the_inn() {
+    let registry = termyra_content::load(ROOT).unwrap();
+    let b = termyra_content::load_play(ROOT, registry.data()).unwrap();
+    let mut g = founder("warlock", &b);
+    g.story.quests.insert(20, None);
+    let visit = [Story(200), Walk(East), Interact(0, Verb::Read)];
+    let initial = g.clone();
+    play(&mut g, &b, &visit);
+    play(&mut g, &b, &[Walk(West), Extract]);
+    let xp = u64::from(b.progression.discovery);
+    assert_eq!(g.xp, initial.xp + xp);
+    assert_ne!(g.board(), initial.board());
+    assert_ne!(g.company, initial.company);
+    let first = g.clone();
+    for _ in 0..2 {
+        play(&mut g, &b, &visit);
+        assert!(quest::Fact::Read("indentures".into()).holds(&g));
+        assert!(g.route(&b).is_none());
+        play(&mut g, &b, &[Walk(West), Extract]);
+        assert_eq!(g.xp, first.xp);
+        assert_eq!(g.record.receipt.as_ref().unwrap().xp, 0);
+        assert_eq!(g.board(), first.board());
+        assert_eq!(g.company, first.company);
+        assert_eq!(g.inventory.account, first.inventory.account);
+        assert_eq!(g.story.quests[&20], None);
+    }
+    // Abandonment still banks earned XP, so cannot reopen the same claim.
+    let mut abandoned = initial;
+    play(&mut abandoned, &b, &visit);
+    play(&mut abandoned, &b, &[Abandon]);
+    let before = abandoned.clone();
+    play(&mut abandoned, &b, &visit);
+    play(&mut abandoned, &b, &[Walk(West), Extract]);
+    assert_eq!(abandoned.xp, before.xp);
+    assert_eq!(abandoned.board(), before.board());
 }
 
 fn inheritance(g: &Game, b: &Book) -> &'static str {
@@ -412,7 +450,10 @@ fn inheritance(g: &Game, b: &Book) -> &'static str {
             );
             assert_eq!(spare.story.quests[&22], Some(3));
             assert!(!spare.inventory.stacks.iter().any(|s| s.key == key));
-            assert_eq!(spare.postings(b)[0].spec.source, Some(6));
+            assert_eq!(
+                spare.postings(b)[0].spec.quest.as_ref().unwrap().source,
+                Some(6)
+            );
         }
         if choice == "concealed" {
             let mut family = branch.clone();
@@ -569,7 +610,10 @@ fn fan_walk_search_and_both_realms_use_regular_combat() {
                     ],
                 );
                 assert_eq!(g.story.quests[&12], Some(5));
-                assert_eq!(g.postings(&b)[0].spec.source, Some(4));
+                assert_eq!(
+                    g.postings(&b)[0].spec.quest.as_ref().unwrap().source,
+                    Some(4)
+                );
                 rescued = true;
                 break;
             };
@@ -1363,11 +1407,14 @@ fn every_class_can_resolve_the_road_alone_and_return_to_work() {
                 b.progression.earned(g.xp)
             );
             assert_eq!(g.story.quests[&46], Some(choice));
-            assert!(
-                g.postings(&b)
-                    .iter()
-                    .any(|o| o.spec.source.is_some_and(|s| s >= 10))
-            );
+            assert!(g.postings(&b).iter().any(|o| {
+                o.spec
+                    .quest
+                    .as_ref()
+                    .unwrap()
+                    .source
+                    .is_some_and(|s| s >= 10)
+            }));
             if !full {
                 let mut later = g.clone();
                 start_personal(&mut later, &b);
@@ -1646,6 +1693,42 @@ fn finish_personal(g: &mut Game, b: &Book) {
         _ => unreachable!(),
     }
     play(g, b, &[Talk(q), Reply("account".into()), Leave]);
+}
+
+#[test]
+fn relief_column_only_reveals_the_chosen_approach() {
+    let registry = termyra_content::load(ROOT).unwrap();
+    let b = termyra_content::load_play(ROOT, registry.data()).unwrap();
+    let mut base = founder("warrior", &b);
+    base.story.finished.insert(401);
+    base.story.quests.insert(61, Some(1));
+    play(&mut base, &b, &[Story(601)]);
+    let visible = |g: &Game| {
+        let Context::Dungeon(r) = &g.context else {
+            panic!()
+        };
+        r.groups
+            .iter()
+            .filter(|group| g.can_observe(&b, group.location))
+            .map(|group| group.lead.clone())
+            .collect::<Vec<_>>()
+    };
+    assert!(visible(&base).is_empty());
+    for (order, enemy) in [
+        ("shields", Some("brute")),
+        ("lift_wagon", Some("slinger")),
+        ("pairs", None),
+    ] {
+        let mut game = base.clone();
+        work(&mut game, &b, order);
+        let resumed: Game = serde_json::from_slice(&serde_json::to_vec(&game).unwrap()).unwrap();
+        assert!(resumed.valid_world(&b));
+        assert_eq!(
+            visible(&resumed),
+            enemy.into_iter().collect::<Vec<_>>(),
+            "{order}"
+        );
+    }
 }
 
 #[test]

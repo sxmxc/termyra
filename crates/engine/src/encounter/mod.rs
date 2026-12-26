@@ -67,6 +67,18 @@ pub struct Foe {
     pub ready: u32,
 }
 impl Foe {
+    pub(crate) fn matches_origin(&self, original: &Self) -> bool {
+        self.id == original.id
+            && self.kind == original.kind
+            && self.level == original.level
+            && self.variant == original.variant
+            && self.maximum == original.maximum
+            && self.armor == original.armor
+            && self.attack == original.attack
+            && self.damage_bonus == original.damage_bonus
+            && self.dex == original.dex
+    }
+
     fn build(
         e: &Enemy,
         level: u8,
@@ -191,7 +203,7 @@ impl Challenge {
     }
 }
 impl Encounter {
-    const MAX_FOES: usize = 4;
+    pub(crate) const MAX_FOES: usize = 4;
     pub(crate) fn matches_challenge(&self, challenge: Challenge) -> bool {
         self.is_ally(self.focus)
             && self.defeats.is_empty()
@@ -211,8 +223,11 @@ impl Encounter {
                     && !self.fresh[..i].contains(&(id, c))
             })
             && (1..=Self::MAX_FOES).contains(&self.foes.len())
-            && self.foes.iter().all(|f| {
-                (1..=20).contains(&f.level)
+            && self.serial < FIRST_ALLY
+            && self.foes.iter().enumerate().all(|(i, f)| {
+                (1..=self.serial).contains(&f.id)
+                    && self.foes[..i].iter().all(|other| other.id != f.id)
+                    && (1..=20).contains(&f.level)
                     && f.maximum > 0
                     && (0..=f.maximum).contains(&f.hp)
                     && (f.variant.is_none() || f.level >= 5)
@@ -364,6 +379,16 @@ impl Encounter {
         b.advance(hero, book, rng, team)?;
         Ok(b)
     }
+    pub(crate) fn restore_log(&mut self, previous: VecDeque<Record>) {
+        let skip = (previous.len() + self.log.len()).saturating_sub(48);
+        self.log = previous
+            .into_iter()
+            .chain(self.log.drain(..))
+            .skip(skip)
+            .collect();
+        self.prune_names();
+    }
+
     pub fn living(&self) -> impl Iterator<Item = &Foe> {
         self.foes.iter().filter(|f| f.hp > 0)
     }

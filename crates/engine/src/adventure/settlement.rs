@@ -2,6 +2,16 @@
 use super::*;
 use std::collections::BTreeMap;
 
+impl Outcome {
+    /// Qualifying interaction before checking local or persistent credit.
+    pub fn earns_credit(&self) -> bool {
+        self.discovery
+            || self.check.as_ref().is_some_and(|(_, _, roll)| {
+                matches!(roll.degree(false), Degree::Success | Degree::Exceptional)
+            })
+    }
+}
+
 #[derive(Default, Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExpeditionRecord {
     pub(super) recent: Vec<String>,
@@ -164,7 +174,7 @@ impl Game {
                 c.task(b).ok_or(Error::InvalidDefinition)?,
                 outcome,
             ];
-            if c.source.is_some() {
+            if c.quest.as_ref().is_some_and(|q| q.source.is_some()) {
                 story.insert(0, c.request(b).ok_or(Error::InvalidDefinition)?);
                 if completed
                     && let Some((quest, outcome)) =
@@ -242,7 +252,8 @@ impl Game {
                 self.restock(b)?;
             }
             if referral && let Some(c) = old.spec.generated() {
-                self.board.refer(b, &c.family, &c.incident)?;
+                let terms = c.quest.as_ref().ok_or(Error::InvalidDefinition)?;
+                self.board.refer(b, &c.family, &terms.incident)?;
             }
         }
         Ok(match exit {
@@ -250,6 +261,7 @@ impl Game {
                 gold,
                 xp,
                 completed,
+                explored: exploring,
             },
             Exit::Abandon => Event::Abandoned(xp),
             Exit::Defeat(fate, roll) => Event::Saved {

@@ -403,6 +403,8 @@ def mine_spec(**changes):
                 setting="depot", goal="Explore", targets=[], followup=False,
                 seed=12710348155395669505, size=12, threat=0, bounty=10)
     spec.update(changes)
+    spec["quest"] = {k: spec.pop(k) for k in
+                     ("incident", "setting", "goal", "targets", "followup", "bounty")}
     return json.dumps(spec)
 
 
@@ -752,15 +754,17 @@ def focused(stack, journey, restart):
     exercise(page,term,secure.capture,secure.OUT,journey)
     if journey=="gameplay":
         from .private import sql
-        # Reuse the same public inputs for a second run on this private realm.
-        def issue(offer):
-            assert sql(f"""UPDATE play_states SET state=jsonb_set(state,'{{board,entries,0,spec}}','{offer}'::jsonb)
+        # Subsequent visits draw geography separately from the posting.
+        # Pair each fixture with the stream state that draws its tested map.
+        def issue(offer, opportunities, slot=0):
+            assert sql(f"""UPDATE play_states SET state=jsonb_set(jsonb_set(state,
+              '{{board,entries,{slot},spec}}','{offer}'::jsonb),'{{opportunities}}','{opportunities}')
               WHERE state->>'context'='Home' RETURNING 1""",normal=True)=="1"
         # A generated Dire rescue with independent side approaches on either
         # side of the entrance. The rolls and consequences are real.
         issue(mine_spec(seed=898678443509785172,setting="convoy",
             incident="detention",goal="Rescue",targets=["workers"],family="crypt",
-            name="Blackstone Ossuary",level=20,threat=4,size=22,bounty=56))
+            name="Blackstone Ossuary",level=20,threat=4,size=22,bounty=56),13064056694810537380)
         def state():
             return json.loads(sql("SELECT state::text FROM play_states",normal=True))
         def command(line):
@@ -837,8 +841,9 @@ def focused(stack, journey, restart):
         time.sleep(1.05)
         command("withdraw")
         visible(page,"forfeit 56 gold bounty")
-        for part in ["Field", "Completion", "Bonus"]:
-            visible(page,part)
+        visible(page,"Field")
+        for part in ["Completion", "Bonus"]:
+            expect(page.locator("pre")).not_to_contain_text(part)
         screenshot(page,path=secure.OUT/"withdraw.png")
         press(page,"y")
         if "LEVEL UP · EARNED" in page.locator("pre").text_content():
@@ -849,7 +854,7 @@ def focused(stack, journey, restart):
         visible(page,"Game menu")
         press(page,"l")
         visible(page,"1/5 active")
-        issue(mine_spec(seed=498,setting="counting",incident="mint",goal="Investigate",targets=["trace"]))
+        issue(mine_spec(seed=498,setting="counting",incident="mint",goal="Investigate",targets=["trace"]),18306461156973728765)
         press(page,"Enter")
         visible(page,"The Tin Bell")
         press(page,"r")
@@ -921,8 +926,8 @@ def focused(stack, journey, restart):
         visible(page,"Complete")
         assert state()["record"]["receipt"]["bounty"]==10,state()["record"]["receipt"]
         consignment=state()["inventory"]["account"]["consignments"]
-        lead_offer=next(e["spec"] for e in state()["board"]["entries"] if e["spec"]["followup"])
-        assert lead_offer["family"]=="mine" and lead_offer["incident"]!="mint"
+        lead_offer=next(e["spec"] for e in state()["board"]["entries"] if e["spec"].get("quest", {}).get("followup"))
+        assert lead_offer["family"]=="mine" and lead_offer["quest"]["incident"]!="mint"
         print("Witness corroboration, failed investigation, changed approach, gear prize, referral and exact buyback passed",flush=True)
         press(page,"Escape")
         visible(page,"Game menu")
@@ -930,7 +935,7 @@ def focused(stack, journey, restart):
         visible(page,"1/5 active")
         # Keep the earned referral and arrange a repeatable collapse layout
         # at low threat for the three-actor contact and rescue below.
-        issue(mine_spec(seed=187,followup=True,setting="works",incident="collapse",goal="Rescue",targets=["workers"]))
+        issue(mine_spec(seed=187,followup=True,setting="works",incident="collapse",goal="Rescue",targets=["workers"]),11710107759277408275)
         press(page,"Enter")
         visible(page,"The Tin Bell")
         press(page,"i")
@@ -1078,7 +1083,7 @@ def focused(stack, journey, restart):
         assert after["hero"]==before["hero"]
         press(page,"Escape")
         time.sleep(1.05)
-        assert state()["context"]["Dungeon"]["spec"]["followup"]
+        assert state()["context"]["Dungeon"]["spec"]["quest"]["followup"]
         lead=sql("SELECT state#>>'{company,members,0,name}' FROM play_states",normal=True)
         assert lead
         field=page.get_by_label("Command",exact=True)
@@ -1282,16 +1287,16 @@ def focused(stack, journey, restart):
         visible(page,"1/5 active")
         # Generated low-threat approaches from the board population. Look
         # at the subject, then leave the work unfinished in each family.
-        for family,name,seed,level,size,setting,event,goal,targets,direction,subject in [
-            ("archive","Nine Locks",5500036552716088033,13,5,"quay","rota","Negotiate",
+        for family,name,seed,stream,level,size,setting,event,goal,targets,direction,subject in [
+            ("archive","Nine Locks",5500036552716088033,4354685564936845387,13,5,"quay","rota","Negotiate",
              ["first","second"],"east","disputed deed"),
-            ("glasshouse","The Night Orchard",13748450826460178109,1,7,"nursery","outbreak",
+            ("glasshouse","The Night Orchard",13748450826460178109,4354685564936845435,1,7,"nursery","outbreak",
              "Contain",["risk"],"south","spore vent"),
-            ("warren","Bristleburrow",4624277244200424494,7,12,"works","blast","Prevent",
+            ("warren","Bristleburrow",4624277244200424494,4354685564936845447,7,12,"works","blast","Prevent",
              ["risk"],"south","demolition charge"),
         ]:
             issue(mine_spec(family=family,name=name,seed=seed,level=level,
-                                  size=size,setting=setting,incident=event,goal=goal,targets=targets))
+                                  size=size,setting=setting,incident=event,goal=goal,targets=targets),stream)
             press(page,"Enter")
             visible(page,"The Tin Bell")
             press(page,"b")
@@ -1323,8 +1328,7 @@ def focused(stack, journey, restart):
         offer=mine_spec(seed=28,setting="works",
             incident="blast",goal="Investigate",targets=["trace"],name="The Hollow Excavation",
             level=4,threat=3,size=19,bounty=34)
-        assert sql(f"""UPDATE play_states SET state=jsonb_set(state,'{{board,entries,1,spec}}','{offer}'::jsonb)
-            WHERE state->>'context'='Home' RETURNING 1""",normal=True)=="1"
+        issue(offer,15554518659535590266,slot=1)
         press(page,"Enter")
         visible(page,"The Tin Bell")
         press(page,"b")

@@ -108,8 +108,25 @@ impl Expedition {
     pub fn enemy(&self, room: usize) -> Option<&str> {
         self.groups
             .iter()
-            .find(|g| g.present() && g.location == room)
-            .map(|g| g.lead.as_str())
+            .enumerate()
+            .filter(|(_, g)| g.location == room)
+            .find_map(|(i, _)| self.survivor(i))
+    }
+    /// The living representative can change. The original lead still
+    /// identifies the group's population, challenge and treasure.
+    pub fn survivor(&self, index: usize) -> Option<&str> {
+        self.groups.get(index).filter(|g| g.present())?;
+        self.group_roster(index)
+            .iter()
+            .find(|foe| foe.hp > 0)
+            .map(|foe| foe.kind.as_str())
+    }
+    pub(super) fn group_roster(&self, index: usize) -> &[Foe] {
+        if self.engaged == Some(index) {
+            self.encounter.as_ref().map_or(&[], |b| &b.foes)
+        } else {
+            self.groups[index].roster()
+        }
     }
     pub fn secured(&self, index: usize) -> bool {
         self.groups.iter().filter(|g| g.home == index).all(|g| {
@@ -317,7 +334,6 @@ impl Expedition {
         previous: usize,
         reveal: bool,
     ) -> Result<(), Error> {
-        self.activity.clear();
         if self.spec.generated().is_none() {
             return Ok(());
         }
@@ -430,12 +446,24 @@ impl Expedition {
 }
 
 impl Game {
+    /// Sight follows open passages and the current authored approach.
+    pub fn can_observe(&self, book: &Book, target: usize) -> bool {
+        let Context::Dungeon(run) = &self.context else {
+            return false;
+        };
+        run.rooms.get(target).is_some_and(|room| {
+            run.position == target
+                || run.visible(run.position, target) && self.accessible(book, room.at)
+        })
+    }
+
     pub(super) fn field_response(
         &mut self,
         old: &Game,
         book: &Book,
         command: &Command,
         event: &Event,
+        events: &mut Vec<Event>,
     ) -> Result<(), Error> {
         let (Context::Dungeon(before), Context::Dungeon(run)) = (&old.context, &mut self.context)
         else {
@@ -451,13 +479,11 @@ impl Game {
                 .is_some_and(|now| now.round > b.round)
             {
                 run.react(book, 2, before.position, false)?;
-            } else if run.encounter.is_none() {
-                run.activity.clear();
-                if let Some(i) = before.engaged
-                    && run.groups[i].suspended.is_some()
-                {
-                    run.activity.push(Activity::Escaped(i));
-                }
+            } else if run.encounter.is_none()
+                && let Some(i) = before.engaged
+                && run.groups[i].suspended.is_some()
+            {
+                run.activity.push(Activity::Escaped(i));
             }
             return Ok(());
         }
@@ -521,7 +547,11 @@ impl Game {
             let b = if let Some(mut b) = group.suspended.take() {
                 b.room = room;
                 b.exit = exit;
+                let previous = std::mem::take(&mut b.log);
                 b.advance(&mut self.hero, book, &mut run.combat, self.company.as_mut())?;
+                if b.living().next().is_some() {
+                    b.restore_log(previous);
+                }
                 b
             } else {
                 let initiative = self.hero.origin.initiative();
@@ -538,8 +568,14 @@ impl Game {
                 )?)
             };
             run.engaged = Some(i);
-            run.encounter = Some(b);
             self.story.conversation = None;
+            // Enemy turns can consume a counter before the next decision.
+            if b.living().next().is_none() && !b.wiped() {
+                run.react(book, noise, before.position, reveal)?;
+                events.insert(0, self.victory(book, b)?);
+                return Ok(());
+            }
+            run.encounter = Some(b);
         }
         run.react(book, noise, before.position, reveal)?;
         Ok(())

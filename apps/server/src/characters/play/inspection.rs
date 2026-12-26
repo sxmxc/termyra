@@ -46,18 +46,10 @@ impl Roster<'_> {
             s.lock(&mut tx).await?;
         }
         let mut snapshot = self.snapshot(id, &mut tx).await?;
-        let row:Option<(i64,String,Vec<u8>)>=sqlx::query_as("SELECT revision,state::text,release FROM play_states WHERE realm=$1 AND owner=$2 AND character_id=$3")
-        .bind(&world.realm)
-        .bind(self.owner)
-        .bind(key)
-
-        .fetch_optional(&mut *tx)
-        .await?;
+        let row = Save::load(&mut tx, &world.realm, self.owner, key).await?;
         tx.commit().await?;
         let (rev, mut game) = match row {
-            Some((rev, state, release)) => {
-                (Some(rev.to_string()), Some(world.resume(&state, &release)?))
-            }
+            Some(row) => (Some(row.revision.to_string()), Some(world.resume(&row)?)),
             None => (None, None),
         };
         if revision.is_some() && revision != rev.as_deref() {
@@ -546,7 +538,7 @@ fn statistics(
         formation: battle.map_or(0, |b| b.formation_modifier(h)),
         adjustments: [0; 3],
         situational: vec![],
-        passive: 10 + h.check_bonus("perception", h.attributes[4]),
+        passive: 10 + book.guide.perception(h).map_err(|_| Error::Unavailable)?,
         health: if let Some(g) = game.filter(|g| matches!(g.context, Context::Fallen)) {
             let count = g.company.as_ref().map_or(0, |t| t.members.len());
             Some(format!("Deceased / {count} companions archived"))

@@ -205,9 +205,10 @@ impl Book {
 }
 impl Offer {
     pub fn incident<'a>(&self, b: &'a Book) -> Option<&'a Incident> {
+        let terms = self.quest.as_ref()?;
         b.incidents
             .iter()
-            .find(|c| c.id == self.incident && c.families.contains(&self.family))
+            .find(|c| c.id == terms.incident && c.families.contains(&self.family))
     }
 }
 impl Expedition {
@@ -225,21 +226,19 @@ impl Expedition {
         self.instances()
             .any(|o| o.state.as_ref().is_some_and(|s| s.knows) && o.tried.contains(&Verb::Talk))
     }
+    /// Only a linked handler can assist with an assigned obstruction.
+    fn handler_subjects(&self) -> impl Iterator<Item = &Object> {
+        self.rooms.iter().flat_map(|r| {
+            r.objects
+                .iter()
+                .filter_map(|o| r.objects.get(usize::from(o.state.as_ref()?.subject?)))
+        })
+    }
     pub(super) fn handler_help(&self) -> bool {
         self.spec.generated().is_some()
-            && self.rooms.iter().any(|r| {
-                r.objects.iter().any(|o| {
-                    o.state
-                        .as_ref()
-                        .and_then(|s| s.subject)
-                        .and_then(|n| r.objects.get(n as usize))
-                        .and_then(|target| target.state.as_ref())
-                        .is_some_and(|s| s.helped == Some(true))
-                })
-            })
-    }
-    fn support(&self) -> bool {
-        self.any(|s| s.helped == Some(true) || s.disposition == Some(Disposition::Friendly))
+            && self
+                .handler_subjects()
+                .any(|o| o.state.as_ref().is_some_and(|s| s.helped == Some(true)))
     }
     pub(super) fn pressure(&self, b: &Book) -> i16 {
         if self.spec.generated().is_none() {
@@ -267,10 +266,11 @@ impl Expedition {
     fn targeted(&self, s: &State) -> bool {
         self.spec
             .generated()
+            .and_then(|s| s.quest.as_ref())
             .is_some_and(|c| c.targets.contains(&s.key))
     }
     fn achieved(&self, r: &Room, o: &Object, s: &State) -> bool {
-        let Some(contract) = self.spec.generated() else {
+        let Some(contract) = self.spec.generated().and_then(|s| s.quest.as_ref()) else {
             return false;
         };
         match contract.goal {
@@ -305,6 +305,7 @@ impl Expedition {
     pub(super) fn fulfilled(&self) -> bool {
         self.spec
             .generated()
+            .and_then(|s| s.quest.as_ref())
             .is_some_and(|c| !c.targets.is_empty() && self.progress() == c.targets.len())
     }
     pub(super) fn earned_referral(&self) -> bool {
@@ -321,6 +322,7 @@ impl Expedition {
             || self
                 .spec
                 .generated()
+                .and_then(|s| s.quest.as_ref())
                 .is_some_and(|c| c.goal == Goal::Rescue)
                 && self.fulfilled()
                 && !self.forced_objective()

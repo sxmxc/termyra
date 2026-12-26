@@ -76,12 +76,14 @@ impl Session<'_> {
         }
         let mut tx = self.roster.store.pool.begin().await?;
         self.lock(&mut tx).await?;
-        let (rev,state,release):(i64,String,Vec<u8>)=sqlx::query_as("SELECT revision,state::text,release FROM play_states WHERE realm=$1 AND owner=$2 AND character_id=$3").bind(&w.realm).bind(self.roster.owner).bind(self.id).fetch_one(&mut *tx).await?;
-        if rev.to_string() != revision {
+        let row = Save::load(&mut tx, &w.realm, self.roster.owner, self.id)
+            .await?
+            .ok_or(Error::Unavailable)?;
+        if row.revision.to_string() != revision {
             return Err(Error::RequestConflict);
         }
         tx.commit().await?;
-        w.resume(&state, &release)
+        w.resume(&row)
     }
 }
 fn stats(book: &Book, h: &Hero, off: String, current: &Hero) -> Stats {
@@ -570,6 +572,7 @@ fn project_page(
             journal.push(visits);
         }
         if let Some(r) = receipt {
+            journal.push(r.summary.clone());
             journal.extend(r.story.iter().cloned());
         }
     }

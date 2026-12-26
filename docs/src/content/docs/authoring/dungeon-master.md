@@ -92,7 +92,7 @@ Find `collapse` in [incidents/accidents.json](https://github.com/sxmxc/termyra/b
 }
 ```
 
-The family must match both the incident and the setting. The incident requires the survey site and affects a particular member. The obstruction restrains that member. Another incident can `add` a site instead, as the second blast adds a timer. The title includes its article so the task can read “Investigate the cave-in”. The incident skill influences equipment generation. Each interaction defines its own check.
+The family must match both the incident and the setting. The incident requires the survey site and affects a particular member. The obstruction restrains that member. Another incident can `add` a site instead, as the second blast adds a timer. The title includes its article so the task can read “Investigate the cave-in”. The incident skill influences equipment offered as an assignment prize. Unrelated treasure uses its own draws. Each interaction defines its own check.
 
 Keep the public report true for every possible cause. Put the explanation in the cause’s private `conclusion`. The Director draws a cause by weight and adds its `trace` site. Someone present who knows that cause can testify. Otherwise the Director draws an eligible person from `locals`.
 
@@ -162,7 +162,7 @@ In the handlers group use `{"key":"client","choose":["reeve"],"subject":"travell
 
 | To add | Definition and relationship |
 | --- | --- |
-| A parcel | Give an object `portable: true` and put its ID in the supplies pool. A custodian can have a persuasion check and an account of the incident. |
+| A parcel | Give an object `portable: true` and put its ID in the supplies pool. A custodian can have a check and an account of the incident. Set `persuade.skill` to the skill that fits the approach. |
 | A disputed document | Give it a `reading` and put it in the loading group. Point each participant’s `reference` at that member. Each can accept the site’s `proposal` independently. |
 | A hazard | Follow the alarm wire in the signal group. Define `disarm`, observations, force costs and a `forced` response. `{"damage":2,"drain":1}` costs up to two HP and one class point. Use a condition ID for illness or `treats` for a cure on careful success. |
 | A barrier | Use `shift` for a movable obstacle. Reserve `blocked` and `trapped_dialogue` for restricted access. For an ordinary lock use a Chest in [features](https://github.com/sxmxc/termyra/blob/main/content/play/features/mine.json) and reference it from the family. An `inscription` adds reading. BookPage already supports key discovery. |
@@ -171,11 +171,11 @@ Name the feature before asking the player to act on it. Add aliases for visible 
 
 Names and aliases allow 24 bytes. Provide one to twelve observations per applicable list, each up to 100 bytes after expansion. Check responses allow 96 bytes. Bind `{subject}` to a local member or, in a blocked observation, the actual obstruction. Accounts have no substitutions. The seed, room and slot select wording independently of gameplay draws. Read every pairing for grammar and unintended revelations.
 
-The [action resolver](https://github.com/sxmxc/termyra/blob/main/crates/engine/src/adventure/world/actions.rs) owns eligibility, checks, costs and retries. A new operation needs rules, projection, shared command handling and tests. An authored layout can reuse physical actions without inheriting incident links or alarm pressure.
+The [action resolver](https://github.com/sxmxc/termyra/blob/main/crates/engine/src/adventure/world/actions.rs) owns eligibility, checks, costs and retries. Standard field actions use fixed RPG skills. The creation catalogue supplies the attribute for each skill. A new operation needs rules, projection, shared command handling and tests. An authored layout can reuse physical actions without inheriting incident links or alarm pressure.
 
 ## Patrols
 
-A direct visit has a one-in-six chance to skip ordinary patrols. Otherwise the map starts with one guard site plus one per threat step above Low and one per eight rooms beyond five, limited by eligible rooms. The [Director](https://github.com/sxmxc/termyra/blob/main/crates/engine/src/adventure/director.rs) favors less-used eligible leads and considers rank, neighboring enemies and authored weights. Threat sets the elite chance and a budget scaled by the [deployed company](/termyra/playing/rules/).
+Every generated visit has a one-in-six chance to skip ordinary patrols, except when a contract offers patrol clearance as an alternative. A required guardian can still be present on a quiet visit. Otherwise the map starts with one guard site plus one per threat step above Low and one per eight rooms beyond five, limited by eligible rooms. The [Director](https://github.com/sxmxc/termyra/blob/main/crates/engine/src/adventure/director.rs) favors less-used eligible leads and considers rank, neighboring enemies and authored weights. Threat sets the elite chance and a budget scaled by the [deployed company](/termyra/playing/rules/).
 
 - The lead is guaranteed. Minions, standard enemies and elites cost 3, 5 and 10 points. Add one for Alarm, Mend or Cover and adjust by level difference from the expedition, with a minimum cost of two.
 - Remaining points buy allies from the lead’s list. A repeated ID permits another copy. Ordinary groups below level 4 through Hard start with at most two opponents. Otherwise the cap is four.

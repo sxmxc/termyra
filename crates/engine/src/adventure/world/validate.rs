@@ -72,9 +72,7 @@ impl Book {
                 || d.reading.as_ref().is_some_and(|r| !text(r, 100))
                 || (danger || d.persuade.is_some() || d.calm.is_some() || !d.blocked.is_empty())
                     && d.after.is_empty()
-                || d.persuade
-                    .as_ref()
-                    .is_some_and(|p| p.skill != "persuasion" || d.dialogue.is_empty())
+                || d.persuade.is_some() && d.dialogue.is_empty()
                 || d.shift.is_some() && d.disarm.is_some()
                 || danger != d.force.is_some()
                 || danger != d.forced.is_some()
@@ -371,12 +369,9 @@ impl Game {
         {
             return false;
         }
-        if !self
-            .board
-            .entries
-            .iter()
-            .all(|e| e.spec.source.is_none() && e.spec.valid_offer(b))
-        {
+        if !self.board.entries.iter().all(|e| {
+            e.spec.quest.as_ref().is_none_or(|q| q.source.is_none()) && e.spec.valid_offer(b)
+        }) {
             return false;
         }
         let Context::Dungeon(r) = &self.context else {
@@ -384,7 +379,7 @@ impl Game {
         };
         if r.spec.generated().is_some_and(|c| {
             !c.valid_offer(b)
-                || c.source.is_some()
+                || c.quest.as_ref().is_some_and(|q| q.source.is_some())
                     && c.employer(b)
                         .and_then(|e| e.finish)
                         .is_some_and(|(id, _)| self.story.quests.get(&id) != Some(&None))
@@ -534,6 +529,86 @@ impl Object {
 }
 
 impl Expedition {
+    fn matches_roster(&self, initial: &Self, index: usize) -> bool {
+        let group = &self.groups[index];
+        if !group.present() {
+            return true;
+        }
+        let current = self.group_roster(index);
+        let original = initial.group_roster(index);
+        // Combat can summon additional foes. A summon reuses a fallen
+        // combatant's slot only when full and always has a fresh ID.
+        let combat = self.engaged == Some(index) || group.suspended.is_some();
+        !original.is_empty()
+            && current.len() >= original.len()
+            && (combat || current.len() == original.len())
+            && current.iter().zip(original).all(|(a, z)| {
+                if a.id != z.id {
+                    combat
+                        && current.len() == Encounter::MAX_FOES
+                        && original.iter().all(|f| f.id < a.id)
+                } else {
+                    a.matches_origin(z)
+                }
+            })
+    }
+
+    /// Compare against the accepted history checkpoint, including encounters
+    /// whose original members have since moved, fallen or entered combat.
+    /// Immutable placements cannot be inferred from a seed after generation.
+    pub fn matches_checkpoint(&self, initial: &Self) -> bool {
+        self.spec == initial.spec
+            && self.company_percent == initial.company_percent
+            && self.alternative == initial.alternative
+            && self.groups.len() == initial.groups.len()
+            && self
+                .groups
+                .iter()
+                .zip(&initial.groups)
+                .enumerate()
+                .all(|(index, (now, old))| {
+                    now.home == old.home
+                        && now.lead == old.lead
+                        && now.population == old.population
+                        && now.guardian == old.guardian
+                        && (old.present() || old.resolution == now.resolution)
+                        && self.matches_roster(initial, index)
+                })
+            && self.paths.len() == initial.paths.len()
+            && self
+                .paths
+                .iter()
+                .zip(&initial.paths)
+                .all(|(a, z)| a.ends == z.ends && a.visible == z.visible && a.audible == z.audible)
+            && self.rooms.len() == initial.rooms.len()
+            && self.rooms.iter().zip(&initial.rooms).all(|(a, z)| {
+                a.at == z.at
+                    && a.lower == z.lower
+                    && a.archetype == z.archetype
+                    && a.objects.len() == z.objects.len()
+                    && a.objects.iter().zip(&z.objects).all(|(o, base)| {
+                        o.id == base.id
+                            && o.passage_to == base.passage_to
+                            && o.reward == base.reward
+                            && o.requires == base.requires
+                            && (o.key == base.key || o.collected && o.key.is_none())
+                            && (o.hazard.is_none() || o.hazard == base.hazard)
+                            && match (&o.state, &base.state) {
+                                (Some(s), Some(t)) => {
+                                    s.key == t.key
+                                        && s.source == t.source
+                                        && s.owner == t.owner
+                                        && s.subject == t.subject
+                                        && s.reference == t.reference
+                                        && s.knows == t.knows
+                                }
+                                (None, None) => true,
+                                _ => false,
+                            }
+                    })
+            })
+    }
+
     pub(crate) fn valid_population(&self, b: &Book) -> bool {
         let n = self.rooms.len();
         if !(1..=22).contains(&n)
@@ -626,6 +701,39 @@ impl Expedition {
         let Some(f) = self.spec.definition(b) else {
             return false;
         };
+        if self.rooms[0].at != Place(0, 0)
+            || self.rooms[0].archetype != f.entry
+            || self
+                .spec
+                .generated()
+                .and_then(|s| s.quest.as_ref())
+                .is_some_and(|q| q.goal == Goal::Explore)
+                && !self.groups.iter().any(|g| g.guardian)
+            || self.paths.iter().any(|p| {
+                let [a, z] = p.ends;
+                let controllers = [(a, z), (z, a)]
+                    .into_iter()
+                    .map(|(i, j)| {
+                        self.rooms[i]
+                            .objects
+                            .iter()
+                            .filter(|o| o.passage_to == Some(j))
+                            .count()
+                    })
+                    .sum::<usize>();
+                !p.audible
+                    || p.visible
+                        == p.ends.iter().any(|&i| {
+                            f.rooms
+                                .iter()
+                                .any(|d| d.id == self.rooms[i].archetype && d.obscured)
+                        })
+                    || controllers > 1
+                    || controllers == 0 && p.barrier != Barrier::Open
+            })
+        {
+            return false;
+        }
         let mut reachable = BTreeSet::from([0]);
         for _ in 0..self.rooms.len() {
             for p in &self.paths {
@@ -634,16 +742,29 @@ impl Expedition {
                 }
             }
         }
+        // A referral can lead to an empty lair. Its accepted room and
+        // population are still fixed by the expedition checkpoint.
+        let referral = self
+            .spec
+            .generated()
+            .and_then(|s| s.quest.as_ref())
+            .is_some_and(|q| q.followup);
         reachable.len() == self.rooms.len()
             && self.rooms.iter().enumerate().all(|(i, r)| {
                 f.rooms.iter().any(|t| t.id == r.archetype)
+                    && (r.archetype == f.entry) == (i == 0)
+                    && (f.lair.is_empty()
+                        || referral && r.archetype == f.lair
+                        || (r.archetype == f.lair)
+                            == self.groups.iter().any(|g| g.home == i && g.guardian))
                     && r.objects.len() <= 8
                     && r.objects.iter().enumerate().all(|(slot, o)| {
                         if let Some(state) = &o.state {
-                            if [state.source, state.subject, state.reference]
-                                .into_iter()
-                                .flatten()
-                                .any(|k| k as usize >= r.objects.len() || k as usize == slot)
+                            if o.passage_to.is_some()
+                                || [state.source, state.subject, state.reference]
+                                    .into_iter()
+                                    .flatten()
+                                    .any(|k| k as usize >= r.objects.len() || k as usize == slot)
                             {
                                 return false;
                             }
@@ -684,6 +805,13 @@ impl Expedition {
                                 && match o.passage_to {
                                     Some(z) => self.paths.iter().any(|p| {
                                         p.other(i) == Some(z)
+                                            && self
+                                                .paths
+                                                .iter()
+                                                .filter(|p| p.ends.contains(&z))
+                                                .count()
+                                                == 1
+                                            && z != 0
                                             && match def.kind {
                                                 Kind::Gate => {
                                                     p.barrier
@@ -707,8 +835,9 @@ impl Expedition {
                                             }
                                     }),
                                     None => {
-                                        !(def.kind == Kind::Gate && o.locked
-                                            || def.kind == Kind::Lever && !o.open)
+                                        // Save 14 could lose an already-open gate's edge.
+                                        !(def.kind == Kind::Gate && (o.locked || !o.open)
+                                            || def.kind == Kind::Lever)
                                     }
                                 }
                                 && !(o.locked && o.open)

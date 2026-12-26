@@ -157,7 +157,7 @@ fn interrupt_a_storm_spirit_and_return_without_a_quest() {
             assert!(game.valid_world(&book));
             let destination = &game.destinations(&book)[0];
             assert_eq!(destination.spec.family, "cloister");
-            assert_eq!(destination.spec.bounty, 0);
+            assert!(destination.spec.quest.is_none());
             game.apply(&book, Command::Depart(destination.id)).unwrap();
             assert!(game.valid_world(&book));
             (!run(&game).groups.is_empty()).then_some(game)

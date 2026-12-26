@@ -257,7 +257,7 @@ impl Expedition {
                 &[Move],
                 if !done
                     && self.relevant_force(r, slot)
-                    && self.rooms.iter().flat_map(|r| &r.objects).any(|o| {
+                    && self.handler_subjects().any(|o| {
                         o.state.as_ref().is_some_and(|s| s.helped == Some(false))
                             && !o.tried.contains(&Calm)
                     })
@@ -400,9 +400,10 @@ impl Expedition {
             Examine => {
                 obj.examined = true;
                 text = view.state;
-                if view.actions.contains(&Force) {
-                    out.followup
-                        .push("It could give way under force, with a risk of injury.".into());
+                if view.actions.contains(&Force)
+                    && d.force.as_ref().is_some_and(|cost| cost.damage > 0)
+                {
+                    out.followup.push("Forcing it will hurt.".into());
                 }
                 if let Some(owner) = owner {
                     out.followup
@@ -552,7 +553,8 @@ impl Expedition {
                     || self
                         .spec
                         .generated()
-                        .is_some_and(|c| matches!(c.goal, Goal::Recover | Goal::Investigate))
+                        .and_then(|offer| offer.quest.as_ref())
+                        .is_some_and(|q| matches!(q.goal, Goal::Recover | Goal::Investigate))
                 {
                     6
                 } else {
@@ -596,7 +598,7 @@ impl Expedition {
         {
             notes.push(fact.into())
         }
-        if self.support() {
+        if self.handler_help() {
             notes.push("Local help secured.".into())
         }
         if self.any(|s| s.disabled == Some(true)) {
@@ -608,7 +610,7 @@ impl Expedition {
         self.route_ending(b, self.quest_route()?)
     }
     pub(in crate::adventure) fn route_ending(&self, b: &Book, route: Route) -> Option<String> {
-        Some(match self.spec.generated()?.goal {
+        Some(match self.spec.generated()?.quest.as_ref()?.goal {
             Goal::Negotiate => "Both sides signed the agreement.".into(),
             Goal::Investigate => self.spec.generated()?.conclusion(b)?.into(),
             Goal::Explore => route.label().into(),
@@ -623,35 +625,35 @@ impl Expedition {
                 a.objective.clone()
             });
         }
-        let task = self.spec.generated()?.task(b)?;
-        if self.spec.generated()?.goal == Goal::Explore {
+        let offer = self.spec.generated()?;
+        let quest = offer.quest.as_ref()?;
+        if quest.goal == Goal::Explore {
             return None;
         }
+        let task = offer.task(b)?;
         if self.quest_complete() {
             return Some(format!(
                 "{task} · Complete · {} gold due",
                 self.spec.bounty()
             ));
         }
-        let progress = match self.spec.generated()?.goal {
-            Goal::Negotiate => format!(
-                "{} of {} signatures",
-                self.progress(),
-                self.spec.generated()?.targets.len()
-            ),
+        let progress = match quest.goal {
+            Goal::Negotiate => format!("{} of {} signatures", self.progress(), quest.targets.len()),
             Goal::Investigate if self.heard() => "Account heard, physical proof outstanding".into(),
             _ => return Some(task),
         };
         Some(format!("{task} · {progress}"))
     }
     pub fn terms(&self, b: &Book) -> Option<String> {
+        let offer = self.spec.generated()?;
+        let goal = offer.quest.as_ref()?.goal;
         if self.quest_complete() {
-            return match self.spec.generated()?.goal {
+            return match goal {
                 Goal::Negotiate | Goal::Investigate | Goal::Explore => self.ending(b),
                 _ => None,
             };
         }
-        if self.spec.generated()?.goal == Goal::Negotiate
+        if goal == Goal::Negotiate
             && self.rooms.iter().any(|r| {
                 r.objects.iter().any(|o| {
                     o.state.as_ref().is_some_and(|s| {
@@ -662,11 +664,8 @@ impl Expedition {
                 })
             })
         {
-            return Some(self.spec.generated()?.proposal(b)?.to_owned());
+            return Some(offer.proposal(b)?.to_owned());
         }
-        self.spec
-            .generated()?
-            .other_terms(b)
-            .or_else(|| self.spec.generated()?.request(b))
+        offer.other_terms(b).or_else(|| offer.request(b))
     }
 }

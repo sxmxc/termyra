@@ -59,12 +59,12 @@ fn every_destination_is_replayable_without_a_quest() {
                 .into_iter()
                 .find(|e| e.spec.family == family.id)
                 .unwrap();
-            assert!(!site.spec.has_quest());
-            assert_eq!(site.spec.bounty, 0);
+            assert!(site.spec.quest.is_none());
             game.apply(&book, Command::Depart(site.id)).unwrap();
             assert!(game.valid_world(&book), "{} {seed}", family.id);
             let r = run(&game);
-            let first = r.spec.generated().unwrap().seed;
+            assert_eq!(r.spec.generated(), Some(&site.spec));
+            let first = site.spec.seed;
             let initial = choices(r);
             quiet |= r.groups.is_empty();
             populated |= !r.groups.is_empty();
@@ -245,8 +245,24 @@ fn closing_the_link_stops_the_approach_and_reopening_does_not_pay_twice() {
         .visible = true;
     r.place_group(&b, to, "clicker").unwrap();
     assert!(!r.visible(room, to));
+    let gate = &r.rooms[room].objects[usize::from(slot)];
+    let definition = r
+        .spec
+        .definition(&b)
+        .unwrap()
+        .objects
+        .iter()
+        .find(|d| d.id == gate.id)
+        .unwrap();
+    let key = format!("{} key", gate.requires.as_deref().unwrap());
+    assert!(gate.detail(definition).contains(&key));
     game.apply(&b, Command::Interact(slot, Verb::Unlock))
         .unwrap();
+    assert!(
+        !run(&game).rooms[room].objects[usize::from(slot)]
+            .detail(definition)
+            .contains(&key)
+    );
     assert!(run(&game).groups[0].attention.is_some());
     let after_unlock = run(&game).earned;
     game.apply(&b, Command::Interact(slot, Verb::Close))
@@ -266,6 +282,25 @@ fn closing_the_link_stops_the_approach_and_reopening_does_not_pay_twice() {
     }
     assert_eq!(run(&game).groups[0].location, room);
     assert_eq!(run(&game).earned, after_unlock);
+    assert!(run(&game).encounter.is_none());
+    // The arrival survives reconnect and rejection. Dropping a tonic neither
+    // repeats the movement nor gives the arriving group another turn.
+    assert!(matches!(
+        run(&game).activity.as_slice(),
+        [Activity::Moved { group: 0, .. }]
+    ));
+    game.pack.push(b.tonics[0].id.clone());
+    let before = game.clone();
+    game = serde_json::from_slice(&serde_json::to_vec(&before).unwrap()).unwrap();
+    assert!(
+        game.apply(&b, Command::Inventory(InventoryAction::Drop(TONIC_KEY, 2)))
+            .is_err()
+    );
+    assert_eq!(game, before);
+    game.apply(&b, Command::Inventory(InventoryAction::Drop(TONIC_KEY, 1)))
+        .unwrap();
+    assert!(run(&game).activity.is_empty());
+    assert_eq!(run(&game).groups, run(&before).groups);
     assert!(run(&game).encounter.is_none());
     game.apply(&b, Command::Wait).unwrap();
     assert_eq!(run(&game).engaged, Some(0));
@@ -319,53 +354,181 @@ fn a_quiet_round_trip_keeps_the_board_and_ends_the_instance() {
 }
 
 #[test]
-fn quest_sites_do_not_reroll_the_occupied_map() {
-    let (book, hero) = setup();
-    let mut compared = BTreeSet::new();
-    for seed in 0..60 {
-        let home = Game::new(hero.clone(), seed, &book);
-        for entry in home.board().unwrap() {
-            if entry.spec.goal == Goal::Explore || compared.contains(&entry.spec.family) {
-                continue;
+fn unrelated_quests_preserve_quiet_and_occupied_destinations() {
+    let (book, mut hero) = setup();
+    for level in [1, 10, 20] {
+        hero.level = level;
+        let mut compared = BTreeSet::new();
+        for seed in 0..80 {
+            let home = Game::new(hero.clone(), seed, &book);
+            for entry in home.board().unwrap() {
+                let quest = entry.spec.quest.as_ref().unwrap();
+                // A guardian assignment deliberately requires an occupied lair.
+                if quest.goal == Goal::Explore {
+                    continue;
+                }
+                let mut g = home.clone();
+                g.apply(&book, Command::Depart(entry.id)).unwrap();
+                let r = run(&g);
+                let coords: Vec<_> = r.rooms.iter().map(|q| q.at).collect();
+                let mut free = entry.spec.clone();
+                free.quest = None;
+                let plain = construct(&book, &free, &coords).unwrap();
+                assert_eq!(
+                    r.paths,
+                    connections(&plain, free.definition(&book)).unwrap()
+                );
+                for (i, plan) in plain.iter().enumerate() {
+                    assert_eq!(plan.enemy.as_deref(), r.enemy(i));
+                    assert_eq!(plan.archetype, r.rooms[i].archetype);
+                    assert_eq!(plan.lower, r.rooms[i].lower);
+                    assert_eq!(plan.gold, r.rooms[i].gold);
+                    assert_eq!(plan.tonic, r.rooms[i].tonic);
+                    for object in plan.objects.iter().filter(|o| o.reward > 0) {
+                        assert!(r.rooms[i].objects.contains(object));
+                    }
+                }
+                assert!(quest.targets.iter().all(|key| {
+                    r.rooms
+                        .iter()
+                        .flat_map(|r| &r.objects)
+                        .filter_map(|o| o.state.as_ref())
+                        .any(|s| s.key == *key)
+                }));
+                compared.insert((free.family, r.groups.is_empty()));
             }
-            let mut g = home.clone();
-            g.apply(&book, Command::Depart(entry.id)).unwrap();
-            let r = run(&g);
-            let coords: Vec<_> = r.rooms.iter().map(|q| q.at).collect();
-            let mut free = entry.spec.clone();
-            free.source = None;
-            free.incident.clear();
-            free.setting.clear();
-            free.bounty = 0;
-            free.targets.clear();
-            free.goal = Goal::Explore;
-            let plain = construct(&book, &free, &coords).unwrap();
-            if !plain.iter().any(|r| {
-                r.enemy
-                    .as_deref()
-                    .is_some_and(|e| Some(e) != free.boss(&book))
-            }) {
-                continue;
-            }
-            assert_eq!(
-                r.paths,
-                connections(&plain, free.definition(&book)).unwrap()
-            );
-            for (i, plan) in plain.iter().enumerate() {
-                assert_eq!(plan.enemy.as_deref(), r.enemy(i));
-                assert_eq!(plan.archetype, r.rooms[i].archetype);
-                assert_eq!(plan.gold, r.rooms[i].gold);
-                assert_eq!(plan.tonic, r.rooms[i].tonic);
-            }
-            assert!(
-                r.rooms
-                    .iter()
-                    .flat_map(|r| &r.objects)
-                    .filter_map(|o| o.state.as_ref())
-                    .any(|s| entry.spec.targets.contains(&s.key))
-            );
-            compared.insert(free.family);
+        }
+        assert_eq!(
+            compared.len(),
+            book.families.len() * 2,
+            "level {level}: {compared:?}"
+        );
+    }
+}
+
+#[test]
+fn destination_previews_are_stable_across_reconnect_and_family_order() {
+    let (mut book, mut hero) = setup();
+    for level in [1, 10, 20] {
+        hero.level = level;
+        let game = Game::new(hero.clone(), 42, &book);
+        let expected = game.destinations(&book);
+        let resumed: Game = serde_json::from_slice(&serde_json::to_vec(&game).unwrap()).unwrap();
+        assert_eq!(resumed.destinations(&book), expected);
+        book.families.reverse();
+        for site in resumed.destinations(&book) {
+            let prior = expected
+                .iter()
+                .find(|p| p.spec.family == site.spec.family)
+                .unwrap();
+            assert_eq!(site.spec, prior.spec);
+            assert_eq!(site.spec.level, level);
         }
     }
-    assert_eq!(compared.len(), book.families.len());
+}
+
+#[test]
+fn returning_to_a_suspended_patrol_can_win_before_the_next_decision() {
+    let (book, hero) = setup();
+    for seed in 0..512 {
+        let mut g = Game::new(hero.clone(), seed, &book);
+        g.apply(&book, Command::Depart(2)).unwrap();
+        let r = run(&g);
+        let Some(dir) = r
+            .passages(0)
+            .into_iter()
+            .find(|p| {
+                p.barrier == Barrier::Open
+                    && r.groups.iter().any(|group| {
+                        group.attitude == Attitude::Hostile
+                            && r.rooms[group.location].at == r.rooms[0].at.step(p.dir)
+                            && group.members.iter().any(|f| f.kind != group.lead)
+                    })
+            })
+            .map(|p| p.dir)
+        else {
+            continue;
+        };
+        let admitted = r.clone();
+        g.apply(&book, Command::Walk(dir)).unwrap();
+        let Some(battle) = run(&g).encounter.as_ref() else {
+            continue;
+        };
+        assert!(run(&g).matches_checkpoint(&admitted));
+        let mut damaged = run(&g).clone();
+        damaged.encounter.as_mut().unwrap().foes.pop();
+        assert!(!damaged.matches_checkpoint(&admitted));
+        if g.hero.hp == 0 {
+            continue;
+        }
+        let retreat = Command::Decide(Decision {
+            encounter: battle.room,
+            skill: Skill::Flee,
+            targets: [0; 2],
+        });
+        let index = run(&g).engaged.unwrap();
+        let escaped = g.apply(&book, retreat).unwrap();
+        if !matches!(escaped[0], Event::Combat(Some(BattleResult::Escaped), _)) {
+            continue;
+        }
+        // Isolate the end of an interrupted round. The lead has fallen, and
+        // only an escort remains to act against a protected returning hero.
+        let Context::Dungeon(r) = &mut g.context else {
+            panic!()
+        };
+        let group = &mut r.groups[index];
+        let lead = group.lead.clone();
+        let battle = group.suspended.as_mut().unwrap();
+        for foe in &mut battle.foes {
+            foe.hp = 0;
+        }
+        let escort = battle.foes.iter_mut().find(|f| f.kind != lead).unwrap();
+        escort.hp = 1;
+        escort.intent = Intent::Attack;
+        escort.target = 0;
+        battle.pending = [escort.id].into();
+        battle.effects.0 = vec![(Condition::Counter, 2), (Condition::Ward, 20)];
+        let survivor = escort.kind.clone();
+        assert!(r.matches_checkpoint(&admitted));
+        let mut damaged = r.clone();
+        damaged.groups[index].suspended.as_mut().unwrap().foes[0].maximum += 1;
+        assert!(!damaged.matches_checkpoint(&admitted));
+        assert_eq!(r.survivor(index), Some(survivor.as_str()));
+        assert_eq!(r.enemy(r.groups[index].location), Some(survivor.as_str()));
+        g.hero.ac = 1;
+        let before = run(&g).earned;
+        let mut restored: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
+        assert!(restored.valid_world(&book));
+        let events = g.apply(&book, Command::Walk(dir)).unwrap();
+        assert_eq!(events, restored.apply(&book, Command::Walk(dir)).unwrap());
+        assert_eq!(g, restored);
+        if !matches!(events[0], Event::Victory(_)) {
+            continue;
+        }
+        assert!(
+            events
+                .iter()
+                .any(|e| matches!(e, Event::Arrived { revisit: true, .. }))
+        );
+        let r = run(&g);
+        assert!(r.encounter.is_none() && r.engaged.is_none());
+        assert_eq!(r.groups[index].lead, lead);
+        assert_eq!(r.groups[index].resolution, GroupResolution::Victory);
+        assert_eq!(r.battles, 1);
+        let xp = before + u32::from(book.progression.encounter);
+        assert_eq!(r.earned, xp);
+        assert!(
+            g.inventory
+                .stacks
+                .iter()
+                .any(|s| s.room == Some(r.position))
+        );
+        assert!(g.valid_world(&book));
+        let inventory = g.inventory.clone();
+        g.apply(&book, Command::Wait).unwrap();
+        assert_eq!(run(&g).earned, xp);
+        assert_eq!(g.inventory, inventory);
+        return;
+    }
+    panic!("expected a resumed escort attack to trigger a decisive counter");
 }

@@ -70,6 +70,29 @@ impl Background {
     }
 }
 impl Guide {
+    /// Standard field actions name an RPG skill. The creation catalogue sets
+    /// its attribute, just as for an authored technique or entity check.
+    pub fn field_skill(&self, verb: Verb) -> Option<(&'static str, usize)> {
+        use Verb::*;
+        let skill = match verb {
+            Investigate => "investigation",
+            Search => "perception",
+            Pick | Disarm => "sleight_of_hand",
+            Force | Move => "athletics",
+            Pray => "religion",
+            _ => return None,
+        };
+        Some((skill, *self.attributes.get(skill)?))
+    }
+
+    /// Passive perception bonus before the base score of ten.
+    pub fn perception(&self, hero: &Hero) -> Result<i16, Error> {
+        let (skill, index) = self
+            .field_skill(Verb::Search)
+            .ok_or(Error::InvalidDefinition)?;
+        Ok(hero.check_bonus(skill, hero.attributes[index]))
+    }
+
     pub fn opening(&self, h: &Hero) -> Option<[String; 3]> {
         let get = |kind: &str, key: &str| self.openings.get(&format!("{kind}/{key}")).cloned();
         Some([
@@ -164,6 +187,17 @@ impl Guide {
             !s.is_empty() && s.len() <= n && s.trim() == s && !s.chars().any(char::is_control)
         };
         settings.validate()?;
+        for verb in [
+            Verb::Investigate,
+            Verb::Search,
+            Verb::Pick,
+            Verb::Force,
+            Verb::Pray,
+        ] {
+            if self.field_skill(verb).is_none() {
+                return Err(format!("missing skill for {verb:?}"));
+            }
+        }
         for (i, c) in self.conditions.iter().enumerate() {
             if c.id == 0
                 || !valid(&c.name, 20)

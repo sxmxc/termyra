@@ -52,6 +52,6 @@ On a fresh visit the same kind of dungeon can have different branches, patrols, 
 
 Forcing a required obstruction or hazard can finish the task but risks injury and forfeits the bonus gold and gear prize. A cooperative solution can lead to a referral in the same dungeon family. Check the room for loot before leaving. The employer pays on extraction.
 
-Completing a quest or returning with a victory or credited discovery refreshes the board. Simply abandoning a trip won’t produce new offers. Resting at the inn or reconnecting leaves your offers alone. To pause a trip, release control and resume with the same character. To end one, compare [returning and abandoning](/termyra/playing/exploration/#journal-and-withdrawal).
+Completing a quest or returning with a victory or [new discovery credit](/termyra/playing/rules/#what-earns-experience) refreshes the board, recruits and merchant stock. Simply abandoning a trip won’t produce new offers. Resting at the inn or reconnecting leaves your offers alone. To pause a trip, release control and resume with the same character. To end one, compare [returning and abandoning](/termyra/playing/exploration/#journal-and-withdrawal).
 
 For help choosing a job, see [difficulty and progression](/termyra/playing/rules/). For the construction rules, see [the author’s guide to procedural adventures](/termyra/authoring/dungeon-master/), which discusses hidden details.

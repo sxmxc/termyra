@@ -103,21 +103,29 @@ pub struct Book {
     pub enemies: Vec<Enemy>,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Offer {
+#[serde(deny_unknown_fields)]
+pub struct QuestTerms {
     #[serde(rename = "employer", default, skip_serializing_if = "Option::is_none")]
     pub source: Option<u32>,
-    pub level: u8,
     pub incident: String,
     pub setting: String,
     pub goal: Goal,
     pub targets: Vec<String>,
     pub followup: bool,
+    pub bounty: u16,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Offer {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quest: Option<QuestTerms>,
+    pub level: u8,
     pub family: String,
     pub name: String,
     pub seed: u64,
     pub size: u8,
     pub threat: u8,
-    pub bounty: u16,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Expedition {
@@ -265,6 +273,8 @@ pub enum Event {
         gold: u32,
         xp: u32,
         completed: bool,
+        #[serde(default)]
+        explored: bool,
     },
     Downed,
     Saved {
@@ -329,7 +339,7 @@ pub struct TreatmentOutcome {
     pub cure: bool,
 }
 impl Game {
-    pub const SAVE_VERSION: u32 = 15;
+    pub const SAVE_VERSION: u32 = 16;
     pub fn acting_companion(&self) -> Option<&Member> {
         let Context::Dungeon(r) = &self.context else {
             return None;
@@ -456,6 +466,10 @@ impl Game {
             return Err(Error::InvalidDefinition);
         }
         let mut candidate = self.clone();
+        // Keep the last turn visible on reconnect, until a command is accepted.
+        if let Context::Dungeon(run) = &mut candidate.context {
+            run.activity.clear();
+        }
         // A direct gameplay request also skips the introduction on acceptance.
         candidate.story.opening = false;
         if !matches!(command, Command::Company(CompanyAction::Advance(..))) {
@@ -476,16 +490,18 @@ impl Game {
         {
             let reply = matches!(command, Command::Reply(_));
             let event = candidate.speak(book, command)?;
+            let mut events = vec![];
             if reply
                 && (candidate.story.decisions != self.story.decisions
                     || candidate.story.quests != self.story.quests
                     || candidate.story.attempts != self.story.attempts
                     || candidate.story.claims != self.story.claims)
             {
-                candidate.field_response(self, book, &Command::Wait, &event)?;
+                candidate.field_response(self, book, &Command::Wait, &event, &mut events)?;
             }
+            events.push(event);
             *self = candidate;
-            return Ok(vec![event]);
+            return Ok(events);
         }
         let mut events = vec![];
         if matches!(command, Command::Take)
@@ -564,8 +580,10 @@ impl Game {
         {
             r.used = r.used.checked_add(1).ok_or(Error::Limit)?;
         }
-        candidate.after_inventory(self, book, command.clone())?;
-        candidate.field_response(self, book, &command, &event)?;
+        if !matches!(event, Event::Victory(_)) {
+            candidate.after_inventory(self, book, &command)?;
+        }
+        candidate.field_response(self, book, &command, &event, &mut events)?;
         // Observe only opponents shown in an encounter. The expedition still owns
         // combat previews, so memories cannot change later attack calculations.
         for state in [&self.context, &candidate.context] {
@@ -616,6 +634,57 @@ impl Game {
         *self = candidate;
         Ok(events)
     }
+    /// Finish an already decided battle at a validated save upgrade boundary.
+    /// Earlier saves could retain the encounter after a decisive counter on
+    /// re-entry. No further action, attack roll or simulated time is due.
+    pub fn resolve_pending_victory(&mut self, book: &Book) -> Result<Option<Event>, Error> {
+        let Context::Dungeon(run) = &self.context else {
+            return Ok(None);
+        };
+        let Some(battle) = &run.encounter else {
+            return Ok(None);
+        };
+        if battle.wiped() || battle.living().next().is_some() {
+            return Ok(None);
+        }
+        if !self.valid_world(book) || battle.foes.is_empty() {
+            return Err(Error::InvalidDefinition);
+        }
+        let mut candidate = self.clone();
+        let Context::Dungeon(run) = &mut candidate.context else {
+            return Err(Error::InvalidDefinition);
+        };
+        let victory = run.encounter.take().ok_or(Error::InvalidDefinition)?;
+        let event = candidate.victory(book, victory)?;
+        *self = candidate;
+        Ok(Some(event))
+    }
+
+    fn victory(&mut self, book: &Book, battle: Box<Encounter>) -> Result<Event, Error> {
+        let Context::Dungeon(run) = &mut self.context else {
+            return Err(Error::Unavailable);
+        };
+        recovery::rally(&mut self.hero, self.company.as_mut(), book, false)?;
+        let index = run.engaged.take().ok_or(Error::InvalidDefinition)?;
+        let group = &mut run.groups[index];
+        group.resolution = GroupResolution::Victory;
+        run.battles = run.battles.checked_add(1).ok_or(Error::Limit)?;
+        if let Some(key) = run
+            .spec
+            .adventure(book)
+            .and_then(|a| a.rooms.iter().find(|c| c.at == run.rooms[group.home].at))
+            .and_then(|c| c.victory.as_ref())
+        {
+            self.story.decisions.insert(key.clone());
+        }
+        run.earned = run
+            .earned
+            .checked_add(u32::from(book.progression.encounter))
+            .ok_or(Error::Limit)?;
+        self.place_treasure(book, Some(Find::Victory(index)))?;
+        Ok(Event::Victory(battle))
+    }
+
     fn resolve(
         &mut self,
         book: &Book,
@@ -760,7 +829,12 @@ impl Game {
                 if let Destination::Generated(s) = &mut spec
                     && !s.has_quest()
                 {
-                    s.seed = self.opportunities.fork().seed()
+                    // Direct visits already previewed the next draw. A saved
+                    // board entry without a job instead needs a fresh seed.
+                    let seed = self.opportunities.fork().seed();
+                    if id < self.board.next {
+                        s.seed = seed;
+                    }
                 }
                 let mut rooms = match spec.generated() {
                     Some(s) if s.has_quest() && subsequent_visit => {
@@ -819,11 +893,10 @@ impl Game {
                     company_percent: Director::new(book)
                         .company_percent(self.hero.level, self.company.as_ref()),
                     luck_used: false,
-                    alternative: if spec.generated().is_none_or(|c| c.followup) {
-                        None
-                    } else {
-                        spec.definition(book).and_then(|f| f.alternative)
-                    },
+                    alternative: spec
+                        .generated()
+                        .filter(|s| s.quest.as_ref().is_some_and(|q| q.goal == Goal::Explore))
+                        .and_then(|s| s.definition(book)?.alternative),
                     battles: 0,
                     used: 0,
                     trail: vec![0],
@@ -875,7 +948,6 @@ impl Game {
             }
             (Context::Dungeon(run), Command::Decide(d)) => {
                 let mut b = run.encounter.take().ok_or(Error::Unavailable)?;
-                let first = b.log.len();
                 let previous = std::mem::take(&mut b.log);
                 let mut result = if d.targets[1] == 1 && b.is_ally(d.targets[0]) {
                     b.assist(
@@ -928,44 +1000,18 @@ impl Game {
                         None
                     };
                 }
-                if matches!(result, Some(BattleResult::Escaped | BattleResult::Victory)) {
-                    recovery::rally(
-                        &mut self.hero,
-                        self.company.as_mut(),
-                        book,
-                        result == Some(BattleResult::Escaped),
-                    )?;
-                }
                 if result == Some(BattleResult::Victory) {
-                    let group =
-                        &mut run.groups[run.engaged.take().ok_or(Error::InvalidDefinition)?];
-                    group.resolution = GroupResolution::Victory;
-                    run.battles = run.battles.checked_add(1).ok_or(Error::Limit)?;
-                    if let Some(key) = run
-                        .spec
-                        .adventure(book)
-                        .and_then(|a| a.rooms.iter().find(|c| c.at == run.rooms[group.home].at))
-                        .and_then(|c| c.victory.as_ref())
-                    {
-                        self.story.decisions.insert(key.clone());
-                    }
-                    run.earned = run
-                        .earned
-                        .checked_add(u32::from(book.progression.encounter))
-                        .ok_or(Error::Limit)?;
-                    // Only the finishing decision belongs in this event.
-                    return Ok((Event::Victory(b), 6));
+                    return Ok((self.victory(book, b)?, 6));
                 }
                 let event = Event::Combat(result, b.log.iter().copied().collect());
-                let skip = (first + b.log.len()).saturating_sub(48);
-                b.log = previous.into_iter().chain(b.log).skip(skip).collect();
-                b.prune_names();
+                b.restore_log(previous);
                 let elapsed = if b.quick_spent && result.is_none() {
                     0
                 } else {
                     6
                 };
                 if result == Some(BattleResult::Escaped) {
+                    recovery::rally(&mut self.hero, self.company.as_mut(), book, true)?;
                     if !run.neighbors(run.position).contains(&b.exit) || !run.rooms[b.exit].visited
                     {
                         return Err(Error::Unavailable);
@@ -1050,16 +1096,21 @@ impl Game {
                 let room = &mut run.rooms[position];
                 let revisit = room.visited;
                 if !room.visited {
-                    let scout = std::iter::once(&self.hero)
+                    let mut perception = None;
+                    for scout in std::iter::once(&self.hero)
                         .chain(
                             self.company
                                 .iter()
                                 .flat_map(|t| t.active().map(|m| &m.hero)),
                         )
                         .filter(|h| h.hp > 0)
-                        .max_by_key(|h| h.check_bonus("perception", h.attributes[4]))
-                        .ok_or(Error::Unavailable)?;
-                    room.observe(scout, run.spec.definition(book));
+                    {
+                        perception = perception.max(Some(book.guide.perception(scout)?));
+                    }
+                    room.observe(
+                        perception.ok_or(Error::Unavailable)?,
+                        run.spec.definition(book),
+                    );
                 }
                 room.visited = true;
                 if let Some(a) = run.spec.adventure(book)
@@ -1146,11 +1197,19 @@ impl Game {
                 } else {
                     run.interact(book, lead, slot, verb, &help, &origin)?
                 };
-                if (outcome.discovery
-                    || outcome.check.as_ref().is_some_and(|(_, _, roll)| {
-                        matches!(roll.degree(false), Degree::Success | Degree::Exceptional)
-                    }))
+                // Field work already records a permanent decision. Only fixed
+                // objects need a separate cross-visit discovery receipt.
+                if outcome.earns_credit()
                     && !run.credited.contains(&(run.position, slot))
+                    && match (
+                        &run.spec,
+                        run.rooms[run.position].objects.get(usize::from(slot)),
+                    ) {
+                        (Destination::Authored { id, .. }, Some(object)) => {
+                            self.story.credits.insert((*id, object.id.clone()))
+                        }
+                        _ => true,
+                    }
                 {
                     run.credited.push((run.position, slot));
                     run.earned = run

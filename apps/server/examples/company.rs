@@ -268,7 +268,7 @@ fn main() {
     let engine::adventure::Destination::Generated(offer) = &mut r.spec else {
         unreachable!()
     };
-    offer.goal = Goal::Explore;
+    offer.quest.as_mut().unwrap().goal = Goal::Explore;
     let boss = r.spec.boss(&b).unwrap().to_string();
     r.place_group(&b, r.rooms.iter().position(|v| v.at == at).unwrap(), &boss)
         .unwrap();
@@ -418,7 +418,7 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
         g.initialize_company(b, founder()).unwrap();
         g.apply(b, Command::Depart(0)).unwrap();
         let r = run(&mut g);
-        let offer = r.spec.generated().unwrap();
+        let offer = r.spec.generated().unwrap().quest.as_ref().unwrap();
         let Some((i, n, state)) =
             r.rooms
                 .iter()

@@ -3,7 +3,7 @@
 fn write_v14_upgrade_case() {
     let (book, hero) = setup();
     let mut snapshots = vec![];
-    for n in 1_u64..=8 {
+    for n in 1_u64..=9 {
         'seed: for seed in 0..512 {
             let mut game = Game::new(hero.clone(), seed, &book);
             game.initialize_company(&book, engine::CharacterId(n.try_into().unwrap()))
@@ -13,6 +13,24 @@ fn write_v14_upgrade_case() {
             match n {
                 1 => {}
                 2 => events = game.apply(&book, Command::Depart(0)).unwrap(),
+                9 => {
+                    // Give the prior generator a referral. Its far room
+                    // retains the lair description after the guardian leaves.
+                    let mut state = serde_json::to_value(&game).unwrap();
+                    state["board"]["entries"][0]["spec"]["followup"] = true.into();
+                    game = serde_json::from_value(state).unwrap();
+                    if !game.valid_world(&book) {
+                        continue;
+                    }
+                    events = game.apply(&book, Command::Depart(0)).unwrap();
+                    let run = dungeon(&game);
+                    let f = run.spec.definition(&book).unwrap();
+                    assert!(
+                        run.rooms
+                            .iter()
+                            .any(|r| r.archetype == f.lair && r.enemy.is_none())
+                    );
+                }
                 3 | 4 => {
                     game.apply(&book, Command::Depart(0)).unwrap();
                     enter_guard(&mut game, &book);
@@ -109,7 +127,7 @@ fn write_v14_upgrade_case() {
             break;
         }
     }
-    assert_eq!(snapshots.len(), 8);
+    assert_eq!(snapshots.len(), 9);
     std::fs::write(
         "v14.json",
         serde_json::to_vec(&serde_json::json!([book, snapshots])).unwrap(),
