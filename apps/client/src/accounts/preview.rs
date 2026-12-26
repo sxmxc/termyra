@@ -1689,7 +1689,7 @@ mod tests {
         for (width, height) in [(80, 24), (112, 30), (35, 38)] {
             let view = render(&fixture("explore-map"), width, height);
             assert!(view.contains("DUNGEON MAP") && view.contains("Secret"));
-            assert!(view.contains("Boss"), "{view}");
+            assert!(view.contains("Elite"), "{view}");
             assert!(!view.contains("Rusted chest") && !view.contains("DUNGEON MASTER"));
         }
     }
@@ -2182,6 +2182,7 @@ mod exploration_tests {
         }
         for (line, n, v) in [
             ("talk to the porter", 1, Verb::Talk),
+            ("speak to the porter", 1, Verb::Talk),
             ("show the deed to the Millers", 3, Verb::Present),
         ] {
             assert!(
@@ -2397,6 +2398,135 @@ mod exploration_tests {
             Some(CharacterCommand::Bag { .. })
         ));
     }
+    #[test]
+    fn downed_shortcut_only_sends_the_offered_death_save() {
+        let mut f = fixture("exploration");
+        let p = f.play_mut().unwrap();
+        p.scene.hp = 0;
+        assert!(p.input(KeyCode::Enter).is_none());
+        assert!(p.input(KeyCode::Char('1')).is_none());
+        let PlayState::Expedition { choices, .. } = &mut p.scene.state else {
+            panic!()
+        };
+        choices.push(ChoiceView {
+            label: "Roll death save".into(),
+            action: Move::DeathSave,
+        });
+        assert!(matches!(
+            p.input(KeyCode::Enter),
+            Some(CharacterCommand::Play {
+                action: Some(Move::DeathSave),
+                ..
+            })
+        ));
+    }
+
+    #[test]
+    fn bulk_collection_never_selects_an_object() {
+        for available in [false, true] {
+            let mut f = fixture("exploration");
+            let p = f.play_mut().unwrap();
+            let PlayState::Expedition {
+                exploration,
+                choices,
+                ..
+            } = &mut p.scene.state
+            else {
+                panic!()
+            };
+            if !available {
+                choices.retain(|c| c.action != Move::Take);
+            }
+            let object = |name: &str, action| Visible {
+                name: name.into(),
+                state: format!("You see {name}."),
+                aliases: vec![],
+                actions: vec![action],
+                person: None,
+                key: None,
+                document: None,
+                detail: None,
+                unavailable: vec![],
+                read: false,
+            };
+            exploration.objects = vec![
+                object("appointment seals", Verb::Take),
+                object("call line", Verb::Disarm),
+                object("writ", Verb::Read),
+                object("altar", Verb::Consecrate),
+                object("ledger", Verb::Investigate),
+                object("counter", Verb::Search),
+            ];
+            if available {
+                exploration.objects.push(object("Iron key", Verb::Take));
+                exploration.objects.push(object("chest", Verb::Loot));
+            }
+            for line in ["TAKE   ALL", "get all"] {
+                let sent = enter(p, line);
+                if available {
+                    assert!(matches!(
+                        sent,
+                        Some(CharacterCommand::Play {
+                            action: Some(Move::Take),
+                            ..
+                        })
+                    ));
+                } else {
+                    assert!(sent.is_none());
+                    assert!(
+                        p.prompt
+                            .feedback
+                            .as_deref()
+                            .unwrap()
+                            .contains("No loose loot")
+                    );
+                }
+            }
+            for line in [
+                "take",
+                "get",
+                "disarm",
+                "pray",
+                "investigate",
+                "search",
+                "take writ",
+            ] {
+                assert!(enter(p, line).is_none(), "{line}");
+                assert!(p.prompt.feedback.is_some());
+            }
+            assert!(matches!(
+                enter(p, "study ledger"),
+                Some(CharacterCommand::Play {
+                    action: Some(Move::Interact(4, Verb::Investigate)),
+                    ..
+                })
+            ));
+            assert!(matches!(
+                enter(p, "take appointment seals"),
+                Some(CharacterCommand::Play {
+                    action: Some(Move::Interact(0, Verb::Take)),
+                    ..
+                })
+            ));
+            if available {
+                assert!(matches!(
+                    enter(p, "get key"),
+                    Some(CharacterCommand::Play {
+                        action: Some(Move::Interact(6, Verb::Take)),
+                        ..
+                    })
+                ));
+                assert!(matches!(
+                    enter(p, "loot chest"),
+                    Some(CharacterCommand::Play {
+                        action: Some(Move::Interact(7, Verb::Loot)),
+                        ..
+                    })
+                ));
+            }
+        }
+    }
+
     #[test]
     fn commands_require_exact_visible_targets() {
         use protocol::roster::CharacterCommand;

@@ -403,6 +403,36 @@ def exercise_people(page, term, restart, reconnect):
     web("1", "price of boots")
     web("Escape", "[People]")
 
+    def choose_relief():
+        # Both clients see an available Take action on the appointment seals.
+        # Neither bulk command may make the decision. Commit a different choice
+        # on the terminal and verify the saved outcome on browser re-entry.
+        nonlocal term
+        prior = sql(saved, normal=True)
+        command("take all", "No loose loot fits")
+        assert sql(saved, normal=True) == prior
+        press(page, "Escape")
+        web("Escape", "Game menu")
+        web("l", "1/5 active")
+        term = reconnect()
+        term.resize_and_wait(40, 120)
+        native(b"1", "1/5 active")
+        native(b"\r", "Keeper’s desk")
+        native(b"get all\r", "No loose loot fits")
+        assert sql(saved, normal=True) == prior
+        native(b"secure staggered relief\r", "Sen clears")
+        capture("native-relief", "Keeper’s desk · Explicit decision", True)
+        native(b"\x1b", "Game menu")
+        native(b"l", "1/5 active")
+        native(b"\x1b", "Choose a realm")
+        committed = sql(saved, normal=True)
+        assert sql("""SELECT (state#>'{story,decisions}' ? 'sen')
+                     AND NOT (state#>'{story,decisions}' ? 'local') FROM play_states""",
+                   normal=True) == "t"
+        button(page, "Neris").press("Enter")
+        screen(page, "Keeper’s desk")
+        assert sql(saved, normal=True) == committed
+
     def field(title, objective, entry, steps, slug):
         web("Escape", "[Services]")
         web("b", "ADVENTURE BOARD")
@@ -419,6 +449,7 @@ def exercise_people(page, term, restart, reconnect):
                 web("2", "gran was")
                 capture("mill", "The mill family · Sen’s desk")
                 resume()
+                choose_relief()
         settle(slug, conversation=False)
 
     field("The Bread Gardens", "Cool the shutters", "Mirror wells", [
@@ -477,8 +508,7 @@ def exercise_people(page, term, restart, reconnect):
     field("The Keeper of Vacancies", "Catch the counterweight", "Dispatch chains", [
         ("repair counterweight", "chain stops"), ("east", "Keeper’s desk"),
         ("north", "Vacant station"), ("help living shift", "gauge holds"),
-        ("south", "Keeper’s desk"), ("talk to Sen", "mill family"),
-        ("secure staggered relief", "Sen clears")], "keeper")
+        ("south", "Keeper’s desk"), ("talk to Sen", "mill family")], "keeper")
     road("The last shift", "last shift", "foundations", "brake settings", "Turnstile", [
         ("east", "Granary"), ("read board", "Nine days"),
         ("north", "Staging floor"), ("west", "Engine bed"),

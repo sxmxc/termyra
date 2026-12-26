@@ -718,12 +718,9 @@ impl Play {
             (PlayState::Expedition { choices, .. }, Main)
                 if key == KeyCode::Enter && self.scene.hp == 0 =>
             {
-                choices.first()?.action.clone()
-            }
-            (PlayState::Expedition { choices, .. }, Main) => {
-                let KeyCode::Char(c) = key else { return None };
                 choices
-                    .get(c.to_digit(10)?.checked_sub(1)? as usize)?
+                    .iter()
+                    .find(|c| c.action == Move::DeathSave)?
                     .action
                     .clone()
             }

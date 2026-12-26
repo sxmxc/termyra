@@ -60,7 +60,7 @@ impl Chart<'_> {
             Some('!') => "Trap",
             Some('$') => "Loot",
             Some('E') => "Entry",
-            Some('B') => "Boss",
+            Some('B') => "Elite",
             _ => "Visited",
         }
         .to_owned();
@@ -81,7 +81,7 @@ impl Chart<'_> {
                 self.theme.success,
             ),
             Line::styled(
-                "@ You  E Entry  o Seen  ? Fog  + Shut  : Secret  $ Loot  ! Trap  B Boss",
+                "@ You  E Entry  o Seen  ? Fog  + Shut  : Secret  $ Loot  ! Trap  B Elite",
                 self.theme.muted,
             ),
         ]

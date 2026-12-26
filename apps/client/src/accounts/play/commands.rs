@@ -120,7 +120,7 @@ pub(super) fn mentioned_target(e: &Exploration, scene: &Scene, subject: &str) ->
             .any(|o| mentioned(&o.state) || o.detail.as_deref().is_some_and(mentioned)))
     .then(|| format!("You can’t interact with {subject} separately. Tab lists targets."))
 }
-fn target(e: &Exploration, scene: &Scene, arg: &str, verb: Verb) -> Result<usize, String> {
+fn target(e: &Exploration, scene: &Scene, arg: &str) -> Result<usize, String> {
     let (name, index) = arg
         .rsplit_once(' ')
         .and_then(|(a, b)| Some((a, Some(b.parse::<usize>().ok()?))))
@@ -129,24 +129,13 @@ fn target(e: &Exploration, scene: &Scene, arg: &str, verb: Verb) -> Result<usize
         .objects
         .iter()
         .enumerate()
-        .filter(|(_, o)| {
-            if name.is_empty() {
-                o.actions.iter().any(|v| verb_name(*v) == verb_name(verb))
-            } else {
-                matches_target(o, name)
-            }
-        })
+        .filter(|(_, o)| matches_target(o, name))
         .collect();
     match (index, candidates.as_slice()) {
         (None, [(i, _)]) => Ok(*i),
         (Some(i), _) if (1..=candidates.len()).contains(&i) => Ok(candidates[i - 1].0),
         (None, items) if items.len() > 1 => Err(format!(
-            "{}? {}",
-            if name.is_empty() {
-                format!("{} what", verb_name(verb))
-            } else {
-                format!("Which {name}")
-            },
+            "Which {name}? {}",
             items
                 .iter()
                 .enumerate()
@@ -154,12 +143,8 @@ fn target(e: &Exploration, scene: &Scene, arg: &str, verb: Verb) -> Result<usize
                 .collect::<Vec<_>>()
                 .join("  ")
         )),
-        _ => Err(if name.is_empty() {
-            "No suitable target here.".into()
-        } else {
-            mentioned_target(e, scene, name)
-                .unwrap_or_else(|| format!("No matching target for {arg} here. Tab lists targets."))
-        }),
+        _ => Err(mentioned_target(e, scene, name)
+            .unwrap_or_else(|| format!("No matching target for {arg} here. Tab lists targets."))),
     }
 }
 const INFO: &[&str] = &[
@@ -245,6 +230,8 @@ fn observation(o: &Visible) -> String {
 }
 fn canonical(word: &str) -> &str {
     match word {
+        "speak" => "talk",
+        "study" => "investigate",
         "intimidate" => "threaten",
         "withdraw" => "return",
         "seal" | "contain" | "disable" => "secure",
@@ -396,6 +383,7 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
     let (typed, rest) = prefix.split_once(' ').unwrap_or((&prefix, ""));
     let stem = match (typed, rest.split_whitespace().next()) {
         ("talk", Some("to")) => "talk to",
+        ("speak", Some("to")) => "speak to",
         ("pray", Some("at")) => "pray at",
         ("look", Some("at")) => "look at",
         ("sneak", Some("past")) => "sneak past",
@@ -934,11 +922,7 @@ impl Play {
             if arg.is_empty() {
                 self.prompt.feedback = Some("Actions <target> · Tab lists visible targets.".into())
             } else {
-                self.prompt.feedback = Some(approaches(
-                    e,
-                    choices,
-                    target(e, &self.scene, arg, Verb::Examine)?,
-                ))
+                self.prompt.feedback = Some(approaches(e, choices, target(e, &self.scene, arg)?))
             }
             return Ok(None);
         }
@@ -954,12 +938,12 @@ impl Play {
             && !matches!(line, "map" | "loot" | "i" | "return" | "drink")
             && e.objects.iter().any(|o| matches_target(o, line))
         {
-            let o = &e.objects[target(e, &self.scene, line, Verb::Examine)?];
+            let o = &e.objects[target(e, &self.scene, line)?];
             self.prompt.feedback = Some(observation(o));
             return Ok(None);
         }
         if verb == "use" && environmental {
-            let o = &e.objects[target(e, &self.scene, arg, Verb::Examine)?];
+            let o = &e.objects[target(e, &self.scene, arg)?];
             self.prompt.feedback = Some(observation(o));
             return Ok(None);
         }
@@ -1044,16 +1028,6 @@ impl Play {
             "wait" => Some(Move::Wait),
             "drink" | "drink tonic" => Some(Move::Drink),
             "take gold" | "get gold" => Some(Move::TakeGold),
-            "take all" | "get all" if !choices.iter().any(|c| c.action == Move::Take) => {
-                if let Some(i) = e
-                    .objects
-                    .iter()
-                    .position(|o| o.actions.contains(&Verb::Take))
-                {
-                    return Ok(Some(Move::Interact(i as u8, Verb::Take)));
-                }
-                Some(Move::Take)
-            }
             "take all" | "get all" => Some(Move::Take),
             "return" | "extract" | "withdraw" => Some(Move::Extract),
             "parley" => Some(Move::Parley),
@@ -1089,7 +1063,7 @@ impl Play {
                     Move::Extract => "Go back to the entrance (E) to return with your finds.",
                     Move::Parley => "Parley is unavailable here. Check actions and objective.",
                     Move::Take => {
-                        "Nothing accessible fits. Check loot, pack space and closed containers."
+                        "No loose loot fits. Check pack space or name an object to interact with it."
                     }
                     _ => "Unavailable here. Check exits and supplies.",
                 })?;
@@ -1118,8 +1092,7 @@ impl Play {
             "free" | "release" | "rescue" => Verb::Free,
             "present" | "show" => {
                 if let Some((support, recipient)) = arg.split_once(" to ") {
-                    support_slot =
-                        Some(target(e, &self.scene, noun_phrase(support), Verb::Examine)?);
+                    support_slot = Some(target(e, &self.scene, noun_phrase(support))?);
                     arg = recipient;
                 }
                 Verb::Present
@@ -1166,16 +1139,11 @@ impl Play {
                 ));
             }
         };
-        if arg.is_empty()
-            && (key.is_some()
-                || !matches!(
-                    verb,
-                    "search" | "investigate" | "disarm" | "pray" | "take" | "get"
-                ))
-        {
+        // A single visible target can still commit a permanent story choice.
+        if arg.is_empty() {
             return Err(format!("{} what? Use Tab for targets.", verb_name(v)));
         }
-        let i = target(e, &self.scene, noun_phrase(arg), v)?;
+        let i = target(e, &self.scene, noun_phrase(arg))?;
         let o = &e.objects[i];
         if let Some(id) = o.person {
             let index = self
@@ -1272,7 +1240,9 @@ fn help(arg: &str) -> &'static str {
             "Unlock <target> with <key>, use <key> on <target>, or pick <lock>."
         }
         "actions" => "Actions <target> lists available approaches, risks and requirements.",
-        "search" => "Search for hidden features with Perception. Each approach gets one attempt.",
+        "search" => {
+            "Search <target> for hidden features with Perception. Each approach gets one attempt."
+        }
         "investigate" => "Investigate <target> to study evidence or mechanisms. A check may fail.",
         "turn" => "Turn <object> to operate it.",
         "sound" => "Sound <object> to make a noise. Nearby creatures may come looking.",
@@ -1282,7 +1252,7 @@ fn help(arg: &str) -> &'static str {
             "Open chest, loot chest or close chest. Use open chest 2 if needed."
         }
         "take" | "get" => {
-            "Take all collects loose items and safe open containers. Loot chest takes only its contents."
+            "Take all collects loose loot and contents of safe open containers. Name other objects explicitly."
         }
         "go" | "exits" | "map" => {
             "Type north, south, east or west. + locked, ? unexplored, : secret. Type map for more."
@@ -1290,7 +1260,7 @@ fn help(arg: &str) -> &'static str {
         "x" | "look" | "examine" | "inspect" => {
             "Examine a visible object for clues. Repeat to review what you know."
         }
-        "read" => "Read a journal or inscription to uncover what it hides.",
+        "read" => "Read <target> to see its text.",
         "disarm" => "Disarm <target> attempts to make it safe. A failed trap check can trigger it.",
         "pull" | "push" => "Pull lever to operate a mechanism.",
         "move" => "Move <obstacle> to try to clear it.",
@@ -1321,7 +1291,7 @@ fn help(arg: &str) -> &'static str {
             "Force <target> risks traps or injury. Check the consequences before forcing a site."
         }
         _ => {
-            "N S E W · look · examine <object> · search · map · take all · drink · i · score · effects · objective · return · / for chat. Tab completes commands."
+            "N S E W · look · examine <object> · search <object> · map · take all · drink · i · score · effects · objective · return · / for chat. Tab completes commands."
         }
     }
 }
