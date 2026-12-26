@@ -89,6 +89,10 @@ fn matches_target(o: &Visible, t: &str) -> bool {
 /// An inhabitant may be a combat target without being a room object. Prose
 /// alone never grants an action or establishes that something is still here.
 pub(super) fn mentioned_target(e: &Exploration, scene: &Scene, subject: &str) -> Option<String> {
+    let subject = noun_phrase(subject);
+    if subject.is_empty() {
+        return None;
+    }
     if let Some((_, name)) = e
         .engage
         .iter()
@@ -99,9 +103,14 @@ pub(super) fn mentioned_target(e: &Exploration, scene: &Scene, subject: &str) ->
         ));
     }
     let mentioned = |text: &str| {
-        text.split(|c: char| !c.is_alphanumeric()).any(|word| {
-            word.eq_ignore_ascii_case(subject)
-                || word.trim_end_matches('s').eq_ignore_ascii_case(subject)
+        let text = text.to_ascii_lowercase();
+        text.match_indices(subject).any(|(start, phrase)| {
+            let after = &text[start + phrase.len()..];
+            !text[..start].ends_with(char::is_alphanumeric)
+                && !after
+                    .strip_prefix('s')
+                    .unwrap_or(after)
+                    .starts_with(char::is_alphanumeric)
         })
     };
     (mentioned(&scene.description)

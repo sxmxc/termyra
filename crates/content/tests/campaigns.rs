@@ -576,6 +576,7 @@ fn fan_walk_search_and_both_realms_use_regular_combat() {
     let (actor, grants) = data.resolve(&build).unwrap();
     let mut hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
     hero.origin = b.guide.background(&build);
+    let mut saw_light_only = false;
     let mut rescued = false;
     let mut died = false;
     for seed in 0..64 {
@@ -585,7 +586,12 @@ fn fan_walk_search_and_both_realms_use_regular_combat() {
             &grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>(),
         )
         .unwrap();
-        opening(&mut g, &b);
+        if saw_light_only {
+            opening(&mut g, &b);
+        } else {
+            play(&mut g, &b, &[Talk(10), Leave, Talk(11)]);
+            supper(&mut g, &b);
+        }
         play(
             &mut g,
             &b,
@@ -624,13 +630,21 @@ fn fan_walk_search_and_both_realms_use_regular_combat() {
                 break;
             }
             let Some(fight) = &r.encounter else {
+                play(&mut g, &b, &[Walk(South), Walk(East), Talk(12)]);
+                if !saw_light_only {
+                    reject(&mut g, &b, Reply("signal".into()));
+                    play(&mut g, &b, &[Reply("eldest".into())]);
+                    says(&g, &b, "Without an answer");
+                    play(&mut g, &b, &[Leave, Talk(12)]);
+                    says(&g, &b, "till morning");
+                    reject(&mut g, &b, Reply("fitters".into()));
+                    saw_light_only = true;
+                    break;
+                }
                 play(
                     &mut g,
                     &b,
                     &[
-                        Walk(South),
-                        Walk(East),
-                        Talk(12),
                         Reply("signal".into()),
                         Reply("fitters".into()),
                         Leave,

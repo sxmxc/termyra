@@ -1,8 +1,13 @@
 with: sella
 start:
   - settled
+  - again
   - ward
 nodes:
+  again:
+    when: met_12
+    say: ''
+    next: beds
   ward:
     speaker: action
     say: Sella hooks a stool with her foot and pushes it towards you. She keeps two fingers on a sleeping woman’s wrist.
@@ -82,7 +87,7 @@ nodes:
       - If anyone came down with you, catch them at the split pipe, west of here. Find out what they’re willing to do first.
       - when: outcome_11_4
         replaces: true
-        text: We’re on our own till Elian gets her linen. If you’ve seen anything from the fan walk, tell me. Otherwise it’s the neighbours I’ll have to ask.
+        text: We’re on our own till Elian gets her linen. The neighbours could spare a little water each. That would free my fitters for the fan.
       - when: decided_driver_engaged
         replaces: true
         text: The driver can bring us water on the lift. His clerk wants the names of everyone who rides it. I know whose door they’ll knock on first.
@@ -110,7 +115,15 @@ nodes:
       - speaker: action
         say: A man in the next bed starts to sit up. Sella shakes her head. He lies back down.
       - speaker: sella
-        say: I need something to show the fitters. A light across the break, an answer on the pipe. I can’t send them past the fan to look for my boy on a mother’s bad feeling.
+        say: I’d need a light across the break and an answer on the pipe. I can’t send them past the fan to look for my boy on a mother’s bad feeling.
+      - speaker: player
+        say:
+          - when: discovered_106 and not (discovered_107)
+            text: There’s a lamp burning across the break. I don’t know the signal.
+      - speaker: sella
+        say:
+          - when: discovered_106 and not (discovered_107)
+            text: A lamp will burn for hours on its own. Without an answer I’ll have to leave the search to the next party. We can still get the fan turning.
     options:
       - id: ward
         say: Back to the ward.

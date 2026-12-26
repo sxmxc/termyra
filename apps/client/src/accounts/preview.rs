@@ -2214,6 +2214,8 @@ mod exploration_tests {
         for (command, expected) in [
             ("actions man", "separately"),
             ("talk to the man", "separately"),
+            ("actions the broken wheel", "separately"),
+            ("actions broken whee", "No matching"),
             ("actions rock rat", "attack"),
             ("calm rat", "attack"),
             ("actions ghost", "No matching"),
