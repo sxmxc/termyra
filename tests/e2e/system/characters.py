@@ -407,7 +407,7 @@ def native_custom(term, character, capture):
     capture(term, "saved", "1/5 active", "Character saved.")
 
 
-def generated_spec(request="mine_approach", *, sites=("signal",), followup=False, bounty=10, **changes):
+def generated_spec(request, *, sites, inhabitants=(), followup=False, bounty=10, **changes):
     # Pin the reward from production content. Draw placements, checks, equipment
     # and occupants through the realm's ordinary generation and simulation.
     row, = (r for p in Path("content/play/requests").glob("*.json")
@@ -415,17 +415,18 @@ def generated_spec(request="mine_approach", *, sites=("signal",), followup=False
     quest = {k: row[k] for k in ("id", "request", "task", "ending", "skill")}
     quest.update(all=row.get("all", []), any=row.get("any", []), followup=followup, bounty=bounty)
     spec = dict(level=1, family="mine", name="Cinderdeep", sites=sites, quest=quest,
-                seed=12710348155395669505, size=12, threat=0, mobile=True, featured="borer")
+                size=12, threat=0, inhabitants=inhabitants)
     spec.update(changes)
     return json.dumps(spec).replace("'", "''")
 
 
-def mine_offer(character, slot, **changes):
+def mine_offer(character, slot):
     # A reproducible quest on the disposable realm. Its rooms, inhabitants,
     # loot and checks use the production generator.
     from .private import sql
     assert re.fullmatch("[A-Za-z]+", character) and slot in (0, 1)
-    spec = generated_spec(**changes)
+    spec = generated_spec("mine_approach", sites=["signal"],
+                          inhabitants=["borer", "clicker"], seed=177348, size=13)
     assert sql(f"""UPDATE play_states s SET state=jsonb_set(state,'{{board,entries,{slot},spec}}','{spec}'::jsonb)
       FROM characters c WHERE s.character_id=c.id AND s.realm=c.realm AND s.owner=c.owner
       AND c.creation->'draft'->>'name'='{character}' AND s.revision=1 RETURNING 1""", normal=True) == "1"
@@ -451,7 +452,7 @@ def expedition(page, term, character, capture, output):
     if "DUNGEON MASTER" in page.locator("pre").text_content():
         press(page,"x")
     visible(page, "The Tin Bell")
-    mine_offer(character,0,seed=144156)
+    mine_offer(character, 0)
     press(page, "Escape")
     press(page, "l")
     button(page, character).press("Enter")
@@ -518,14 +519,16 @@ def expedition(page, term, character, capture, output):
     expect(page.get_by_label("Command", exact=True)).to_be_focused()
     # Equipment now comes from caches and victories. Walking into a room
     # gives no free equipment. This seed has a trapped pay chest by the entry.
-    first = "East"
+    first = "West"
     visible(page, first + "?")
     command("go " + first)
     visible(page, "Pay chest")
     command("examine pay chest")
     visible(page, "strip of lead")
+    command("actions trigger")
+    visible(page, "Failure can spring the trap")
     command("open pay chest")
-    visible(page, "under the lid")
+    visible(page, "Trap sprung")
     command("search belongings")
     visible(page, "Pit Helmet")
     button(page,"Command").first.click()
@@ -785,7 +788,7 @@ def focused(stack, journey, restart):
         # A generated Dire rescue with independent side approaches on either
         # side of the entrance. The rolls and consequences are real.
         issue(generated_spec("ransom", seed=2733, sites=["escort", "goods", "signal"],
-                             family="crypt", featured="widow", mobile=False,
+                             family="crypt",
                              name="Blackstone Ossuary", level=20, threat=4, size=12,
                              bounty=56), 13064056694810540113)
         def state():
@@ -838,7 +841,7 @@ def focused(stack, journey, restart):
         command("south")
         dm("porter")
         command("talk porter")
-        dm("trust you")
+        dm("Who sent you?")
         command("persuade porter")
         dm("countersign")
         command("actions porter")
@@ -852,7 +855,7 @@ def focused(stack, journey, restart):
         dm("Back at")
         time.sleep(1.05)
         command("north")
-        dm("alarm wire")
+        dm("A taut wire runs to a row of bells")
         command("seal alarm wire")
         dm("pulls taut")
         before=state()
@@ -889,7 +892,7 @@ def focused(stack, journey, restart):
         visible(page,"Game menu")
         press(page,"l")
         visible(page,"1/5 active")
-        issue(generated_spec("scales", seed=498, mobile=False, size=9,
+        issue(generated_spec("scales", seed=498, size=9,
                              sites=["filings", "audit", "filings_account", "signal"]),
               18306461156973728867)
         press(page,"Enter")
@@ -940,7 +943,7 @@ def focused(stack, journey, restart):
         press(page,"b")
         visible(page,"ADVENTURE BOARD")
         press(page,"q")
-        visible(page,"Speak to the weighmaster")
+        visible(page,"weighmaster or mint assayer")
         press(page,"Enter")
         visible(page,"PREPARE EXPEDITION")
         press(page,"d")
@@ -955,11 +958,9 @@ def focused(stack, journey, restart):
         visible(page,"clerk")
         time.sleep(1.05)
         command("talk to clerk")
-        dm("weighed a full bag")
+        dm("The pans balance empty")
         command("east")
         dm("Fine brass filings")
-        command("actions trigger")
-        dm("Failure can spring the trap")
         command("actions filings")
         dm("brass filings · investigate")
         command("investigate filings")
@@ -968,9 +969,9 @@ def focused(stack, journey, restart):
         command("west")
         command("south")
         command("east")
-        dm("weighmaster")
-        command("talk weighmaster")
-        dm("Twenty sacks received")
+        dm("a pair of tongs")
+        command("talk assayer")
+        dm("I know every scratch")
         dm("Bounty due on return")
         assert any(s.get("roll") and " bounty " in s["roll"]["origin"] for s in state()["inventory"]["stacks"])
         command("return")
@@ -991,7 +992,8 @@ def focused(stack, journey, restart):
         visible(page,"1/5 active")
         # Keep the earned referral and arrange a repeatable collapse layout
         # at low threat for the three-actor contact and rescue below.
-        issue(generated_spec("missing_shift", seed=187, sites=["survey", "signal"], followup=True),
+        issue(generated_spec("missing_shift", seed=187, sites=["survey", "signal"],
+                             inhabitants=["rat"], followup=True),
               11710107759277408275)
         press(page,"Enter")
         visible(page,"The Tin Bell")
@@ -1179,7 +1181,7 @@ def focused(stack, journey, restart):
         visible(page,"FIELD JOURNAL")
         press(page,"ArrowRight")
         visible(page,"Receipt 1 of 3")
-        visible(page,"weighmaster")
+        visible(page,"mint assayer")
         press(page,"ArrowRight")
         visible(page,"Receipt 2 of 3")
         press(page,"ArrowRight")
@@ -1339,7 +1341,6 @@ def focused(stack, journey, restart):
         press(page,"r")
         visible(page,"Rest complete")
         assert "health" not in state()["company"]["members"][0]["hero"]
-        # A generated Deadly investigation, five open steps to the evidence.
         press(page,"Escape")
         visible(page,"Game menu")
         press(page,"l")
@@ -1352,10 +1353,10 @@ def focused(stack, journey, restart):
             ("glasshouse","The Night Orchard",13748450826460178109,4354685564936845435,1,7,
              "red_dust",["vent","compost","compost_account"],"west","spore vent"),
             ("warren","Bristleburrow",4624277244200424494,4354685564936845447,7,12,
-             "all_clear",["survey","timer"],"south","demolition charge"),
+             "all_clear",["survey","timer"],"south","powder keg"),
         ]:
             issue(generated_spec(request, family=family, name=name, seed=seed, level=level,
-                                 size=size, sites=sites, featured=None), stream)
+                                 size=size, sites=sites), stream)
             press(page,"Enter")
             visible(page,"The Tin Bell")
             press(page,"b")
@@ -1368,6 +1369,15 @@ def focused(stack, journey, restart):
             command(direction)
             visible(page,subject)
             if request=="rota":
+                before = state()
+                command("read disputed deed")
+                dm("porter guarding the disputed deed")
+                assert state() == before
+                command("talk porter")
+                dm("Who sent you?")
+                command("threaten porter")
+                dm("The porter stands aside")
+                time.sleep(1.05)
                 command("read disputed deed")
                 dm("before noon")
             command({"east":"west","west":"east","south":"north"}[direction])
@@ -1385,8 +1395,9 @@ def focused(stack, journey, restart):
             visible(page,"1/5 active")
             print("Visited",name,"and withdrew after finding",subject,flush=True)
         offer=generated_spec("second_blast", seed=28, sites=["survey","timer","dial","dial_account"],
+                             inhabitants=["driller"],
                              name="The Hollow Excavation", level=4, threat=3, size=19, bounty=34)
-        issue(offer,15554518659535590283,slot=1)
+        issue(offer,84,slot=1)
         press(page,"Enter")
         visible(page,"The Tin Bell")
         press(page,"b")

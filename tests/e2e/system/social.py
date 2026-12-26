@@ -195,12 +195,15 @@ def exercise(stack, server):
     wait("Depart")
     both("d")
     pair(10,"DISCOVERED MAP")
-    for direction in ("East","North"):
+    # Leave the trapped chest alone and meet the patrol beyond the altar.
+    for direction in ("West", "North", "East"):
         native(direction.lower().encode()+b"\r")
         page.get_by_label("Command",exact=True).fill(direction)
         press(page,"Enter")
-        if direction == "East":
+        if direction == "West":
             wait("alarm wire")
+        elif direction == "North":
+            wait("Salt altar")
     wait("YOUR TURN")
     pair(11,"COMBAT LOG")
     both("2")
