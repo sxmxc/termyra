@@ -40,6 +40,17 @@ fn every_destination_is_replayable_without_a_quest() {
         let mut shapes = BTreeSet::new();
         let mut quiet = false;
         let mut populated = false;
+        let mut changed_routes = false;
+        let mut changed_warning = false;
+        let mut changed_access = false;
+        // Compare decisions without using names, coordinates or prose.
+        let choices = |r: &Expedition| {
+            (
+                r.neighbors(0).len() > 1,
+                r.groups.iter().any(|g| r.visible(0, g.location)),
+                r.paths.iter().any(|p| p.barrier == Barrier::Locked),
+            )
+        };
         for seed in 0..80 {
             let mut game = Game::new(hero.clone(), seed, &book);
             let board = game.board().unwrap().to_vec();
@@ -54,6 +65,7 @@ fn every_destination_is_replayable_without_a_quest() {
             assert!(game.valid_world(&book), "{} {seed}", family.id);
             let r = run(&game);
             let first = r.spec.generated().unwrap().seed;
+            let initial = choices(r);
             quiet |= r.groups.is_empty();
             populated |= !r.groups.is_empty();
             shapes.insert((r.rooms.len(), r.paths.len(), r.groups.len()));
@@ -86,8 +98,25 @@ fn every_destination_is_replayable_without_a_quest() {
             assert_eq!(game.record.receipt.as_ref().unwrap().bounty, 0);
             game.apply(&book, Command::Depart(site.id)).unwrap();
             assert_ne!(run(&game).spec.generated().unwrap().seed, first);
+            let again = choices(run(&game));
+            changed_routes |= initial.0 != again.0;
+            changed_warning |= initial.1 != again.1;
+            changed_access |= initial.2 != again.2;
         }
         assert!(quiet && populated && shapes.len() >= 8, "{}", family.id);
+        assert!(
+            changed_routes,
+            "{} never changed entry branching",
+            family.id
+        );
+        assert!(
+            changed_warning,
+            "{} never changed nearby activity",
+            family.id
+        );
+        if family.exploration.gate > 0 {
+            assert!(changed_access, "{} never changed gate access", family.id);
+        }
     }
 }
 

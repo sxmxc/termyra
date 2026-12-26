@@ -148,18 +148,21 @@ fn interrupt_a_storm_spirit_and_return_without_a_quest() {
     assert_eq!(class.resource, "Concentration");
     let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
     assert_eq!(hero.points, 0);
-    let mut game = Game::new(hero, 23, &book);
-    game.initialize_inventory(
-        &book,
-        &grants.into_iter().map(|g| g.item).collect::<Vec<_>>(),
-    )
-    .unwrap();
-    assert!(game.valid_world(&book));
-    let destination = &game.destinations(&book)[0];
-    assert_eq!(destination.spec.family, "cloister");
-    assert_eq!(destination.spec.bounty, 0);
-    game.apply(&book, Command::Depart(destination.id)).unwrap();
-    assert!(game.valid_world(&book));
+    let items: Vec<_> = grants.into_iter().map(|g| g.item).collect();
+    // Quiet visits are valid. Select the first occupied one before playing it.
+    let mut game = (0..32)
+        .find_map(|seed| {
+            let mut game = Game::new(hero.clone(), seed, &book);
+            game.initialize_inventory(&book, &items).unwrap();
+            assert!(game.valid_world(&book));
+            let destination = &game.destinations(&book)[0];
+            assert_eq!(destination.spec.family, "cloister");
+            assert_eq!(destination.spec.bounty, 0);
+            game.apply(&book, Command::Depart(destination.id)).unwrap();
+            assert!(game.valid_world(&book));
+            (!run(&game).groups.is_empty()).then_some(game)
+        })
+        .expect("the cloister should have occupied visits");
     let group = run(&game).groups.iter().find(|g| g.lead == "gust").unwrap();
     assert!(!group.guardian);
     let target = group.location;

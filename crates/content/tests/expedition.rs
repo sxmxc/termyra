@@ -2900,11 +2900,13 @@ fn guardian_campaign() {
         let team = g.company.as_ref().unwrap();
         let fee = team.fee(&b).unwrap();
         if team.members.len() < 3 && g.gold >= u64::from(fee) {
+            let balance = g.gold;
             g.apply(
                 &b,
                 Command::Company(CompanyAction::Hire(team.candidates[0].key(), fee)),
             )
             .unwrap();
+            assert_eq!(balance - g.gold, u64::from(fee));
             expenses[band] += u64::from(fee);
         }
         let mut members = vec![0];
@@ -2957,6 +2959,7 @@ fn guardian_campaign() {
                 .enumerate()
                 .find(|(_, l)| l.item == item)
                 .unwrap();
+            let balance = g.gold;
             if !bought.contains(&item)
                 && g.apply(
                     &b,
@@ -2964,6 +2967,7 @@ fn guardian_campaign() {
                 )
                 .is_ok()
             {
+                assert_eq!(balance - g.gold, u64::from(l.price));
                 expenses[band] += u64::from(l.price);
                 bought.push(item);
                 let s = g.inventory.stacks.iter().find(|s| s.item == item).unwrap();
@@ -3087,6 +3091,8 @@ fn guardian_campaign() {
         }
     }
     let mut outfitted = g.clone();
+    // Earlier purchases can also land in the final level band.
+    let before_loans = expenses[2];
     for (recipient, item) in g.company.as_ref().unwrap().active().zip(loans) {
         let (i, l) = b
             .market
@@ -3128,7 +3134,7 @@ fn guardian_campaign() {
         assert_eq!(member.hero, preview);
         expenses[2] += u64::from(price);
     }
-    assert_eq!(g.gold - outfitted.gold, expenses[2]);
+    assert_eq!(g.gold - outfitted.gold, expenses[2] - before_loans);
     println!(
         "Purchases and recruitment across level bands: {expenses:?}. Balance after loans: {}",
         outfitted.gold
