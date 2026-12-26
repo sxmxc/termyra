@@ -59,7 +59,23 @@ impl CompanyUi {
         if let Some(member) = old.and_then(Self::selected_member) {
             let found = ui.rows().position(|m| m.key == member.key);
             ui.selected = found.unwrap_or(0);
-            if found.is_none() {
+            if member.candidate
+                && let Some(hire) = ui
+                    .data
+                    .rows
+                    .iter()
+                    .find(|m| m.key == member.key && !m.candidate)
+            {
+                ui.message = format!(
+                    "Hired {} · {}",
+                    hire.name,
+                    if hire.position.is_some() {
+                        "Deployed"
+                    } else {
+                        "Reserve"
+                    }
+                );
+            } else if found.is_none() {
                 ui.message = ui.selected_member().map_or_else(
                     || "Selection unavailable.".into(),
                     |m| format!("Selection changed to {}.", m.name),

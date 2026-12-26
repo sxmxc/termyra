@@ -349,9 +349,22 @@ def exercise_people(page, term, restart, reconnect):
     resume()
     command("east", "Lower ward")
     command("talk to Sella", "stool")
+    # Rejoin at an unanswered choice. Neither the conversation cursor nor
+    # committed game state may advance across a real socket loss.
+    saved = "SELECT state::text FROM play_states"
+    prior = sql(saved, normal=True)
+    restart()
+    screen(page, "LAST SEEN")
+    web("r", "Available")
+    realm(page, "Ashenfall")
+    button(page, "Neris").press("Enter")
+    screen(page, "stool")
+    assert sql(saved, normal=True) == prior
     web("1", "first in his book")
     capture("lift", "The driver and the freight lift")
-    settle("ward")
+    resume()
+    screen(page, "Resumed at Lower ward")
+    settle("ward", conversation=False)
     meet("Elian Voss", "Sit down first")
     web("1", "next cart")
     capture("account", "Elian · The price of a public route")

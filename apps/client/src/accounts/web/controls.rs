@@ -26,6 +26,8 @@ pub(super) struct Control {
     kind: &'static str,
     autocomplete: &'static str,
     value: String,
+    #[serde(skip_serializing_if = "str::is_empty")]
+    shortcuts: &'static str,
     #[serde(skip)]
     pub target: Target,
 }
@@ -53,6 +55,7 @@ impl Control {
             kind: "button",
             autocomplete: "off",
             value: String::new(),
+            shortcuts: "",
         }
     }
 }
@@ -79,6 +82,10 @@ pub(super) fn key(k: &str) -> Option<KeyCode> {
     })
 }
 impl Form {
+    pub(super) fn browsing_options(&self) -> bool {
+        matches!(self.roster.as_ref().map(|r| &r.mode),
+            Some(Mode::Create(editor)) if matches!(editor.step, Step::Options(..)))
+    }
     pub(super) fn replace(&mut self, i: usize, value: String, focus: bool) -> bool {
         if self.roster.as_ref().is_some_and(|r| r.live.is_some()) {
             return false;
@@ -168,7 +175,12 @@ impl Form {
                 }
             }
             Some(r) => match &mut r.mode {
-                Mode::Create(e) => e.focus = i,
+                Mode::Create(e) => {
+                    if e.focus != i {
+                        e.focus = i;
+                        e.scroll.set(0);
+                    }
+                }
                 Mode::List => r.selected = i,
                 Mode::Play(p) if p.company.is_some() && p.pack.is_none() => {
                     if let Some(ui) = &mut p.company
@@ -669,6 +681,9 @@ impl play::Play {
                 button.target = Target::Input(101);
                 button.selected = true;
                 button.value = self.prompt.line().into();
+                if self.exploring() {
+                    button.shortcuts = "~[]";
+                }
             }
             if key == "input" {
                 button.kind = "text";

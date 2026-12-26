@@ -259,11 +259,12 @@ impl Client {
         }
     }
     pub fn intercept_activation(&self) -> bool {
-        self.form.preferences.draft.is_some()
-            && self
-                .controls
-                .iter()
-                .any(|c| c.selected && matches!(c.target, Target::Setting(_)))
+        self.form.browsing_options()
+            || self.form.preferences.draft.is_some()
+                && self
+                    .controls
+                    .iter()
+                    .any(|c| c.selected && matches!(c.target, Target::Setting(_)))
             || matches!(self.form.roster.as_ref().map(|r|&r.mode),Some(roster::Mode::Play(p)) if (p.playback.is_some()||p.scene.story.opening||p.announcement.is_some()) && p.social.focus == social::Focus::Game && self.form.preferences.draft.is_none())
     }
     pub fn battle_navigation(&self) -> bool {
@@ -289,7 +290,7 @@ impl Client {
             serde_json::from_str::<Admission>(raw),
             Ok(Admission::Rejected)
         ) {
-            self.form.failure(Failure::Expired)
+            self.form.interrupted(Failure::Rejected, false)
         } else {
             self.form.lost()
         }
@@ -299,6 +300,7 @@ impl Client {
             return;
         };
         let form = &mut self.form;
+        let submitted = matches!(&action, Action::Send(cmd) if roster::mutates(cmd));
         let result = match action {
             Action::Staff(control) => {
                 if serde_json::to_string(&control).is_ok_and(|s| chat(&s)) {
@@ -342,8 +344,10 @@ impl Client {
         };
         if let Err(e) = result {
             disconnect();
-            form.roster = None;
-            form.inside = None;
+            if form.inside.is_some() {
+                form.interrupted(e, submitted);
+                return;
+            }
             if matches!(e, Failure::Offline) && form.list.is_none() {
                 form.online = Some(false)
             }
@@ -667,6 +671,11 @@ impl Client {
         }
         if matches!(control.target, Target::Setting(_)) {
             return self.focus(index) && self.key("ArrowRight");
+        }
+        if matches!(control.target, Target::Row(_)) && self.form.browsing_options() {
+            // Clicking a choice shows its profile. Enter or the Select button accepts it.
+            self.focus(index);
+            return false;
         }
         let preview = !control.selected
             && (matches!(control.target, Target::Journey(_))

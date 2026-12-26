@@ -576,7 +576,7 @@ impl Play {
                         self.mode = Main;
                         return None;
                     }
-                    KeyCode::Char('s') => return Some(self.inspect()),
+                    KeyCode::Char('s') if pack.data.shop.is_none() => return Some(self.inspect()),
                     _ => {}
                 }
             }

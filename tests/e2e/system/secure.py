@@ -455,7 +455,7 @@ def exercise(hardcore):
                     capture(term,"permanence","Create Storm Haven?","Hardcore","[Y] Create")
                     hardcore.send_signal(signal.SIGINT)
                     hardcore.wait(5)
-                    term.expect("Connection lost","Ashenfall","Available")
+                    term.expect("Connection lost","Ashenfall","LAST SEEN","Available")
                     os.write(term.master,b"r")
                     term.expect("Offline")
                     os.write(term.master,b"2")

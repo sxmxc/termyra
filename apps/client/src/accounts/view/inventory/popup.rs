@@ -630,22 +630,30 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                 let after = next
                     .map(col)
                     .unwrap_or_else(|| std::array::from_fn(|_| "--".into()));
-                let label = if w < 52 { 10 } else { 16 };
-                let cw = usize::from(w).saturating_sub(label + 4) / 2;
+                let compact = w < 52;
+                let cw = usize::from(w).saturating_sub(16 + 7) / 2;
                 let line = |key: &str, a: &str, b: &str, delta: i32| {
-                    Line::from(vec![
-                        Span::styled(format!("{key:<label$.label$}"), t.muted),
-                        Span::styled(format!("{a:<cw$.cw$}"), t.ink),
-                        Span::styled(format!("{b:<cw$.cw$}"), t.title),
-                        Span::styled(
-                            if delta == 0 {
-                                String::new()
-                            } else {
-                                format!("{delta:+}")
-                            },
+                    let mut spans =
+                        if compact || key.width() >= 16 || a.width() >= cw || b.width() >= cw {
+                            vec![
+                                Span::styled(format!("{key}  "), t.muted),
+                                Span::styled(format!("{a} > "), t.ink),
+                                Span::styled(b.to_owned(), t.title),
+                            ]
+                        } else {
+                            vec![
+                                Span::styled(sheet::fit(key, 16), t.muted),
+                                Span::styled(sheet::fit(a, cw), t.ink),
+                                Span::styled(sheet::fit(b, cw), t.title),
+                            ]
+                        };
+                    if delta != 0 {
+                        spans.push(Span::styled(
+                            format!(" {delta:+}"),
                             if delta > 0 { t.success } else { t.danger },
-                        ),
-                    ])
+                        ));
+                    }
+                    Line::from(spans)
                 };
                 lines.push(Line::styled(
                     format!("{} / {}", r.quality, r.description),
@@ -661,14 +669,20 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                         t.danger,
                     ));
                 }
-                lines.push(line("", "CURRENT", "PROPOSED", 0));
-                lines.push(line(
-                    "Item",
-                    current_item,
-                    if r.worn.is_some() { "Empty" } else { name },
-                    0,
-                ));
+                lines.push(if compact {
+                    Line::styled("CURRENT > PROPOSED", t.title)
+                } else {
+                    line("", "CURRENT", "PROPOSED", 0)
+                });
+                let proposed = if r.worn.is_some() { "Empty" } else { name };
+                if compact {
+                    lines.push(Line::styled(format!("Current: {current_item}"), t.ink));
+                    lines.push(Line::styled(format!("Proposed: {proposed}"), t.title));
+                } else {
+                    lines.push(line("Item", current_item, proposed, 0));
+                }
                 lines.push(t.divider(w.into()));
+                let mut unchanged = Vec::new();
                 for (j, key) in [
                     "Attack",
                     "Damage",
@@ -687,7 +701,12 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                         6 => i32::from(v.ability) - i32::from(current.ability),
                         _ => 0,
                     });
-                    lines.push(line(key, &before[j], &after[j], delta))
+                    let row = line(key, &before[j], &after[j], delta);
+                    if compact && before[j] == after[j] {
+                        unchanged.push(row);
+                    } else {
+                        lines.push(row)
+                    }
                 }
                 if let Some(v) = next {
                     for (skill, old, new) in &v.changes {
@@ -710,6 +729,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                         }
                     }
                 }
+                lines.extend(unchanged);
                 lines.push(t.divider(w.into()));
                 if next.is_some() {
                     lines.push(if r.two && r.worn.is_none() && current.off != "Empty" {

@@ -187,10 +187,21 @@ impl Play {
             Some(Result(r)) => {
                 let mut lines = vec![];
                 if r == BattleResult::Victory {
-                    lines.push(format!(
-                        "{} defeated ({}/{})  /  {}",
-                        foe.name, foe.hp, foe.max, s.location
-                    ));
+                    if b.foes.len() == 1 {
+                        lines.push(format!(
+                            "{} defeated ({}/{})  /  {}",
+                            foe.name, foe.hp, foe.max, s.location
+                        ));
+                    } else {
+                        lines.push(format!("Group defeated  /  {}", s.location));
+                        lines.push(
+                            b.foes
+                                .iter()
+                                .map(|f| format!("{} ({}/{})", f.name, f.hp, f.max))
+                                .collect::<Vec<_>>()
+                                .join(", "),
+                        );
+                    }
                     lines.push(String::new());
                 } else {
                     if let Some((d, m, dc)) = b.records.iter().rev().find_map(|r| match r.3 {

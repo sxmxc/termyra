@@ -3,11 +3,31 @@ use super::*;
 use ratatui::{
     Frame,
     layout::{
-        Constraint::{Fill, Length, Percentage},
+        Constraint::{Fill, Length},
         Layout,
     },
     widgets::{Cell as TableCell, Row, Table, TableState},
 };
+use unicode_segmentation::UnicodeSegmentation;
+
+// A posting can share its opening words with a job at another destination.
+// The detail pane always retains the complete description.
+fn listing(title: &str, limit: usize) -> String {
+    if title.width() <= limit {
+        return title.to_owned();
+    }
+    let mut tail = "";
+    for (index, _) in title.grapheme_indices(true).rev() {
+        if title[index..].width() > limit / 3 {
+            break;
+        }
+        tail = &title[index..];
+    }
+    format!(
+        "{}…{tail}",
+        sheet::fit(title, limit.saturating_sub(tail.width() + 1))
+    )
+}
 
 pub(in crate::accounts::view) fn reading(
     frame: &mut Frame<'_>,
@@ -86,12 +106,23 @@ impl Play {
         };
         frame.render_widget(Line::styled(progress, t.muted).right_aligned(), position);
         let compact = area.width < 58;
-        let mut widths = vec![Length(3), Length(5), Fill(1), Length(6)];
-        let mut labels = vec!["Lv", "Rooms", "Threat", "Reward"];
+        let show_reward = area.width >= 40;
+        let mut widths = vec![Fill(1), Length(3), Length(8)];
+        let mut labels = vec!["Adventure", "Lv", "Threat"];
         if !compact {
-            widths.insert(0, Percentage(43));
-            labels.insert(0, "Adventure")
+            widths.insert(2, Length(5));
+            labels.insert(2, "Rooms");
         }
+        if show_reward {
+            widths.push(Length(6));
+            labels.push("Reward");
+        }
+        let spacing = if compact { 1 } else { 2 };
+        let reserved = widths.iter().skip(1).fold(2, |sum, col| match col {
+            Length(n) => sum + n + spacing,
+            _ => sum,
+        });
+        let limit = usize::from(table.width.saturating_sub(reserved));
         let header = Row::new(labels).style(t.muted);
         let rows = board.journeys.iter().map(|c| {
             let color = match c.threat {
@@ -100,54 +131,44 @@ impl Play {
                 2 => t.warning,
                 _ => t.danger,
             };
+            let title = if c.explore && !compact {
+                format!("Explore · {}", c.name)
+            } else {
+                c.name.clone()
+            };
             let mut cells = vec![
+                TableCell::from(listing(&title, limit)),
                 TableCell::from(if c.story {
                     format!("S{}", c.level)
+                } else if c.explore && compact {
+                    format!("E{}", c.level)
                 } else {
                     c.level.to_string()
                 }),
-                TableCell::from(if c.story {
+            ];
+            if !compact {
+                cells.push(TableCell::from(if c.story {
                     c.rooms.to_string()
                 } else {
                     format!("~{}", c.rooms)
-                }),
-                TableCell::from(tier(c.threat)).style(color),
-                TableCell::from(if c.bounty == 0 {
-                    "—".to_string()
-                } else {
-                    format!("{} g", c.bounty)
-                })
-                .style(t.warning),
-            ];
-            if !compact {
-                cells.insert(
-                    0,
-                    TableCell::from({
-                        use unicode_segmentation::UnicodeSegmentation;
-                        let limit = usize::from(table.width.saturating_sub(6)) * 43 / 100;
-                        let title = if c.explore {
-                            format!("Explore · {}", c.name)
-                        } else {
-                            c.name.clone()
-                        };
-                        let mut name = title.as_str();
-                        if name.width() > limit {
-                            while name.width() >= limit.max(1) {
-                                name = &name
-                                    [..name.grapheme_indices(true).next_back().map_or(0, |v| v.0)];
-                            }
-                            format!("{name}…")
-                        } else {
-                            name.to_owned()
-                        }
-                    }),
-                )
+                }));
+            }
+            cells.push(TableCell::from(tier(c.threat)).style(color));
+            if show_reward {
+                cells.push(
+                    TableCell::from(if c.bounty == 0 {
+                        "—".to_string()
+                    } else {
+                        format!("{} g", c.bounty)
+                    })
+                    .style(t.warning),
+                );
             }
             Row::new(cells).style(t.ink)
         });
         let table_widget = Table::new(rows, widths)
             .header(header)
-            .column_spacing(if compact { 1 } else { 2 })
+            .column_spacing(spacing)
             .highlight_symbol("> ")
             .row_highlight_style(t.selected);
         let mut state = TableState::default().with_selected((count > 0).then_some(self.journey));
@@ -407,6 +428,15 @@ mod tests {
     };
     use ratatui::{Terminal, backend::TestBackend};
     #[test]
+    fn repeated_job_titles_keep_the_destination_visible() {
+        let a = listing("Find the lost cargo · Copper quay", 18);
+        let b = listing("Find the lost cargo · Red mine", 18);
+        assert!(a.starts_with("Find") && a.ends_with("quay"));
+        assert!(b.starts_with("Find") && b.ends_with("mine"));
+        assert_eq!(a.width(), 18);
+        assert_eq!(b.width(), 18);
+    }
+    #[test]
     fn selected_journey_survives_resize_and_scroll() {
         let mut scene: Scene =
             serde_json::from_str(include_str!("../../../../../../tests/support/tavern.json"))
@@ -473,7 +503,8 @@ mod tests {
             assert!(
                 rows.iter()
                     .any(|r| r.trim_start_matches(['│', '|', ' ']).starts_with("> ")
-                        && r.contains("123 g")),
+                        && r.contains("123 g")
+                        && r.contains("Journey 23")),
                 "{rows:?}"
             );
             assert!(rows.iter().any(|r| r.contains("Bring back evidence")));

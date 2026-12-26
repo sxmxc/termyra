@@ -17,6 +17,8 @@ pub struct Prompt {
     pub log: VecDeque<FeedLine>,
     pub replies: VecDeque<String>,
     pub measured: std::cell::Cell<(u16, usize)>,
+    // The entry marker gives a stable room key even when two rooms share a name.
+    descriptions: std::collections::BTreeMap<[i16; 2], std::sync::Arc<str>>,
     pending: Option<String>,
     pub expanded: bool,
     pub cursor: usize,
@@ -65,29 +67,57 @@ fn normalize(line: &str) -> String {
         .collect::<Vec<_>>()
         .join(" ")
 }
-fn noun_phrase(s: &str) -> &str {
+pub(super) fn noun_phrase(s: &str) -> &str {
     match s.split_once(' ') {
         Some(("a" | "an" | "the", rest)) => rest,
         _ => s,
     }
 }
-fn matches_target(o: &Visible, t: &str) -> bool {
-    let t = noun_phrase(t);
-    std::iter::once(&o.name).chain(&o.aliases).any(|name| {
-        name.eq_ignore_ascii_case(t)
-            || noun_phrase(&normalize(name)) == t
-            || t.len() >= 3
-                && name
-                    .split_whitespace()
-                    .any(|word| word.to_ascii_lowercase().starts_with(t))
-    })
+fn matches_name(name: &str, t: &str) -> bool {
+    name.eq_ignore_ascii_case(t)
+        || noun_phrase(&normalize(name)) == t
+        || t.len() >= 3
+            && name
+                .split_whitespace()
+                .any(|word| word.to_ascii_lowercase().starts_with(t))
 }
-fn target(objects: &[Visible], arg: &str, verb: Verb) -> Result<usize, String> {
+fn matches_target(o: &Visible, t: &str) -> bool {
+    std::iter::once(&o.name)
+        .chain(&o.aliases)
+        .any(|name| matches_name(name, noun_phrase(t)))
+}
+/// An inhabitant may be a combat target without being a room object. Prose
+/// alone never grants an action or establishes that something is still here.
+pub(super) fn mentioned_target(e: &Exploration, scene: &Scene, subject: &str) -> Option<String> {
+    if let Some((_, name)) = e
+        .engage
+        .iter()
+        .find(|(_, name)| matches_name(name, subject))
+    {
+        return Some(format!(
+            "{name} · Type attack to see the groups you can fight."
+        ));
+    }
+    let mentioned = |text: &str| {
+        text.split(|c: char| !c.is_alphanumeric()).any(|word| {
+            word.eq_ignore_ascii_case(subject)
+                || word.trim_end_matches('s').eq_ignore_ascii_case(subject)
+        })
+    };
+    (mentioned(&scene.description)
+        || mentioned(&scene.location)
+        || e.objects
+            .iter()
+            .any(|o| mentioned(&o.state) || o.detail.as_deref().is_some_and(mentioned)))
+    .then(|| format!("You can’t interact with {subject} separately. Tab lists targets."))
+}
+fn target(e: &Exploration, scene: &Scene, arg: &str, verb: Verb) -> Result<usize, String> {
     let (name, index) = arg
         .rsplit_once(' ')
         .and_then(|(a, b)| Some((a, Some(b.parse::<usize>().ok()?))))
         .unwrap_or((arg, None));
-    let candidates: Vec<_> = objects
+    let candidates: Vec<_> = e
+        .objects
         .iter()
         .enumerate()
         .filter(|(_, o)| {
@@ -118,7 +148,8 @@ fn target(objects: &[Visible], arg: &str, verb: Verb) -> Result<usize, String> {
         _ => Err(if name.is_empty() {
             "No suitable target here.".into()
         } else {
-            format!("You see no {arg} here.")
+            mentioned_target(e, scene, name)
+                .unwrap_or_else(|| format!("No matching target for {arg} here. Tab lists targets."))
         }),
     }
 }
@@ -232,7 +263,7 @@ fn approaches(e: &Exploration, choices: &[ChoiceView], i: usize) -> String {
         "{} · {}",
         o.name,
         if available.is_empty() {
-            "No further actions.".into()
+            "examine".into()
         } else {
             available.join(", ")
         }
@@ -435,8 +466,42 @@ impl Play {
         if old.revision == self.scene.revision {
             return;
         }
-        if old.location != self.scene.location {
-            self.prompt.room_scroll.set(0)
+        if let PlayState::Expedition {
+            exploration, map, ..
+        } = &old.state
+            && let Some(&(from, _)) = exploration.markers.iter().find(|(_, m)| *m == 'E')
+            && let PlayState::Expedition {
+                exploration: current,
+                map: visited,
+                ..
+            } = &self.scene.state
+            && let Some(&(to, _)) = current.markers.iter().find(|(_, m)| *m == 'E')
+            && from != to
+        {
+            self.prompt.room_scroll.set(0);
+            // A first visit already includes the description. On a revisit the
+            // realm sends a short arrival plus the current room separately.
+            // Bound the cache by the public map, including across expeditions.
+            if self.prompt.descriptions.len() > visited.len() {
+                self.prompt.descriptions.clear();
+            }
+            self.prompt
+                .descriptions
+                .entry(from)
+                .or_insert_with(|| old.description.as_str().into());
+            if map.len() == visited.len()
+                && self.prompt.descriptions.get(&to).map(AsRef::as_ref)
+                    != Some(self.scene.description.as_str())
+            {
+                self.scene
+                    .log
+                    .insert(self.scene.log.len().min(1), self.scene.description.clone());
+            }
+            self.prompt
+                .descriptions
+                .insert(to, self.scene.description.as_str().into());
+        } else if old.location != self.scene.location {
+            self.prompt.room_scroll.set(0);
         }
 
         if let PlayState::Expedition { exploration, .. } = &old.state {
@@ -729,7 +794,7 @@ impl Play {
                 .collect::<Vec<_>>();
             let [(_, (id, name))] = matches.as_slice() else {
                 return Err(if e.engage.is_empty() {
-                    "No one here to attack.".into()
+                    "No group here to attack. You must be in the same room.".into()
                 } else {
                     format!(
                         "Attack whom? {}",
@@ -744,7 +809,7 @@ impl Play {
             };
             let action = Move::Engage(*id);
             if !choices.iter().any(|c| c.action == action) {
-                return Err("That group is no longer here.".into());
+                return Err("You can’t attack that group now.".into());
             }
             self.prompt.confirm = Some(action);
             self.prompt.feedback = Some(format!(
@@ -828,7 +893,7 @@ impl Play {
                 self.prompt.feedback = Some(approaches(
                     e,
                     choices,
-                    target(&e.objects, arg, Verb::Examine)?,
+                    target(e, &self.scene, arg, Verb::Examine)?,
                 ))
             }
             return Ok(None);
@@ -841,53 +906,23 @@ impl Play {
                 "You can’t sneak through an exit. Check exits, then type {arg} to move."
             ));
         }
-        let subject = noun.rsplit_once(" on ").map_or(noun, |(_, target)| target);
-        if matches!(
-            verb,
-            "use"
-                | "pay"
-                | "open"
-                | "look"
-                | "examine"
-                | "inspect"
-                | "x"
-                | "read"
-                | "search"
-                | "take"
-                | "move"
-        ) && !matches!(subject, "all" | "gold" | "key")
-            && !subject.is_empty()
-            && !e.objects.iter().any(|o| matches_target(o, subject))
-        {
-            let mentioned = |text: &str| {
-                text.split(|c: char| !c.is_alphanumeric()).any(|word| {
-                    word.eq_ignore_ascii_case(subject)
-                        || word.trim_end_matches('s').eq_ignore_ascii_case(subject)
-                })
-            };
-            if mentioned(&self.scene.description)
-                || mentioned(&self.scene.location)
-                || e.objects
-                    .iter()
-                    .any(|o| mentioned(&o.state) || o.detail.as_deref().is_some_and(mentioned))
-            {
-                return Err(format!(
-                    "You can see {subject}, but can’t interact with it separately."
-                ));
-            }
-        }
         if arg.is_empty()
             && !matches!(line, "map" | "loot" | "i" | "return" | "drink")
             && e.objects.iter().any(|o| matches_target(o, line))
         {
-            let o = &e.objects[target(&e.objects, line, Verb::Examine)?];
+            let o = &e.objects[target(e, &self.scene, line, Verb::Examine)?];
             self.prompt.feedback = Some(observation(o));
             return Ok(None);
         }
         if verb == "use" && environmental {
-            let o = &e.objects[target(&e.objects, arg, Verb::Examine)?];
+            let o = &e.objects[target(e, &self.scene, arg, Verb::Examine)?];
             self.prompt.feedback = Some(observation(o));
             return Ok(None);
+        }
+        if verb == "pay"
+            && let Some(reason) = mentioned_target(e, &self.scene, noun)
+        {
+            return Err(reason);
         }
         if matches!(
             line,
@@ -943,7 +978,7 @@ impl Play {
             ),
             "help" | "?" => {
                 Some(concat!("N S E W · look · exits · wait · attack <name> · map · objective · actions <target> · people · journal · company · i · score · / chat · help <verb>. ",
-                  "Examine, search, investigate, read, open, close, pull, move, turn, repair, sound, sneak, pray, ",
+                  "Examine, search, investigate, read, open, close, pull, move, turn, repair, brace, sound, sneak, pray, ",
                   "disarm, pick, unlock, use, talk, help, persuade, threaten, secure, calm, free, present, force, loot, take, drink, return.").into())
             }
             _ if verb == "help" && !environmental || verb == "?" => Some(help(canonical(arg)).into()),
@@ -1041,7 +1076,7 @@ impl Play {
             "free" | "release" | "rescue" => Verb::Free,
             "present" | "show" => {
                 if let Some((document, person)) = arg.split_once(" to ") {
-                    let slot = target(&e.objects, noun_phrase(document), Verb::Read)?;
+                    let slot = target(e, &self.scene, noun_phrase(document), Verb::Read)?;
                     let item = &e.objects[slot];
                     if !item.read
                         && (item.actions.contains(&Verb::Read)
@@ -1062,7 +1097,7 @@ impl Play {
             "sound" => Verb::Sound,
             "turn" => Verb::Vent,
             "sneak" => Verb::Sneak,
-            "repair" | "reinforce" => Verb::Brace,
+            "repair" | "reinforce" | "brace" => Verb::Brace,
             "search" => Verb::Search,
             "read" => Verb::Read,
             "open" => Verb::Open,
@@ -1108,7 +1143,7 @@ impl Play {
         {
             return Err(format!("{} what? Use Tab for targets.", verb_name(v)));
         }
-        let i = target(&e.objects, noun_phrase(arg), v)?;
+        let i = target(e, &self.scene, noun_phrase(arg), v)?;
         let o = &e.objects[i];
         if let Some(id) = o.person {
             let index = self
@@ -1209,7 +1244,7 @@ fn help(arg: &str) -> &'static str {
         "investigate" => "Investigate <target> to study evidence or mechanisms. A check may fail.",
         "turn" => "Turn <object> to operate it.",
         "sound" => "Sound <object> to make a noise. Nearby creatures may come looking.",
-        "repair" | "reinforce" => "Repair <object> to stabilize it.",
+        "repair" | "reinforce" | "brace" => "Repair or brace <object> to stabilize it.",
         "sneak" => "Sneak past <obstacle> to avoid disturbing it.",
         "open" | "close" | "loot" => {
             "Open chest, loot chest or close chest. Use open chest 2 if needed."

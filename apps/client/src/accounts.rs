@@ -123,6 +123,7 @@ struct Form {
     username: Option<String>,
     online: Option<bool>,
     list: Option<Vec<protocol::RealmInfo>>,
+    directory_stale: bool,
     inside: Option<usize>,
     roster: Option<roster::Roster>,
     selected: usize,
@@ -162,6 +163,11 @@ impl Form {
             self.selected = 0;
             self.field = 0;
         }
+        self.directory_stale = self
+            .list
+            .as_ref()
+            .is_some_and(|entries| !entries.is_empty())
+            && (self.directory_stale || matches!(failure, Failure::Offline | Failure::Rejected));
         self.status = failure.message();
         if let Failure::Restricted(message) = failure {
             self.restriction = Some(message);
@@ -585,9 +591,24 @@ impl Form {
             .and_then(|id| list.iter().position(|entry| entry.id == id))
             .unwrap_or_default();
         self.field = self.selected;
+        self.directory_stale = false;
         self.list = Some(list)
     }
+    fn interrupted(&mut self, reason: Failure, submitted: bool) {
+        self.lost();
+        if matches!(reason, Failure::Expired) {
+            self.failure(reason);
+            if submitted {
+                self.status = "Session ended. Log in to check whether the action succeeded.";
+            }
+        } else if submitted {
+            self.status = "Action may have succeeded. Rejoin and check before retrying.";
+        } else if matches!(reason, Failure::Rejected) {
+            self.status = "Realm session ended. Refresh the directory or rejoin.";
+        }
+    }
     fn lost(&mut self) {
+        self.directory_stale = true;
         self.inside = None;
         self.roster = None;
         self.status = "Connection lost. Select a realm to retry.";
@@ -663,4 +684,26 @@ impl Form {
             body: Some(body),
         }
     }
+}
+
+#[test]
+fn interrupted_action_warns_until_rejoining_without_resubmission() {
+    let mut form = Form {
+        screen: Screen::SignedIn,
+        inside: Some(0),
+        ..Default::default()
+    };
+    let mut offline = Form {
+        online: Some(false),
+        ..Default::default()
+    };
+    offline.failure(Failure::Offline);
+    assert!(!offline.directory_stale && offline.online == Some(false));
+    form.interrupted(Failure::Cancelled, true);
+    assert!(form.inside.is_none() && form.directory_stale);
+    assert!(form.status.contains("may have succeeded"));
+    form.interrupted(Failure::Offline, false);
+    assert!(form.status.contains("Connection lost"));
+    form.interrupted(Failure::Expired, true);
+    assert!(form.screen == Screen::Menu && form.status.contains("Log in to check"));
 }

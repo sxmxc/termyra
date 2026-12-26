@@ -179,7 +179,7 @@ impl Form {
             let skills = m
                 .skills
                 .iter()
-                .map(|(name, n)| format!("{name} {n:+}"))
+                .map(|(name, n)| format!("{} {n:+}", name.replace('_', " ")))
                 .collect::<Vec<_>>()
                 .join(", ");
             let lines = vec![

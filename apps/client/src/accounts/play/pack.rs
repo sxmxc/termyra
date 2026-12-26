@@ -105,6 +105,43 @@ impl Pack {
     pub fn selected(&self) -> Option<&Row> {
         self.list().get(self.rows[self.tab]).copied().flatten()
     }
+    /// A sold or collected stack can disappear from the next page. Name it
+    /// from the selection whose key the realm just accepted.
+    pub fn accepted(&self, action: Op) -> Option<String> {
+        let (verb, key, quantity) = match action {
+            Op::Drink(..) => return None, // Treatment has its own outcome.
+            Op::Trade(kind, key, n, _) => {
+                let verb = match kind {
+                    Trade::Buy => "Bought",
+                    Trade::Buyback => "Bought back",
+                    Trade::Deposit => "Stored",
+                    Trade::Withdraw => "Withdrew",
+                    Trade::Sell => "Sold",
+                    Trade::Favorite if self.selected()?.quote.as_ref()?.favorite => "Unprotected",
+                    Trade::Favorite => "Protected",
+                    Trade::Expand => return Some("Storage expanded.".into()),
+                };
+                (verb, key, n)
+            }
+            Op::Equip(key, _) | Op::Outfit(_, key, Some(_)) => ("Equipped", key, 1),
+            Op::Remove(key) | Op::Outfit(_, key, None) => ("Unequipped", key, 1),
+            Op::Collect(key, n) => ("Took", key, n),
+            Op::Drop(key, n) => ("Dropped", key, n),
+        };
+        let item = self.selected().filter(|r| r.key == key)?;
+        let amount = if quantity > 1 {
+            format!("{quantity} × ")
+        } else {
+            String::new()
+        };
+        let wearer = self
+            .data
+            .member
+            .as_ref()
+            .filter(|_| matches!(action, Op::Outfit(..)))
+            .map_or_else(String::new, |(_, name)| format!(" · {name}"));
+        Some(format!("{verb} {amount}{}{wearer}.", item.name))
+    }
     pub fn actions(&self) -> Vec<(&'static str, Dialog)> {
         use Dialog::*;
         let mut actions = vec![("Inspect", Inspect)];
@@ -199,6 +236,9 @@ impl Pack {
         }
     }
     pub fn resolve(&mut self, line: &str) {
+        self.resolve_in(line, None)
+    }
+    pub fn resolve_in(&mut self, line: &str, scene: Option<&Scene>) {
         self.message.clear();
         self.choice = 0;
         self.quantity = 1;
@@ -265,6 +305,11 @@ impl Pack {
         } else {
             arg
         };
+        let arg = if matches!(scene.map(|s| &s.state), Some(PlayState::Expedition { .. })) {
+            commands::noun_phrase(arg)
+        } else {
+            arg
+        };
         self.matches = self
             .data
             .rows
@@ -298,7 +343,19 @@ impl Pack {
             .map(|(i, _)| i)
             .collect();
         match self.matches.as_slice() {
-            [] => self.message = "No matching item here.".into(),
+            // A room can mention a sword while an actual sword lies on the floor.
+            // Only use descriptive feedback after checking the authoritative bag.
+            [] => {
+                self.message = scene
+                    .and_then(|scene| {
+                        if let PlayState::Expedition { exploration, .. } = &scene.state {
+                            commands::mentioned_target(exploration, scene, arg)
+                        } else {
+                            None
+                        }
+                    })
+                    .unwrap_or_else(|| "No matching item here.".into());
+            }
             [i] => self.select_match(*i),
             _ => self.dialog = Some(Dialog::Choose),
         }

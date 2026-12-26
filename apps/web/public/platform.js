@@ -334,6 +334,7 @@ function paint() {
     el.dataset.id = id;
     if (kind === "checkbox") el.checked = value === "true";
     else if (kind !== "button") {
+      el.dataset.shortcuts = control.shortcuts ?? "";
       if (el.value !== value) el.value = value;
       previous.set(el, value);
     }
@@ -400,6 +401,7 @@ function keydown(e) {
   const editable =
     e.target instanceof HTMLInputElement && e.target.type !== "checkbox";
   if (editable && !["Tab", "Enter", "Escape"].includes(e.key) &&
+      !(e.target.value === "" && e.target.dataset.shortcuts?.includes(e.key)) &&
       !(client.playing() && ["ArrowUp","ArrowDown","PageUp","PageDown"].includes(e.key))) return;
   if (
     !editable &&

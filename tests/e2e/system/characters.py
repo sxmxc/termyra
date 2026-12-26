@@ -47,6 +47,11 @@ def browser_custom(page, output):
     page.get_by_role("button", name="Ashenfall · Available").press("Enter")
     visible(page, "Characters   1/5 active")
     page.get_by_role("button", name="Custom create").click()
+    visible(page, "Choose Race")
+    button(page, "Goblin").click()
+    visible(page, "> Goblin")
+    expect(button(page, "Goblin")).to_be_focused()
+    press(page, "Home")
     for title in ("Choose Race", "Choose Class"):
         visible(page, title)
         press(page, "Enter")
@@ -115,7 +120,10 @@ def full_roster(page, term, capture, output):
         press(page, "q")
         visible(page, "Choose Race")
         press(page, "Enter")
-        page.get_by_role("button", name="Mage", exact=True).click()
+        button(page, "Mage").click()
+        visible(page, "Choose Class")
+        visible(page, "> Mage")
+        button(page, "Select").click()
         visible(page, "Ash Staff")
         assert "Ash Staff" in page.locator("pre").text_content()
         candidate = "El" + "".join(chr(97 + int(c, 16)) for c in os.urandom(6).hex())
@@ -487,6 +495,16 @@ def expedition(page, term, character, capture, output):
     def frame():
         return page.locator("pre").text_content()
 
+    field = page.get_by_label("Command", exact=True)
+    for key in ("~", "Shift+Backquote"):
+        expect(field).to_be_focused()
+        press(page, key)
+        visible(page, "DUNGEON MAP")
+        press(page, "Escape")
+        expect(field).to_have_value("")
+    field.fill("/realm draft")
+    press(page, "~")
+    expect(field).to_have_value("/realm draft~")
     command("score")
     visible(page, "Saved gold")
     press(page, "Escape")
@@ -510,24 +528,24 @@ def expedition(page, term, character, capture, output):
     command("take pit helmet")
     visible(page,"TAKE ITEMS?")
     press(page,"Enter")
-    visible(page,"Inventory updated.")
+    visible(page,"Took Steel Pit Helmet")
     press(page,"Escape")
     command("drop pit helmet")
     visible(page,"DROP ITEMS?")
     press(page,"Enter")
-    visible(page,"Inventory updated.")
+    visible(page,"Dropped Steel Pit Helmet")
     press(page,"Escape")
     command("get helmet")
     visible(page,"TAKE ITEMS?")
     press(page,"Enter")
-    visible(page,"Inventory updated.")
+    visible(page,"Took Steel Pit Helmet")
     press(page,"Escape")
     command("equip helmet")
     visible(page,"COMPARE / HEAD")
     armor = next(line for line in frame().splitlines() if "Armor class" in line and "+1" in line)
     proposed = re.findall(r"\d+",armor)[-2]
     press(page,"Enter")
-    visible(page,"Inventory updated.")
+    visible(page,"Equipped Steel Pit Helmet")
     press(page,"s")
     visible(page,"Character sheet")
     assert re.search(r"Armor class\s+"+proposed+r"\b",frame())
@@ -785,7 +803,14 @@ def focused(stack, journey, restart):
             visible(page,line.split()[0].upper()+"?")
             press(page,"Enter")
             expect(page.locator("pre")).not_to_contain_text(line.split()[0].upper()+"?")
-            visible(page,"COMPARE / HEAD" if line=="buyback helmet" else "Inventory updated.")
+            visible(page,{
+                "sell helmet": "Sold Steel Pit Helmet.",
+                "buyback helmet": "COMPARE / HEAD",
+                "deposit helmet": "Stored Steel Pit Helmet.",
+                "withdraw helmet": "Withdrew Steel Pit Helmet.",
+                "buy pearl brine": "Bought Pearl brine.",
+                "sell pearl brine": "Sold Pearl brine.",
+            }[line])
         button(page,"Ashenfall · Available").press("Enter")
         visible(page,"1/5 active")
         press(page,"Enter")
@@ -868,13 +893,23 @@ def focused(stack, journey, restart):
             press(page,key)
         visible(page,"COMPARE / HEAD")
         press(page,"Enter")
-        visible(page,"Inventory updated.")
+        visible(page,"Unequipped Steel Pit Helmet")
         press(page,"Escape")
         time.sleep(1.05)
         press(page,"m")
         visible(page,"Orla Reed")
         helmet=next(s for s in state()["inventory"]["stacks"] if s["item"]=="helm")
         assert helmet["roll"]["name"]=="Steel Pit Helmet"
+        press(page, "ArrowRight")
+        for _ in range(len(state()["inventory"]["stacks"])):
+            if re.search(r"> [^\n]*Pit Helmet", page.locator("pre").text_content()):
+                break
+            press(page, "ArrowDown")
+        press(page, "s")
+        visible(page, "SELL?")
+        visible(page, "Steel Pit Helmet")
+        press(page, "Escape")
+        assert helmet in state()["inventory"]["stacks"]
         trade("sell helmet")
         assert state()["inventory"]["account"]["sales"][0][0]==helmet
         trade("buyback helmet")
@@ -966,6 +1001,8 @@ def focused(stack, journey, restart):
             visible(page,f"Fee {fee} g")
             press(page,"Enter")
             visible(page,f"{size}/4 active")
+            joined = state()["company"]["members"][-1]["name"]
+            visible(page, f"Hired {joined} · Deployed")
         print("Stored and withdrew helmet, bought supply, advanced founder and hired two",flush=True)
         press(page,"Escape")
         press(page,"g")
@@ -1010,7 +1047,7 @@ def focused(stack, journey, restart):
         compare_helmet()
         visible(page,"COMPARE / HEAD")
         press(page,"Enter")
-        visible(page,"Inventory updated.")
+        visible(page,"Equipped Steel Pit Helmet")
         assert any(i["item"]=="helm" and i["worn"]=="Head" for i in state()["company"]["members"][0]["kit"]["stacks"])
         press(page,"Escape")
         visible(page,"The Tin Bell")
@@ -1045,7 +1082,7 @@ def focused(stack, journey, restart):
         visible(page,"COMPARE / HEAD")
         visible(page,"Unequip")
         press(page,"Enter")
-        visible(page,"Inventory updated.")
+        visible(page,"Unequipped Steel Pit Helmet")
         returned=state()
         assert returned["context"]==before["context"]
         assert dict(helmet,worn=None) in returned["inventory"]["stacks"]
@@ -1053,7 +1090,7 @@ def focused(stack, journey, restart):
         compare_helmet()
         visible(page,"Lend and equip")
         press(page,"Enter")
-        visible(page,"Inventory updated.")
+        visible(page,"Equipped Steel Pit Helmet")
         press(page,"g")
         visible(page,"[G] Gear")
         assert state()==before

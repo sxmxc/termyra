@@ -293,6 +293,48 @@ mod tests {
     use super::*;
     use protocol::roster::CharacterCommand;
     #[test]
+    fn hire_confirmation_survives_candidate_selection_change() {
+        let mut f = fixture(4);
+        let old = f.play_mut().unwrap().company.as_ref().unwrap();
+        let hired = &old.selected_member().unwrap().name;
+        let directory = fixture(5).play_mut().unwrap().company.take().unwrap().data;
+        let next = CompanyUi::new(directory, Some(old));
+        assert_ne!(&next.selected_member().unwrap().name, hired);
+        assert_eq!(next.message, format!("Hired {hired} · Deployed"));
+    }
+    #[test]
+    fn merchant_sell_precedes_sheet_and_requires_confirmation() {
+        use KeyCode::*;
+        use protocol::inventory::{InventoryAction, Trade};
+        let mut f = fixture(32);
+        assert!(matches!(f.dispatch(Esc), Action::Stay));
+        for key in ['s', 'S'] {
+            assert!(matches!(f.dispatch(Char(key)), Action::Stay));
+            let pack = f.play_mut().unwrap().pack.as_ref().unwrap();
+            assert!(matches!(pack.dialog, Some(Dialog::Exchange(Trade::Sell))));
+            assert!(matches!(f.dispatch(Esc), Action::Stay));
+        }
+        f.dispatch(Char('s'));
+        assert!(matches!(
+            f.dispatch(Enter),
+            Action::Send(CharacterCommand::Play {
+                action: Some(protocol::play::Move::Inventory(InventoryAction::Trade(
+                    Trade::Sell,
+                    _,
+                    1,
+                    _
+                ))),
+                ..
+            })
+        ));
+        let mut f = fixture(26);
+        assert!(matches!(
+            f.dispatch(Char('s')),
+            Action::Send(CharacterCommand::Character { .. })
+        ));
+    }
+
+    #[test]
     fn reveal_keys_never_open_review_or_submit_the_plan() {
         for key in [KeyCode::Enter, KeyCode::Char('x'), KeyCode::Char(' ')] {
             let mut form = fixture(30);

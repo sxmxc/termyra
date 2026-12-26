@@ -1563,6 +1563,8 @@ mod tests {
     }
     #[test]
     fn resolved_battle_and_feedback_are_read_only() {
+        let victory = render(&fixture("company-25"), 80, 24);
+        assert!(victory.contains("Group defeated"), "{victory}");
         use KeyCode::*;
         for (scene, finish) in [
             ("fight-16", "Glass Comet"),
@@ -1684,9 +1686,10 @@ mod tests {
     }
     #[test]
     fn map_owns_the_workspace() {
-        for (width, height) in [(80, 24), (112, 30)] {
+        for (width, height) in [(80, 24), (112, 30), (35, 38)] {
             let view = render(&fixture("explore-map"), width, height);
             assert!(view.contains("DUNGEON MAP") && view.contains("Secret"));
+            assert!(view.contains("Guardian"), "{view}");
             assert!(!view.contains("Rusted chest") && !view.contains("DUNGEON MASTER"));
         }
     }
@@ -2169,6 +2172,116 @@ mod exploration_tests {
         }
     }
     #[test]
+    fn revisits_show_changed_room_text_once_even_for_identical_names() {
+        let mut f = fixture("exploration");
+        let p = f.play_mut().unwrap();
+        let mut step = |x, description: &str| {
+            let old = p.scene.clone();
+            p.scene.revision = (old.revision.parse::<u64>().unwrap() + 1).to_string();
+            p.scene.description = description.into();
+            p.scene.log = vec!["Back at the steps.".into()];
+            let PlayState::Expedition { exploration, .. } = &mut p.scene.state else {
+                panic!()
+            };
+            exploration.markers = vec![([x, 0], 'E')];
+            p.archive(&old);
+            p.scene.log.iter().any(|line| line == description)
+        };
+        step(0, "One miner waits.");
+        step(1, "The store is empty.");
+        assert!(step(0, "Both miners are here."));
+        assert!(!step(1, "The store is empty."));
+        assert!(!step(0, "Both miners are here."));
+    }
+    #[test]
+    fn room_feedback_distinguishes_scenery_groups_and_unavailable_actions() {
+        let mut f = fixture("exploration");
+        let p = f.play_mut().unwrap();
+        p.scene.description = "A man splints his ankle beside a broken wheel.".into();
+        let PlayState::Expedition { exploration: e, .. } = &mut p.scene.state else {
+            panic!()
+        };
+        let mut arch = e.objects[0].clone();
+        arch.name = "arch".into();
+        arch.actions = vec![Verb::Brace];
+        arch.aliases.clear();
+        let slot = e.objects.len() as u8;
+        e.objects.push(arch);
+        e.engage = vec![(3, "Rock Rat".into())];
+        e.objects[0].actions = vec![Verb::Examine];
+        e.objects[0].unavailable = vec![(Verb::Disarm, "Clear the grille first.".into())];
+        let inspect = format!("actions {}", e.objects[0].name);
+        for (command, expected) in [
+            ("actions man", "separately"),
+            ("talk to the man", "separately"),
+            ("actions rock rat", "attack"),
+            ("calm rat", "attack"),
+            ("actions ghost", "No matching"),
+            (inspect.as_str(), "examine"),
+        ] {
+            assert!(enter(p, command).is_none());
+            let reply = p.prompt.feedback.as_deref().unwrap();
+            assert!(reply.contains(expected), "{command}: {reply}");
+        }
+        assert!(
+            p.prompt
+                .feedback
+                .as_ref()
+                .unwrap()
+                .contains("Clear the grille")
+        );
+        for line in ["brace arch", "repair arch"] {
+            assert!(matches!(enter(p, line), Some(CharacterCommand::Play{
+                action:Some(Move::Interact(n,Verb::Brace)), ..
+            }) if n == slot));
+        }
+    }
+    #[test]
+    fn company_quick_status_and_compact_comparisons_remain_legible() {
+        let mut f = fixture("company-18");
+        for quick in [true, false] {
+            let p = f.play_mut().unwrap();
+            p.scene.resource = "Pact Charges".into();
+            let PlayState::Combat(b) = &mut p.scene.state else {
+                panic!()
+            };
+            b.quick = quick;
+            let text = tests::render(&f, 80, 24);
+            assert!(
+                text.contains("Pact Charges")
+                    && text.contains(if quick { "Quick ready" } else { "Quick spent" }),
+                "{text}"
+            );
+        }
+        let mut f = fixture("inventory-05");
+        let p = f.play_mut().unwrap();
+        let pack = p.pack.as_mut().unwrap();
+        let key = pack.selected().unwrap().key;
+        let row = pack.data.rows.iter_mut().find(|r| r.key == key).unwrap();
+        row.proposed.as_mut().unwrap().changes = vec![("intimidation".into(), 2, 3)];
+        for w in [80, 35, 120] {
+            let text = tests::render(&f, w, 38);
+            assert!(text.contains("Gravebound Blade"), "{text}");
+            if w == 35 {
+                assert!(text.contains("intimidation  +2 > +3"), "{text}");
+                f.dispatch(KeyCode::PageDown);
+                let text = tests::render(&f, w, 38);
+                assert!(text.contains("Damage type  "), "{text}");
+            }
+            assert_eq!(
+                f.play_mut()
+                    .unwrap()
+                    .pack
+                    .as_ref()
+                    .unwrap()
+                    .selected()
+                    .unwrap()
+                    .key,
+                key
+            );
+        }
+    }
+    #[test]
     fn remaining_approaches_and_components() {
         let mut f = fixture("explore-ambiguous");
         let p = f.play_mut().unwrap();
@@ -2176,8 +2289,23 @@ mod exploration_tests {
             panic!()
         };
         e.objects[0].state = "A painted cloud covers the lid.".into();
-        assert!(enter(p, "examine cloud").is_none());
-        assert!(p.prompt.feedback.as_ref().unwrap().contains("separately"));
+        let mut inventory = fixture("inventory-05");
+        let mut bag = inventory.play_mut().unwrap().pack.take().unwrap();
+        assert!(matches!(
+            enter(p, "examine cloud"),
+            Some(CharacterCommand::Bag { .. })
+        ));
+        bag.resolve_in(&std::mem::take(&mut p.query), Some(&p.scene));
+        assert!(bag.message.contains("separately"));
+        p.scene.description = "Sword cuts score the boards.".into();
+        bag.data.rows[0].name = "Sword".into();
+        bag.data.rows[0].loose = true;
+        assert!(matches!(
+            enter(p, "get the sword"),
+            Some(CharacterCommand::Bag { .. })
+        ));
+        bag.resolve_in(&std::mem::take(&mut p.query), Some(&p.scene));
+        assert!(bag.matches.contains(&0));
         let PlayState::Expedition { exploration: e, .. } = &mut p.scene.state else {
             panic!()
         };

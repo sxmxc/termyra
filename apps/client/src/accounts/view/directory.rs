@@ -119,11 +119,16 @@ impl Form {
                 Disabled => "Disabled",
                 Stale => "Awaiting heartbeat",
             };
+            let label = if self.directory_stale {
+                format!("Last known · {label}")
+            } else {
+                label.into()
+            };
             details.push(Span::raw(match d.players {
                 Some(n) if matches!(d.status, Online | Full | Draining) => {
                     format!("{label} · {n}/{} players", d.capacity)
                 }
-                _ => label.into(),
+                _ => label,
             }));
         } else if !current.available && (wide || room >= 13) {
             details.push(Span::styled("Offline. Try refresh.", t.danger));
@@ -170,7 +175,13 @@ impl Form {
             if versions {
                 cells.push(Cell::from(server_version(entry).unwrap_or("—")).style(t.muted));
             }
-            cells.push(Cell::from(state).style(if entry.available { t.success } else { t.danger }));
+            cells.push(Cell::from(state).style(if self.directory_stale {
+                t.muted
+            } else if entry.available {
+                t.success
+            } else {
+                t.danger
+            }));
             Row::new(cells).bottom_margin(step - 1)
         });
         let mut widths = vec![Fill(1), Length(8)];
@@ -180,7 +191,11 @@ impl Form {
             labels.push("VERSION");
         }
         widths.push(Length(9));
-        labels.push("STATE");
+        labels.push(if self.directory_stale {
+            "LAST SEEN"
+        } else {
+            "STATE"
+        });
         let widget = Table::new(rows, widths)
             .header(Row::new(labels).style(t.muted))
             .row_highlight_style(if self.field == self.selected {
@@ -199,10 +214,15 @@ impl Form {
             .enumerate()
         {
             let state_label = if e.available { "Available" } else { "Offline" };
+            let prefix = if self.directory_stale {
+                "Last known · "
+            } else {
+                ""
+            };
             self.region(
                 Rect::new(table.x, table.y + 1 + n as u16 * step, table.width, 1),
                 state.offset() + n,
-                &format!("{} · {state_label}", e.name),
+                &format!("{} · {prefix}{state_label}", e.name),
             );
         }
         if wide {

@@ -51,19 +51,16 @@ impl Play {
                 "DUNGEON MAP   Arrows / Tab inspect   [Esc] Back",
                 true,
             );
-            let [grid, legend] =
-                Layout::vertical([Fill(1), Length(if area.width >= 76 { 3 } else { 5 })])
-                    .areas(inner);
             let chart = Chart {
                 seen,
                 facts: e,
                 selected: Some(self.prompt.cursor),
                 theme: t,
             };
-            f.render_widget(
-                Paragraph::new(chart.caption()).wrap(Wrap { trim: true }),
-                legend,
-            );
+            let caption = Paragraph::new(chart.caption()).wrap(Wrap { trim: true });
+            let rows = (caption.line_count(inner.width) as u16).min(inner.height.saturating_sub(3));
+            let [grid, legend] = Layout::vertical([Fill(1), Length(rows)]).areas(inner);
+            f.render_widget(caption, legend);
             f.render_widget(chart, grid);
             return;
         }

@@ -290,10 +290,12 @@ impl Play {
         } else {
             if !b.party.is_empty() {
                 let inner = panel(f, right, t, "COMPANY", false);
+                let status = format!(" AC {}  Quick {quick}", s.armor);
+                let space = usize::from(inner.width).saturating_sub(status.len());
                 let mut lines = vec![
-                    Line::styled(format!("{acting} / AC {}", s.armor), t.title),
+                    Line::styled(format!("{}{status}", sheet::fit(acting, space)), t.title),
                     Line::styled(
-                        format!("{} {}/{}  Quick {quick}", s.resource, s.points, s.capacity),
+                        format!("{} {}/{}", s.resource, s.points, s.capacity),
                         t.magic,
                     ),
                 ];

@@ -117,7 +117,7 @@ impl Form {
             }
             let done = !l.summary.is_empty();
             let heading = if done {
-                format!("{} · LEVEL {} · TRAINING COMPLETE", d.name, d.level)
+                format!("TRAINING COMPLETE · LEVEL {}", d.level)
             } else if let Some(a) = &d.advancement
                 && a.plan.retrain
             {
@@ -158,6 +158,9 @@ impl Form {
                             ("Proficiency", s.proficiency.map(i32::from)),
                             ("Capacity", s.capacity.map(i32::from)),
                         ] {
+                            if before == after {
+                                continue;
+                            }
                             text.push(Line::styled(
                                 format!(
                                     "{name:<16} {before:>4} → {after:>4}   {:+}",

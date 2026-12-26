@@ -44,6 +44,7 @@ impl Form {
         };
         let (state, color) = match (realm, self.online) {
             (Some(_), _) => ("* Realm online", t.success),
+            _ if self.directory_stale => ("Realm disconnected", t.warning),
             (_, Some(true)) => ("* Account online", t.success),
             (_, Some(false)) => ("Account offline", t.danger),
             (_, None) => ("", t.muted),

@@ -266,7 +266,7 @@ async fn visit(
                     Some(Ok(Message::Ping(_)|Message::Pong(_)))=>continue,
                     Some(Ok(Message::Text(raw))) if form.social_event(&raw)=>continue,
                     Some(Ok(Message::Text(raw))) if matches!(serde_json::from_str::<protocol::Admission>(&raw),Ok(protocol::Admission::Rejected))=>{
-                        form.open(Screen::Menu);form.status="Session ended. Log in again.";
+                        form.interrupted(Failure::Rejected, false);
                     }
                     _=>{form.lost();}
                 }
@@ -400,6 +400,7 @@ async fn visit(
                     form.lost();
                     continue;
                 };
+                let submitted = roster::mutates(&command);
                 let result = wait_realm(
                     term,
                     input,
@@ -415,9 +416,7 @@ async fn visit(
                     }
                     Some(Err(failure)) => {
                         socket = None;
-                        form.inside = None;
-                        form.roster = None;
-                        form.failure(failure)
+                        form.interrupted(failure, submitted)
                     }
                     None => return Ok(None),
                 }

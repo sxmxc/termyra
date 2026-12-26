@@ -199,6 +199,15 @@ async fn exchange(
 }
 #[cfg(target_arch = "wasm32")]
 use super::web::{Socket, exchange};
+pub(super) fn mutates(command: &CharacterCommand) -> bool {
+    matches!(
+        command,
+        CharacterCommand::Play {
+            action: Some(_),
+            ..
+        } | CharacterCommand::Confirm { .. }
+    )
+}
 pub(super) async fn load(
     socket: &mut Socket,
     current: Option<&Roster>,
@@ -233,7 +242,7 @@ pub(super) async fn load(
             serde_json::from_str::<protocol::Admission>(&raw),
             Ok(protocol::Admission::Rejected)
         ) {
-            return Err(Failure::Expired);
+            return Err(Failure::Rejected);
         }
         let reply = serde_json::from_str::<CharacterReply>(&raw).map_err(|_| Failure::Rejected)?;
         let old = current.and_then(|r| r.page.rows.get(r.selected));
@@ -458,15 +467,15 @@ pub(super) async fn load(
                         if old.data.member.is_none() && ui.data.member.is_none() {
                             ui.message = "Player only. Recruit companions at the tavern.".into();
                         }
-                    } else {
-                        ui.message = "Inventory updated.".into();
+                    } else if old.data.revision != ui.data.revision {
+                        ui.message = p.scene.log.first().cloned().unwrap_or_default();
                     }
                     if ui.data.receipt.is_some() && old.data.exit {
                         ui.resolve("receipt")
                     }
                 } else {
                     let query = std::mem::take(&mut p.query);
-                    ui.resolve(&query);
+                    ui.resolve_in(&query, Some(&p.scene));
                     if p.exploring() && !ui.message.is_empty() && ui.matches.is_empty() {
                         p.prompt.feedback =
                             Some(format!("{} Try look, Tab or inventory.", ui.message));
@@ -643,6 +652,13 @@ pub(super) async fn load(
                                 continue;
                             }
                             play.reading.people = true;
+                        }
+                        if let Some(protocol::play::Move::Inventory(op)) = &action
+                            && let Some(message) =
+                                old.pack.as_ref().and_then(|pack| pack.accepted(*op))
+                            && let Some(acknowledgment) = play.scene.log.first_mut()
+                        {
+                            *acknowledgment = message;
                         }
                         play.archive(&old.scene);
                         play.resume_battle(old);

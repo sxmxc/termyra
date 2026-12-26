@@ -266,8 +266,12 @@ impl Form {
             .with_offset(ui.offsets[ui.tab].get());
         if list.is_empty() {
             f.render_widget(
-                Paragraph::new("No items in this category.\n\nSwitch tabs to browse other items.")
-                    .style(t.muted),
+                Paragraph::new(if loose {
+                    "Nothing loose here. [I] Pack"
+                } else {
+                    "No items in this category.\n\nSwitch tabs to browse other items."
+                })
+                .style(t.muted),
                 table,
             )
         } else {
@@ -324,6 +328,10 @@ impl Form {
             ];
             if ui.data.shop.is_some() && r.slot.is_some() {
                 lines.insert(2, Line::styled(fitting(r), t.warning));
+            }
+            if r.name.width() > usize::from(table.width.saturating_sub(if gear { 26 } else { 24 }))
+            {
+                lines.insert(1, Line::styled(&*r.name, t.title));
             }
             if ui.data.shop.is_some() && ui.tab == 0 && details.height >= 6 {
                 lines.push(Line::styled(
