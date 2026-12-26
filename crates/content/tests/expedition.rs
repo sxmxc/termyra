@@ -283,11 +283,11 @@ fn generate_and_reconstruct() {
                     assert!(links.iter().any(|l| l.barrier == barrier))
                 }
                 if o.locked {
-                    let requirement = format!("Requires the {} key.", f.exploration.key);
-                    assert!(o.detail(d).ends_with(&requirement));
+                    let fit = format!("The {} key fits.", f.exploration.key);
+                    assert!(o.detail(d).ends_with(&fit));
                     let mut unlocked = o.clone();
                     unlocked.locked = false;
-                    assert!(!unlocked.detail(d).contains(&requirement));
+                    assert!(!unlocked.detail(d).contains(&fit));
                     let key = run
                         .rooms
                         .iter()

@@ -216,7 +216,7 @@ impl Object {
         if self.locked
             && let Some(key) = &self.requires
         {
-            format!("{} Requires the {key} key.", def.detail)
+            format!("{} The {key} key fits.", def.detail)
         } else {
             def.detail.clone()
         }
