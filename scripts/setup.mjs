@@ -40,7 +40,7 @@ if (!check) {
   try {
     provision(migrate ? migrateDatabase : undefined);
   } catch (error) {
-    console.error("Check image versions and database bindings. For incompatible schemas see recovery options in docs/backups.md (archive) or docs/src/content/docs/hosting/backups.md (source).");
+    console.error("Check image versions and database bindings. For incompatible schemas see backup, restore and development reset instructions in docs/updates.md (archive) or docs/src/content/docs/hosting/updates.md (source).");
     throw error;
   }
   if (migrate) for (const r of records) register(r);

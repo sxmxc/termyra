@@ -88,6 +88,14 @@ test("public help and invalid arguments work before setup and cannot run externa
       const help = invoke("--help");
       assert.equal(help.status, 0, help.stderr);
       assert.match(help.stdout, /Usage:/);
+      if (tool === "db-reset") {
+        assert.equal(invoke().stdout, help.stdout);
+        assert.match(help.stdout, /SLUG replaces one realm database/);
+        assert.match(help.stdout, /realms replaces every local realm database/);
+        assert.match(help.stdout, /characters, history, social preferences, reports and staff records/);
+        assert.match(help.stdout, /all also permanently deletes Accounts/);
+        assert.match(help.stdout, /backup and typed confirmation/);
+      }
       if (!tool.startsWith("lib/"))
         assert.ok(source("docs/src/content/docs/development/commands.md").includes(file));
       const invalid = {

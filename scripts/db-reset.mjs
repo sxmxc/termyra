@@ -22,8 +22,11 @@ const docker = (...args) =>
   execFileSync("docker", args, { encoding: "utf8" }).trim();
 const accounts = { slug: "accounts", db: "termyra_accounts" };
 const usage = `Usage: just db-reset SLUG | realms | all
-SLUG deletes that realm's gameplay. realms deletes gameplay in every realm.
-all also permanently deletes Accounts, credentials, sessions and invitations.`;
+SLUG replaces one realm database. realms replaces every local realm database.
+This deletes characters, history, social preferences, reports and staff records.
+all also permanently deletes Accounts, credentials, sessions and invitations.
+Use a clean source checkout and matching images from just build. Stop affected
+writers first. A private backup and typed confirmation precede deletion.`;
 
 function requireImages(core, full) {
   const revision = source();
@@ -209,7 +212,7 @@ async function reset(target) {
   console.log("Project", core, "in", process.cwd());
   for (const r of selected) console.log(r.name, "(" + r.slug + ")", r.db);
   console.log(
-    "Permanently delete characters, companions, inventories, progression, expeditions and history.",
+    "Permanently delete every record in the selected realm databases, including characters, companions, inventories, progression, expeditions, history, social preferences, blocks, reports, staff roles and moderation actions.",
   );
   console.log(
     full

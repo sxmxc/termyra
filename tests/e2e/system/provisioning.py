@@ -72,20 +72,42 @@ def wait_vacant(tool):
 
 
 def seek_battle(page):
+    # A real posting may be uninhabited. If we return to the entry without
+    # meeting a group, take a fresh exploration trip from the same board.
+    for attempt in range(8):
+        press(page, "b")
+        visible(page, "ADVENTURE BOARD")
+        press(page, "q" if attempt == 0 else "e")
+        press(page, "Enter")
+        visible(page, "PREPARE EXPEDITION")
+        press(page, "d")
+        visible(page, "DISCOVERED MAP")
+        visible(page, re.compile(r"Exits\s+.*?(North|South|East|West)\?"))
+        if explore_until_battle(page):
+            return
+        page.get_by_label("Command", exact=True).fill("return")
+        press(page, "Enter")
+        visible(page, "Secure collected loot")
+        press(page, "y")
+        visible(page, "The Tin Bell")
+    raise AssertionError("No battle after eight expeditions")
+
+
+def explore_until_battle(page):
     back = {"North":"South","South":"North","East":"West","West":"East"}
     stack = []
     for _ in range(45):
         frame = page.locator("pre").text_content()
         if "ROUND 01" in frame:
-            return
+            return True
         # A wary group can hold the route without initiating combat. Use
         # the ordinary confirmation if the company meets one on the way.
-        if re.search(r"Here · .*? · (wary|fighting|about to attack)", frame):
+        if re.search(r"Here · .*?/\s+attack 1\b", frame):
             page.get_by_label("Command",exact=True).fill("attack 1")
             press(page,"Enter")
             if "Their group will fight you" in page.locator("pre").text_content():
                 press(page,"y")
-                continue
+            continue
         exit = re.search(r"Exits\s+.*?(North|South|East|West)\?",frame)
         if exit:
             direction = exit[1]
@@ -93,9 +115,9 @@ def seek_battle(page):
         elif stack:
             direction = stack.pop()
         else:
-            raise AssertionError("No unexplored exit or return path before battle")
+            return False
         page.get_by_label("Command",exact=True).fill(direction)
-        press(page,"Enter")
+        press(page,"Enter",delay_ms=100)
     raise AssertionError("No battle found")
 
 
@@ -145,15 +167,6 @@ def exercise(tool, snapshot, root):
             term.expect("Choose a realm")
             page.get_by_role("button", name=amber, exact=True).press("Enter")
             visible(page,"The Tin Bell")
-            page.keyboard.press("b")
-            visible(page, "ADVENTURE BOARD")
-            press(page,"q")
-            press(page,"Enter")
-            visible(page, "PREPARE EXPEDITION")
-            press(page, "d")
-            # The live board can offer different objectives on each run.
-            visible(page, "DISCOVERED MAP")
-            visible(page, re.compile(r"Exits\s+.*?(North|South|East|West)\?"))
             seek_battle(page)
             visible(page,"ROUND 01")
             print("Browser tavern, board and active battle")
