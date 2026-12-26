@@ -270,7 +270,7 @@ pub fn project(
     events: &[Event],
     hard: bool,
 ) -> Result<Scene, Error> {
-    project_after(book, game, revision, events, hard, Some(&[]))
+    project_after(book, game, revision, events, hard, &[])
 }
 
 pub(super) fn project_after(
@@ -279,7 +279,7 @@ pub(super) fn project_after(
     revision: i64,
     events: &[Event],
     hard: bool,
-    previous: Option<&[(usize, String)]>,
+    previous: &[(usize, String)],
 ) -> Result<Scene, Error> {
     use Move::*;
     let hero = game.acting_companion().map_or(&game.hero, |m| &m.hero);
@@ -866,54 +866,34 @@ pub(super) fn project_after(
         Event::Arrived { revisit, .. } => Some(*revisit),
         _ => None,
     });
-    if let PlayState::Expedition {
-        exploration,
-        choices,
-        ..
-    } = &state
+    if let PlayState::Expedition { exploration, .. } = &state
+        && let Some(revisit) = arrival
     {
-        if previous.is_none() && arrival != Some(false) {
-            // A read after dialogue may have no public history. Rebuild the
-            // scene from the committed position without replaying any input.
-            log.insert(0, format!("Resumed at {location}."));
-            log.insert(1, description.clone());
-        } else if let Some(revisit) = arrival {
-            if revisit {
-                log.insert(0, format!("Back at {location}."));
+        if revisit {
+            log.insert(0, format!("Back at {location}."));
+        } else {
+            let entry = format!("{location}. {description}");
+            if entry.len() <= 200 {
+                log.push(entry)
             } else {
-                let entry = format!("{location}. {description}");
-                if entry.len() <= 200 {
-                    log.push(entry)
-                } else {
-                    log.extend([format!("You enter {location}."), description.clone()])
-                }
-            }
-            let mut paragraph = String::new();
-            for (index, object) in exploration.objects.iter().enumerate() {
-                if resolved.contains(&index) {
-                    continue;
-                }
-                if !paragraph.is_empty() && paragraph.len() + object.state.len() + 2 > 200 {
-                    log.push(std::mem::take(&mut paragraph))
-                }
-                if !paragraph.is_empty() {
-                    paragraph.push_str("\n\n")
-                }
-                paragraph.push_str(&object.state)
-            }
-            if !paragraph.is_empty() {
-                log.push(paragraph)
+                log.extend([format!("You enter {location}."), description.clone()])
             }
         }
-        if previous.is_none() {
-            if let Some(next) = choices
-                .iter()
-                .find(|c| matches!(c.action, Move::Extract | Move::DeathSave))
-            {
-                log.push(next.label.clone());
-            } else if story.dialogue.is_none() {
-                log.push(exploration.objective.clone());
+        let mut paragraph = String::new();
+        for (index, object) in exploration.objects.iter().enumerate() {
+            if resolved.contains(&index) {
+                continue;
             }
+            if !paragraph.is_empty() && paragraph.len() + object.state.len() + 2 > 200 {
+                log.push(std::mem::take(&mut paragraph))
+            }
+            if !paragraph.is_empty() {
+                paragraph.push_str("\n\n")
+            }
+            paragraph.push_str(&object.state)
+        }
+        if !paragraph.is_empty() {
+            log.push(paragraph)
         }
     }
     if let Context::Dungeon(run) = &game.context {
@@ -969,7 +949,7 @@ pub(super) fn project_after(
             }
         }
         for observation in sightings(book, game) {
-            if arrival.is_some() || previous.is_none_or(|prior| !prior.contains(&observation)) {
+            if arrival.is_some() || !previous.contains(&observation) {
                 log.push(observation.1);
             }
         }
@@ -2122,8 +2102,7 @@ mod tests {
             panic!()
         };
         let previous = sightings(&book, &game);
-        let repeated =
-            project_after(&book, &game, 2, &[Event::Waited], false, Some(&previous)).unwrap();
+        let repeated = project_after(&book, &game, 2, &[Event::Waited], false, &previous).unwrap();
         assert!(
             !repeated
                 .log

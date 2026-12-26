@@ -460,6 +460,35 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
     words
 }
 impl Play {
+    /// On roster entry, restore the room even if the recent turns were all
+    /// dialogue. Keep the realm's last action and any pending choice intact.
+    pub fn resume_exploration(&mut self) {
+        let PlayState::Expedition {
+            exploration,
+            choices,
+            ..
+        } = &self.scene.state
+        else {
+            return;
+        };
+        let log = &mut self.scene.log;
+        if !log
+            .iter()
+            .any(|line| line.contains(&self.scene.description))
+        {
+            log.insert(0, format!("Resumed at {}.", self.scene.location));
+            log.insert(1, self.scene.description.clone());
+        }
+        if let Some(next) = choices
+            .iter()
+            .find(|c| matches!(c.action, Move::Extract | Move::DeathSave))
+        {
+            log.push(next.label.clone());
+        } else if self.scene.story.dialogue.is_none() {
+            log.push(exploration.objective.clone());
+        }
+    }
+
     pub fn exploring(&self) -> bool {
         !self.reading_story()
             && self.battle.previous.is_none()

@@ -721,6 +721,8 @@ pub(super) async fn load(
                             play.announcement = Some(0);
                         }
                         play.present(old);
+                    } else if action.is_none() {
+                        play.resume_exploration();
                     }
                     if !matches!(play.scene.state, protocol::play::PlayState::Tavern(_))
                         && play.social.tab == 0

@@ -2172,6 +2172,18 @@ mod exploration_tests {
         }
     }
     #[test]
+    fn returning_to_exploration_keeps_the_last_action_and_restores_context() {
+        let mut f = fixture("exploration");
+        let p = f.play_mut().unwrap();
+        p.scene.log = vec!["The catch gives way.".into()];
+        let revision = p.scene.revision.clone();
+        p.resume_exploration();
+        assert_eq!(p.scene.log[0], format!("Resumed at {}.", p.scene.location));
+        assert_eq!(p.scene.log[1], p.scene.description);
+        assert_eq!(p.scene.log[2], "The catch gives way.");
+        assert_eq!(p.scene.revision, revision);
+    }
+    #[test]
     fn revisits_show_changed_room_text_once_even_for_identical_names() {
         let mut f = fixture("exploration");
         let p = f.play_mut().unwrap();

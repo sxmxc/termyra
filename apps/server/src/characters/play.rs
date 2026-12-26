@@ -227,14 +227,7 @@ impl Session<'_> {
                 }
             }
         }
-        let mut view = scene::project_after(
-            book,
-            &game,
-            rev,
-            &events,
-            hard,
-            (!reading).then_some(previous.as_slice()),
-        )?;
+        let mut view = scene::project_after(book, &game, rev, &events, hard, &previous)?;
         if reading {
             view.story.service = None;
         }
