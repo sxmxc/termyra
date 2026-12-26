@@ -13,6 +13,7 @@ use termyra_server::characters::{Change, Error, Review, Session, Status};
 #[derive(Default)]
 pub(super) struct Connection<'a> {
     pub(super) username: String,
+    pub(super) activity: Option<tokio::time::Instant>,
     pub(super) member: Option<crate::social::Membership>,
     player: Option<protocol::social::Player>,
     active: Option<Session<'a>>,
@@ -57,6 +58,10 @@ pub(super) async fn handle<'a>(
     limited: bool,
 ) -> Result<String> {
     let request = input.request;
+    let mut accepted = |text| {
+        connection.activity = Some(tokio::time::Instant::now());
+        Ok(text)
+    };
     let fail =
         |code| serde_json::to_string(&CharacterReply::Failed { request, code }).map_err(Into::into);
     if limited {
@@ -94,11 +99,12 @@ pub(super) async fn handle<'a>(
             Ok((scene, text)) => {
                 if matches!(scene.state, protocol::play::PlayState::Memorial) {
                     connection.member = None;
-                } else if let (Some(player), Some(authority)) = (&connection.player, &app.authority)
+                } else if let (Some(player), Some(authority)) =
+                    (&mut connection.player, &app.authority)
                 {
                     let at_tavern = matches!(scene.state, protocol::play::PlayState::Tavern(_));
                     if let Some(m) = &connection.member {
-                        m.set_at_tavern(at_tavern)
+                        m.update_presence(at_tavern, scene.level)
                     } else {
                         let mut tx = app.pool.begin().await?;
                         session
@@ -107,12 +113,13 @@ pub(super) async fn handle<'a>(
                             .map_err(|_| anyhow::anyhow!("character session ended"))?;
                         let profile =
                             crate::social::Profile::load(&mut tx, &app.realm.realm, owner).await?;
+                        player.level = scene.level;
                         connection.member =
                             Some(authority.hub.join(player.clone(), at_tavern, profile));
                         tx.commit().await?;
                     }
                 }
-                Ok(text)
+                accepted(text)
             }
             Err(e) => fail(rejection(e)),
         };
@@ -132,10 +139,12 @@ pub(super) async fn handle<'a>(
             .company(world, engine::CharacterId(key), revision, *offset)
             .await
         {
-            Ok(data) if data.valid() => Ok(serde_json::to_string(&CharacterReply::Company {
-                request,
-                data,
-            })?),
+            Ok(data) if data.valid() => {
+                accepted(serde_json::to_string(&CharacterReply::Company {
+                    request,
+                    data,
+                })?)
+            }
             Ok(_) => fail(CharacterError::Unavailable),
             Err(e) => fail(rejection(e)),
         };
@@ -191,7 +200,7 @@ pub(super) async fn handle<'a>(
             request,
             data: Box::new(data),
         })?;
-        return Ok(text);
+        return accepted(text);
     }
     if let CharacterCommand::Character {
         plan,
@@ -229,7 +238,7 @@ pub(super) async fn handle<'a>(
             request,
             data: Box::new(data),
         })?;
-        return Ok(text);
+        return accepted(text);
     }
     let Some(store) = &app.characters else {
         return fail(CharacterError::Unavailable);
@@ -365,7 +374,7 @@ pub(super) async fn handle<'a>(
                 return fail(CharacterError::Unavailable);
             }
             connection.build = Some(build);
-            return Ok(text);
+            return accepted(text);
         }
         CharacterCommand::Inspect { id, select } => {
             let Some(key) = character_key(&id).map(engine::CharacterId) else {
@@ -533,5 +542,5 @@ pub(super) async fn handle<'a>(
         }
     };
     let text = serde_json::to_string(&output)?;
-    Ok(text)
+    accepted(text)
 }

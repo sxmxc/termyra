@@ -187,13 +187,14 @@ impl Drop for Membership {
     }
 }
 impl Membership {
-    pub fn set_at_tavern(&self, at_tavern: bool) {
+    pub fn update_presence(&self, at_tavern: bool, level: u8) {
         let mut peers = self.hub.0.lock().expect("directory");
         if let Some(me) = peers.get_mut(&self.id)
             && me.tx.same_channel(&self.token)
-            && me.at_tavern != at_tavern
+            && (me.at_tavern != at_tavern || me.player.level != level)
         {
             me.at_tavern = at_tavern;
+            me.player.level = level;
             refresh(&peers)
         }
     }
@@ -658,6 +659,11 @@ mod tests {
             },
         );
         assert!(!old.route(say(Channel::Realm)));
+        old.update_presence(false, 9);
+        assert!(
+            matches!(&peer.next().await.unwrap()[0],Event::Presence{players,..}
+            if players.iter().any(|p|p.id=="1" && p.level==1))
+        );
         drop(old);
         assert!(new.route(say(Channel::Realm)));
         assert!(outsider.rx.try_recv().is_err());
@@ -667,13 +673,18 @@ mod tests {
         assert!(
             matches!(&peer.next().await.unwrap()[0],Event::Presence{online:2,players,..} if players.len()==1)
         );
-        away.set_at_tavern(true);
+        away.update_presence(true, 1);
         assert!(peer.route(say(Channel::Tavern)));
         assert!(away.rx.try_recv().is_ok());
         assert!(
             matches!(&peer.next().await.unwrap()[0],Event::Presence{online:2,players,..} if players.len()==2)
         );
-        away.set_at_tavern(false);
+        away.update_presence(true, 11);
+        assert!(
+            matches!(&peer.next().await.unwrap()[0],Event::Presence{players,..}
+            if players.iter().any(|p|p.id=="3" && p.level==11))
+        );
+        away.update_presence(false, 11);
         assert!(!away.route(say(Channel::Tavern)));
         assert!(peer.route(say(Channel::Tavern)));
         assert!(away.rx.try_recv().is_err());

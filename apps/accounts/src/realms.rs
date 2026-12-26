@@ -163,6 +163,24 @@ pub async fn issue(
     Ok(ticket)
 }
 
+// Only a renewal can report a command from the preceding player lease.
+fn activity_age(headers: &HeaderMap, renew: bool) -> Result<Option<i32>, StatusCode> {
+    let mut values = headers.get_all("x-player-activity-ms").iter();
+    let Some(value) = values.next() else {
+        return Ok(None);
+    };
+    if !renew || values.next().is_some() {
+        return Err(DENIED);
+    }
+    value
+        .to_str()
+        .ok()
+        .and_then(|s| s.parse::<u16>().ok())
+        .filter(|&n| n <= 30_000)
+        .map(|n| Some(i32::from(n)))
+        .ok_or(DENIED)
+}
+
 pub async fn redeem(
     ConnectInfo(Peer(peer, _)): ConnectInfo<Peer>,
     State(app): State<Arc<App>>,
@@ -187,12 +205,20 @@ pub async fn redeem(
     if !protocol::valid_secret(&secret) || !protocol::valid_secret(instance) {
         return Err(DENIED);
     }
+    let age = activity_age(&headers, renew)?;
     let next = token()?;
-    // Conditional replacement serializes concurrent redemptions. Lease deadlines
-    // can never outlive the parent session, including its idle deadline.
-    const SQL:&str="UPDATE realm_grants g SET digest=$1,leased=true,
- expires_at=least(clock_timestamp()+interval '30 seconds',i.deadline,s.expires_at,s.last_used+interval '30 minutes')
- FROM sessions s JOIN credentials c USING(account_id) JOIN accounts a ON a.id=s.account_id
+    // Lock the parent before the grant, as on logout. Check the original
+    // deadlines first. Only the winner of a valid rotation can report activity.
+    // PostgreSQL greatest ignores NULL, so an idle renewal keeps last_used.
+    const SQL:&str="WITH parent AS (
+ SELECT s.id, s.account_id, s.expires_at, s.last_used,
+        greatest(s.last_used, statement_timestamp() - $8::int * interval '1 millisecond') AS used_at
+ FROM sessions s WHERE s.id=(SELECT session_id FROM realm_grants WHERE digest=$3 AND realm=$2 AND leased=$4)
+ FOR NO KEY UPDATE OF s
+ ), rotated AS (
+ UPDATE realm_grants g SET digest=$1,leased=true,
+ expires_at=least(clock_timestamp()+interval '30 seconds',i.deadline,s.expires_at,s.used_at+interval '30 minutes')
+ FROM parent s JOIN credentials c USING(account_id) JOIN accounts a ON a.id=s.account_id
  JOIN realm_registry r ON r.id=$2 AND r.fingerprint=$5 AND r.ruleset=$6
  JOIN realm_instances i ON i.realm=r.id AND i.instance=$7
  WHERE (r.status='enabled' OR ($4 AND r.status='draining'))
@@ -200,9 +226,13 @@ pub async fn redeem(
  AND ($4 OR (i.ready AND i.heartbeat>clock_timestamp()-interval '30 seconds' AND i.population<r.capacity))
  AND g.session_id=s.id AND g.realm=$2 AND g.digest=$3 AND g.leased=$4
  AND g.expires_at>clock_timestamp() AND s.expires_at>clock_timestamp()+interval '1 second'
- AND s.last_used>clock_timestamp()-interval '1799 seconds'
+ AND s.last_used>clock_timestamp()-interval '30 minutes'
  AND c.suspended_at IS NULL AND c.verified_at IS NOT NULL
- RETURNING s.account_id,a.username,floor(extract(epoch FROM g.expires_at-clock_timestamp()))::int";
+ RETURNING s.id,s.account_id,a.username,s.used_at,g.expires_at
+ ), activity AS (
+ UPDATE sessions s SET last_used=r.used_at FROM rotated r WHERE s.id=r.id AND s.last_used<r.used_at
+ )
+ SELECT account_id,username,floor(extract(epoch FROM expires_at-clock_timestamp()))::int FROM rotated";
     let (account, username, seconds): (i64, String, i32) = sqlx::query_as(SQL)
         .bind(digest(&next))
         .bind(id)
@@ -211,6 +241,7 @@ pub async fn redeem(
         .bind(peer.as_slice())
         .bind(ruleset)
         .bind(instance)
+        .bind(age)
         .fetch_optional(&app.pool)
         .await
         .map_err(|_| DOWN)?
@@ -221,4 +252,24 @@ pub async fn redeem(
         secret: next,
         seconds: seconds.try_into().map_err(|_| DOWN)?,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn activity_requires_one_bounded_age_on_renewal() {
+        let mut headers = HeaderMap::new();
+        assert_eq!(activity_age(&headers, true), Ok(None));
+        for age in ["-1", "30001", "", "later"] {
+            headers.insert("x-player-activity-ms", age.parse().unwrap());
+            assert_eq!(activity_age(&headers, true), Err(DENIED));
+        }
+        headers.insert("x-player-activity-ms", "30000".parse().unwrap());
+        assert_eq!(activity_age(&headers, true), Ok(Some(30_000)));
+        assert_eq!(activity_age(&headers, false), Err(DENIED));
+        headers.append("x-player-activity-ms", "0".parse().unwrap());
+        assert_eq!(activity_age(&headers, true), Err(DENIED));
+    }
 }

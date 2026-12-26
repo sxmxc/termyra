@@ -1,6 +1,7 @@
 """Exercise account restarts with private test listeners."""
 import os
 from concurrent.futures import ThreadPoolExecutor
+import hashlib
 import json
 import re
 import secrets
@@ -89,7 +90,7 @@ def exercise():
         assert session(first)==204
         assert session(first,"POST",False)==403
         assert session(first,"POST")==204 and session(first)==401 and session(second)==204
-        realm_checks(login(email,password))
+        realm_checks(login(email,password), email, password)
         third=login(name,password)
         assert session(second,"DELETE")==204 and session(third)==session(second)==401
         fourth=login(email,password)
@@ -166,7 +167,7 @@ def remembered(name,password):
         assert error.code==401
     else:
         raise AssertionError("Expired remember credential accepted")
-def realm_checks(cookie):
+def realm_checks(cookie, email, password):
     from websockets.sync.client import connect
     contracts = json.loads(subprocess.check_output([
         "node", "--input-type=module", "-e",
@@ -179,9 +180,9 @@ def realm_checks(cookie):
         assert all(entry["available"] for entry in directory)
         assert directory[0]["endpoint"]==os.environ["NORMAL_PUBLIC_URL"]
         assert directory[1]["endpoint"]=="wss://"+ORIGIN[8:]+"/realms/hardcore/ws"
-    def ticket():
+    def ticket(access=cookie):
         request=Request(ORIGIN+"/api/v1/realms/local-normal/ticket",data=b"",
-                        headers={"Cookie":cookie,"X-Account-Request":"1"})
+                        headers={"Cookie":access,"X-Account-Request":"1"})
         with urlopen(request,context=TLS,timeout=5) as response:
             return response.read().decode()
     def connection(realm):
@@ -204,7 +205,6 @@ def realm_checks(cookie):
             results = workers.map(redeem, (first, second), (token, token))
             assert sorted(results) == ["entered", "rejected"]
     token=ticket()
-    import hashlib
     digest=hashlib.sha256(token.encode()).hexdigest()
     subprocess.run(["docker","exec","-i",os.environ["TERMYRA_TEST_DB"],"psql","-U","game","-d","termyra_accounts","-v","ON_ERROR_STOP=1"],
                    check=True,text=True,input=f"UPDATE realm_grants SET expires_at=now() WHERE digest=decode('{digest}','hex');")
@@ -265,6 +265,91 @@ def realm_checks(cookie):
         assert session(cookie,"POST")==204
         assert json.loads(ws.recv(timeout=31))["type"]=="rejected"
     print("Directory, realm scope, expiry, race, replay and active revocation passed")
+    lease_checks(email, password, key, contracts, connection, redeem, ticket)
+
+
+def lease_checks(email, password, key, contracts, connection, redeem, ticket):
+    """Cross the actual renewal boundary with shortened remaining lifetimes."""
+    from .private import sql
+
+    def send(ws, version, **command):
+        ws.send(json.dumps(dict(version=contracts[version], request=1, command=command)))
+
+    def response(ws):
+        while True:
+            reply = json.loads(ws.recv(timeout=6))
+            if reply.get("social") not in ("presence", "preferences"):
+                return reply
+
+    def select(ws):
+        send(ws, "character", type="inspect", id=key, select=True)
+        assert response(ws)["selected"]
+        send(ws, "gameplay", type="play", id=key)
+        return response(ws)["scene"]["revision"]
+
+    # Lose the answer to an accepted action. Resume through a fresh grant and
+    # retry the same prior revision. Exactly one committed turn must survive.
+    active = login(email, password)
+    move = dict(type="play", id=key, revision="0", action="arrive")
+    with connection("normal") as ws:
+        assert redeem(ws, ticket(active)) == "entered"
+        assert select(ws) == "0"
+        send(ws, "gameplay", **move)
+        for _ in range(50):
+            if sql(f"SELECT revision FROM play_states WHERE character_id={int(key)}", normal=True) == "1":
+                break
+            time.sleep(.1)
+        else:
+            raise AssertionError("Gameplay command did not commit")
+        ws.socket.shutdown(socket.SHUT_RDWR)
+
+    def selector(access):
+        digest = hashlib.sha256(access.split("=")[1].encode()).hexdigest()
+        return f"digest=decode('{digest}','hex')"
+
+    with ExitStack() as stack:
+        idle, absolute, lost, expired = [login(email, password) for _ in range(4)]
+
+        def join(access, assignment):
+            ws = stack.enter_context(connection("normal"))
+            secret = ticket(access)
+            assert sql(f"UPDATE sessions SET {assignment} WHERE {selector(access)} RETURNING 1") == "1"
+            assert redeem(ws, secret) == "entered"
+            return ws
+
+        near_idle = "last_used=now()-interval '1783 seconds'"
+        playing = join(active, near_idle)
+        assert select(playing) == "1"
+        send(playing, "gameplay", **move)
+        assert response(playing)["scene"]["revision"] == "1"
+        quiet = join(idle, near_idle)
+        quiet.ping()
+        send(quiet, "roster", type="list", archive=False, after="-1")
+        assert response(quiet)["code"] == "invalid"
+        ending = join(absolute, "expires_at=now()+interval '17 seconds'")
+        dropped = join(lost, near_idle)
+        stale = join(expired, near_idle)
+        for ws in (ending, dropped, stale):
+            send(ws, "roster", type="list", archive=False, after="")
+            assert response(ws)["type"] == "roster"
+        assert sql(f"""UPDATE sessions SET last_used=now()-interval '31 minutes'
+            WHERE {selector(expired)} RETURNING 1""") == "1"
+        assert sql(f"""UPDATE realm_grants SET expires_at=now()
+            WHERE session_id=(SELECT id FROM sessions WHERE {selector(lost)}) RETURNING 1""") == "1"
+        for ws in (dropped, stale):
+            assert json.loads(ws.recv(timeout=20))["type"] == "rejected"
+        assert session(expired) == 401
+        assert sql(f"""SELECT last_used < now()-interval '29 minutes'
+            FROM sessions WHERE {selector(lost)}""") == "t"
+        assert session(lost) == 204
+        for ws in (quiet, ending):
+            assert json.loads(ws.recv(timeout=20))["type"] == "rejected"
+        time.sleep(2)  # Account deadlines include the fraction rounded down on the wire.
+        assert session(idle) == session(absolute) == 401
+        send(playing, "gameplay", type="play", id=key)
+        assert response(playing)["scene"]["revision"] == "1"
+        assert session(active) == 204
+    print("Pending action recovery, active play, idle, absolute and lost lease boundaries passed")
 
 def additional_realms(cookie,name,password):
     from . import private

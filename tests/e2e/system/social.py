@@ -1,11 +1,13 @@
 """Paired checks through real TLS clients, using disposable accounts only."""
 import os
+import re
 import tempfile
 import time
 
 from .registration import identity, post, mail_code
 from .secure import Terminal, ORIGIN, trust_local_ca, sync_playwright
 from .browser import screen, press
+from .private import sql
 
 
 def register():
@@ -120,10 +122,33 @@ def exercise(stack, server):
     press(observer,"l")
     screen(observer,"1/5 active")
     wait("2 online")
+    # Arrange earned XP only. Another account must see the applied level
+    # both at the moment of advancement and on a fresh presence announcement.
+    assert sql("""UPDATE play_states s SET state=jsonb_set(state,'{xp}','60')
+      FROM characters c WHERE c.id=s.character_id AND c.realm=s.realm AND c.owner=s.owner
+      AND c.creation->'draft'->>'name'='Juniper' RETURNING 1""",normal=True) == "1"
     press(observer,"Enter")
     wait("3 online")
     both("Escape")
     both("Escape")
+    page.set_viewport_size({"width":1600,"height":900})
+    screen(page, re.compile(r"Juniper +1 "))
+    press(observer,"l")
+    screen(observer,"ADVANCEMENT")
+    press(observer,"Enter")
+    screen(observer,"TRAINING COMPLETE")
+    screen(page, re.compile(r"Juniper +2 "))
+    press(observer,"Enter")
+    screen(observer,"Safe location")
+    press(observer,"Escape")
+    screen(observer,"Game menu")
+    press(observer,"l")
+    screen(observer,"1/5 active")
+    wait("2 online")
+    press(observer,"Enter")
+    wait("3 online")
+    screen(page, re.compile(r"Juniper +2 "))
+    page.set_viewport_size({"width":1130,"height":589})
     press(page,"p")
     press(page,"Enter")
     screen(page,"Block")

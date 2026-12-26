@@ -101,16 +101,25 @@ impl Authority {
         realm: &Realm,
         action: &str,
         secret: String,
+        activity: Option<Deadline>,
     ) -> Result<(Lease, Deadline), Admission> {
         let start = Deadline::now();
-        let response = self
+        let mut request = self
             .http
             .post(format!(
                 "{}/internal/realms/{}/{action}",
                 self.address, realm.realm
             ))
             .header("x-realm-instance", &self.instance)
-            .header("x-ruleset", realm.ruleset.key())
+            .header("x-ruleset", realm.ruleset.key());
+        if let Some(last) = activity {
+            // Use elapsed time so the two services need no shared wall clock.
+            request = request.header(
+                "x-player-activity-ms",
+                (start - last).as_millis().to_string(),
+            );
+        }
+        let response = request
             .body(secret)
             .send()
             .await
@@ -164,7 +173,10 @@ pub async fn enter(socket: &mut WebSocket, app: &App, input: Entry) -> Result<()
         return reply(socket, Admission::Unavailable).await;
     };
     let realm = &app.realm;
-    let (mut lease, mut deadline) = match authority.exchange(realm, "redeem", input.ticket).await {
+    let (mut lease, mut deadline) = match authority
+        .exchange(realm, "redeem", input.ticket, None)
+        .await
+    {
         Ok(result) => result,
         Err(error) => return reply(socket, error).await,
     };
@@ -194,8 +206,19 @@ pub async fn enter(socket: &mut WebSocket, app: &App, input: Entry) -> Result<()
     let mut requests = 0;
     let mut chats = 0;
     loop {
+        // A final, capped lease can have the same deadline as the old one.
+        // Wait out that lease without spinning. New input can still extend
+        // the idle deadline, subject to the original authorization.
+        let renew_at = if lease.seconds > 10 {
+            deadline - Duration::from_secs(10)
+        } else if connection.activity.is_some() {
+            deadline - Duration::from_secs(1)
+        } else {
+            deadline
+        };
         let raw = tokio::select! {
                    biased;
+        _ = sleep_until(deadline) => return reply(socket, Admission::Rejected).await,
                    notice=changes.recv()=>{
         let Ok(notice)=notice else{return Ok(())};
         if notice.subject.is_none_or(|id|id==owner){
@@ -207,18 +230,17 @@ pub async fn enter(socket: &mut WebSocket, app: &App, input: Entry) -> Result<()
         }
         continue
         }
-        _ = sleep_until(deadline) => return Ok(()),
-                   _ = sleep_until(deadline - Duration::from_secs(10)) => {
-                       let renewal = authority.exchange(realm, "renew", lease.secret);
+                   _ = sleep_until(renew_at) => {
+                       let renewal = authority.exchange(realm, "renew", lease.secret, connection.activity.take());
                        match tokio::time::timeout_at(deadline, renewal).await {
-                           Ok(Ok((next, until))) if next.account == owner && next.username==connection.username && until > deadline => {
+                           Ok(Ok((next, until))) if next.account == owner && next.username==connection.username => {
                                lease = next;
                                deadline = until;
-                               timeout(Duration::from_secs(5),connection.current(app)).await??;
+                               tokio::time::timeout_at(deadline.min(Deadline::now()+Duration::from_secs(5)),connection.current(app)).await??;
                                continue;
                            }
                            Ok(Err(reason)) => return reply(socket, reason).await,
-                           _ => return Ok(()),
+                           _ => return reply(socket, Admission::Unavailable).await,
                        }
                    }
                    events=async{connection.member.as_mut()?.next().await},if connection.member.is_some()=>{
@@ -278,6 +300,9 @@ pub async fn enter(socket: &mut WebSocket, app: &App, input: Entry) -> Result<()
                             result
                         }
                     };
+                    if response.is_ok() {
+                        connection.activity = Some(Deadline::now());
+                    }
                     let output = response.unwrap_or_else(|_| {
                         "Operation unavailable. Check permissions, input and restrictions.".into()
                     });
@@ -300,21 +325,25 @@ pub async fn enter(socket: &mut WebSocket, app: &App, input: Entry) -> Result<()
                 return Ok(());
             }
             let request = chat.request;
-            tokio::time::timeout_at(
+            let accepted = tokio::time::timeout_at(
                 deadline.min(Deadline::now() + Duration::from_secs(3)),
                 async {
                     connection.current(app).await?;
-                    if chats > 3 || !member.handle(app, owner, chat).await? {
-                        socket
-                            .send(transport::frame(serde_json::to_string(
-                                &protocol::social::Event::Failed { request },
-                            )?)?)
-                            .await?;
+                    if chats <= 3 && member.handle(app, owner, chat).await? {
+                        return Ok::<_, anyhow::Error>(true);
                     }
-                    Ok::<_, anyhow::Error>(())
+                    socket
+                        .send(transport::frame(serde_json::to_string(
+                            &protocol::social::Event::Failed { request },
+                        )?)?)
+                        .await?;
+                    Ok(false)
                 },
             )
             .await??;
+            if accepted {
+                connection.activity = Some(Deadline::now());
+            }
             continue;
         }
         requests += 1;
