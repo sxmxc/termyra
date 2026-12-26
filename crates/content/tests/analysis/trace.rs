@@ -25,39 +25,44 @@ fn walk(d: &Expedition, to: usize) -> Option<Command> {
 
 fn choose(d: &Expedition, b: &Book, force: bool) -> Option<Command> {
     use Verb::*;
-    if d.contract_complete() {
+    if d.quest_complete() {
         return Some(Command::Extract);
     }
-    if d.spec.contract().unwrap().goal == Goal::Explore {
+    if d.spec.generated().unwrap().goal == Goal::Explore {
         if !force && d.alternative == Some(Alternative::Survey) {
             if d.rooms.iter().filter(|r| !r.visited).count() <= 1 {
                 return walk(d, 0);
             }
             for (i, r) in d.rooms.iter().enumerate() {
                 if !r.visited
-                    && r.enemy.as_deref() != d.spec.boss(b)
+                    && !d
+                        .groups
+                        .iter()
+                        .any(|g| g.location == i && g.guardian && g.present())
                     && let Some(cmd) = walk(d, i)
                 {
                     return Some(cmd);
                 }
             }
         }
-        let boss = d.spec.boss(b)?;
         let patrol = !force && d.alternative == Some(Alternative::Patrol);
-        let to = d
-            .rooms
-            .iter()
-            .position(|r| r.enemy.as_deref().is_some_and(|e| (e != boss) == patrol))?;
-        return walk(d, to);
+        let (index, group) = d.groups.iter().enumerate().find(|(_, g)| {
+            g.present() && g.guardian != patrol && g.attitude != Attitude::Friendly
+        })?;
+        return if group.location == d.position {
+            Some(Command::Engage(index))
+        } else {
+            walk(d, group.location)
+        };
     }
     let target = |o: &Object| {
         o.state
             .as_ref()
-            .is_some_and(|s| d.spec.contract().unwrap().targets.contains(&s.key))
+            .is_some_and(|s| d.spec.generated().unwrap().targets.contains(&s.key))
     };
     let witness =
         |o: &Object| o.state.as_ref().is_some_and(|s| s.knows) && !o.tried.contains(&Talk);
-    let needs_report = d.spec.contract().unwrap().goal == Goal::Investigate
+    let needs_report = d.spec.generated().unwrap().goal == Goal::Investigate
         && !d
             .rooms
             .iter()
@@ -182,19 +187,19 @@ fn optional(g: &Game, b: &Book) -> Option<Command> {
                     v.id == o.id && matches!(v.kind, Kind::Chest | Kind::Rubble | Kind::Clue)
                 })
             });
-            Some(((value, r.lower, r.enemy.is_some()), walk(d, i)?))
+            Some(((value, r.lower, d.enemy(i).is_some()), walk(d, i)?))
         })
         .max_by_key(|(rank, _)| *rank)
         .map(|(_, cmd)| cmd)
 }
 
-fn remote_key(d: &Expedition, b: &Book, key: Key) -> Option<Command> {
-    if d.keys.contains(&key) {
+fn remote_key(d: &Expedition, b: &Book, key: &Key) -> Option<Command> {
+    if d.keys.contains(key) {
         return None;
     }
     for (i, room) in d.rooms.iter().enumerate() {
         for (n, o) in room.objects.iter().enumerate() {
-            if o.key == Some(key) && !o.collected {
+            if o.key.as_ref() == Some(key) && !o.collected {
                 if i != d.position {
                     return walk(d, i);
                 }
@@ -211,7 +216,7 @@ fn remote_key(d: &Expedition, b: &Book, key: Key) -> Option<Command> {
 pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
     let obligation = run(&g)
         .spec
-        .contract()
+        .generated()
         .and_then(|c| c.source)
         .and_then(|id| b.postings().find(|(n, _)| *n == id)?.1.finish);
     let gold = g.gold;
@@ -234,7 +239,7 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
             .iter()
             .find(|r| r.id == room.archetype)
             .unwrap();
-        if d.contract_complete() {
+        if d.quest_complete() {
             fights.get_or_insert(d.battles);
         }
         metrics["visited"] = json!(d.trail.len());
@@ -295,13 +300,15 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
                     .iter()
                     .any(|o| o.locked && o.tried.contains(&Verb::Pick))
             {
-                key_trip = room
-                    .objects
-                    .iter()
-                    .find_map(|o| o.requires.filter(|k| o.locked && !d.keys.contains(k)));
+                key_trip = room.objects.iter().find_map(|o| {
+                    o.requires
+                        .clone()
+                        .filter(|k| o.locked && !d.keys.contains(k))
+                });
             }
             key_trip = key_trip.filter(|k| !d.keys.contains(k));
             key_trip
+                .as_ref()
                 .and_then(|key| remote_key(d, b, key))
                 .or_else(|| choose(d, b, force))
         };

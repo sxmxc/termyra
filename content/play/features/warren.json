@@ -92,7 +92,45 @@
       "dc": 10,
       "success": "You cut the tripline. The spring blades fall slack.",
       "failure": "The tripline snaps out of reach.",
-      "neutralizes": "Spring blade"
+      "neutralizes": "spring_blade"
+    }
+  },
+  {
+    "id": "warren_signal",
+    "kind": "Clue",
+    "name": "Pan cord",
+    "observation": "Half a dozen frying pans hang from a greasy cord, a finger’s width apart.",
+    "aliases": [
+      "pans",
+      "cord"
+    ],
+    "detail": "A little chalk man runs along the wall, pointing at a loop in the cord. One tug would set the whole row clanging.",
+    "noise": 2,
+    "technique": {
+      "verb": "sound",
+      "skill": "sleight_of_hand",
+      "dc": 11,
+      "success": "You tug the loop. The pans clash in quick succession, the sound of a patrol at the double.",
+      "failure": "The loop pulls tight. The pans barely touch."
+    }
+  },
+  {
+    "id": "warren_lookout",
+    "kind": "Clue",
+    "name": "Watch bench",
+    "observation": "A high bench stands beneath a row of peepholes.",
+    "aliases": [
+      "bench",
+      "peepholes"
+    ],
+    "detail": "Someone has worn two knee hollows in the seat. From up there you could see past the doorways.",
+    "reveal": true,
+    "technique": {
+      "verb": "sneak",
+      "skill": "stealth",
+      "dc": 11,
+      "success": "You get your knees into the hollows without a creak and take a good look into the adjoining rooms.",
+      "failure": "A slat gives under your knee. You catch yourself before the bench tips."
     }
   }
 ]

@@ -249,13 +249,23 @@
         ]
       }
     ],
-    "recovery": 1,
     "growth": [
       [
         7,
         1
       ]
-    ]
+    ],
+    "rest_empty": true,
+    "reset_after_battle": true,
+    "gain": {
+      "on": {
+        "main_action": {
+          "free_only": true,
+          "exclude_flee": true
+        }
+      },
+      "amount": 1
+    }
   },
   {
     "id": "paladin",
@@ -401,7 +411,10 @@
           {
             "Healing": 4
           }
-        ]
+        ],
+        "capstone_rider": {
+          "Aegis": 6
+        }
       },
       {
         "id": 7,
@@ -427,7 +440,10 @@
           {
             "Healing": 4
           }
-        ]
+        ],
+        "capstone_rider": {
+          "Aegis": 6
+        }
       },
       {
         "id": 8,
@@ -517,7 +533,6 @@
         ]
       }
     ],
-    "recovery": 1,
     "growth": [
       [
         7,
@@ -527,7 +542,17 @@
         19,
         1
       ]
-    ]
+    ],
+    "rest_empty": true,
+    "gain": {
+      "on": {
+        "main_action": {
+          "free_only": true,
+          "exclude_flee": true
+        }
+      },
+      "amount": 1
+    }
   },
   {
     "id": "ranger",
@@ -742,7 +767,7 @@
         "quick": false,
         "aim": "Pair",
         "healing": 0,
-        "rider": "Hound",
+        "rider": "MarkOnHit",
         "mastery": [
           {
             "Focus": "2d8"
@@ -764,7 +789,7 @@
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": "Hound",
+        "rider": "MarkOnHit",
         "mastery": [
           {
             "Focus": "3d8"
@@ -778,7 +803,6 @@
         ]
       }
     ],
-    "recovery": 1,
     "growth": [
       [
         7,
@@ -788,7 +812,16 @@
         13,
         1
       ]
-    ]
+    ],
+    "gain": {
+      "on": {
+        "main_action": {
+          "free_only": false,
+          "exclude_flee": false
+        }
+      },
+      "amount": 1
+    }
   },
   {
     "id": "cleric",
@@ -922,7 +955,10 @@
           {
             "Healing": 4
           }
-        ]
+        ],
+        "capstone_rider": {
+          "Aegis": 6
+        }
       },
       {
         "id": 7,
@@ -948,7 +984,10 @@
           {
             "Healing": 4
           }
-        ]
+        ],
+        "capstone_rider": {
+          "Aegis": 6
+        }
       },
       {
         "id": 8,
@@ -962,7 +1001,7 @@
         "quick": false,
         "aim": "Pair",
         "healing": 0,
-        "rider": "Sentence",
+        "rider": "MarkOnHit",
         "mastery": [
           "Efficient",
           {
@@ -985,7 +1024,7 @@
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": "Sentence",
+        "rider": "MarkOnHit",
         "mastery": [
           "Efficient",
           {
@@ -1044,7 +1083,6 @@
         ]
       }
     ],
-    "recovery": 0,
     "growth": [
       [
         7,
@@ -1323,7 +1361,6 @@
         ]
       }
     ],
-    "recovery": 0,
     "growth": [
       [
         7,
@@ -1593,7 +1630,6 @@
         ]
       }
     ],
-    "recovery": 0,
     "growth": [
       [
         7,
@@ -1603,7 +1639,11 @@
         19,
         1
       ]
-    ]
+    ],
+    "gain": {
+      "on": "interrupt",
+      "amount": 1
+    }
   },
   {
     "id": "rogue",
@@ -1847,13 +1887,21 @@
         ]
       }
     ],
-    "recovery": 2,
     "growth": [
       [
         13,
         1
       ]
-    ]
+    ],
+    "gain": {
+      "on": {
+        "main_action": {
+          "free_only": false,
+          "exclude_flee": false
+        }
+      },
+      "amount": 2
+    }
   },
   {
     "id": "warlock",
@@ -1863,7 +1911,7 @@
       "wisdom"
     ],
     "attribute": "charisma",
-    "resource": "PactCharges",
+    "resource": "Pact Charges",
     "capacity": 2,
     "cost": 1,
     "damage": "3d8",
@@ -2106,7 +2154,6 @@
         ]
       }
     ],
-    "recovery": 0,
     "growth": [
       [
         10,
@@ -2116,7 +2163,17 @@
         19,
         1
       ]
-    ]
+    ],
+    "gain": {
+      "on": {
+        "defeat": {
+          "required_condition": "Curse",
+          "applied_by_recipient": true
+        }
+      },
+      "amount": 1,
+      "once_per_battle": true
+    }
   },
   {
     "id": "mage",
@@ -2378,7 +2435,6 @@
         ]
       }
     ],
-    "recovery": 0,
     "growth": [
       [
         7,

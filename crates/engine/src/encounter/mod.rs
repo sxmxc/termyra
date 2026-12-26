@@ -39,7 +39,9 @@ impl Effects {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Foe {
-    curse_source: u16,
+    /// At most one source per condition. Reading an attribution also checks
+    /// that the corresponding effect is still present.
+    sources: Vec<(Condition, u16)>,
     pub level: u8,
     pub variant: Option<Variant>,
     pub maximum: i16,
@@ -65,6 +67,53 @@ pub struct Foe {
     pub ready: u32,
 }
 impl Foe {
+    fn build(
+        e: &Enemy,
+        level: u8,
+        variant: Option<Variant>,
+        book: &Book,
+        challenge: Challenge,
+        id: u16,
+    ) -> Result<Self, Error> {
+        if !e.valid_formation() {
+            return Err(Error::InvalidDefinition);
+        }
+        let level = level.clamp(e.levels[0], e.levels[1]);
+        let steps = i16::from(level - 1);
+        let d = &book.progression.difficulty;
+        let mut maximum = e.hp + steps * i16::from(e.hp_tenths) / 10;
+        if let Some(divisor) = e.company_divisor {
+            maximum += (i32::from(maximum)
+                * i32::from(challenge.company_percent.saturating_sub(100))
+                / i32::from(divisor)) as i16;
+        }
+        Ok(Self {
+            sources: Vec::new(),
+            maximum,
+            level,
+            variant,
+            mends: 0,
+            armor: e.ac
+                + steps / i16::from(d.armor_levels)
+                + i16::from(book.director.armored) * i16::from(variant == Some(Variant::Armored)),
+            attack: e.attack + steps / i16::from(d.attack_levels),
+            damage_bonus: steps / i16::from(d.damage_levels),
+            id,
+            kind: e.id.clone(),
+            hp: maximum,
+            initiative: 0,
+            dex: e.dexterity,
+            intent: Intent::Prepare,
+            target: 0,
+            effects: Effects::default(),
+            step: 0,
+            rally: false,
+            reacted: false,
+            delayed: None,
+            ready: 1,
+        })
+    }
+
     pub fn ac(&self) -> i16 {
         self.armor + i16::from(self.effects.get(Condition::Armor))
             - if self.effects.get(Condition::Expose) > 0 {
@@ -74,6 +123,12 @@ impl Foe {
             }
     }
 }
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Defeat {
+    killer: u16,
+    conditions: Vec<(Condition, Option<u16>)>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Encounter {
     #[serde(default)]
@@ -106,9 +161,10 @@ pub struct Encounter {
     pub sequence: u64,
     #[serde(default)]
     pub retired: Vec<(u16, String)>,
-    pub boss: bool,
     serial: u16,
-    reclaim_for: Vec<u16>,
+    /// A party-wide gain is resolved after returning the acting hero's borrow.
+    #[serde(skip)]
+    defeats: Vec<Defeat>,
     reclaimed: Vec<u16>,
 }
 fn enemy<'a>(book: &'a Book, id: &str) -> Result<&'a Enemy, Error> {
@@ -138,7 +194,7 @@ impl Encounter {
     const MAX_FOES: usize = 4;
     pub(crate) fn matches_challenge(&self, challenge: Challenge) -> bool {
         self.is_ally(self.focus)
-            && self.reclaim_for.is_empty()
+            && self.defeats.is_empty()
             && self.reclaimed.len() <= 1 + self.allies.len()
             && self
                 .reclaimed
@@ -160,67 +216,89 @@ impl Encounter {
                     && f.maximum > 0
                     && (0..=f.maximum).contains(&f.hp)
                     && (f.variant.is_none() || f.level >= 5)
-                    && self.is_ally(f.curse_source)
+                    && f.sources.iter().enumerate().all(|(i, (c, source))| {
+                        self.is_ally(*source) && !f.sources[..i].iter().any(|(other, _)| other == c)
+                    })
                     && f.mends <= 5
             })
     }
     pub fn reclaimed(&self) -> bool {
         self.reclaimed.contains(&self.focus)
     }
-    #[allow(clippy::too_many_arguments)] // Entry facts and independent mutable hero and RNG.
     pub fn begin(
         room: u8,
         exit: usize,
         lead: &Enemy,
         threat: u8,
-        boss: bool,
         hero: &mut Hero,
         book: &Book,
         rng: &mut Stream,
     ) -> Result<Self, Error> {
-        Self::begin_party(
-            room,
-            exit,
-            lead,
-            Challenge {
-                level: hero.level,
-                threat,
-                company_percent: 100,
-                seed: rng.seed(),
-            },
-            boss,
-            hero,
-            book,
-            rng,
-            None,
-            &[],
-            (0, 0),
-        )
+        let challenge = Challenge {
+            level: hero.level,
+            threat,
+            company_percent: 100,
+            seed: rng.seed(),
+        };
+        let roster = Self::form(room, lead, challenge, book, &[])?;
+        Self::begin_formed(room, exit, roster, challenge, hero, book, rng, None, (0, 0))
     }
-    #[allow(clippy::too_many_arguments)] // Entry facts and independent mutable hero and RNG.
-    pub(crate) fn begin_party(
-        room: u8,
-        exit: usize,
+    /// Formations and variants are fixed before contact. This consumes no initiative or attack rolls.
+    pub(crate) fn form(
+        group_id: u8,
         lead: &Enemy,
         challenge: Challenge,
-        boss: bool,
+        book: &Book,
+        previous: &[Vec<String>],
+    ) -> Result<Vec<Foe>, Error> {
+        if !challenge.valid() {
+            return Err(Error::InvalidDefinition);
+        }
+        let director = crate::adventure::Director::new(book);
+        let mut draw = challenge.formation_stream(group_id);
+        director
+            .group(lead, challenge, previous, &mut draw)?
+            .into_iter()
+            .enumerate()
+            .map(|(i, (e, level))| {
+                Foe::build(
+                    e,
+                    level,
+                    director.variant(e, level, &mut draw),
+                    book,
+                    challenge,
+                    (i + 1) as u16,
+                )
+            })
+            .collect()
+    }
+
+    #[allow(clippy::too_many_arguments)] // Entry facts and independent mutable hero and RNG.
+    pub(crate) fn begin_formed(
+        room: u8,
+        exit: usize,
+        mut roster: Vec<Foe>,
+        challenge: Challenge,
         hero: &mut Hero,
         book: &Book,
         rng: &mut Stream,
         team: Option<&mut crate::adventure::Household>,
-        previous: &[Vec<String>],
         (pressure, alertness): (i16, i16),
     ) -> Result<Self, Error> {
-        if !challenge.valid() {
+        if !challenge.valid()
+            || !(1..=Self::MAX_FOES).contains(&roster.len())
+            || !roster.iter().any(|f| f.hp > 0)
+        {
             return Err(Error::InvalidDefinition);
         }
+        let lead = enemy(book, &roster[0].kind)?;
         let threat = challenge.threat;
         let reinforced =
             threat >= 2 && challenge.company_percent >= book.director.company_threshold;
         let initiative = rng.roll(Die::D20) + modifier(hero.dexterity) + alertness;
         let mut b = Self {
             pressure,
-            reserves: boss && reinforced && threat >= 3,
+            reserves: lead.reserve_wave && reinforced && threat >= 3,
             challenge,
             allies: vec![],
             focus: 0,
@@ -238,25 +316,30 @@ impl Encounter {
             fresh: vec![],
             log: VecDeque::new(),
             sequence: 0,
-            boss,
             retired: vec![],
             serial: 0,
-            reclaim_for: vec![],
+            defeats: vec![],
             reclaimed: vec![],
         };
         b.record(0, 0, Fact::Initiative(initiative));
-        let director = crate::adventure::Director::new(book);
-        let mut draw = challenge.formation_stream(room);
-        for (enemy, level) in director.group(lead, challenge, boss, previous, &mut draw)? {
-            let variant = director.variant(enemy, level, &mut draw);
-            b.spawn(enemy, level, variant, book, rng, 1)?;
+        b.serial = roster.len() as u16;
+        for f in roster.iter_mut().filter(|f| f.hp > 0) {
+            f.initiative = rng.roll(Die::D20) + modifier(f.dex) + pressure;
+            b.record(f.id, 0, Fact::Initiative(f.initiative));
         }
+        b.foes = roster;
         b.register(team.as_deref(), rng);
         b.pending = b.order(1);
         // Harden a single vanguard. Use the rally queue so the heavy strike
         // can only replace an uncommitted plan before a player decision.
-        if reinforced && b.foes.len() > 1 {
-            let i = usize::from(boss);
+        if reinforced && b.living().count() > 1 {
+            let i = b
+                .foes
+                .iter()
+                .enumerate()
+                .find(|(i, f)| f.hp > 0 && (*i > 0 || lead.escort_cost.is_none()))
+                .map(|(i, _)| i)
+                .ok_or(Error::InvalidDefinition)?;
             b.foes[i].rally = true;
             b.apply(
                 b.foes[i].id,
@@ -265,11 +348,14 @@ impl Encounter {
                 book.director.opening_armor,
             )?;
         }
-        if !boss && pressure > 0 && threat >= 2 && b.foes.len() > 1 {
+        if lead.escort_cost.is_none() && pressure > 0 && threat >= 2 && b.living().count() > 1 {
             for i in 0..crate::adventure::Director::new(book)
                 .guards()
                 .min(b.foes.len())
             {
+                if b.foes[i].hp == 0 {
+                    continue;
+                }
                 let id = b.foes[i].id;
                 b.foes[i].rally = true;
                 b.apply(id, id, Condition::Armor, book.director.alert_armor)?;
@@ -341,46 +427,9 @@ impl Encounter {
         }
         self.serial = id;
         let initiative = rng.roll(Die::D20) + modifier(e.dexterity) + self.pressure;
-        let level = level.clamp(e.levels[0], e.levels[1]);
-        let steps = i16::from(level - 1);
-        let d = &book.progression.difficulty;
-        let profile = match e.rank {
-            Rank::Minion => 0,
-            Rank::Standard => 1,
-            Rank::Elite => 2,
-            Rank::Keeper => 3,
-        };
-        let mut maximum = e.hp + steps * i16::from(d.hp_tenths[profile]) / 10;
-        if e.rank == Rank::Keeper {
-            maximum += (i32::from(maximum)
-                * i32::from(self.challenge.company_percent.saturating_sub(100))
-                / i32::from(book.director.keeper_divisor)) as i16;
-        }
-        let f = Foe {
-            curse_source: 0,
-            maximum,
-            level,
-            variant,
-            mends: 0,
-            armor: e.ac
-                + steps / i16::from(d.armor_levels)
-                + i16::from(book.director.armored) * i16::from(variant == Some(Variant::Armored)),
-            attack: e.attack + steps / i16::from(d.attack_levels),
-            damage_bonus: steps / i16::from(d.damage_levels),
-            id,
-            kind: e.id.clone(),
-            hp: maximum,
-            initiative,
-            dex: e.dexterity,
-            intent: Intent::Prepare,
-            target: 0,
-            effects: Effects::default(),
-            step: 0,
-            rally: false,
-            reacted: false,
-            delayed: None,
-            ready,
-        };
+        let mut f = Foe::build(e, level, variant, book, self.challenge, id)?;
+        f.initiative = initiative;
+        f.ready = ready;
         if self.foes.len() < Self::MAX_FOES {
             self.foes.push(f)
         } else {
@@ -424,8 +473,10 @@ impl Encounter {
             self.current_effects_mut().set(c, n)
         } else {
             let i = self.index(target)?;
-            if c == Condition::Curse {
-                self.foes[i].curse_source = self.focus;
+            let sources = &mut self.foes[i].sources;
+            sources.retain(|(condition, _)| *condition != c);
+            if actor == 0 {
+                sources.push((c, self.focus));
             }
             self.foes[i].effects.set(c, n)
         }
@@ -438,38 +489,91 @@ impl Encounter {
             self.record(0, 0, Fact::Heal(actual))
         }
     }
-    pub(crate) fn settle_curse(
+    fn gain(&mut self, id: u16, hero: &mut Hero, class: &Discipline, rule: ResourceGain) {
+        if rule.once_per_battle && self.reclaimed.contains(&id) {
+            return;
+        }
+        let old = hero.points;
+        hero.recover(class, rule.amount);
+        if hero.points > old {
+            if rule.once_per_battle {
+                self.reclaimed.push(id);
+            }
+            self.record_actors(id, id, Fact::Points(i16::from(hero.points - old)));
+        }
+    }
+
+    pub(crate) fn settle_defeats(
         &mut self,
         h: &mut Hero,
-        team: Option<&mut crate::adventure::Household>,
+        mut team: Option<&mut crate::adventure::Household>,
         book: &Book,
     ) -> Result<(), Error> {
-        let mut team = team;
-        for id in std::mem::take(&mut self.reclaim_for) {
-            if self.reclaimed.contains(&id) {
-                continue;
+        for Defeat { killer, conditions } in std::mem::take(&mut self.defeats) {
+            let mut recipients = vec![killer];
+            for source in conditions.iter().filter_map(|(_, source)| *source) {
+                if !recipients.contains(&source) {
+                    recipients.push(source);
+                }
             }
-            let source = actor_mut(id, h, team.as_deref_mut())?;
-            let class = book
-                .classes
-                .iter()
-                .find(|c| c.id == source.class)
-                .ok_or(Error::InvalidDefinition)?;
-            if class.resource == Resource::PactCharges {
-                let old = source.points;
-                source.recover(class, 1);
-                if source.points > old {
-                    self.reclaimed.push(id);
-                    self.record_actors(id, id, Fact::Points(1));
+            for id in recipients {
+                let hero = actor_mut(id, h, team.as_deref_mut())?;
+                let class = book
+                    .classes
+                    .iter()
+                    .find(|c| c.id == hero.class)
+                    .ok_or(Error::InvalidDefinition)?;
+                if let Some(rule) = class.gain
+                    && let GainOn::Defeat {
+                        required_condition,
+                        applied_by_recipient,
+                    } = rule.on
+                    && (applied_by_recipient || id == killer)
+                    && required_condition.is_none_or(|c| {
+                        conditions.iter().any(|&(active, source)| {
+                            active == c && (!applied_by_recipient || source == Some(id))
+                        })
+                    })
+                {
+                    self.gain(id, hero, class, rule);
                 }
             }
         }
         Ok(())
     }
-    fn hurt(&mut self, i: usize, n: i16) {
+
+    /// Casualties sustained while this encounter was suspended cannot act.
+    /// Leave precommitted support targets intact so that they visibly fizzle.
+    pub(crate) fn after_clash(&mut self) {
+        self.pending
+            .retain(|id| !self.foes.iter().any(|f| f.id == *id && f.hp == 0));
+    }
+    fn hurt(&mut self, i: usize, n: i16, consumed: impl IntoIterator<Item = Condition>) {
         let f = &mut self.foes[i];
         f.hp = (f.hp - n).max(0);
         if f.hp == 0 {
+            // Snapshot the conditions at impact, including those consumed by the blow.
+            // An enemy can expose itself without a party member earning that attribution.
+            let conditions = f
+                .effects
+                .0
+                .iter()
+                .map(|&(c, _)| c)
+                .chain(consumed)
+                .map(|c| {
+                    (
+                        c,
+                        f.sources
+                            .iter()
+                            .find(|(effect, _)| *effect == c)
+                            .map(|v| v.1),
+                    )
+                })
+                .collect();
+            self.defeats.push(Defeat {
+                killer: self.focus,
+                conditions,
+            });
             let id = f.id;
             self.pending.retain(|v| *v != id);
             self.record(id, id, Fact::Defeated)

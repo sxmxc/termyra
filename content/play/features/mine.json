@@ -90,9 +90,47 @@
       "verb": "vent",
       "skill": "engineering",
       "dc": 10,
-      "success": "Air rushes down the shaft. The gas clears from the mine.",
+      "success": "Fresh air drives the gas out of this chamber and the rooms just through the open passages.",
       "failure": "The vanes seize. The wheel won’t turn again.",
-      "neutralizes": "Choke gas"
+      "neutralizes": "choke_gas"
+    }
+  },
+  {
+    "id": "mine_signal",
+    "kind": "Clue",
+    "name": "Hollow rail",
+    "observation": "A hammer hangs beside a hollow rail that runs into the rock.",
+    "aliases": [
+      "rail",
+      "hammer"
+    ],
+    "detail": "A faint tap carries a long way. A full blow could draw company.",
+    "noise": 2,
+    "technique": {
+      "verb": "sound",
+      "skill": "athletics",
+      "dc": 10,
+      "success": "You brace the rail and strike. The iron sings. A moment later the rock gives you back the blow.",
+      "failure": "The rail slips into the dirt and swallows the blow."
+    }
+  },
+  {
+    "id": "mine_lookout",
+    "kind": "Clue",
+    "name": "Polished slab",
+    "observation": "Your reflection in a slab of black stone has its back to you.",
+    "aliases": [
+      "slab",
+      "reflection"
+    ],
+    "detail": "At the edge of the stone, an open doorway appears twice. One view looks out, the other in.",
+    "reveal": true,
+    "technique": {
+      "verb": "interpret",
+      "skill": "arcana",
+      "dc": 12,
+      "success": "You follow the second reflection past the sill. For a breath you can see into the rooms beyond.",
+      "failure": "Your other self turns and puts a hand over your eyes. When you can see again, its back is to you."
     }
   }
 ]

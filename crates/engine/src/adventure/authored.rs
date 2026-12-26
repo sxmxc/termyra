@@ -77,9 +77,9 @@ pub struct FeaturePlacement {
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "source", deny_unknown_fields)]
-pub enum Mission {
-    Contract(Offer),
-    Story {
+pub enum Destination {
+    Generated(Offer),
+    Authored {
         id: u32,
         seed: u64,
         level: u8,
@@ -87,54 +87,54 @@ pub enum Mission {
         bounty: u16,
     },
 }
-impl Mission {
-    pub fn contract(&self) -> Option<&Offer> {
-        if let Self::Contract(c) = self {
+impl Destination {
+    pub fn generated(&self) -> Option<&Offer> {
+        if let Self::Generated(c) = self {
             Some(c)
         } else {
             None
         }
     }
     pub fn adventure<'a>(&self, b: &'a Book) -> Option<&'a Adventure> {
-        let Self::Story { id, .. } = self else {
+        let Self::Authored { id, .. } = self else {
             return None;
         };
         b.adventures.iter().find(|a| a.id == *id)
     }
     pub fn seed(&self) -> u64 {
         match self {
-            Self::Contract(c) => c.seed,
-            Self::Story { seed, .. } => *seed,
+            Self::Generated(c) => c.seed,
+            Self::Authored { seed, .. } => *seed,
         }
     }
     pub fn level(&self) -> u8 {
         match self {
-            Self::Contract(c) => c.level,
-            Self::Story { level, .. } => *level,
+            Self::Generated(c) => c.level,
+            Self::Authored { level, .. } => *level,
         }
     }
     pub fn threat(&self) -> u8 {
         match self {
-            Self::Contract(c) => c.threat,
-            Self::Story { threat, .. } => *threat,
+            Self::Generated(c) => c.threat,
+            Self::Authored { threat, .. } => *threat,
         }
     }
     pub fn bounty(&self) -> u16 {
         match self {
-            Self::Contract(c) => c.bounty,
-            Self::Story { bounty, .. } => *bounty,
+            Self::Generated(c) => c.bounty,
+            Self::Authored { bounty, .. } => *bounty,
         }
     }
     pub fn name<'a>(&'a self, b: &'a Book) -> Option<&'a str> {
         match self {
-            Self::Contract(c) => Some(&c.name),
-            Self::Story { .. } => Some(&self.adventure(b)?.name),
+            Self::Generated(c) => Some(&c.name),
+            Self::Authored { .. } => Some(&self.adventure(b)?.name),
         }
     }
     pub fn definition<'a>(&self, b: &'a Book) -> Option<&'a Family> {
         match self {
-            Self::Contract(c) => c.definition(b),
-            Self::Story { .. } => self
+            Self::Generated(c) => c.definition(b),
+            Self::Authored { .. } => self
                 .adventure(b)?
                 .features
                 .as_ref()
@@ -142,17 +142,17 @@ impl Mission {
         }
     }
     pub fn boss<'a>(&self, b: &'a Book) -> Option<&'a str> {
-        self.contract()?.boss(b)
+        self.generated()?.boss(b)
     }
     pub fn room<'a>(&self, b: &'a Book, key: &str) -> Option<(&'a str, &'a str)> {
         match self {
-            Self::Contract(c) => c
+            Self::Generated(c) => c
                 .definition(b)?
                 .rooms
                 .iter()
                 .find(|r| r.id == key)
                 .map(|r| (r.name.as_str(), r.description.as_str())),
-            Self::Story { .. } => self
+            Self::Authored { .. } => self
                 .adventure(b)?
                 .rooms
                 .iter()
@@ -160,10 +160,10 @@ impl Mission {
                 .map(|r| (r.name.as_str(), r.description.as_str())),
         }
     }
-    pub(super) fn construct(&self, b: &Book) -> Result<Vec<Room>, Error> {
+    pub(super) fn construct(&self, b: &Book) -> Result<Vec<RoomPlan>, Error> {
         match self {
-            Self::Contract(c) => layout::generate(b, c),
-            Self::Story { seed, .. } => {
+            Self::Generated(c) => layout::generate(b, c),
+            Self::Authored { seed, .. } => {
                 let a = self.adventure(b).ok_or(Error::InvalidDefinition)?;
                 if a.mission(*seed) != *self {
                     return Err(Error::InvalidDefinition);
@@ -187,8 +187,8 @@ impl Adventure {
                     }
                 })
     }
-    pub(super) fn mission(&self, seed: u64) -> Mission {
-        Mission::Story {
+    pub(super) fn mission(&self, seed: u64) -> Destination {
+        Destination::Authored {
             id: self.id,
             seed,
             level: self.level,
@@ -196,7 +196,7 @@ impl Adventure {
             bounty: self.bounty,
         }
     }
-    pub fn construct(&self, b: &Book) -> Result<Vec<Room>, Error> {
+    pub fn construct(&self, b: &Book) -> Result<Vec<RoomPlan>, Error> {
         let invalid = Error::InvalidDefinition;
         if !(2..=22).contains(&self.rooms.len()) || self.connections.len() > 44 {
             return Err(invalid);
@@ -262,7 +262,7 @@ impl Adventure {
                     || placement
                         .hazard
                         .as_ref()
-                        .is_some_and(|h| !f.exploration.traps.iter().any(|v| v.name == *h))
+                        .is_some_and(|h| !f.exploration.traps.iter().any(|v| v.id == *h))
                 {
                     return Err(invalid);
                 }
@@ -273,18 +273,21 @@ impl Adventure {
                     ..Default::default()
                 });
             }
-            rooms.push(Room {
-                at: chamber.at,
-                archetype: chamber.id.clone(),
-                objects,
-                links: Some(vec![]),
-                visited: entry,
+            rooms.push(RoomPlan {
                 enemy: chamber.enemy.clone(),
-                cleared: None,
-                lower: false,
-                clue: false,
-                gold: chamber.gold,
-                tonic: None,
+                links: Some(vec![]),
+                room: Room {
+                    at: chamber.at,
+                    archetype: chamber.id.clone(),
+                    objects,
+
+                    visited: entry,
+
+                    lower: false,
+                    clue: false,
+                    gold: chamber.gold,
+                    tonic: None,
+                },
             });
         }
         if !ids.contains(&self.destination) {

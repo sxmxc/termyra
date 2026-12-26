@@ -1,5 +1,5 @@
 //! Shared combat vocabulary. Actor zero denotes the hero. Foes receive
-//! monotonically allocated IDs within the room, never recycled on defeat.
+//! monotonically allocated IDs within a group, never recycled on defeat.
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -232,14 +232,13 @@ pub enum Rider {
     Dread,
     Feint,
     Fury(u8),
-    Hound,
+    MarkOnHit,
     Parry,
     Pilfer,
     Quarry(u8),
     Reap(u8),
     Remnants(u8),
     Sacrifice,
-    Sentence,
     Shift,
     Snipe(u8),
     Storm(u8),
@@ -256,6 +255,31 @@ impl Rider {
         }
     }
 }
+/// A discipline can grant points at one of the fixed combat resolution points.
+/// A defeat may credit the actor who applied the condition instead of the killer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum GainOn {
+    MainAction {
+        free_only: bool,
+        exclude_flee: bool,
+    },
+    Interrupt,
+    Defeat {
+        required_condition: Option<Condition>,
+        applied_by_recipient: bool,
+    },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ResourceGain {
+    pub on: GainOn,
+    pub amount: u8,
+    #[serde(default)]
+    pub once_per_battle: bool,
+}
+
 /// Choice indices correspond to the ordered alternatives in a revision-bound preview.
 /// Zero selects the recommendation. Index zero is the promotion to level two.
 #[derive(Clone, Copy, Default, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -317,7 +341,6 @@ pub enum Role {
     Support,
     Scout,
     Caster,
-    Keeper,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -325,7 +348,6 @@ pub enum Rank {
     Minion,
     Standard,
     Elite,
-    Keeper,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -346,6 +368,7 @@ pub enum Verb {
     Free,
     Present,
     Investigate,
+    Sound,
     Consecrate,
     Silence,
     Vent,

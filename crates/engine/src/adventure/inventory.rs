@@ -532,6 +532,10 @@ impl Game {
             return Ok(());
         };
         if r.encounter.is_none()
+            && !r
+                .groups
+                .iter()
+                .any(|g| g.guardian && g.home == r.position && g.present())
             && let Some(item) = r.rooms[r.position].tonic.take()
         {
             inv.insert(
@@ -550,16 +554,17 @@ impl Game {
         }
         let room = &r.rooms[r.position];
         let prize = matches!(c, Command::Interact(..))
-            && r.contract_route() == Some(Route::Assignment)
-            && !old.contract_complete()
+            && r.quest_route() == Some(Route::Assignment)
+            && !old.quest_complete()
             && !old.forced_objective()
             && !r.forced_objective();
         let source = match c {
             _ if prize => 32,
-            Command::Walk(_) if !old.rooms[r.position].visited && room.enemy.is_none() => 0,
+
             Command::Decide(_)
-                if old.rooms[r.position].enemy.is_some()
-                    && room.enemy.is_none()
+                if old
+                    .engaged
+                    .is_some_and(|i| r.groups[i].resolution == GroupResolution::Victory)
                     && old.position == r.position =>
             {
                 1
@@ -572,6 +577,8 @@ impl Game {
                         && r.spec.definition(b).is_some_and(|f| {
                             f.objects.iter().any(|d| {
                                 d.id == o.id
+                                    && !d.reveal
+                                    && d.noise == 0
                                     && matches!(d.kind, Kind::Chest | Kind::Rubble | Kind::Clue)
                             })
                         })
@@ -582,17 +589,21 @@ impl Game {
             }
             _ => return Ok(()),
         };
-        let Some(spec) = r.spec.contract() else {
+        let Some(spec) = r.spec.generated() else {
             return Ok(());
         };
         let Some(table) = b.treasures.iter().find(|t| t.id == spec.family) else {
             return Ok(());
         };
-        let mut rng =
-            Stream::new(spec.seed ^ 0xeebda172 ^ (r.position as u64 * 256 + source as u64));
+        let mut rng = Stream::new(
+            spec.seed
+                ^ 0xeebda172
+                ^ (old.engaged.map_or(r.position, |i| old.groups[i].home) as u64 * 256
+                    + source as u64),
+        );
         let p = &b.forge.pools;
         let contested = match c {
-            Command::Decide(_) => old.rooms[r.position].enemy.as_ref().is_some_and(|id| {
+            Command::Decide(_) => old.engaged.map(|i| &old.groups[i].lead).is_some_and(|id| {
                 b.enemies
                     .iter()
                     .any(|e| &e.id == id && e.rank == Rank::Elite)
@@ -607,7 +618,7 @@ impl Game {
             + usize::from(spec.threat) * usize::from(p.threat)
             + source.min(2) * usize::from(p.source);
         let pool = if roll >= usize::from(p.rare)
-            || source == 1 && old.rooms[r.position].enemy.as_deref() == old.spec.boss(b)
+            || source == 1 && old.engaged.is_some_and(|i| old.groups[i].guardian)
         {
             if spec.threat >= p.advanced_tier
                 && !table.advanced.is_empty()
@@ -643,7 +654,7 @@ impl Game {
             b,
             (
                 source,
-                source == 1 && old.rooms[r.position].enemy.as_deref() == old.spec.boss(b),
+                source == 1 && old.engaged.is_some_and(|i| old.groups[i].guardian),
             ),
             &self.hero,
             &mut rng,

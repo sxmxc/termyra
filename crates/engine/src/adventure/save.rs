@@ -38,27 +38,20 @@ impl TryFrom<Saved> for Game {
             opportunities,
             story,
         } = saved;
-        if version != Self::SAVE_VERSION
-            || (!matches!(context, Context::Home) && !board.entries.is_empty())
-        {
+        if version != Self::SAVE_VERSION {
             return Err("incompatible adventure snapshot");
         }
         if let Context::Dungeon(run) = &context {
             let challenge = run.challenge();
             if run
                 .agreed_bonus
-                .is_some_and(|n| n > 300 || run.spec.contract().is_some())
+                .is_some_and(|n| n > 300 || run.spec.generated().is_some())
                 || !challenge.valid()
-                || run.patrol_history.len() > run.rooms.len()
-                || run
-                    .patrol_history
-                    .iter()
-                    .any(|ids| ids.is_empty() || ids.len() > 4 || !ids.is_sorted())
                 || run
                     .encounter
                     .iter()
                     .map(Box::as_ref)
-                    .chain(&run.escaped)
+                    .chain(run.groups.iter().filter_map(|g| g.suspended.as_deref()))
                     .any(|battle| !battle.matches_challenge(challenge))
             {
                 return Err("invalid expedition challenge");

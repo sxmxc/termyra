@@ -16,7 +16,8 @@
       "driller",
       "charge",
       "crusher",
-      "fault"
+      "fault",
+      "clicker"
     ],
     "objects": [
       "shift_journal",
@@ -26,7 +27,9 @@
       "pay_chest",
       "salt_altar",
       "unstable_supports",
-      "survey_dial"
+      "survey_dial",
+      "mine_signal",
+      "mine_lookout"
     ],
     "rooms": [
       {
@@ -37,107 +40,190 @@
       {
         "id": "ore_face",
         "name": "Ore face",
-        "description": "A green vein splits the rock. Dust blows out through a crack."
+        "description": "A green vein splits the rock. Dust blows out through a crack.",
+        "obscured": true,
+        "features": [
+          "mine_lookout"
+        ]
       },
       {
         "id": "flooded_cut",
         "name": "Flooded cut",
-        "description": "Ripples run against the current."
+        "description": "Ripples run against the current.",
+        "features": [
+          "survey_dial"
+        ]
       },
       {
         "id": "winch_house",
         "name": "Winch house",
-        "description": "A broken cog rocks in the draught."
+        "description": "A broken cog rocks in the draught.",
+        "shelter": true,
+        "features": [
+          "brake_lever"
+        ]
       },
       {
         "id": "powder_store",
         "name": "Powder store",
-        "description": "Wet black grains stick to your boots."
+        "description": "Wet black grains stick to your boots.",
+        "shelter": true,
+        "features": [
+          "pay_chest",
+          "lift_gate"
+        ]
       },
       {
         "id": "collapsed_shaft",
         "name": "Collapsed shaft",
-        "description": "Timbers groan under a slant of rubble."
+        "description": "Timbers groan under a slant of rubble.",
+        "obscured": true,
+        "features": [
+          "unstable_supports"
+        ]
       },
       {
         "id": "assay_bench",
         "name": "Assay bench",
-        "description": "The scales are tipped by a single silver hair."
+        "description": "The scales are tipped by a single silver hair.",
+        "shelter": true,
+        "features": [
+          "ore_chest"
+        ]
       },
       {
         "id": "cart_siding",
         "name": "Cart siding",
-        "description": "Twin rails twist into a knot."
+        "description": "Twin rails twist into a knot.",
+        "features": [
+          "brake_lever",
+          "mine_signal"
+        ]
       },
       {
         "id": "ventilation_drift",
         "name": "Ventilation drift",
-        "description": "Voices travel through a copper pipe."
+        "description": "Voices travel through a copper pipe.",
+        "features": [
+          "survey_dial",
+          "mine_lookout"
+        ]
       },
       {
         "id": "drill_pit",
         "name": "Drill pit",
-        "description": "A spiral of tooth marks descends into darkness."
+        "description": "A spiral of tooth marks descends into darkness.",
+        "obscured": true,
+        "features": [
+          "unstable_supports"
+        ]
       },
       {
         "id": "blind_crosscut",
         "name": "Blind crosscut",
-        "description": "A seam of pyrite fools the eye for a moment."
+        "description": "A seam of pyrite fools the eye for a moment.",
+        "obscured": true,
+        "features": [
+          "mine_lookout"
+        ]
       },
       {
         "id": "shot_tower",
         "name": "Shot tower",
-        "description": "Grains of lead patter into an old water tank."
+        "description": "Grains of lead patter into an old water tank.",
+        "features": [
+          "mine_signal"
+        ]
       },
       {
         "id": "crib_room",
         "name": "Crib room",
-        "description": "The meal bell is a dented helmet hung from a spike."
+        "description": "The meal bell is a dented helmet hung from a spike.",
+        "shelter": true,
+        "features": [
+          "shift_journal",
+          "mine_signal"
+        ]
       },
       {
         "id": "lamp_grave",
         "name": "Lamp grave",
-        "description": "A hundred spent wicks fur the floor beneath a shelf."
+        "description": "A hundred spent wicks fur the floor beneath a shelf.",
+        "shelter": true,
+        "features": [
+          "salt_altar"
+        ]
       },
       {
         "id": "timber_slide",
         "name": "Timber slide",
-        "description": "Pine sap beads along the rails, sharp as spirits."
+        "description": "Pine sap beads along the rails, sharp as spirits.",
+        "obscured": true,
+        "features": [
+          "unstable_supports"
+        ]
       },
       {
         "id": "sump_ledge",
         "name": "Sump ledge",
-        "description": "The pump has been dry long enough for mice to nest inside."
+        "description": "The pump has been dry long enough for mice to nest inside.",
+        "features": [
+          "survey_dial"
+        ]
       },
       {
         "id": "stamp_mill",
         "name": "Stamp mill",
-        "description": "Stone teeth stand apart in a frozen bite."
+        "description": "Stone teeth stand apart in a frozen bite.",
+        "obscured": true,
+        "features": [
+          "brake_lever",
+          "mine_signal"
+        ]
       },
       {
         "id": "air_shaft",
         "name": "Air shaft",
-        "description": "A paper bird on a string points into the draft."
+        "description": "A paper bird on a string points into the draft.",
+        "features": [
+          "survey_dial",
+          "mine_lookout"
+        ]
       },
       {
         "id": "chain_bridge",
         "name": "Chain bridge",
-        "description": "Every footfall sends a ripple through the slack links."
+        "description": "Every footfall sends a ripple through the slack links.",
+        "features": [
+          "unstable_supports"
+        ]
       },
       {
         "id": "sunless_yard",
         "name": "Sunless yard",
-        "description": "Tiny mushrooms push through the gravel between the sleepers."
+        "description": "Tiny mushrooms push through the gravel between the sleepers.",
+        "features": [
+          "ore_chest"
+        ]
       },
       {
         "id": "mule_stable",
         "name": "Mule stable",
-        "description": "Strands of coarse hair cling to a low beam."
+        "description": "Strands of coarse hair cling to a low beam.",
+        "shelter": true,
+        "features": [
+          "pay_chest"
+        ]
       },
       {
         "id": "core_library",
         "name": "Core library",
-        "description": "Cylinders of stone record the descent from clay to granite."
+        "description": "Cylinders of stone record the descent from clay to granite.",
+        "shelter": true,
+        "features": [
+          "shift_journal",
+          "salt_altar"
+        ]
       }
     ],
     "entry": "lamp_station",
@@ -161,7 +247,8 @@
             "Damage": 3
           },
           "notice": 13,
-          "disarm": 15
+          "disarm": 15,
+          "id": "loose_shale"
         },
         {
           "name": "Choke gas",
@@ -170,9 +257,88 @@
             "Condition": 1
           },
           "notice": 11,
-          "disarm": 10
+          "disarm": 10,
+          "id": "choke_gas"
         }
       ]
-    }
+    },
+    "populations": [
+      {
+        "id": "burrowers",
+        "leads": [
+          "rat",
+          "beetle"
+        ],
+        "hostile_to": [
+          "cutters"
+        ],
+        "disposition": "Neutral",
+        "hearing": 1,
+        "investigate": false,
+        "pursuit": 1,
+        "radius": 2,
+        "cautious": true
+      },
+      {
+        "id": "grubs",
+        "leads": [
+          "clicker",
+          "mite"
+        ],
+        "hostile_to": [
+          "cutters"
+        ],
+        "disposition": "Hostile",
+        "hearing": 2,
+        "investigate": true,
+        "pursuit": 3,
+        "radius": 4,
+        "cautious": true
+      },
+      {
+        "id": "cutters",
+        "leads": [
+          "driller",
+          "fault"
+        ],
+        "hostile_to": [
+          "burrowers",
+          "grubs"
+        ],
+        "disposition": "Hostile",
+        "hearing": 2,
+        "investigate": true,
+        "pursuit": 5,
+        "radius": 22,
+        "cautious": false
+      },
+      {
+        "id": "crew",
+        "leads": [
+          "charge",
+          "knocker"
+        ],
+        "hostile_to": [],
+        "disposition": "Hostile",
+        "hearing": 2,
+        "investigate": true,
+        "pursuit": 2,
+        "radius": 2,
+        "cautious": false
+      },
+      {
+        "id": "crusher",
+        "leads": [
+          "crusher"
+        ],
+        "hostile_to": [],
+        "disposition": "Hostile",
+        "hearing": 0,
+        "investigate": false,
+        "pursuit": 0,
+        "radius": 0,
+        "cautious": false
+      }
+    ]
   }
 ]

@@ -7,8 +7,6 @@ use crate::{content::Definitions, modifier, resolution::proficiency};
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Difficulty {
-    /// Minion, standard, elite and Keeper HP gained per level, in tenths.
-    pub hp_tenths: [u8; 4],
     pub attack_levels: u8,
     pub damage_levels: u8,
     pub armor_levels: u8,
@@ -83,10 +81,11 @@ impl Progression {
     pub fn thresholds(&self) -> [u32; 20] {
         self.thresholds
     }
-    pub fn rider(&self, rider: Option<Rider>, level: u8) -> Option<Rider> {
-        match rider {
-            Some(Rider::Aegis(n)) if level >= self.path_levels[3] => Some(Rider::Aegis(n * 2)),
-            other => other,
+    pub fn rider(&self, skill: &CombatSkill, level: u8) -> Option<Rider> {
+        if level >= self.path_levels[3] {
+            skill.capstone_rider.or(skill.rider)
+        } else {
+            skill.rider
         }
     }
     pub fn validate(&self, d: &Definitions) -> Result<(), Error> {
@@ -116,10 +115,7 @@ impl Progression {
             || self.completion.len() != 6
             || {
                 let d = &self.difficulty;
-                !d.hp_tenths.is_sorted()
-                    || d.hp_tenths[0] == 0
-                    || d.hp_tenths[3] > 60
-                    || !(2..=10).contains(&d.attack_levels)
+                !(2..=10).contains(&d.attack_levels)
                     || !(2..=10).contains(&d.damage_levels)
                     || !(3..=10).contains(&d.armor_levels)
             }
@@ -308,12 +304,12 @@ impl Progression {
                 })
             })
     }
-    fn preview(&self, skill: &CombatSkill, class: &Discipline) -> TechniquePreview {
+    fn preview(&self, skill: &CombatSkill, class: &Discipline, level: u8) -> TechniquePreview {
         TechniquePreview {
             damage_modifier: 0,
             name: skill.name.clone(),
             level: skill.unlock.unwrap_or(1),
-            resource: format!("{:?}", class.resource).replace("PactCharges", "Pact Charges"),
+            resource: class.resource.clone(),
             cost: skill.cost,
             quick: skill.quick,
             aim: skill.aim,
@@ -322,7 +318,7 @@ impl Progression {
             effect: skill.effect,
             strength: skill.strength,
             regrowth_hp: self.regrowth_hp,
-            rider: skill.rider,
+            rider: self.rider(skill, level),
         }
     }
     pub(super) fn raise(&self, h: &mut Hero, pick: u8, b: &Book) -> Result<Promotion, Error> {
@@ -414,13 +410,12 @@ impl Progression {
                     option(Pick::Mastery(skill.id, j));
                     if options.len() == i {
                         selected = Some((skill.id, j as u8));
-                        techniques.push(self.preview(skill, class));
-                        techniques.push(
-                            self.preview(
-                                &skill.improved(m).ok_or(Error::InvalidDefinition)?,
-                                class,
-                            ),
-                        );
+                        techniques.push(self.preview(skill, class, level));
+                        techniques.push(self.preview(
+                            &skill.improved(m).ok_or(Error::InvalidDefinition)?,
+                            class,
+                            level,
+                        ));
                     }
                     let improvement = match m {
                         Improvement::Efficient => "cost −1".into(),
@@ -663,14 +658,16 @@ impl Progression {
                         s.unlock == Some(step.level) && (s.path.is_none() || s.path == next.path)
                     }
                 }) {
-                    step.techniques
-                        .push(self.preview(skill.effective(&next)?.as_ref(), c));
+                    step.techniques.push(self.preview(
+                        skill.effective(&next)?.as_ref(),
+                        c,
+                        next.level,
+                    ));
                 }
             }
             for technique in &mut step.techniques {
                 technique.damage_modifier =
                     crate::encounter::damage_power(technique.aim, next.ability_modifier);
-                technique.rider = self.rider(technique.rider, next.level);
             }
         }
         Ok((next, Advancement { plan, fee, steps }))
@@ -742,7 +739,7 @@ impl Expedition {
             .ok_or(Error::InvalidDefinition)?;
         let relief = self
             .spec
-            .contract()
+            .generated()
             .and_then(|c| c.definition(b))
             .filter(|f| self.helped(f))
             .and_then(|f| f.relief.as_ref())

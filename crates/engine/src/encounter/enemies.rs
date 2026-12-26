@@ -222,6 +222,9 @@ impl Encounter {
             if h.hp == 0 {
                 self.mark_down(recipient, true)
             }
+            if !self.defeats.is_empty() {
+                self.settle_defeats(founder, team.as_deref_mut(), book)?;
+            }
             if intent == Intent::Surface && self.foes[i].hp > 0 {
                 self.apply(id, id, Expose, 1)?
             }
@@ -262,21 +265,7 @@ impl Encounter {
             return Ok(());
         }
         let critical = roll.kept == 20;
-        let raw = e
-            .damage
-            .parse::<Dice>()
-            .map_err(|_| Error::InvalidDefinition)?
-            .roll(rng, critical)
-            .max(1)
-            * if intent.heavy() { 2 } else { 1 }
-            + self.foes[i].damage_bonus
-            + i16::from(book.director.frenzy)
-                * i16::from(
-                    self.foes[i].variant == Some(Variant::Frenzied)
-                        && i32::from(self.foes[i].hp) * 100
-                            <= i32::from(self.foes[i].maximum)
-                                * i32::from(book.director.frenzy_percent),
-                );
+        let raw = self.foes[i].damage(e, book, critical, intent.heavy(), rng)?;
         let (absorbed, depleted) = self.current_effects_mut().absorb(raw);
         if absorbed > 0 {
             self.record(id, 0, Fact::Absorb(absorbed));
@@ -290,8 +279,71 @@ impl Encounter {
         if h.hp > 0 && self.current_effects_mut().take(Counter) > 0 {
             self.record(0, 0, Fact::Expired(Counter));
             self.record(0, id, Fact::Damage(2));
-            self.hurt(i, 2);
+            self.hurt(i, 2, []);
         }
         Ok(())
+    }
+}
+
+impl Foe {
+    fn damage(
+        &self,
+        e: &Enemy,
+        book: &Book,
+        critical: bool,
+        heavy: bool,
+        rng: &mut Stream,
+    ) -> Result<i16, Error> {
+        let damage = e
+            .damage
+            .parse::<Dice>()
+            .map_err(|_| Error::InvalidDefinition)?
+            .roll(rng, critical)
+            .max(1)
+            * if heavy { 2 } else { 1 }
+            + self.damage_bonus
+            + i16::from(book.director.frenzy)
+                * i16::from(
+                    self.variant == Some(Variant::Frenzied)
+                        && i32::from(self.hp) * 100
+                            <= i32::from(self.maximum) * i32::from(book.director.frenzy_percent),
+                );
+        Ok(damage)
+    }
+
+    fn swing(&self, target: &Self, book: &Book, rng: &mut Stream) -> Result<i16, Error> {
+        let roll = Edge::default().check(rng, self.attack, target.ac());
+        if roll.hits() {
+            let damage =
+                self.damage(enemy(book, &self.kind)?, book, roll.kept == 20, false, rng)?;
+            Ok(damage.min(target.hp))
+        } else {
+            Ok(0)
+        }
+    }
+}
+
+impl Encounter {
+    /// Both front combatants strike from the same state. No initiative, party
+    /// effects, triggered grants or summons are spent outside a tactical fight.
+    pub(crate) fn exchange(
+        left: &mut [Foe],
+        right: &mut [Foe],
+        book: &Book,
+        rng: &mut Stream,
+    ) -> Result<(i16, i16), Error> {
+        let a = left
+            .iter_mut()
+            .find(|f| f.hp > 0)
+            .ok_or(Error::Unavailable)?;
+        let b = right
+            .iter_mut()
+            .find(|f| f.hp > 0)
+            .ok_or(Error::Unavailable)?;
+        let loss_b = a.swing(b, book, rng)?;
+        let loss_a = b.swing(a, book, rng)?;
+        a.hp -= loss_a;
+        b.hp -= loss_b;
+        Ok((loss_a, loss_b))
     }
 }

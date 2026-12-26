@@ -110,7 +110,7 @@ impl Choice {
                 modifier: h.ability_modifier,
                 stock: 0,
                 remedy: false,
-                rider: book.progression.rider(a.rider, h.level),
+                rider: book.progression.rider(&a, h.level),
             })
         }
         for (i, t) in book.tonics.iter().enumerate() {
@@ -397,8 +397,7 @@ impl Encounter {
         } else {
             self.pending.pop_front();
             self.end_turn(ctx.hero, ctx.book);
-            let recovery = recovery(c, &a);
-            self.recover(&mut ctx, recovery);
+            self.main_recovery(ctx.hero, c, &a);
             self.quick_spent = false;
         }
         let result = if ctx.hero.hp == 0 {
@@ -410,7 +409,7 @@ impl Encounter {
         } else {
             None
         };
-        if c.resource == Resource::Rage && result.is_some() {
+        if c.reset_after_battle && result.is_some() {
             self.points(ctx.hero.points, 0);
             ctx.hero.points = 0
         }
@@ -481,7 +480,8 @@ impl Encounter {
         let ac = self.foes[i].ac();
         let bonus = ctx.hero.accuracy() + a.modifier;
         let roll = self.edge().check(ctx.rng, bonus, ac);
-        if self.foes[i].effects.take(Expose) > 0 {
+        let exposed = self.foes[i].effects.take(Expose) > 0;
+        if exposed {
             self.record(0, id, Fact::Expired(Expose))
         }
         if !roll.hits() {
@@ -516,7 +516,8 @@ impl Encounter {
         if extra > 0 && n > 0 {
             self.record(0, id, Fact::Gear(Trigger::BreakMark, extra));
         }
-        if self.foes[i].effects.take(Mark) > 0 {
+        let marked = self.foes[i].effects.take(Mark) > 0;
+        if marked {
             self.record(0, id, Fact::Expired(Mark));
         }
         self.record(0, id, Fact::Hit(roll.kept, bonus, ac, crit, n));
@@ -532,21 +533,19 @@ impl Encounter {
                 self.record(0, 0, Fact::Gear(Trigger::Disrupt, gain));
                 self.recover(ctx, gain);
             }
-            if ctx.class.resource == Resource::Inspiration {
-                self.recover(ctx, 1)
+            if let Some(rule) = ctx.class.gain
+                && rule.on == GainOn::Interrupt
+            {
+                self.gain(self.focus, ctx.hero, ctx.class, rule);
             }
         }
-        self.hurt(i, n);
+        let spent = [marked.then_some(Mark), exposed.then_some(Expose)];
+        self.hurt(i, n, spent.into_iter().flatten());
         if self.foes[i].hp == 0 {
-            if cursed {
-                self.reclaim_for.push(self.foes[i].curse_source);
-            }
             return Ok(());
         }
         match a.rider {
-            Some(Rider::Hound | Rider::Quarry(_) | Rider::Sentence) => {
-                self.apply(0, id, Mark, 2)?
-            }
+            Some(Rider::MarkOnHit | Rider::Quarry(_)) => self.apply(0, id, Mark, 2)?,
             Some(Rider::Bind) => self.apply(0, id, Curse, 2)?,
             Some(Rider::Dread) => self.delay(i)?,
             Some(Rider::Pilfer) if self.foes[i].intent == Intent::Interrupted => {
@@ -588,13 +587,18 @@ impl Encounter {
     }
 }
 
-pub(super) fn recovery(c: &Discipline, a: &Choice) -> u8 {
-    match c.resource {
-        Resource::Focus | Resource::Energy => c.recovery,
-        Resource::Rage | Resource::Conviction if a.cost == 0 && a.skill != Skill::Flee => {
-            c.recovery
+impl Encounter {
+    pub(super) fn main_recovery(&mut self, hero: &mut Hero, class: &Discipline, a: &Choice) {
+        if let Some(rule) = class.gain
+            && let GainOn::MainAction {
+                free_only,
+                exclude_flee,
+            } = rule.on
+            && (!free_only || a.cost == 0)
+            && (!exclude_flee || a.skill != Skill::Flee)
+        {
+            self.gain(self.focus, hero, class, rule);
         }
-        _ => 0,
     }
 }
 #[cfg(test)]

@@ -2,7 +2,12 @@
 use serde_json::Value;
 use std::collections::BTreeSet;
 
-fn mechanical(mut book: Value) -> Option<Value> {
+/// Reviewed target for the play 29 to 30 transition.
+pub const PLAY_30_PIN: &str = "bebc1c0e57c5b2a409ffa296e53b6742880620bc8b1f33bc9d5ec11a7dfde499";
+
+/// Normalize the published mechanical pin. Preserve the exact historical
+/// fingerprint for verifying the input to a one-time database transition.
+pub fn mechanical(mut book: Value) -> Option<Value> {
     story_prose(&mut book)?;
     for school in book["progression"]["schools"].as_array_mut()? {
         for path in school["paths"].as_array_mut()? {
@@ -120,10 +125,22 @@ fn fingerprint(v: &Value) -> Option<String> {
 // weighted draws iterate the filtered book. Never add effects to owned goods.
 /// None rejects a change. True requires repinning the catalogue before use.
 pub fn compatible_play(old: Value, new: Value) -> Option<bool> {
-    let old = mechanical(old)?;
+    let mut old = mechanical(old)?;
     let mut new = mechanical(new)?;
     if old["release"]["version"] != new["release"]["version"] {
         return None;
+    }
+    // Active hazards use local IDs, and recovery uses typed rules. These
+    // display labels no longer participate in current-release comparisons.
+    for book in [&mut old, &mut new] {
+        for family in book["families"].as_array_mut()? {
+            for hazard in family["exploration"]["traps"].as_array_mut()? {
+                hazard.as_object_mut()?.remove("name");
+            }
+        }
+        for class in book["classes"].as_array_mut()? {
+            class.as_object_mut()?.remove("resource");
+        }
     }
     let mut repin = extend_narrative(&old, &mut new)?;
     // Independent postings never participate in the ordinary employer draw.
@@ -306,7 +323,7 @@ mod tests {
         let original = serde_json::to_value(book).unwrap();
         assert_eq!(
             fingerprint(&mechanical(original.clone()).unwrap()).unwrap(),
-            "d8cbe49dad7e7491a3071e01931080c2a151e3156fe811f9c319dddf066e475b",
+            super::PLAY_30_PIN,
             "review the populated upgrade before changing the shipped mechanics"
         );
         assert_eq!(
@@ -350,6 +367,8 @@ mod tests {
             assert_eq!(compatible_play(changed, original.clone()), None, "{field}");
         }
         edited["families"][0]["rooms"][0]["description"] = "Rain falls.".into();
+        edited["families"][0]["exploration"]["traps"][0]["name"] = "New warning".into();
+        edited["classes"][0]["resource"] = "Resolve".into();
         edited["recruitment"]["policy"]["fee"] = 123.into();
         edited["market"]["listings"][0]["price"] = 123.into();
         assert_eq!(
@@ -366,6 +385,9 @@ mod tests {
         for path in [
             "/families/0/names/0",
             "/families/0/rooms/0/id",
+            "/families/0/exploration/traps/0/id",
+            "/families/0/populations/0/disposition",
+            "/classes/0/gain/amount",
             "/enemies/1/hp",
             "/guide/conditions/0/attack",
             "/entities/0/portable",

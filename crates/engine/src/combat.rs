@@ -8,21 +8,15 @@ use crate::{
 use serde::{Deserialize, Serialize};
 pub use tactics::*;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
-pub enum Resource {
-    Rage,
-    Conviction,
-    Focus,
-    Mana,
-    Energy,
-    Inspiration,
-    PactCharges,
-}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Discipline {
     pub growth: Vec<(u8, u8)>,
-    pub recovery: u8,
+    #[serde(default)]
+    pub rest_empty: bool,
+    #[serde(default)]
+    pub reset_after_battle: bool,
+    pub gain: Option<ResourceGain>,
     #[serde(default)]
     pub menu: String,
     #[serde(default)]
@@ -32,7 +26,7 @@ pub struct Discipline {
     pub id: String,
     pub hit_die: Die,
     pub saves: [Attribute; 2],
-    pub resource: Resource,
+    pub resource: String,
     pub capacity: u8,
     pub cost: u8,
     pub ability: String,
@@ -89,6 +83,13 @@ pub struct Enemy {
     pub levels: [u8; 2],
     pub role: Role,
     pub rank: Rank,
+    /// Hit points gained per level in tenths, independent of formation cost.
+    pub hp_tenths: u8,
+    pub company_divisor: Option<u8>,
+    /// Optional lead cost below threat three and from threat three onward.
+    pub escort_cost: Option<[u8; 2]>,
+    #[serde(default)]
+    pub reserve_wave: bool,
     pub variant: Option<Variant>,
     #[serde(default)]
     pub pattern: Vec<Intent>,
@@ -165,6 +166,30 @@ impl Equipment {
     }
 }
 impl Discipline {
+    pub fn valid_resource(&self) -> bool {
+        self.gain.is_none_or(|gain| {
+            (1..=self.capacity).contains(&gain.amount)
+                && match gain.on {
+                    GainOn::Defeat {
+                        required_condition: None,
+                        applied_by_recipient,
+                    } => !applied_by_recipient,
+                    GainOn::Defeat {
+                        required_condition: Some(c),
+                        ..
+                    } => matches!(
+                        c,
+                        Condition::Curse
+                            | Condition::Expose
+                            | Condition::Mark
+                            | Condition::Root
+                            | Condition::Weaken
+                            | Condition::Slow
+                    ),
+                    _ => true,
+                }
+        })
+    }
     /// Use the applied level, even if XP qualifies the hero for further advancement.
     pub fn capacity_at(base: u8, growth: &[(u8, u8)], applied_level: u8) -> u8 {
         growth
@@ -325,9 +350,10 @@ impl Hero {
         self.points = self.rest_points(class);
     }
     pub fn rest_points(&self, class: &Discipline) -> u8 {
-        match class.resource {
-            Resource::Rage | Resource::Conviction => 0,
-            _ => self.capacity(class),
+        if class.rest_empty {
+            0
+        } else {
+            self.capacity(class)
         }
     }
     pub(crate) fn recover(&mut self, class: &Discipline, amount: u8) {
@@ -344,6 +370,8 @@ pub struct CombatSkill {
     pub strength: u8,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rider: Option<Rider>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capstone_rider: Option<Rider>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unlock: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -421,6 +449,15 @@ impl CombatSkill {
     }
     pub fn valid_shape(&self) -> bool {
         use Effect::*;
+        if self.capstone_rider.is_some_and(|r| {
+            self.rider.is_none_or(|base| {
+                !r.valid()
+                    || r == base
+                    || std::mem::discriminant(&r) != std::mem::discriminant(&base)
+            })
+        }) {
+            return false;
+        }
         if if matches!(self.effect, Iron | Ward | Sanctuary | Regrowth) {
             !(1..=10).contains(&self.strength)
         } else {

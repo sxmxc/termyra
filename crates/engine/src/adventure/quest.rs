@@ -128,13 +128,13 @@ impl Fact {
                 (Context::Home, true) | (Context::Dungeon(_), false)
             ),
             Fact::Adventure(id) => {
-                run.is_some_and(|r| matches!(&r.spec,Mission::Story{id:n,..} if id==n))
+                run.is_some_and(|r| matches!(&r.spec,Destination::Authored{id:n,..} if id==n))
             }
             Fact::Visited(key) | Fact::Cleared(key) => run.is_some_and(|r| {
-                r.rooms.iter().any(|room| {
+                r.rooms.iter().enumerate().any(|(index, room)| {
                     room.archetype == *key
                         && room.visited
-                        && (matches!(self, Fact::Visited(_)) || room.enemy.is_none())
+                        && (matches!(self, Fact::Visited(_)) || r.secured(index))
                 })
             }),
             Fact::Examined(key) => entity(key).is_some_and(|o| o.examined),

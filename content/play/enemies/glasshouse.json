@@ -28,8 +28,15 @@
       1,
       20
     ],
-    "role": "Keeper",
-    "rank": "Keeper"
+    "role": "Defender",
+    "rank": "Elite",
+    "hp_tenths": 30,
+    "company_divisor": 90,
+    "reserve_wave": true,
+    "escort_cost": [
+      7,
+      1
+    ]
   },
   {
     "id": "bud",
@@ -57,7 +64,8 @@
     ],
     "weak": "Slashing",
     "resist": null,
-    "variant": null
+    "variant": null,
+    "hp_tenths": 5
   },
   {
     "id": "vine",
@@ -88,7 +96,8 @@
     ],
     "weak": "Cold",
     "resist": "Nature",
-    "variant": "Frenzied"
+    "variant": "Frenzied",
+    "hp_tenths": 12
   },
   {
     "id": "pollen",
@@ -119,7 +128,8 @@
     "weak": "Cold",
     "resist": "Nature",
     "variant": null,
-    "reach": "Any"
+    "reach": "Any",
+    "hp_tenths": 5
   },
   {
     "id": "rose",
@@ -150,7 +160,8 @@
     ],
     "weak": "Slashing",
     "resist": "Nature",
-    "variant": null
+    "variant": null,
+    "hp_tenths": 12
   },
   {
     "id": "rind",
@@ -180,7 +191,8 @@
     ],
     "weak": "Slashing",
     "resist": "Bludgeoning",
-    "variant": "Armored"
+    "variant": "Armored",
+    "hp_tenths": 12
   },
   {
     "id": "bloom",
@@ -214,7 +226,8 @@
     "weak": "Sonic",
     "resist": "Arcane",
     "variant": null,
-    "reach": "Any"
+    "reach": "Any",
+    "hp_tenths": 23
   },
   {
     "id": "briar",
@@ -244,6 +257,36 @@
     "weak": "Sonic",
     "resist": "Piercing",
     "summon": null,
-    "reach": "Any"
+    "reach": "Any",
+    "hp_tenths": 12
+  },
+  {
+    "id": "graftling",
+    "name": "Singing Graft",
+    "hp": 4,
+    "ac": 10,
+    "dexterity": 9,
+    "attack": 1,
+    "damage": "d4-2",
+    "weight": 2,
+    "pattern": [
+      "Sing",
+      "Prepare",
+      "Attack"
+    ],
+    "allies": [
+      "bud"
+    ],
+    "weak": "Slashing",
+    "resist": null,
+    "summon": null,
+    "levels": [
+      1,
+      8
+    ],
+    "role": "Caster",
+    "rank": "Minion",
+    "variant": null,
+    "hp_tenths": 5
   }
 ]

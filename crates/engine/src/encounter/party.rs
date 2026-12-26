@@ -261,9 +261,7 @@ impl Encounter {
             self.pending.pop_front();
             let caster = actor_mut(from, founder, Some(team))?;
             self.end_turn(caster, b);
-            let old = caster.points;
-            caster.recover(class, recovery(class, &a));
-            self.points(old, caster.points)
+            self.main_recovery(caster, class, &a);
         }
         Ok(())
     }

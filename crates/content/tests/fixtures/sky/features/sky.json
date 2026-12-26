@@ -1,0 +1,4 @@
+[
+  {"id":"reliquary", "kind":"Chest", "name":"Reliquary", "observation":"A feather floats beneath the lid.", "aliases":[], "detail":"Long scratches score the silver."},
+  {"id":"vane", "kind":"Lever", "name":"Weather vane", "observation":"A bronze bird faces into the storm.", "aliases":[], "detail":"The bird turns on a spring."}
+]

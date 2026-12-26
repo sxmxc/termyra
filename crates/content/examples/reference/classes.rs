@@ -1,5 +1,5 @@
 use super::*;
-use engine::combat::{Aim, CombatSkill, Discipline, Effect, Hero, Resource, Rider};
+use engine::combat::{Aim, CombatSkill, Discipline, Effect, GainOn, Hero, Rider};
 
 fn action(s: &CombatSkill) -> String {
     use Effect::*;
@@ -51,7 +51,7 @@ fn benefit(r: Rider) -> String {
         Dread => "Slow survivors on hit".into(),
         Feint => "Veil yourself".into(),
         Fury(n) => format!("+{n} damage at half HP or less"),
-        Hound | Sentence => "Mark survivors on hit".into(),
+        MarkOnHit => "Mark survivors on hit".into(),
         Parry => "Counter the next hit".into(),
         Pilfer => "Recover a point on interrupt against a surviving foe".into(),
         Quarry(n) => format!("+{n} damage against marked foes. Mark survivors on hit"),
@@ -115,20 +115,8 @@ impl Catalogue<'_> {
             let (actor, grants) = d.resolve(&build).map_err(|e| format!("{e:?}"))?;
             let h =
                 Hero::initialize(&actor, &grants, 1, a, &b.gear).map_err(|e| format!("{e:?}"))?;
-            let resource = match a.resource {
-                Resource::PactCharges => "Pact charges".into(),
-                v => format!("{v:?}"),
-            };
-            let cost = |n: u8| {
-                format!(
-                    "{n} {}",
-                    if n == 1 && a.resource == Resource::PactCharges {
-                        "Pact charge"
-                    } else {
-                        &resource
-                    }
-                )
-            };
+            let resource = &a.resource;
+            let cost = |n: u8| format!("{resource} × {n}");
             let class = self.reference("classes", id)?;
             let spec = |key: &str| format!("specializations/{id}/{key}");
             let ability = |s: &CombatSkill| format!("abilities/{id}/skill-{}", s.id);
@@ -150,20 +138,48 @@ impl Catalogue<'_> {
             line(&mut t, "Saves", join(a.saves.map(|v| format!("{v:?}"))));
             let points = format!("{}/{} {resource}", h.rest_points(a), h.capacity(a));
             line(&mut t, "After rest", &points);
-            if a.recovery > 0 {
+            if let Some(gain) = a.gain {
+                let event = match gain.on {
+                    GainOn::MainAction {
+                        free_only,
+                        exclude_flee,
+                    } => {
+                        format!(
+                            "after a {}main action{}",
+                            if free_only { "free " } else { "" },
+                            if exclude_flee { " except fleeing" } else { "" }
+                        )
+                    }
+                    GainOn::Interrupt => "for each interruption".into(),
+                    GainOn::Defeat {
+                        required_condition,
+                        applied_by_recipient,
+                    } => match required_condition {
+                        Some(condition) if applied_by_recipient => {
+                            format!("when a foe falls under your {condition:?}")
+                        }
+                        Some(condition) => {
+                            format!("when you defeat a foe affected by {condition:?}")
+                        }
+                        None => "when you defeat a foe".into(),
+                    },
+                };
                 line(
                     &mut t,
                     "Recovery",
                     format!(
-                        "{} {}",
-                        cost(a.recovery),
-                        match a.resource {
-                            Resource::Rage | Resource::Conviction =>
-                                "after a free main attack or Defend",
-                            _ => "after a main action",
+                        "{} {event}{}",
+                        cost(gain.amount),
+                        if gain.once_per_battle {
+                            " (once per battle)"
+                        } else {
+                            ""
                         }
                     ),
-                )
+                );
+            }
+            if a.reset_after_battle {
+                line(&mut t, "After battle", "Remaining points expire");
             }
             line(&mut t, "Training", self.links("skills", &c.trained_skills)?);
             line(
@@ -254,9 +270,9 @@ impl Catalogue<'_> {
                 if let Some(element) = s.element {
                     line(&mut info, "Damage type", format!("{element:?}"))
                 }
-                if let Some(r) = g.rider(s.rider, l) {
+                if let Some(r) = g.rider(s, l) {
                     line(&mut info, "Path benefit", benefit(r));
-                    if let Some(v) = g.rider(s.rider, cap).filter(|v| *v != r) {
+                    if let Some(v) = g.rider(s, cap).filter(|v| *v != r) {
                         line(&mut info, "Capstone", benefit(v))
                     }
                 }

@@ -31,7 +31,7 @@ struct Quality {
     patrol: u8,
     cache: u8,
     assignment: u8,
-    keeper: u8,
+    guardian: u8,
     threat: u8,
     thresholds: [u8; 4],
     unique: u8,
@@ -267,7 +267,7 @@ impl Forge {
             return Err("invalid treasure pools".into());
         }
         let q = &self.tuning;
-        if [q.patrol, q.cache, q.assignment, q.keeper]
+        if [q.patrol, q.cache, q.assignment, q.guardian]
             .into_iter()
             .any(|v| v > 60)
             || q.threat > 10
@@ -463,14 +463,13 @@ impl Forge {
         d: &Good,
         spec: &Offer,
         book: &Book,
-        (source, keeper): (usize, bool),
+        (source, guardian): (usize, bool),
         hero: &Hero,
         rng: &mut Stream,
     ) -> Option<Box<Workmanship>> {
         let slot = d.slot?;
         let weight = |a: &Affix| {
-            let relevant = source > 0
-                && matches!(a.effect, Effect::Class(..) | Effect::Path(..))
+            let relevant = matches!(a.effect, Effect::Class(..) | Effect::Path(..))
                 && a.effect.inactive(hero, book).is_none()
                 || matches!(&a.effect,Effect::Skill(k) if spec.incident(book).is_some_and(|c| c.skill == *k))
                 || matches!(&a.effect,Effect::Hunt(k) if Some(k.as_str()) == spec.boss(book));
@@ -488,8 +487,7 @@ impl Forge {
             .collect();
         let m = options.get(rng.index(options.len().max(1)))?;
         let site = match source {
-            0 => "trail",
-            1 if keeper => "keeper",
+            1 if guardian => "guardian",
             1 => "patrol",
             32 => "bounty",
             _ => "cache",
@@ -499,7 +497,7 @@ impl Forge {
             name: format!("{} {}", m.name, d.name),
             origin: format!(
                 "{} · {}",
-                if keeper {
+                if guardian {
                     book.enemies
                         .iter()
                         .find(|e| Some(e.id.as_str()) == spec.boss(book))?
@@ -523,15 +521,14 @@ impl Forge {
         };
         let q = &self.tuning;
         let bonus = match source {
-            _ if keeper => q.keeper,
-            0 => 0,
+            _ if guardian => q.guardian,
             1 => q.patrol,
             32 => q.assignment,
             _ => q.cache,
         };
         let score =
             rng.index(100) + usize::from(spec.threat) * usize::from(q.threat) + usize::from(bonus);
-        if (keeper || source >= 2)
+        if (guardian || source >= 2)
             && score >= usize::from(q.unique)
             && let Some(u) = self
                 .relics
@@ -620,16 +617,6 @@ impl Forge {
             }
             item.quality =
                 ["Common", "Uncommon", "Rare", "Epic", "Legendary"][item.effects.len()].into();
-            if item.effects.len() == 4 {
-                // Legendary armor and tools can grant the family bane too.
-                let boss = spec.boss(book)?;
-                let bane = Effect::Hunt(boss.to_owned());
-                if !d.bane.iter().any(|k| k == boss)
-                    && !item.effects.iter().any(|(e, _)| *e == bane)
-                {
-                    item.effects.push((bane, self.bane_damage));
-                }
-            }
             if let Some(p) = prefix {
                 item.name = format!("{p} {}", item.name)
             } else if let Some(s) = suffix

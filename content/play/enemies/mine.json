@@ -26,7 +26,8 @@
     ],
     "role": "Attacker",
     "rank": "Minion",
-    "variant": "Frenzied"
+    "variant": "Frenzied",
+    "hp_tenths": 5
   },
   {
     "id": "beetle",
@@ -56,7 +57,8 @@
     ],
     "role": "Defender",
     "rank": "Standard",
-    "variant": "Armored"
+    "variant": "Armored",
+    "hp_tenths": 12
   },
   {
     "id": "borer",
@@ -86,8 +88,15 @@
       1,
       20
     ],
-    "role": "Keeper",
-    "rank": "Keeper"
+    "role": "Attacker",
+    "rank": "Elite",
+    "hp_tenths": 30,
+    "company_divisor": 90,
+    "reserve_wave": true,
+    "escort_cost": [
+      7,
+      1
+    ]
   },
   {
     "id": "mite",
@@ -117,7 +126,8 @@
     ],
     "weak": "Bludgeoning",
     "resist": "Piercing",
-    "variant": "Frenzied"
+    "variant": "Frenzied",
+    "hp_tenths": 5
   },
   {
     "id": "driller",
@@ -147,7 +157,8 @@
     ],
     "weak": "Cold",
     "resist": "Slashing",
-    "variant": "Armored"
+    "variant": "Armored",
+    "hp_tenths": 12
   },
   {
     "id": "charge",
@@ -177,7 +188,8 @@
     ],
     "weak": "Cold",
     "resist": null,
-    "variant": null
+    "variant": null,
+    "hp_tenths": 12
   },
   {
     "id": "crusher",
@@ -207,7 +219,8 @@
     ],
     "weak": "Arcane",
     "resist": "Slashing",
-    "variant": "Armored"
+    "variant": "Armored",
+    "hp_tenths": 12
   },
   {
     "id": "fault",
@@ -240,7 +253,8 @@
     ],
     "weak": "Cold",
     "resist": "Bludgeoning",
-    "variant": "Frenzied"
+    "variant": "Frenzied",
+    "hp_tenths": 23
   },
   {
     "id": "knocker",
@@ -270,6 +284,36 @@
     "weak": "Cold",
     "resist": "Sonic",
     "summon": "mite",
-    "reach": "Any"
+    "reach": "Any",
+    "hp_tenths": 12
+  },
+  {
+    "id": "clicker",
+    "name": "Rivet Grub",
+    "hp": 4,
+    "ac": 10,
+    "dexterity": 11,
+    "attack": 1,
+    "damage": "d4-2",
+    "weight": 2,
+    "pattern": [
+      "Attack",
+      "Alarm",
+      "Prepare"
+    ],
+    "allies": [
+      "clicker"
+    ],
+    "weak": "Cold",
+    "resist": null,
+    "summon": "clicker",
+    "levels": [
+      1,
+      8
+    ],
+    "role": "Scout",
+    "rank": "Minion",
+    "variant": null,
+    "hp_tenths": 5
   }
 ]

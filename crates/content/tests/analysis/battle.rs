@@ -130,14 +130,16 @@ fn contact(mut g: Game, b: &Book, keeper: bool) -> Option<Game> {
         .find(|p| r.can_walk(p.dir))?
         .dir;
     let at = r.rooms[r.position].at.step(dir);
-    let boss = r.spec.boss(b)?;
-    let lead = r
-        .rooms
-        .iter()
-        .filter_map(|room| room.enemy.as_ref())
-        .find(|id| (id.as_str() == boss) == keeper)?
-        .clone();
-    r.rooms.iter_mut().find(|v| v.at == at)?.enemy = Some(lead);
+    let lead = if keeper {
+        r.spec.boss(b)?.to_owned()
+    } else {
+        r.groups.iter().find(|g| !g.guardian)?.lead.clone()
+    };
+    let i = r.rooms.iter().position(|v| v.at == at)?;
+    r.groups.clear();
+    r.place_group(b, i, &lead).ok()?;
+    r.groups[0].population = None;
+    r.groups[0].attitude = Attitude::Hostile;
     g.apply(b, Command::Walk(dir)).ok()?;
     run(&g).encounter.as_ref()?;
     Some(g)

@@ -27,7 +27,8 @@
     ],
     "role": "Scout",
     "rank": "Minion",
-    "variant": "Armored"
+    "variant": "Armored",
+    "hp_tenths": 5
   },
   {
     "id": "cook",
@@ -57,7 +58,8 @@
     ],
     "role": "Support",
     "rank": "Standard",
-    "variant": "Frenzied"
+    "variant": "Frenzied",
+    "hp_tenths": 12
   },
   {
     "id": "chief",
@@ -87,8 +89,15 @@
       1,
       20
     ],
-    "role": "Keeper",
-    "rank": "Keeper"
+    "role": "Attacker",
+    "rank": "Elite",
+    "hp_tenths": 30,
+    "company_divisor": 90,
+    "reserve_wave": true,
+    "escort_cost": [
+      1,
+      1
+    ]
   },
   {
     "id": "slinger",
@@ -120,7 +129,8 @@
     "weak": "Nature",
     "resist": null,
     "variant": "Armored",
-    "reach": "Any"
+    "reach": "Any",
+    "hp_tenths": 5
   },
   {
     "id": "shield",
@@ -151,7 +161,8 @@
     ],
     "weak": "Sonic",
     "resist": "Piercing",
-    "variant": "Armored"
+    "variant": "Armored",
+    "hp_tenths": 12
   },
   {
     "id": "brute",
@@ -182,7 +193,8 @@
     ],
     "weak": "Cold",
     "resist": null,
-    "variant": "Frenzied"
+    "variant": "Frenzied",
+    "hp_tenths": 12
   },
   {
     "id": "hexer",
@@ -213,7 +225,8 @@
     "weak": "Piercing",
     "resist": null,
     "variant": null,
-    "reach": "Any"
+    "reach": "Any",
+    "hp_tenths": 12
   },
   {
     "id": "captain",
@@ -245,7 +258,8 @@
     ],
     "weak": "Sonic",
     "resist": null,
-    "variant": "Armored"
+    "variant": "Armored",
+    "hp_tenths": 23
   },
   {
     "id": "piper",
@@ -275,6 +289,37 @@
     "weak": "Cold",
     "resist": "Piercing",
     "summon": null,
-    "reach": "Any"
+    "reach": "Any",
+    "hp_tenths": 12
+  },
+  {
+    "id": "pantry_watch",
+    "name": "Pantry Guard",
+    "hp": 7,
+    "ac": 12,
+    "dexterity": 10,
+    "attack": 1,
+    "damage": "d4-2",
+    "weight": 2,
+    "pattern": [
+      "Brace",
+      "Attack",
+      "Cover"
+    ],
+    "allies": [
+      "cook",
+      "scout"
+    ],
+    "weak": "Piercing",
+    "resist": null,
+    "summon": null,
+    "levels": [
+      1,
+      8
+    ],
+    "role": "Defender",
+    "rank": "Standard",
+    "variant": null,
+    "hp_tenths": 12
   }
 ]

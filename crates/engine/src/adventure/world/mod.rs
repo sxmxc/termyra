@@ -226,7 +226,7 @@ impl Expedition {
             .any(|o| o.state.as_ref().is_some_and(|s| s.knows) && o.tried.contains(&Verb::Talk))
     }
     fn handler_help(&self) -> bool {
-        self.spec.contract().is_some()
+        self.spec.generated().is_some()
             && self.rooms.iter().any(|r| {
                 r.objects.iter().any(|o| {
                     o.state
@@ -242,16 +242,23 @@ impl Expedition {
         self.any(|s| s.helped == Some(true) || s.disposition == Some(Disposition::Friendly))
     }
     pub(super) fn pressure(&self, b: &Book) -> i16 {
-        if self.spec.contract().is_none() {
+        if self.spec.generated().is_none() {
             return 0;
         }
-        if self.any(|s| s.disabled == Some(false))
-            && self.trail.len() >= Director::new(b).alert_room()
-            || self.any(|s| s.disposition == Some(Disposition::Intimidated))
-                && !self.any(|s| s.disabled == Some(true))
+        let nearby = self.neighbors(self.position);
+        let local = |test: fn(&State) -> bool| {
+            std::iter::once(&self.position)
+                .chain(&nearby)
+                .flat_map(|&i| &self.rooms[i].objects)
+                .filter_map(|o| o.state.as_ref())
+                .any(test)
+        };
+        if local(|s| s.disabled == Some(false)) && self.trail.len() >= Director::new(b).alert_room()
+            || local(|s| s.disposition == Some(Disposition::Intimidated))
+                && !local(|s| s.disabled == Some(true))
         {
             1
-        } else if self.any(|s| s.disabled == Some(true)) {
+        } else if local(|s| s.disabled == Some(true)) {
             -1
         } else {
             0
@@ -259,11 +266,11 @@ impl Expedition {
     }
     fn targeted(&self, s: &State) -> bool {
         self.spec
-            .contract()
+            .generated()
             .is_some_and(|c| c.targets.contains(&s.key))
     }
     fn achieved(&self, r: &Room, o: &Object, s: &State) -> bool {
-        let Some(contract) = self.spec.contract() else {
+        let Some(contract) = self.spec.generated() else {
             return false;
         };
         match contract.goal {
@@ -297,7 +304,7 @@ impl Expedition {
     }
     pub(super) fn fulfilled(&self) -> bool {
         self.spec
-            .contract()
+            .generated()
             .is_some_and(|c| !c.targets.is_empty() && self.progress() == c.targets.len())
     }
     pub(super) fn earned_referral(&self) -> bool {
@@ -311,7 +318,10 @@ impl Expedition {
                             .is_some_and(|s| s.disposition == Some(Disposition::Friendly))
                 })
             })
-            || self.spec.contract().is_some_and(|c| c.goal == Goal::Rescue)
+            || self
+                .spec
+                .generated()
+                .is_some_and(|c| c.goal == Goal::Rescue)
                 && self.fulfilled()
                 && !self.forced_objective()
     }

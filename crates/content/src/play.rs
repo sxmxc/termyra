@@ -11,6 +11,13 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
     let release: Release = read(&root.join("release.json"))?;
     let mut origins = Origins::default();
     macro_rules! list {
+        (optional $dir:literal,$ty:ty) => {{
+            if root.join($dir).try_exists().map_err(|e| e.to_string())? {
+                list!($dir, $ty)
+            } else {
+                Vec::new()
+            }
+        }};
         ($dir:literal,$ty:ty) => {{
             let files = entries(&root.join($dir))?;
             if !(1..=1024).contains(&files.len())
@@ -89,6 +96,7 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
                 lair: f.lair,
                 rooms: f.rooms,
                 inhabitants: f.inhabitants,
+                populations: f.populations,
                 boss: f.boss,
                 exploration: f.exploration,
                 alternative: f.alternative,
@@ -119,10 +127,10 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         campaigns: definitions(&root, "campaigns", 16, |c: &quest::Campaign| c.id)?,
         adventures,
         guide,
-        entities: list!("entities", Entity),
-        incidents: list!("incidents", Incident),
-        settings: list!("settings", Setting),
-        sites: list!("sites", Site),
+        entities: list!(optional "entities", Entity),
+        incidents: list!(optional "incidents", Incident),
+        settings: list!(optional "settings", Setting),
+        sites: list!(optional "sites", Site),
         director: read(&root.join("director.json"))?,
         forge: read(&root.join("forge.json"))?,
         progression,
@@ -163,6 +171,35 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
 fn label(s: &str) -> bool {
     (1..=120).contains(&s.len()) && s.trim() == s && !s.chars().any(char::is_control)
 }
+fn validate_populations(f: &Family) -> Result<(), String> {
+    let mut ids = BTreeSet::new();
+    let mut members = BTreeSet::new();
+    for p in &f.populations {
+        let mut rivals = BTreeSet::new();
+        if !valid_key(&p.id)
+            || !ids.insert(&p.id)
+            || p.leads.is_empty()
+            || p.leads
+                .iter()
+                .any(|id| !f.inhabitants.contains(id) || !members.insert(id))
+            || p.hearing > 2
+            || p.radius > 22
+            || p.pursuit > 6
+            || p.hostile_to.iter().any(|id| {
+                *id == p.id
+                    || !rivals.insert(id)
+                    || !f.populations.iter().any(|other| other.id == *id)
+            })
+        {
+            return Err(format!(
+                "play/families/{}: invalid range, membership or rival for population {}",
+                f.id, p.id
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
     book.forge
         .validate(book, creation)
@@ -197,7 +234,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
     }
     if !(1..=Release::MAX_OFFERS as usize).contains(&r.board_tiers.len())
         || r.board_tiers.iter().any(|t| *t > 3)
-        || r.version != 29
+        || r.version != 30
         || r.sizes.len() != 3
         || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
         || book.families.is_empty()
@@ -208,6 +245,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
     let mut names = std::collections::BTreeSet::new();
     for f in &book.families {
         use Kind::*;
+        validate_populations(f)?;
         let rules = &f.exploration;
         use engine::adventure::Consequence;
         if f.relief
@@ -223,45 +261,58 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             || low == 0
             || low > high
             || high > 20
-            || !(1..=4).contains(&rules.traps.len())
+            || rules.traps.len() > 4
         {
             return Err(format!(
                 "{} invalid placement percentages, cache bounds or traps",
                 f.id
             ));
         }
+        if !label(&rules.key) || rules.key.len() > 32 {
+            return Err(format!("{} invalid key", f.id));
+        }
         for (i, h) in rules.traps.iter().enumerate() {
-            if !label(&h.name)
+            if !valid_key(&h.id)
+                || !label(&h.name)
                 || h.name.len() > 32
                 || matches!(h.consequence,Consequence::Condition(id) if book.guide.condition(id).is_none())
                 || matches!(h.consequence, Consequence::Damage(n) | Consequence::Drain(n) if !(1..=6).contains(&n))
                 || !(5..=30).contains(&h.notice)
                 || !(5..=30).contains(&h.disarm)
-                || rules.traps[..i].iter().any(|x| x.name == h.name)
+                || rules.traps[..i]
+                    .iter()
+                    .any(|x| x.id == h.id || x.name == h.name)
             {
                 return Err(format!("{} invalid hazard {}", f.id, h.name));
             }
         }
         for o in &f.objects {
             let valid = match &o.technique {
-                None => o.kind != Clue,
+                None => o.kind != Clue && !o.reveal && o.noise == 0,
                 Some(t) => {
                     creation.skills.iter().any(|skill| skill.id == t.skill)
                         && (5..=30).contains(&t.dc)
                         && label(&t.success)
                         && label(&t.failure)
+                        && o.noise <= 2
+                        && matches!(
+                            t.verb,
+                            Verb::Sound
+                                | Verb::Consecrate
+                                | Verb::Silence
+                                | Verb::Vent
+                                | Verb::Brace
+                                | Verb::Interpret
+                                | Verb::Sneak
+                        )
                         && match o.kind {
-                            Clue => {
-                                matches!(t.verb, Verb::Consecrate | Verb::Silence | Verb::Vent)
-                                    && rules
-                                        .traps
-                                        .iter()
-                                        .any(|h| Some(&h.name) == t.neutralizes.as_ref())
-                            }
-                            Rubble => {
-                                matches!(t.verb, Verb::Brace | Verb::Interpret | Verb::Sneak)
-                                    && t.neutralizes.is_none()
-                            }
+                            Clue => t
+                                .neutralizes
+                                .as_ref()
+                                .map_or(o.reveal || o.noise > 0, |id| {
+                                    rules.traps.iter().any(|h| h.id == *id)
+                                }),
+                            Rubble => t.neutralizes.is_none(),
                             _ => false,
                         }
                 }
@@ -270,17 +321,14 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                 return Err(format!("{} invalid technique on {}", f.id, o.id));
             }
         }
-        let valid_id = |id: &str| {
-            !id.is_empty()
-                && id.len() <= 40
-                && id.bytes().all(|b| b.is_ascii_lowercase() || b == b'_')
-        };
-        if f.accord.is_some() && !f.lower_floor
+        let valid_id = |id: &str| valid_key(id) && id.len() <= 40;
+        let has = |kind| f.objects.iter().any(|o| o.kind == kind);
+        if f.accord.is_some() && (!f.lower_floor || f.boss.is_empty())
             || f.accord.as_ref().is_some_and(|a| !label(a) || a.len() > 96)
             || !label(&f.title)
             || !label(&f.passage)
             || f.passage.len() > 80
-            || !label(&f.objective)
+            || !f.objective.is_empty() && !label(&f.objective)
             || f.objective.len() > 16
             || f.names.is_empty()
             || !f
@@ -294,34 +342,35 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                         && e.eligible(level)
                 })
             })
-            || !book
-                .enemies
-                .iter()
-                .any(|e| e.id == f.boss && e.rank == Rank::Keeper)
-            || book
-                .enemies
-                .iter()
-                .any(|e| e.rank == Rank::Keeper && f.inhabitants.contains(&e.id))
+            || !f.boss.is_empty() && !book.enemies.iter().any(|e| e.id == f.boss)
             || f.inhabitants.contains(&f.boss)
+            || f.inhabitants.iter().collect::<BTreeSet<_>>().len() != f.inhabitants.len()
             || !f
                 .inhabitants
                 .iter()
-                .chain([&f.boss])
                 .all(|id| book.enemies.iter().any(|e| e.id == *id))
             || f.rooms.len() < 3
             || f.entry == f.lair
-            || ![&f.entry, &f.lair]
-                .iter()
-                .all(|id| f.rooms.iter().any(|r| r.id == **id))
+            || !f.rooms.iter().any(|r| r.id == f.entry)
+            || !f.lair.is_empty() && !f.rooms.iter().any(|r| r.id == f.lair)
             || !f.rooms.iter().enumerate().all(|(i, r)| {
                 valid_id(&r.id)
                     && label(&r.name)
                     && label(&r.description)
+                    && r.features.iter().enumerate().all(|(index, id)| {
+                        !r.features[..index].contains(id) && f.objects.iter().any(|o| o.id == *id)
+                    })
                     && !f.rooms[..i].iter().any(|a| a.id == r.id)
             })
-            || ![BookPage, Lever, Gate, Chest, Shrine, Rubble, Clue]
-                .iter()
-                .all(|k| f.objects.iter().any(|o| o.kind == *k))
+            || !has(Chest) && !has(Rubble)
+            || rules.secret > 0 && !has(Lever)
+            || rules.gate > 0 && (!has(Gate) || !has(BookPage))
+            || f.lower_floor && (!has(Shrine) || !has(BookPage))
+            || f.relief.as_ref().is_some_and(|side| {
+                !f.objects
+                    .iter()
+                    .any(|o| o.id == side.feature && o.kind == Clue && o.technique.is_some())
+            })
             || !f.objects.iter().enumerate().all(|(i, o)| {
                 valid_id(&o.id)
                     && label(&o.name)
@@ -366,8 +415,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             || e.levels[0] == 0
             || e.levels[0] > e.levels[1]
             || e.levels[1] > 20
-            || (e.rank == Rank::Keeper) != (e.role == Role::Keeper)
-            || e.rank == Rank::Keeper && (e.levels != [1, 20] || e.variant.is_some())
+            || !e.valid_formation()
             || !e
                 .pattern
                 .iter()
@@ -388,10 +436,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             }
             || e.allies.iter().chain(&e.summon).any(|id| {
                 !book.enemies.iter().any(|other| {
-                    other.id == *id
-                        && other.rank != Rank::Keeper
-                        && (other.rank != Rank::Elite
-                            || (e.rank != Rank::Keeper && e.summon.as_ref() != Some(id)))
+                    other.id == *id && (other.rank != Rank::Elite || e.summon.as_ref() != Some(id))
                 })
             })
             || e.pattern
@@ -421,18 +466,28 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
         }
     }
     for c in &book.classes {
+        // Count the largest legal action menu, including four universal actions,
+        // all supplies and only the techniques from one specialization.
+        let fits = |path: &String| {
+            let techniques = c
+                .skills
+                .iter()
+                .filter(|skill| skill.path.is_none() || skill.path.as_ref() == Some(path))
+                .count();
+            4 + book.tonics.len() + techniques <= 17
+        };
+        let Some(class) = creation.classes.iter().find(|x| x.id == c.id) else {
+            return Err(format!("unknown class for discipline {}", c.id));
+        };
         if !book.progression.validate_class(c)
             || c.element.is_none()
             || !label(&c.menu)
             || c.menu.len() > 14
-            || c.skills.iter().filter(|s| s.unlock.is_none()).count() != 3
-            || c.recovery > c.capacity
-            || c.recovery > 0
-                && !matches!(
-                    c.resource,
-                    Resource::Focus | Resource::Energy | Resource::Rage | Resource::Conviction
-                )
-            || c.skills.len() != 11
+            || !label(&c.resource)
+            || c.resource.len() > 24
+            || !c.valid_resource()
+            || c.skills.iter().filter(|s| s.unlock.is_none()).count() < 3
+            || !class.specializations.iter().all(fits)
             || !c.skills.iter().any(|s| {
                 s.unlock.is_none()
                     && s.cost == 0
@@ -442,7 +497,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             })
         {
             return Err(format!(
-                "{} requires a menu, signature element and three starting skills including a free attack",
+                "{} requires valid resources, a menu, signature element and at least three starting skills including a free attack within the combat action limit",
                 c.id
             ));
         }
@@ -455,8 +510,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                     .any(|x| x.id == c.id && x.specializations.contains(path)),
                 _ => false,
             };
-            if matches!(s.rider,Some(Rider::Aegis(n)) if n>5)
-                || s.mastery.len() > 4
+            if s.mastery.len() > 4
                 || s.mastery
                     .iter()
                     .enumerate()
@@ -487,8 +541,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                 ));
             }
         }
-        if !creation.classes.iter().any(|x| x.id == c.id)
-            || !label(&c.ability)
+        if !label(&c.ability)
             || c.saves[0] == c.saves[1]
             || !matches!(c.hit_die, Die::D6 | Die::D8 | Die::D10 | Die::D12)
             || c.cost == 0

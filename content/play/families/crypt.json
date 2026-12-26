@@ -16,7 +16,8 @@
       "echo",
       "cantor_guard",
       "knight",
-      "magister"
+      "magister",
+      "censer"
     ],
     "objects": [
       "ivory_inscription",
@@ -26,7 +27,9 @@
       "lacquered_chest",
       "ash_altar",
       "weeping_statue",
-      "funeral_mask"
+      "funeral_mask",
+      "crypt_signal",
+      "crypt_lookout"
     ],
     "rooms": [
       {
@@ -37,107 +40,189 @@
       {
         "id": "gallery_of_masks",
         "name": "Gallery of masks",
-        "description": "Porcelain faces watch the dust settle."
+        "description": "Porcelain faces watch the dust settle.",
+        "obscured": true,
+        "features": [
+          "funeral_mask",
+          "crypt_lookout"
+        ]
       },
       {
         "id": "slate_cistern",
         "name": "Slate cistern",
-        "description": "A funeral barge is moored in a handspan of water."
+        "description": "A funeral barge is moored in a handspan of water.",
+        "features": [
+          "rusted_chest"
+        ]
       },
       {
         "id": "ossuary",
         "name": "Ossuary",
-        "description": "The skulls face east. A mason cut prayer marks into the floor."
+        "description": "The skulls face east. A mason cut prayer marks into the floor.",
+        "shelter": true,
+        "obscured": true,
+        "features": [
+          "ivory_inscription",
+          "ash_altar"
+        ]
       },
       {
         "id": "sunken_chapel",
         "name": "Sunken chapel",
-        "description": "Lilies grow through the broken font."
+        "description": "Lilies grow through the broken font.",
+        "shelter": true,
+        "features": [
+          "ash_altar"
+        ]
       },
       {
         "id": "votive_alcove",
         "name": "Votive alcove",
-        "description": "Fresh wax pools on an ancient stone."
+        "description": "Fresh wax pools on an ancient stone.",
+        "shelter": true,
+        "features": [
+          "lacquered_chest",
+          "ash_altar"
+        ]
       },
       {
         "id": "processional_steps",
         "name": "Processional steps",
-        "description": "Scuff marks stop halfway down the stairs."
+        "description": "Scuff marks stop halfway down the stairs.",
+        "features": [
+          "weeping_statue"
+        ]
       },
       {
         "id": "choir_stalls",
         "name": "Choir stalls",
-        "description": "Wind through a child's reed pipe hums beneath the benches."
+        "description": "Wind through a child's reed pipe hums beneath the benches.",
+        "shelter": true,
+        "obscured": true,
+        "features": [
+          "ivory_inscription",
+          "crypt_signal"
+        ]
       },
       {
         "id": "embalming_well",
         "name": "Embalming well",
-        "description": "The air tastes of myrrh and copper."
+        "description": "The air tastes of myrrh and copper.",
+        "features": [
+          "funeral_mask"
+        ]
       },
       {
         "id": "widows_belfry",
         "name": "Widow’s belfry",
-        "description": "A web of black cords holds the great bell still."
+        "description": "A web of black cords holds the great bell still.",
+        "features": [
+          "crypt_signal"
+        ]
       },
       {
         "id": "ash_gallery",
         "name": "Ash gallery",
-        "description": "Ash curls up from narrow vents and settles in neat, human outlines."
+        "description": "Ash curls up from narrow vents and settles in neat, human outlines.",
+        "obscured": true,
+        "features": [
+          "bronze_lever",
+          "crypt_lookout"
+        ]
       },
       {
         "id": "salt_stair",
         "name": "Salt stair",
-        "description": "Crystals grind underfoot. A hundred worn steps lead nowhere."
+        "description": "Crystals grind underfoot. A hundred worn steps lead nowhere.",
+        "features": [
+          "choir_gate"
+        ]
       },
       {
         "id": "widows_walk",
         "name": "Widows walk",
-        "description": "Pairs of black shoes wait at the edge of a dry moat."
+        "description": "Pairs of black shoes wait at the edge of a dry moat.",
+        "features": [
+          "crypt_lookout"
+        ]
       },
       {
         "id": "mask_kiln",
         "name": "Mask kiln",
-        "description": "Clay faces cool on a rack. Each has the same crooked tooth."
+        "description": "Clay faces cool on a rack. Each has the same crooked tooth.",
+        "obscured": true,
+        "features": [
+          "funeral_mask"
+        ]
       },
       {
         "id": "last_kitchen",
         "name": "Last kitchen",
-        "description": "Bowls of fossil porridge still have spoons standing in them."
+        "description": "Bowls of fossil porridge still have spoons standing in them.",
+        "shelter": true,
+        "features": [
+          "rusted_chest"
+        ]
       },
       {
         "id": "rain_tomb",
         "name": "Rain tomb",
-        "description": "Runoff taps out a bright rhythm on the tin coffins."
+        "description": "Runoff taps out a bright rhythm on the tin coffins.",
+        "shelter": true,
+        "features": [
+          "lacquered_chest"
+        ]
       },
       {
         "id": "name_wall",
         "name": "Name wall",
-        "description": "One mason carved the same surname for nine generations."
+        "description": "One mason carved the same surname for nine generations.",
+        "features": [
+          "ivory_inscription"
+        ]
       },
       {
         "id": "pall_room",
         "name": "Pall room",
-        "description": "Faded silk hangs from the ceiling in strips the width of a man."
+        "description": "Faded silk hangs from the ceiling in strips the width of a man.",
+        "shelter": true,
+        "obscured": true,
+        "features": [
+          "weeping_statue"
+        ]
       },
       {
         "id": "bone_mill",
         "name": "Bone mill",
-        "description": "An ivory wheel turned by mice grinds a pinch of chalk each hour."
+        "description": "An ivory wheel turned by mice grinds a pinch of chalk each hour.",
+        "features": [
+          "bronze_lever"
+        ]
       },
       {
         "id": "lime_yard",
         "name": "Lime yard",
-        "description": "Quicklime stings your eyes. Even the spiders here are white."
+        "description": "Quicklime stings your eyes. Even the spiders here are white.",
+        "obscured": true,
+        "features": [
+          "weeping_statue"
+        ]
       },
       {
         "id": "bell_foundry",
         "name": "Bell foundry",
-        "description": "The floor bears the round scars of bells cast in pits."
+        "description": "The floor bears the round scars of bells cast in pits.",
+        "features": [
+          "crypt_signal"
+        ]
       },
       {
         "id": "candle_lift",
         "name": "Candle lift",
-        "description": "A cage the size of a loaf carries spent wicks toward the surface."
+        "description": "A cage the size of a loaf carries spent wicks toward the surface.",
+        "features": [
+          "bronze_lever"
+        ]
       }
     ],
     "entry": "bell_porch",
@@ -162,7 +247,8 @@
             "Damage": 2
           },
           "notice": 14,
-          "disarm": 15
+          "disarm": 15,
+          "id": "bone_needles"
         },
         {
           "name": "Grave curse",
@@ -171,9 +257,73 @@
             "Drain": 3
           },
           "notice": 12,
-          "disarm": 10
+          "disarm": 10,
+          "id": "grave_curse"
         }
       ]
-    }
+    },
+    "populations": [
+      {
+        "id": "sentinels",
+        "leads": [
+          "sentry",
+          "cantor_guard",
+          "knight"
+        ],
+        "hostile_to": [],
+        "disposition": "Hostile",
+        "hearing": 1,
+        "investigate": false,
+        "pursuit": 0,
+        "radius": 0,
+        "cautious": false
+      },
+      {
+        "id": "choir",
+        "leads": [
+          "acolyte",
+          "censer",
+          "mourner"
+        ],
+        "hostile_to": [
+          "wraiths"
+        ],
+        "disposition": "Neutral",
+        "hearing": 2,
+        "investigate": true,
+        "pursuit": 1,
+        "radius": 1,
+        "cautious": true
+      },
+      {
+        "id": "wraiths",
+        "leads": [
+          "echo",
+          "magister"
+        ],
+        "hostile_to": [
+          "choir"
+        ],
+        "disposition": "Hostile",
+        "hearing": 2,
+        "investigate": true,
+        "pursuit": 4,
+        "radius": 4,
+        "cautious": false
+      },
+      {
+        "id": "moths",
+        "leads": [
+          "moth"
+        ],
+        "hostile_to": [],
+        "disposition": "Hostile",
+        "hearing": 1,
+        "investigate": true,
+        "pursuit": 1,
+        "radius": 2,
+        "cautious": true
+      }
+    ]
   }
 ]

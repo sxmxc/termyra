@@ -1,0 +1,9 @@
+[
+  {
+    "id": "gust",
+    "name": "Storm Spirit",
+    "hp": 20, "ac": 3, "dexterity": 4, "attack": -8,
+    "damage": "d4-3", "weight": 1, "pattern": ["Sing", "Attack"],
+    "role": "Caster", "rank": "Standard", "hp_tenths": 5, "levels": [1, 20]
+  }
+]

@@ -3,12 +3,15 @@ use super::*;
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Relief {
+    pub feature: String,
     pub group: String,
     pub bonus: u16,
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Family<T = FeatureDefinition> {
+    #[serde(default)]
+    pub populations: Vec<Population>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alternative: Option<Alternative>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -16,6 +19,7 @@ pub struct Family<T = FeatureDefinition> {
     pub id: String,
     pub title: String,
     pub passage: String,
+    #[serde(default)]
     pub objective: String,
     #[serde(default)]
     pub lower_floor: bool,
@@ -24,9 +28,11 @@ pub struct Family<T = FeatureDefinition> {
     pub accord: Option<String>,
     pub names: Vec<String>,
     pub entry: String,
+    #[serde(default)]
     pub lair: String,
     pub rooms: Vec<Location>,
     pub inhabitants: Vec<String>,
+    #[serde(default)]
     pub boss: String,
     pub exploration: Environment,
     pub objects: Vec<T>,
@@ -34,6 +40,10 @@ pub struct Family<T = FeatureDefinition> {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FeatureDefinition {
+    #[serde(default)]
+    pub noise: u8,
+    #[serde(default)]
+    pub reveal: bool,
     pub id: String,
     pub kind: Kind,
     pub name: String,
@@ -76,6 +86,7 @@ pub enum Consequence {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Hazard {
+    pub id: String,
     pub save: crate::Attribute,
     pub consequence: Consequence,
     pub name: String,
@@ -96,6 +107,9 @@ pub struct Technique {
 }
 impl Family {
     pub fn warnings(&self) -> String {
+        if self.exploration.traps.is_empty() {
+            return "No known hazards".into();
+        }
         self.exploration
             .traps
             .iter()
@@ -107,7 +121,7 @@ impl Family {
         self.exploration
             .traps
             .iter()
-            .find(|h| Some(&h.name) == obj.hazard.as_ref())
+            .find(|h| Some(&h.id) == obj.hazard.as_ref())
     }
 }
 impl Offer {
@@ -115,18 +129,19 @@ impl Offer {
         book.families.iter().find(|f| f.id == self.family)
     }
     pub fn boss<'a>(&self, book: &'a Book) -> Option<&'a str> {
-        self.definition(book).map(|f| f.boss.as_str())
+        self.definition(book)
+            .filter(|f| !f.boss.is_empty())
+            .map(|f| f.boss.as_str())
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Key {
-    Brass,
-    Iron,
-}
+/// Expedition-local matching key supplied by the family.
+pub type Key = String;
 pub use tactics::Verb;
 #[derive(Clone, Default, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Object {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub passage_to: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub state: Option<State>,
     pub id: String,
@@ -190,11 +205,7 @@ impl Object {
         }
         if self.locked {
             actions.extend([Pick, Force]);
-            if keys.contains(&self.requires.unwrap_or(if kind == Kind::Gate {
-                Key::Brass
-            } else {
-                Key::Iron
-            })) {
+            if self.requires.as_ref().is_some_and(|k| keys.contains(k)) {
                 actions.push(Unlock)
             }
         }
@@ -205,6 +216,9 @@ impl Object {
             Kind::Shrine if !self.open => actions.push(Pray),
             Kind::Rubble if !self.open => actions.push(Move),
             Kind::Clue if !self.open => actions.push(Search),
+            Kind::Gate if !self.locked && self.passage_to.is_some() => {
+                actions.push(if self.open { Close } else { Open })
+            }
             Kind::Chest if !self.locked => actions.push(if self.open { Close } else { Open }),
             _ => {}
         }
@@ -301,7 +315,7 @@ pub enum Alternative {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Route {
     Assignment,
-    Keeper,
+    Guardian,
     Accord,
     Survey,
     Patrol,
@@ -310,7 +324,7 @@ impl Route {
     pub fn label(self) -> &'static str {
         match self {
             Self::Assignment => "Assignment complete",
-            Self::Keeper => "Keeper defeated",
+            Self::Guardian => "Guardian defeated",
             Self::Accord => "Accord signed",
             Self::Survey => "Survey delivered",
             Self::Patrol => "All patrols cleared",
@@ -319,28 +333,27 @@ impl Route {
 }
 impl Expedition {
     pub fn helped(&self, f: &Family) -> bool {
-        f.relief.is_some()
-            && self.rooms.iter().any(|room| {
-                room.objects.iter().any(|o| {
-                    o.open
-                        && f.objects
-                            .iter()
-                            .any(|d| d.id == o.id && d.kind == Kind::Clue)
-                })
-            })
+        f.relief.as_ref().is_some_and(|side| {
+            self.rooms
+                .iter()
+                .flat_map(|r| &r.objects)
+                .any(|o| o.open && o.id == side.feature)
+        })
     }
     pub fn relief_failed(&self, f: &Family) -> bool {
-        f.relief.is_some()
-            && self.rooms.iter().flat_map(|r| &r.objects).any(|o| {
-                !o.open
-                    && f.objects.iter().any(|d| {
-                        d.id == o.id
-                            && d.kind == Kind::Clue
-                            && d.technique
-                                .as_ref()
-                                .is_some_and(|t| o.tried.contains(&t.verb))
-                    })
-            })
+        let Some(side) = &f.relief else {
+            return false;
+        };
+        self.rooms.iter().flat_map(|r| &r.objects).any(|o| {
+            !o.open
+                && f.objects.iter().any(|d| {
+                    d.id == o.id
+                        && d.id == side.feature
+                        && d.technique
+                            .as_ref()
+                            .is_some_and(|t| o.tried.contains(&t.verb))
+                })
+        })
     }
 
     /// Follow only public passages. Reveal one local sign, never the destination
@@ -351,11 +364,14 @@ impl Expedition {
         seen[self.position] = true;
         while let Some((i, first)) = queue.pop_front() {
             let room = &self.rooms[i];
-            if room
-                .objects
-                .iter()
-                .any(|o| f.objects.iter().any(|d| d.id == o.id && d.kind == kind))
-            {
+            if room.objects.iter().any(|o| {
+                f.objects.iter().any(|d| {
+                    d.id == o.id
+                        && d.kind == kind
+                        && (kind != Kind::Clue
+                            || f.relief.as_ref().is_some_and(|side| side.feature == d.id))
+                })
+            }) {
                 return first;
             }
             for link in self.passages(i) {
@@ -377,15 +393,28 @@ impl Expedition {
         }
         None
     }
-    pub fn contract_complete(&self) -> bool {
-        self.contract_route().is_some()
+    pub fn guardian_defeated(&self) -> bool {
+        self.groups
+            .iter()
+            .any(|g| g.guardian && g.resolution == GroupResolution::Victory)
     }
-    pub fn contract_route(&self) -> Option<Route> {
-        if self.spec.contract()?.goal != Goal::Explore {
+    pub fn accord(&self) -> bool {
+        self.groups
+            .iter()
+            .any(|g| g.guardian && g.resolution == GroupResolution::Peace)
+    }
+    pub fn quest_complete(&self) -> bool {
+        self.quest_route().is_some()
+    }
+    pub fn quest_route(&self) -> Option<Route> {
+        if !self.spec.generated()?.has_quest() {
+            return None;
+        }
+        if self.spec.generated()?.goal != Goal::Explore {
             self.fulfilled().then_some(Route::Assignment)
-        } else if self.boss_defeated {
-            Some(Route::Keeper)
-        } else if self.accord {
+        } else if self.guardian_defeated() {
+            Some(Route::Guardian)
+        } else if self.accord() {
             Some(Route::Accord)
         } else {
             match self.alternative {
@@ -397,7 +426,12 @@ impl Expedition {
                 }
                 Some(Alternative::Patrol)
                     if self.battles > 0
-                        && self.rooms.iter().filter(|r| r.enemy.is_some()).count() == 1 =>
+                        && self.groups.iter().filter(|g| g.guardian).count() == 1
+                        && self
+                            .groups
+                            .iter()
+                            .filter(|g| !g.guardian)
+                            .all(|g| g.resolution == GroupResolution::Victory) =>
                 {
                     Some(Route::Patrol)
                 }
@@ -414,10 +448,11 @@ impl Expedition {
         })
     }
     pub fn can_parley(&self, book: &Book) -> bool {
-        self.spec.contract().is_some_and(|c| !c.followup)
-            && !self.accord
-            && !self.boss_defeated
-            && !self.contract_complete()
+        self.groups.iter().any(|g| g.guardian && g.present())
+            && self.spec.generated().is_some_and(|c| !c.followup)
+            && !self.accord()
+            && !self.guardian_defeated()
+            && !self.quest_complete()
             && self.encounter.is_none()
             && self.spec.definition(book).is_some_and(|f| {
                 f.accord.is_some()
@@ -492,7 +527,7 @@ impl Expedition {
         let technique = def.technique.as_ref().filter(|t| t.verb == verb);
         let trap = f.hazard(obj);
         let skill = match verb {
-            Consecrate | Silence | Vent | Interpret | Sneak | Brace => {
+            Sound | Consecrate | Silence | Vent | Interpret | Sneak | Brace => {
                 let t = technique.ok_or(Error::InvalidDefinition)?;
                 Some((
                     t.skill.as_str(),
@@ -550,7 +585,7 @@ impl Expedition {
                         def.detail.clone()
                     }
                 }
-                Consecrate | Silence | Vent | Interpret | Sneak | Brace => {
+                Sound | Consecrate | Silence | Vent | Interpret | Sneak | Brace => {
                     let t = technique.ok_or(Error::InvalidDefinition)?;
                     obj.open = true;
                     out.discovery = true;
@@ -562,20 +597,20 @@ impl Expedition {
                     t.success.clone()
                 }
                 Investigate | Read if kind == Kind::BookPage => {
-                    let key = obj.key.ok_or(Error::InvalidDefinition)?;
+                    let key = obj.key.as_deref().ok_or(Error::InvalidDefinition)?;
                     obj.open = true;
                     out.discovery = true;
                     if verb == Investigate {
                         obj.tried.push(Read);
                         obj.examined = true
                     }
-                    format!("{} A key slips out of the fold ({key:?}).", def.detail)
+                    format!("{} A key slips out of the fold ({key}).", def.detail)
                 }
                 Take => {
                     obj.collected = true;
                     let key = obj.key.take().ok_or(Error::InvalidDefinition)?;
-                    self.keys.push(key);
-                    format!("You pocket the {key:?} key.")
+                    self.keys.push(key.clone());
+                    format!("You pocket the {key} key.")
                 }
                 Search | Investigate if obj.hazard.is_some() => {
                     obj.detected = true;
@@ -604,9 +639,23 @@ impl Expedition {
                 Unlock | Pick | Force => {
                     obj.locked = false;
                     if kind == Kind::Gate {
+                        obj.open = true;
                         reveal = Some(Barrier::Locked)
                     }
                     format!("{} is unlocked.", def.name)
+                }
+                Open | Close if kind == Kind::Gate => {
+                    obj.open = verb == Open;
+                    reveal = Some(if obj.open {
+                        Barrier::Closed
+                    } else {
+                        Barrier::Open
+                    });
+                    if obj.open {
+                        "You open the way.".into()
+                    } else {
+                        "You shut the passage.".into()
+                    }
                 }
                 Open => {
                     obj.open = true;
@@ -626,8 +675,8 @@ impl Expedition {
                     obj.collected = true;
                     out.gold = obj.reward;
                     if let Some(key) = obj.key.take() {
-                        self.keys.push(key);
-                        format!("Packed {} gold and a {key:?} key.", out.gold)
+                        self.keys.push(key.clone());
+                        format!("Packed {} gold and a {key} key.", out.gold)
                     } else {
                         format!("Packed {} gold.", out.gold)
                     }
@@ -693,7 +742,7 @@ impl Expedition {
                 Consequence::Drain(amount) => {
                     let loss = amount.min(hero.points);
                     hero.points -= loss;
-                    format!("-{loss} {:?}", class.resource)
+                    format!("-{loss} {}", class.resource)
                 }
                 Consequence::Exhaustion if resisted => "Exhaustion resisted".into(),
                 Consequence::Exhaustion => {
@@ -717,14 +766,22 @@ impl Expedition {
             .checked_add(u32::from(out.gold))
             .ok_or(Error::Limit)?;
         if let Some(id) = neutralize {
-            for item in self.rooms.iter_mut().flat_map(|r| &mut r.objects) {
+            let mut area = self.neighbors(self.position);
+            area.push(self.position);
+            for item in self
+                .rooms
+                .iter_mut()
+                .enumerate()
+                .filter(|(i, _)| area.contains(i))
+                .flat_map(|(_, r)| &mut r.objects)
+            {
                 if item.hazard.as_deref() == Some(id) {
                     item.hazard = None
                 }
             }
         }
         if let Some(b) = reveal {
-            self.reveal(b)?
+            self.reveal(slot, b)?
         }
         Ok(out)
     }
@@ -737,12 +794,13 @@ impl Game {
             return None;
         };
         match &run.spec {
-            Mission::Contract(_) => run.contract_route(),
-            Mission::Story { .. } => {
+            Destination::Generated(_) => run.quest_route(),
+            Destination::Authored { .. } => {
                 let a = run.spec.adventure(book)?;
                 (run.rooms
                     .iter()
-                    .any(|r| r.archetype == a.destination && r.visited && r.enemy.is_none())
+                    .enumerate()
+                    .any(|(i, r)| r.archetype == a.destination && r.visited && run.secured(i))
                     && a.requires.allows(self))
                 .then_some(Route::Assignment)
             }

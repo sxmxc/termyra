@@ -102,7 +102,7 @@ fn recover(h: &mut Hero, book: &Book, fled: bool) -> Result<(), Error> {
         .iter()
         .find(|c| c.id == h.class)
         .ok_or(Error::InvalidDefinition)?;
-    if c.resource == Resource::Rage {
+    if c.reset_after_battle {
         h.points = 0
     }
     Ok(())

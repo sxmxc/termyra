@@ -296,7 +296,7 @@ impl Catalogue<'_> {
             )?;
         }
         let mut forge = String::from(
-            "Inspect a find to see all its properties. The short name shows only one modifier. [Compare items for a wearer](/termyra/playing/equipment/).\n\n## Rarity\n\nCommon items have no rolled modifiers. Uncommon, Rare, Epic and Legendary pieces carry one through four respectively. Legendary gear also carries the Keeper’s bane. Unique pieces have fixed combinations.\n\n## Materials\n\n| Material | Weight change | Added value | Bases |\n|---|---:|---:|---|\n",
+            "Inspect a find to see all its properties. The short name shows only one modifier. [Compare items for a wearer](/termyra/playing/equipment/).\n\n## Rarity\n\nCommon items have no rolled modifiers. Uncommon, Rare, Epic and Legendary pieces carry one through four respectively. Unique pieces have fixed combinations.\n\n## Materials\n\n| Material | Weight change | Added value | Bases |\n|---|---:|---:|---|\n",
         );
         for m in &f.materials {
             let path = route("materials", &m.name);
@@ -366,7 +366,7 @@ impl Catalogue<'_> {
                 line(&mut details, "Property", self.property(effect, true)?);
             }
             let title = format!("{} (unique)", r.name);
-            p.entry(&route("unique",&r.name),&title,"",format!("Look for this form in Keeper loot, caches or assignment rewards. Its material can still change weight and resale value. [Compare unique finds](/termyra/reference/forge/#unique-equipment).\n{details}"))?;
+            p.entry(&route("unique",&r.name),&title,"",format!("Look for this form among rare finds and quest rewards. Its material can still change weight and resale value. [Compare unique finds](/termyra/reference/forge/#unique-equipment).\n{details}"))?;
             forge.push_str(&format!(
                 "| {} | {} | {} | {} |\n",
                 relic_link(r),

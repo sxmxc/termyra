@@ -26,7 +26,8 @@
     ],
     "role": "Controller",
     "rank": "Minion",
-    "variant": null
+    "variant": null,
+    "hp_tenths": 5
   },
   {
     "id": "sentry",
@@ -56,7 +57,8 @@
     ],
     "role": "Defender",
     "rank": "Standard",
-    "variant": "Armored"
+    "variant": "Armored",
+    "hp_tenths": 12
   },
   {
     "id": "widow",
@@ -86,8 +88,15 @@
       1,
       20
     ],
-    "role": "Keeper",
-    "rank": "Keeper"
+    "role": "Attacker",
+    "rank": "Elite",
+    "hp_tenths": 30,
+    "company_divisor": 90,
+    "reserve_wave": true,
+    "escort_cost": [
+      7,
+      1
+    ]
   },
   {
     "id": "acolyte",
@@ -116,7 +125,8 @@
     ],
     "role": "Support",
     "rank": "Standard",
-    "variant": null
+    "variant": null,
+    "hp_tenths": 12
   },
   {
     "id": "echo",
@@ -149,7 +159,8 @@
     "role": "Caster",
     "rank": "Minion",
     "variant": null,
-    "reach": "Any"
+    "reach": "Any",
+    "hp_tenths": 5
   },
   {
     "id": "cantor_guard",
@@ -180,7 +191,8 @@
     ],
     "weak": "Bludgeoning",
     "resist": "Slashing",
-    "variant": "Armored"
+    "variant": "Armored",
+    "hp_tenths": 12
   },
   {
     "id": "knight",
@@ -211,7 +223,8 @@
     ],
     "weak": "Radiant",
     "resist": "Cold",
-    "variant": "Frenzied"
+    "variant": "Frenzied",
+    "hp_tenths": 12
   },
   {
     "id": "magister",
@@ -244,7 +257,8 @@
     "weak": "Radiant",
     "resist": "Void",
     "variant": null,
-    "reach": "Any"
+    "reach": "Any",
+    "hp_tenths": 23
   },
   {
     "id": "mourner",
@@ -274,6 +288,37 @@
     "weak": "Radiant",
     "resist": "Void",
     "summon": null,
-    "reach": "Any"
+    "reach": "Any",
+    "hp_tenths": 12
+  },
+  {
+    "id": "censer",
+    "name": "Censer Bearer",
+    "hp": 6,
+    "ac": 11,
+    "dexterity": 12,
+    "attack": 1,
+    "damage": "d4-2",
+    "weight": 2,
+    "pattern": [
+      "Attack",
+      "Mend",
+      "Prepare"
+    ],
+    "allies": [
+      "sentry",
+      "moth"
+    ],
+    "weak": "Bludgeoning",
+    "resist": null,
+    "summon": null,
+    "levels": [
+      1,
+      8
+    ],
+    "role": "Support",
+    "rank": "Standard",
+    "variant": null,
+    "hp_tenths": 12
   }
 ]

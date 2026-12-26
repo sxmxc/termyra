@@ -29,18 +29,28 @@ pub use board::{Board, Opportunity};
 pub use inventory::*;
 mod discovery;
 mod generation;
+mod inhabitants;
 mod layout;
 use crate::{
     combat::*,
     resolution::{Degree, Edge, Roll, Stream},
 };
 pub use discovery::*;
-pub use layout::{Barrier, Direction, Passage, Place, Room, construct};
+pub use inhabitants::*;
+pub use layout::{
+    Barrier, Connection, Direction, Passage, Place, Room, RoomPlan, connections, construct,
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Location {
+    #[serde(default)]
+    pub shelter: bool,
+    #[serde(default)]
+    pub obscured: bool,
+    #[serde(default)]
+    pub features: Vec<String>,
     pub id: String,
     pub name: String,
     pub description: String,
@@ -119,9 +129,6 @@ pub struct Expedition {
     pub alternative: Option<Alternative>,
     #[serde(default)]
     pub battles: u16,
-    /// Sorted initial patrol identities, independent of summons and display order.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    patrol_history: Vec<Vec<String>>,
     #[serde(default)]
     pub used: u32,
     #[serde(default)]
@@ -135,7 +142,7 @@ pub struct Expedition {
     /// Set during a catalogue upgrade if the accepted bonus changed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     agreed_bonus: Option<u16>,
-    pub spec: Mission,
+    pub spec: Destination,
     #[serde(default)]
     pub keys: Vec<Key>,
     pub rooms: Vec<Room>,
@@ -144,13 +151,14 @@ pub struct Expedition {
     #[serde(default)]
     pub encounter: Option<Box<Encounter>>,
     #[serde(default)]
-    pub escaped: Vec<Encounter>,
+    pub groups: Vec<Group>,
+    pub engaged: Option<usize>,
+    pub paths: Vec<Connection>,
+    pub activity: Vec<Activity>,
+    pub(crate) reactions: Stream,
     #[serde(default)]
     pub knowledge: Knowledge,
     pub gold: u32,
-    #[serde(default)]
-    pub accord: bool,
-    pub boss_defeated: bool,
     pub saves: [u8; 2],
     packed_at_home: usize,
     combat: Stream,
@@ -204,6 +212,9 @@ pub enum Command {
     Depart(u32),
     Story(u32),
     Walk(Direction),
+    Wait,
+    Engage(usize),
+    Retreat(Direction),
     Interact(u8, Verb),
 
     Decide(Decision),
@@ -217,6 +228,7 @@ pub enum Command {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
+    Waited,
     Dialogue(Option<Roll>),
     Open(tactics::Service),
     HealthChanged(String, Health, Health),
@@ -317,7 +329,7 @@ pub struct TreatmentOutcome {
     pub cure: bool,
 }
 impl Game {
-    pub const SAVE_VERSION: u32 = 14;
+    pub const SAVE_VERSION: u32 = 15;
     pub fn acting_companion(&self) -> Option<&Member> {
         let Context::Dungeon(r) = &self.context else {
             return None;
@@ -417,7 +429,7 @@ impl Game {
             1 => "Costs 1 resource point.".to_owned(),
             n => format!("Costs {n} resource points."),
         };
-        if !run.contract_complete() && run.relevant_force(&run.rooms[run.position], slot) {
+        if !run.quest_complete() && run.relevant_force(&run.rooms[run.position], slot) {
             effect.push_str(" No extra prize for forced work.")
         }
         if let Some(c) = lead.health.active(b) {
@@ -462,7 +474,16 @@ impl Game {
                 Command::Talk(_) | Command::Reply(_) | Command::Leave
             )
         {
+            let reply = matches!(command, Command::Reply(_));
             let event = candidate.speak(book, command)?;
+            if reply
+                && (candidate.story.decisions != self.story.decisions
+                    || candidate.story.quests != self.story.quests
+                    || candidate.story.attempts != self.story.attempts
+                    || candidate.story.claims != self.story.claims)
+            {
+                candidate.field_response(self, book, &Command::Wait, &event)?;
+            }
             *self = candidate;
             return Ok(vec![event]);
         }
@@ -487,7 +508,7 @@ impl Game {
                         .checked_add(u16::from(o.reward))
                         .ok_or(Error::Limit)?;
                     if let Some(key) = o.key.take() {
-                        run.keys.push(key);
+                        run.keys.push(key.clone());
                         events.push(Event::Pocketed(key))
                     }
                     o.collected = true;
@@ -500,13 +521,34 @@ impl Game {
                     && o.hazard.is_none()
                 {
                     let key = o.key.take().ok_or(Error::InvalidDefinition)?;
-                    run.keys.push(key);
+                    run.keys.push(key.clone());
                     o.collected = true;
                     events.push(Event::Pocketed(key));
                 }
             }
         }
-        let command = candidate.combat_drink(command)?;
+        let command = if let Command::Retreat(dir) = command {
+            if !candidate.can_enter(book, dir) {
+                return Err(Error::Unavailable);
+            }
+            let Context::Dungeon(r) = &mut candidate.context else {
+                return Err(Error::Unavailable);
+            };
+            let exit = r
+                .rooms
+                .iter()
+                .position(|q| q.visited && q.at == r.rooms[r.position].at.step(dir))
+                .ok_or(Error::Unavailable)?;
+            let battle = r.encounter.as_mut().ok_or(Error::Unavailable)?;
+            battle.exit = exit;
+            Command::Decide(tactics::Decision {
+                encounter: battle.room,
+                skill: tactics::Skill::Flee,
+                targets: [0, 0],
+            })
+        } else {
+            candidate.combat_drink(command)?
+        };
         let drinking = matches!(
             command,
             Command::Decide(Decision {
@@ -522,7 +564,8 @@ impl Game {
         {
             r.used = r.used.checked_add(1).ok_or(Error::Limit)?;
         }
-        candidate.after_inventory(self, book, command)?;
+        candidate.after_inventory(self, book, command.clone())?;
+        candidate.field_response(self, book, &command, &event)?;
         // Observe only opponents shown in an encounter. The expedition still owns
         // combat previews, so memories cannot change later attack calculations.
         for state in [&self.context, &candidate.context] {
@@ -655,6 +698,7 @@ impl Game {
         {
             self.postings(book)
                 .into_iter()
+                .chain(self.destinations(book))
                 .find(|e| e.id == id)
                 .map(|e| e.spec)
         } else {
@@ -697,7 +741,7 @@ impl Game {
                 let spec = if let Some(spec) = story {
                     spec
                 } else {
-                    Mission::Contract(
+                    Destination::Generated(
                         self.board
                             .entries
                             .iter()
@@ -707,10 +751,23 @@ impl Game {
                             .ok_or(Error::Unavailable)?,
                     )
                 };
+                let repeat = self.record.receipt.as_ref().is_some_and(|r| r.bounty == 0);
                 self.record.archive();
 
-                self.board.entries.clear();
-                let mut rooms = spec.construct(book)?;
+                let mut spec = spec;
+                if let Destination::Generated(s) = &mut spec
+                    && !s.has_quest()
+                {
+                    s.seed = self.opportunities.fork().seed()
+                }
+                let mut rooms = match spec.generated() {
+                    Some(s) if s.has_quest() && repeat => {
+                        layout::visit(book, s, self.opportunities.fork().seed())?
+                    }
+                    _ => spec.construct(book)?,
+                };
+                let paths = connections(&rooms, spec.definition(book))?;
+                let mut cleared = vec![];
                 if let Some(a) = spec.adventure(book) {
                     if let Some(id) = a.assignment {
                         self.story.quests.entry(id).or_insert(None);
@@ -725,7 +782,7 @@ impl Game {
                             .as_ref()
                             .is_some_and(|k| self.story.decisions.contains(k))
                         {
-                            r.cleared = r.enemy.take();
+                            cleared.push(i);
                         }
                         if let Some(item) = &c.item
                             && c.unique
@@ -748,20 +805,24 @@ impl Game {
                     }
                 }
                 let mut root = Stream::new(spec.seed() ^ 0xc4b19635);
-                self.context = Context::Dungeon(Box::new(Expedition {
+                let spawns: Vec<_> = rooms
+                    .iter_mut()
+                    .enumerate()
+                    .filter_map(|(i, r)| Some((i, r.enemy.take()?)))
+                    .collect();
+                let mut run = Expedition {
                     agreed_bonus: None,
                     findings: vec![],
                     opened: vec![],
                     company_percent: Director::new(book)
                         .company_percent(self.hero.level, self.company.as_ref()),
                     luck_used: false,
-                    alternative: if spec.contract().is_none_or(|c| c.followup) {
+                    alternative: if spec.generated().is_none_or(|c| c.followup) {
                         None
                     } else {
                         spec.definition(book).and_then(|f| f.alternative)
                     },
                     battles: 0,
-                    patrol_history: vec![],
                     used: 0,
                     trail: vec![0],
                     earned: 0,
@@ -769,21 +830,46 @@ impl Game {
                     lead: 0,
                     spec,
                     keys: vec![],
-                    rooms,
+                    rooms: rooms.into_iter().map(|r| r.room).collect(),
                     position: 0,
 
                     encounter: None,
-                    escaped: vec![],
+                    paths,
+                    groups: vec![],
+                    engaged: None,
+                    activity: vec![],
+                    reactions: Stream::new(root.seed() ^ 0x1ac4),
                     knowledge: vec![],
                     gold: 0,
-                    accord: false,
-                    boss_defeated: false,
                     saves: [0; 2],
                     packed_at_home: self.pack.len(),
                     combat: root.fork(),
                     checks: root.fork(),
-                }));
+                };
+                for (i, id) in spawns {
+                    run.place_group(book, i, &id)?;
+                    if cleared.contains(&i) {
+                        let group = run.groups.last_mut().ok_or(Error::InvalidDefinition)?;
+                        group.resolution = GroupResolution::Victory;
+                        group.members.clear();
+                    }
+                }
+                self.context = Context::Dungeon(Box::new(run));
                 Ok((Event::Departed, 0))
+            }
+            (Context::Dungeon(run), Command::Wait) if run.encounter.is_none() => {
+                Ok((Event::Waited, 60))
+            }
+            (Context::Dungeon(run), Command::Engage(i))
+                if run.encounter.is_none()
+                    && run.groups.get(i).is_some_and(|g| {
+                        g.present()
+                            && g.location == run.position
+                            && g.attitude != Attitude::Friendly
+                    }) =>
+            {
+                run.groups[i].attitude = Attitude::Hostile;
+                Ok((Event::Waited, 0))
             }
             (Context::Dungeon(run), Command::Decide(d)) => {
                 let mut b = run.encounter.take().ok_or(Error::Unavailable)?;
@@ -829,7 +915,7 @@ impl Game {
                         }
                     }
                 }
-                b.settle_curse(&mut self.hero, self.company.as_mut(), book)?;
+                b.settle_defeats(&mut self.hero, self.company.as_mut(), book)?;
                 if !b.quick_spent && result != Some(BattleResult::Escaped) {
                     b.advance(&mut self.hero, book, &mut run.combat, self.company.as_mut())?;
                     result = if b.wiped() {
@@ -849,17 +935,14 @@ impl Game {
                     )?;
                 }
                 if result == Some(BattleResult::Victory) {
-                    let lead = run.rooms[run.position]
-                        .enemy
-                        .take()
-                        .ok_or(Error::Unavailable)?;
+                    let group =
+                        &mut run.groups[run.engaged.take().ok_or(Error::InvalidDefinition)?];
+                    group.resolution = GroupResolution::Victory;
                     run.battles = run.battles.checked_add(1).ok_or(Error::Limit)?;
-                    run.boss_defeated |= Some(lead.as_str()) == run.spec.boss(book);
-                    run.rooms[run.position].cleared = Some(lead);
                     if let Some(key) = run
                         .spec
                         .adventure(book)
-                        .and_then(|a| a.rooms.iter().find(|c| c.at == run.rooms[run.position].at))
+                        .and_then(|a| a.rooms.iter().find(|c| c.at == run.rooms[group.home].at))
                         .and_then(|c| c.victory.as_ref())
                     {
                         self.story.decisions.insert(key.clone());
@@ -881,15 +964,13 @@ impl Game {
                     6
                 };
                 if result == Some(BattleResult::Escaped) {
-                    if !run
-                        .rooms
-                        .get(b.exit)
-                        .is_some_and(|r| r.visited && r.enemy.is_none())
+                    if !run.neighbors(run.position).contains(&b.exit) || !run.rooms[b.exit].visited
                     {
                         return Err(Error::Unavailable);
                     }
                     run.position = b.exit;
-                    run.escaped.push(*b)
+                    run.groups[run.engaged.take().ok_or(Error::InvalidDefinition)?].suspended =
+                        Some(b);
                 } else {
                     run.encounter = Some(b)
                 }
@@ -905,18 +986,16 @@ impl Game {
                         text.push_str(" The writ prevailed despite the failed rescue.");
                     }
                 }
-                let boss = family.boss.as_str();
-                let index = run
-                    .rooms
-                    .iter()
-                    .position(|r| r.enemy.as_deref() == Some(boss))
-                    .ok_or(Error::InvalidDefinition)?;
-                let room = &mut run.rooms[index];
-                room.enemy = None;
-                room.gold = 0;
-                room.tonic = None;
-                run.escaped.retain(|b| usize::from(b.room) != index);
-                run.accord = true;
+                let guard = run
+                    .groups
+                    .iter_mut()
+                    .find(|g| g.guardian && g.present())
+                    .ok_or(Error::Unavailable)?;
+                guard.resolution = GroupResolution::Peace;
+                guard.suspended = None;
+                guard.members.clear();
+                run.rooms[guard.home].gold = 0;
+                run.rooms[guard.home].tonic = None;
                 run.earned = run
                     .earned
                     .checked_add(u32::from(book.progression.encounter))
@@ -954,18 +1033,18 @@ impl Game {
                     .ok_or(Error::InvalidDefinition)?
                     .at
                     .step(dir);
-                let challenge = run.challenge();
+
                 let position = run
                     .rooms
                     .iter()
                     .position(|r| r.at == at)
                     .ok_or(Error::Unavailable)?;
-                let exit = run.position;
+
                 run.position = position;
                 if !run.trail.contains(&position) {
                     run.trail.push(position)
                 }
-                let pressure = run.pressure(book);
+
                 let room = &mut run.rooms[position];
                 let revisit = room.visited;
                 if !room.visited {
@@ -990,55 +1069,6 @@ impl Game {
                     && self.story.discoveries.insert(n)
                 {
                     run.findings.push(book.discovery_text(n)?);
-                }
-                if let Some(id) = &room.enemy
-                    && self.hero.hp > 0
-                {
-                    let foe = book
-                        .enemies
-                        .iter()
-                        .find(|e| e.id == *id)
-                        .ok_or(Error::InvalidDefinition)?;
-                    {
-                        let b = if let Some(slot) = run
-                            .escaped
-                            .iter()
-                            .position(|b| usize::from(b.room) == position)
-                        {
-                            let mut b = run.escaped.remove(slot);
-                            b.exit = exit;
-                            b.advance(
-                                &mut self.hero,
-                                book,
-                                &mut run.combat,
-                                self.company.as_mut(),
-                            )?;
-                            b
-                        } else {
-                            let initiative = self.hero.origin.initiative();
-                            let b = Encounter::begin_party(
-                                position as u8,
-                                exit,
-                                foe,
-                                challenge,
-                                Some(id.as_str()) == run.spec.boss(book),
-                                &mut self.hero,
-                                book,
-                                &mut run.combat,
-                                self.company.as_mut(),
-                                &run.patrol_history,
-                                (pressure, initiative),
-                            )?;
-                            if Some(id.as_str()) != run.spec.boss(book) {
-                                let mut ids: Vec<_> =
-                                    b.foes.iter().map(|f| f.kind.clone()).collect();
-                                ids.sort();
-                                run.patrol_history.push(ids);
-                            }
-                            b
-                        };
-                        run.encounter = Some(Box::new(b));
-                    }
                 }
                 Ok((
                     Event::Arrived {

@@ -155,7 +155,12 @@ pub(super) fn feature(
         ..Default::default()
     })
 }
-pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Vec<Room>, Error> {
+pub(super) fn populate(
+    book: &Book,
+    spec: &Offer,
+    places: &[Place],
+    map_seed: u64,
+) -> Result<Vec<RoomPlan>, Error> {
     let n = places.len();
     let f = spec.definition(book).ok_or(Error::InvalidDefinition)?;
     let rules = &f.exploration;
@@ -165,25 +170,28 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
         || spec.threat > 5
         || !f.names.contains(&spec.name)
         || book.tonics.is_empty()
-        || !book.enemies.iter().any(|e| e.id == f.boss)
+        || !f.boss.is_empty() && !book.enemies.iter().any(|e| e.id == f.boss)
     {
         return Err(Error::InvalidDefinition);
     }
-    let mut root = Stream::new(spec.seed);
+    let mut root = Stream::new(map_seed);
     let (mut topology, mut flavor, mut encounters, mut loot) =
         (root.fork(), root.fork(), root.fork(), root.fork());
+    let guardian = !f.boss.is_empty()
+        && !spec.followup
+        && (spec.goal == Goal::Explore && spec.has_quest() || encounters.index(3) == 0);
     let mut graph = connect(places, rules, &mut topology)?;
     let dist = distances(&graph);
     let boss = (1..n)
         .max_by_key(|&i| dist[i])
         .ok_or(Error::InvalidDefinition)?;
     let lower = if f.lower_floor {
-        floors(&mut graph, &dist, boss, spec.seed)?
+        floors(&mut graph, &dist, boss, map_seed)?
     } else {
         vec![false; n]
     };
     let dist = distances(&graph);
-    let mut rooms: Vec<Room> = Vec::with_capacity(n);
+    let mut rooms: Vec<RoomPlan> = Vec::with_capacity(n);
     let templates: Vec<_> = f
         .rooms
         .iter()
@@ -206,7 +214,7 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
             .collect::<Result<Vec<_>, Error>>()?;
         let archetype = if i == 0 {
             f.entry.clone()
-        } else if i == boss {
+        } else if i == boss && guardian && !f.lair.is_empty() {
             f.lair.clone()
         } else {
             if pool.is_empty() {
@@ -231,31 +239,34 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
                 .id
                 .clone()
         };
-        rooms.push(Room {
-            cleared: None,
-            lower: lower[i],
-            at,
+        rooms.push(RoomPlan {
+            enemy: (i == boss && guardian).then(|| f.boss.clone()),
             links: Some(links),
-            archetype,
-            clue: false,
-            objects: vec![],
-            enemy: (i == boss).then(|| f.boss.clone()),
-            gold: 0,
-            tonic: None,
-            visited: i == 0,
+            room: Room {
+                lower: lower[i],
+                at,
+
+                archetype,
+                clue: false,
+                objects: vec![],
+
+                gold: 0,
+                tonic: None,
+                visited: i == 0,
+            },
         });
     }
     // Reserve evidence sites before assigning optional barriers.
     let mut witness = None;
-    if f.accord.is_some() {
-        // Each floor is connected to the stair. The keeper is a furthest
+    if guardian && f.accord.is_some() {
+        // Each floor is connected to the stair. The guardian is a furthest
         // vertex, so no shortest route to another site passes through it.
         let mut upper: Vec<_> = (1..n).filter(|&i| !lower[i]).collect();
         let mut below: Vec<_> = (1..n).filter(|&i| lower[i] && i != boss).collect();
         let writ = choose(&mut upper, &mut topology).unwrap_or(0);
         let altar = choose(&mut below, &mut topology).ok_or(Error::InvalidDefinition)?;
         rooms[writ].objects.push(Object {
-            key: Some(rules.key),
+            key: Some(rules.key.clone()),
             ..feature(f, Kind::BookPage, &mut flavor, None)?
         });
         rooms[altar]
@@ -263,16 +274,22 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
             .push(feature(f, Kind::Shrine, &mut flavor, None)?);
         witness = Some(altar);
     }
-    if f.relief.is_some() {
+    if guardian && let Some(side) = &f.relief {
         let site = {
             let mut sites: Vec<_> = (0..n)
                 .filter(|&i| !lower[i] && rooms[i].objects.is_empty())
                 .collect();
             choose(&mut sites, &mut topology).unwrap_or(0)
         };
-        rooms[site]
+        let help = f
             .objects
-            .push(feature(f, Kind::Clue, &mut flavor, None)?);
+            .iter()
+            .find(|d| d.id == side.feature)
+            .ok_or(Error::InvalidDefinition)?;
+        rooms[site].objects.push(Object {
+            id: help.id.clone(),
+            ..Default::default()
+        });
     }
     let mut leaves: Vec<_> = (1..n)
         .filter(|&i| {
@@ -305,8 +322,9 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
             edge.barrier = barrier;
         }
         let mut door = feature(f, kind, &mut flavor, None)?;
+        door.passage_to = Some(leaf);
         door.locked = kind == Kind::Gate;
-        door.requires = door.locked.then_some(rules.key);
+        door.requires = door.locked.then_some(rules.key.clone());
         rooms[parent].objects.push(door);
         optional.push(leaf);
     }
@@ -318,10 +336,11 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
     let mut key = witness.is_some();
     if !key
         && (locked || loot.index(2) == 0)
+        && f.objects.iter().any(|d| d.kind == Kind::BookPage)
         && let Some(i) = choose(&mut open, &mut loot)
     {
         let mut book = feature(f, Kind::BookPage, &mut flavor, None)?;
-        book.key = Some(rules.key);
+        book.key = Some(rules.key.clone());
         rooms[i].objects.push(book);
         key = true;
     }
@@ -334,10 +353,34 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
     if spec.followup && guards.iter().any(|&i| dist[i] > 1) {
         guards.retain(|&i| dist[i] > 1);
     }
-    for _ in 0..1 + usize::from(spec.threat) + (n - 5) / 8 {
-        let Some(i) = choose(&mut guards, &mut encounters) else {
+    let count = if !spec.has_quest() && encounters.index(6) == 0 {
+        0
+    } else {
+        1 + usize::from(spec.threat) + (n - 5) / 8
+    };
+    for _ in 0..count {
+        // Avoid converging on the entrance. Shelter and junctions attract occupants.
+        let sites: Vec<_> = guards
+            .iter()
+            .enumerate()
+            .flat_map(|(k, &i)| {
+                let adjacent = graph[i].iter().any(|&j| rooms[j].enemy.is_some());
+                let shelter = f
+                    .rooms
+                    .iter()
+                    .any(|r| r.id == rooms[i].archetype && r.shelter);
+                let weight = if adjacent || dist[i] == 1 {
+                    1
+                } else {
+                    3 + usize::from(shelter) * 3 + usize::from(graph[i].len() > 2)
+                };
+                std::iter::repeat_n(k, weight)
+            })
+            .collect();
+        if sites.is_empty() {
             break;
-        };
+        }
+        let i = guards.swap_remove(sites[encounters.index(sites.len())]);
         let id = Director::new(book).inhabitant(
             spec,
             f,
@@ -356,35 +399,66 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
         )?;
         rooms[i].enemy = Some(id);
     }
-    let mut specials = vec![Kind::Clue, Kind::Rubble, Kind::Shrine];
-    if f.relief.is_some() {
-        specials.retain(|k| *k != Kind::Clue);
-    }
-    if witness.is_some() {
-        specials.pop();
-    }
-    let mut ordinary: Vec<_> = (1..n)
-        .filter(|i| *i != boss && !optional.contains(i) && rooms[*i].objects.len() < 2)
-        .collect();
-    while let Some(i) = choose(&mut ordinary, &mut flavor) {
-        let kind = if let Some(k) = choose(&mut specials, &mut flavor) {
-            k
-        } else {
-            if flavor.index(4) == 0 {
-                continue;
-            }
-            [Kind::Rubble, Kind::Chest, Kind::Shrine]
-                [flavor.index(if witness.is_some() { 2 } else { 3 })]
-        };
-        let mut obj = feature(f, kind, &mut flavor, None)?;
-        if kind == Kind::Chest && key && loot.index(2) == 0 {
-            obj.locked = true;
-            obj.requires = Some(rules.key)
+    let mut used = std::collections::BTreeSet::new();
+    for (i, room) in rooms.iter_mut().enumerate().skip(1) {
+        if (i == boss && guardian)
+            || optional.contains(&i)
+            || room.objects.len() >= 2
+            || flavor.index(5) == 0
+        {
+            continue;
         }
-        rooms[i].objects.push(obj);
+        let template = f
+            .rooms
+            .iter()
+            .find(|r| r.id == room.archetype)
+            .ok_or(Error::InvalidDefinition)?;
+        let choices: Vec<_> = f
+            .objects
+            .iter()
+            .filter(|d| {
+                matches!(
+                    d.kind,
+                    Kind::Clue | Kind::Rubble | Kind::Chest | Kind::Shrine
+                ) && !(witness.is_some() && d.kind == Kind::Shrine)
+                    && f.relief.as_ref().is_none_or(|side| d.id != side.feature)
+                    && !room.objects.iter().any(|o| o.id == d.id)
+            })
+            .flat_map(|d| {
+                let weight = if used.contains(&d.id) {
+                    1
+                } else if template.features.contains(&d.id) {
+                    12
+                } else {
+                    3
+                };
+                std::iter::repeat_n(d, weight)
+            })
+            .collect();
+        if choices.is_empty() {
+            continue;
+        }
+        let d = choices[flavor.index(choices.len())];
+        used.insert(&d.id);
+        let locked = d.kind == Kind::Chest && key && loot.index(2) == 0;
+        room.objects.push(Object {
+            id: d.id.clone(),
+            locked,
+            requires: locked.then_some(rules.key.clone()),
+            ..Default::default()
+        });
     }
     for &i in &optional {
-        let chest = feature(f, Kind::Chest, &mut flavor, None)?;
+        let chest = feature(
+            f,
+            if f.objects.iter().any(|d| d.kind == Kind::Chest) {
+                Kind::Chest
+            } else {
+                Kind::Rubble
+            },
+            &mut flavor,
+            None,
+        )?;
         if loot.index(3) == 0 && f.objects.iter().filter(|d| d.kind == Kind::Chest).count() > 1 {
             rooms[i]
                 .objects
@@ -393,12 +467,13 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
         rooms[i].objects.push(chest)
     }
     for (i, room) in rooms.iter_mut().enumerate() {
-        if room.enemy.is_some() {
+        if room.enemy.is_some() && dist[i] > 1 {
             room.gold = 1 + loot.index(5) as u16;
             if i == boss || loot.index(2) == 0 {
                 room.tonic = Some(book.tonics[loot.index(book.tonics.len())].id.clone())
             }
         }
+        let guarded = room.enemy.is_some();
         for obj in &mut room.objects {
             let def = f
                 .objects
@@ -409,19 +484,15 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
                 let [low, high] = rules.cache_gold;
                 obj.reward = low + loot.index(usize::from(high - low + 1)) as u8;
                 // Short unguarded routes always involve a hazard or a check.
-                if (dist[i] <= 2 && room.enemy.is_none())
-                    || loot.index(100) < 40 + usize::from(spec.threat) * 10
+                if !rules.traps.is_empty()
+                    && ((dist[i] <= 2 && !guarded)
+                        || loot.index(100) < 40 + usize::from(spec.threat) * 10)
                 {
-                    obj.hazard = Some(rules.traps[loot.index(rules.traps.len())].name.clone())
+                    obj.hazard = Some(rules.traps[loot.index(rules.traps.len())].id.clone())
                 }
             }
         }
     }
-    if spec.followup {
-        rooms[boss].enemy = None;
-        rooms[boss].gold = 0;
-        rooms[boss].tonic = None;
-    }
-    Director::new(book).populate_incident(spec, &mut rooms, boss)?;
+    Director::new(book).place_sites(spec, &mut rooms, boss)?;
     Ok(rooms)
 }

@@ -72,7 +72,45 @@
       "dc": 10,
       "success": "The exhaust wheel spins freely. The air is clear.",
       "failure": "The exhaust wheel jams. The fumes linger.",
-      "neutralizes": "Choke gas"
+      "neutralizes": "choke_gas"
+    }
+  },
+  {
+    "id": "glasshouse_signal",
+    "kind": "Clue",
+    "name": "Whistling pods",
+    "observation": "A stalk heavy with pods bends under the glass. Air whistles through a split seam.",
+    "aliases": [
+      "pods",
+      "stalk"
+    ],
+    "detail": "One pod is warm and tight as a drum. Venting it could start a chorus loud enough to draw company.",
+    "noise": 2,
+    "technique": {
+      "verb": "sound",
+      "skill": "nature",
+      "dc": 11,
+      "success": "You pinch the seam. One pod whistles, then the whole stalk shrieks like a flock of startled birds.",
+      "failure": "A cold green pod flattens in your hand. The stalk folds up around the rest."
+    }
+  },
+  {
+    "id": "glasshouse_lookout",
+    "kind": "Clue",
+    "name": "Silver shutters",
+    "observation": "A bank of little silver shutters scatters bright patches across the floor.",
+    "aliases": [
+      "shutters",
+      "mirrors"
+    ],
+    "detail": "The slats turn together. Each catches a glimpse of a different part of the garden.",
+    "reveal": true,
+    "technique": {
+      "verb": "brace",
+      "skill": "engineering",
+      "dc": 12,
+      "success": "You wedge the slats at an angle. The reflections line up to show the rooms beyond the open passages.",
+      "failure": "The spring jumps its catch. The slats spin so fast the reflections blur."
     }
   }
 ]

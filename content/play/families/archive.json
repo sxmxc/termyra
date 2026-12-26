@@ -17,7 +17,8 @@
       "seal",
       "bailiff",
       "clerk",
-      "judge"
+      "judge",
+      "fry"
     ],
     "objects": [
       "debt_writ",
@@ -27,7 +28,9 @@
       "wage_box",
       "tide_altar",
       "broken_racks",
-      "ferry_bell"
+      "ferry_bell",
+      "archive_signal",
+      "archive_lookout"
     ],
     "rooms": [
       {
@@ -38,107 +41,190 @@
       {
         "id": "tide_desk",
         "name": "Tide desk",
-        "description": "A thin line of salt marks high water."
+        "description": "A thin line of salt marks high water.",
+        "features": [
+          "debt_writ"
+        ]
       },
       {
         "id": "bindery",
         "name": "Bindery",
-        "description": "An eel slips between the presses."
+        "description": "An eel slips between the presses.",
+        "shelter": true,
+        "obscured": true,
+        "features": [
+          "broken_racks"
+        ]
       },
       {
         "id": "map_stacks",
         "name": "Map stacks",
-        "description": "Blue ink runs down a coastline."
+        "description": "Blue ink runs down a coastline.",
+        "shelter": true,
+        "obscured": true,
+        "features": [
+          "debt_writ",
+          "archive_lookout"
+        ]
       },
       {
         "id": "dry_dock",
         "name": "Dry dock",
-        "description": "An empty skiff waits under a lamp."
+        "description": "An empty skiff waits under a lamp.",
+        "shelter": true,
+        "features": [
+          "ferry_bell",
+          "archive_signal"
+        ]
       },
       {
         "id": "court_of_debts",
         "name": "Court of debts",
-        "description": "A quill scratches out another name."
+        "description": "A quill scratches out another name.",
+        "features": [
+          "tide_altar"
+        ]
       },
       {
         "id": "letter_press",
         "name": "Letter press",
-        "description": "Mirror writing shows through the skin of the water."
+        "description": "Mirror writing shows through the skin of the water.",
+        "features": [
+          "roller_lever"
+        ]
       },
       {
         "id": "oath_room",
         "name": "Oath room",
-        "description": "A brass hand and a ring of wax lie under the glass floor."
+        "description": "A brass hand and a ring of wax lie under the glass floor.",
+        "shelter": true,
+        "features": [
+          "debt_writ",
+          "tide_altar"
+        ]
       },
       {
         "id": "appeal_desk",
         "name": "Appeal desk",
-        "description": "A stack of unanswered petitions has rooted to the floor."
+        "description": "A stack of unanswered petitions has rooted to the floor.",
+        "obscured": true,
+        "features": [
+          "wage_box"
+        ]
       },
       {
         "id": "counting_pool",
         "name": "Counting pool",
-        "description": "Lead weights hang from a scale over a dark pool."
+        "description": "Lead weights hang from a scale over a dark pool.",
+        "features": [
+          "travel_chest"
+        ]
       },
       {
         "id": "seal_vault",
         "name": "Seal vault",
-        "description": "Hundreds of wax eyes gleam in the shutters."
+        "description": "Hundreds of wax eyes gleam in the shutters.",
+        "shelter": true,
+        "features": [
+          "iron_gate",
+          "wage_box"
+        ]
       },
       {
         "id": "flood_line",
         "name": "Flood line",
-        "description": "High water marks climb past the dates carved above them."
+        "description": "High water marks climb past the dates carved above them.",
+        "features": [
+          "archive_lookout"
+        ]
       },
       {
         "id": "copy_loft",
         "name": "Copy loft",
-        "description": "A cushion is worn hollow in the shape of a pair of knees."
+        "description": "A cushion is worn hollow in the shape of a pair of knees.",
+        "shelter": true,
+        "features": [
+          "debt_writ"
+        ]
       },
       {
         "id": "drying_lines",
         "name": "Drying lines",
-        "description": "Ink runs off the hanging pages in long black threads."
+        "description": "Ink runs off the hanging pages in long black threads.",
+        "obscured": true,
+        "features": [
+          "broken_racks"
+        ]
       },
       {
         "id": "index_hall",
         "name": "Index hall",
-        "description": "The drawers are numbered in a language of tiny birds."
+        "description": "The drawers are numbered in a language of tiny birds.",
+        "features": [
+          "iron_gate",
+          "archive_lookout"
+        ]
       },
       {
         "id": "tide_clock",
         "name": "Tide clock",
-        "description": "A floating dial bumps gently against its glass dome."
+        "description": "A floating dial bumps gently against its glass dome.",
+        "features": [
+          "roller_lever",
+          "archive_signal"
+        ]
       },
       {
         "id": "ink_garden",
         "name": "Ink garden",
-        "description": "Purple algae bloom in the gutters under the presses."
+        "description": "Purple algae bloom in the gutters under the presses.",
+        "obscured": true,
+        "features": [
+          "ferry_bell"
+        ]
       },
       {
         "id": "quill_cutters",
         "name": "Quill cutters",
-        "description": "The smell of wet feathers lingers over a steel bench."
+        "description": "The smell of wet feathers lingers over a steel bench.",
+        "features": [
+          "travel_chest"
+        ]
       },
       {
         "id": "ballast_deck",
         "name": "Ballast deck",
-        "description": "Old law books hold the deck down against the tide."
+        "description": "Old law books hold the deck down against the tide.",
+        "features": [
+          "broken_racks"
+        ]
       },
       {
         "id": "witness_box",
         "name": "Witness box",
-        "description": "The wood is polished smooth where hands gripped the rail."
+        "description": "The wood is polished smooth where hands gripped the rail.",
+        "shelter": true,
+        "features": [
+          "tide_altar"
+        ]
       },
       {
         "id": "mould_ward",
         "name": "Mould ward",
-        "description": "A pale bloom has eaten every word except the dates."
+        "description": "A pale bloom has eaten every word except the dates.",
+        "obscured": true,
+        "features": [
+          "ferry_bell"
+        ]
       },
       {
         "id": "post_room",
         "name": "Post room",
-        "description": "Paper boats turn slowly in an eddy below the sorting shelf."
+        "description": "Paper boats turn slowly in an eddy below the sorting shelf.",
+        "shelter": true,
+        "features": [
+          "archive_signal"
+        ]
       }
     ],
     "entry": "sluice",
@@ -162,7 +248,8 @@
             "Damage": 3
           },
           "notice": 13,
-          "disarm": 15
+          "disarm": 15,
+          "id": "rusty_hooks"
         },
         {
           "name": "Grave fog",
@@ -171,15 +258,93 @@
             "Drain": 1
           },
           "notice": 11,
-          "disarm": 10
+          "disarm": 10,
+          "id": "grave_fog"
         }
       ]
     },
     "lower_floor": true,
     "accord": "The Notary strikes the debt from the register. The drowned sweep out to sea.",
     "relief": {
+      "feature": "ferry_bell",
       "group": "Boatmen",
       "bonus": 10
-    }
+    },
+    "populations": [
+      {
+        "id": "shoals",
+        "leads": [
+          "rat",
+          "fry"
+        ],
+        "hostile_to": [
+          "deep"
+        ],
+        "disposition": "Neutral",
+        "hearing": 1,
+        "investigate": false,
+        "pursuit": 1,
+        "radius": 3,
+        "cautious": true
+      },
+      {
+        "id": "deep",
+        "leads": [
+          "ink",
+          "redactor"
+        ],
+        "hostile_to": [
+          "shoals"
+        ],
+        "disposition": "Hostile",
+        "hearing": 2,
+        "investigate": true,
+        "pursuit": 5,
+        "radius": 22,
+        "cautious": false
+      },
+      {
+        "id": "threshold",
+        "leads": [
+          "seal",
+          "sentry"
+        ],
+        "hostile_to": [],
+        "disposition": "Hostile",
+        "hearing": 0,
+        "investigate": false,
+        "pursuit": 0,
+        "radius": 0,
+        "cautious": false
+      },
+      {
+        "id": "court",
+        "leads": [
+          "judge",
+          "bailiff"
+        ],
+        "hostile_to": [],
+        "disposition": "Hostile",
+        "hearing": 2,
+        "investigate": true,
+        "pursuit": 2,
+        "radius": 3,
+        "cautious": false
+      },
+      {
+        "id": "scribes",
+        "leads": [
+          "scribe",
+          "clerk"
+        ],
+        "hostile_to": [],
+        "disposition": "Hostile",
+        "hearing": 1,
+        "investigate": false,
+        "pursuit": 1,
+        "radius": 1,
+        "cautious": true
+      }
+    ]
   }
 ]

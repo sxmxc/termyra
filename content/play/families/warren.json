@@ -16,7 +16,9 @@
       "shield",
       "brute",
       "hexer",
-      "captain"
+      "captain",
+      "pantry_watch",
+      "rat"
     ],
     "objects": [
       "cookbook",
@@ -26,7 +28,9 @@
       "hide_chest",
       "tooth_altar",
       "broken_barricade",
-      "dice_cup"
+      "dice_cup",
+      "warren_signal",
+      "warren_lookout"
     ],
     "rooms": [
       {
@@ -37,107 +41,191 @@
       {
         "id": "guard_post",
         "name": "Guard post",
-        "description": "Tins on a cord run from a guard stool into the tunnels."
+        "description": "Tins on a cord run from a guard stool into the tunnels.",
+        "shelter": true,
+        "features": [
+          "warren_signal",
+          "warren_lookout"
+        ]
       },
       {
         "id": "smoke_kitchen",
         "name": "Smoke kitchen",
-        "description": "Boiling broth knocks a loose lid against the pot."
+        "description": "Boiling broth knocks a loose lid against the pot.",
+        "shelter": true,
+        "obscured": true,
+        "features": [
+          "cookbook"
+        ]
       },
       {
         "id": "prison_pens",
         "name": "Prison pens",
-        "description": "Tiny escape plans cover the bars."
+        "description": "Tiny escape plans cover the bars.",
+        "features": [
+          "scrap_gate"
+        ]
       },
       {
         "id": "toll_tunnel",
         "name": "Toll tunnel",
-        "description": "A tin hand begs for exact change."
+        "description": "A tin hand begs for exact change.",
+        "features": [
+          "scrap_gate",
+          "hide_chest"
+        ]
       },
       {
         "id": "spoil_heap",
         "name": "Spoil heap",
-        "description": "Split sacks spill a trail of dyed rice."
+        "description": "Split sacks spill a trail of dyed rice.",
+        "obscured": true,
+        "features": [
+          "broken_barricade"
+        ]
       },
       {
         "id": "fletching_den",
         "name": "Fletching den",
-        "description": "Blue feathers drift above the workbench."
+        "description": "Blue feathers drift above the workbench.",
+        "shelter": true,
+        "features": [
+          "red_chest"
+        ]
       },
       {
         "id": "rat_track",
         "name": "Rat track",
-        "description": "Low rails circle a muddy pit."
+        "description": "Low rails circle a muddy pit.",
+        "obscured": true,
+        "features": [
+          "warren_lookout"
+        ]
       },
       {
         "id": "stolen_pantry",
         "name": "Stolen pantry",
-        "description": "Half the barrels bear the royal seal."
+        "description": "Half the barrels bear the royal seal.",
+        "shelter": true,
+        "features": [
+          "cookbook",
+          "red_chest"
+        ]
       },
       {
         "id": "scrap_court",
         "name": "Scrap court",
-        "description": "A throne of shields stands on a mound of spoons."
+        "description": "A throne of shields stands on a mound of spoons.",
+        "features": [
+          "tooth_altar"
+        ]
       },
       {
         "id": "net_loft",
         "name": "Net loft",
-        "description": "A thousand knots hold up a ceiling made of stolen sailcloth."
+        "description": "A thousand knots hold up a ceiling made of stolen sailcloth.",
+        "shelter": true,
+        "obscured": true,
+        "features": [
+          "ladle_lever",
+          "warren_lookout"
+        ]
       },
       {
         "id": "cricket_pit",
         "name": "Cricket pit",
-        "description": "Chirps rise and fall as your shadow moves across the cages."
+        "description": "Chirps rise and fall as your shadow moves across the cages.",
+        "features": [
+          "dice_cup",
+          "warren_signal"
+        ]
       },
       {
         "id": "dentist_stall",
         "name": "Dentist stall",
-        "description": "A board advertises one copper per tooth, in or out."
+        "description": "A board advertises one copper per tooth, in or out.",
+        "shelter": true,
+        "features": [
+          "tooth_altar"
+        ]
       },
       {
         "id": "bone_market",
         "name": "Bone market",
-        "description": "Fish spines are sorted by length on the counters."
+        "description": "Fish spines are sorted by length on the counters.",
+        "features": [
+          "dice_cup"
+        ]
       },
       {
         "id": "moss_farm",
         "name": "Moss farm",
-        "description": "A row of tiny rakes leans against a wall of green felt."
+        "description": "A row of tiny rakes leans against a wall of green felt.",
+        "obscured": true,
+        "features": [
+          "hide_chest"
+        ]
       },
       {
         "id": "steam_den",
         "name": "Steam den",
-        "description": "Sweat drips off the stones around a sour mineral pool."
+        "description": "Sweat drips off the stones around a sour mineral pool.",
+        "obscured": true,
+        "features": [
+          "ladle_lever"
+        ]
       },
       {
         "id": "tax_booth",
         "name": "Tax booth",
-        "description": "Notches on the post outnumber the coins a town could carry."
+        "description": "Notches on the post outnumber the coins a town could carry.",
+        "shelter": true,
+        "features": [
+          "hide_chest"
+        ]
       },
       {
         "id": "drum_loft",
         "name": "Drum loft",
-        "description": "Pigskin rattles underfoot. The floor itself is a drum."
+        "description": "Pigskin rattles underfoot. The floor itself is a drum.",
+        "features": [
+          "warren_signal"
+        ]
       },
       {
         "id": "tinker_lane",
         "name": "Tinker lane",
-        "description": "Hundreds of bent nails stand in jars like flowers."
+        "description": "Hundreds of bent nails stand in jars like flowers.",
+        "features": [
+          "ladle_lever",
+          "broken_barricade"
+        ]
       },
       {
         "id": "soup_court",
         "name": "Soup court",
-        "description": "A trough runs from the kitchen down to a row of stools."
+        "description": "A trough runs from the kitchen down to a row of stools.",
+        "shelter": true,
+        "features": [
+          "cookbook"
+        ]
       },
       {
         "id": "clay_run",
         "name": "Clay run",
-        "description": "Fresh heel prints fill slowly with milky water."
+        "description": "Fresh heel prints fill slowly with milky water.",
+        "obscured": true,
+        "features": [
+          "broken_barricade"
+        ]
       },
       {
         "id": "flag_garden",
         "name": "Flag garden",
-        "description": "Each scrap of cloth claims a patch of bare dirt for a clan."
+        "description": "Each scrap of cloth claims a patch of bare dirt for a clan.",
+        "features": [
+          "warren_lookout"
+        ]
       }
     ],
     "entry": "picket_mouth",
@@ -162,7 +250,8 @@
             "Damage": 1
           },
           "notice": 11,
-          "disarm": 10
+          "disarm": 10,
+          "id": "tripwire_spikes"
         },
         {
           "name": "Spring blade",
@@ -171,9 +260,89 @@
             "Damage": 2
           },
           "notice": 14,
-          "disarm": 15
+          "disarm": 15,
+          "id": "spring_blade"
         }
       ]
-    }
+    },
+    "populations": [
+      {
+        "id": "watch",
+        "leads": [
+          "scout",
+          "slinger"
+        ],
+        "hostile_to": [
+          "vermin"
+        ],
+        "disposition": "Hostile",
+        "hearing": 2,
+        "investigate": true,
+        "pursuit": 3,
+        "radius": 4,
+        "cautious": true
+      },
+      {
+        "id": "stores",
+        "leads": [
+          "pantry_watch",
+          "cook"
+        ],
+        "hostile_to": [
+          "vermin"
+        ],
+        "disposition": "Neutral",
+        "hearing": 1,
+        "investigate": true,
+        "pursuit": 1,
+        "radius": 1,
+        "cautious": true
+      },
+      {
+        "id": "vermin",
+        "leads": [
+          "rat"
+        ],
+        "hostile_to": [
+          "watch",
+          "stores"
+        ],
+        "disposition": "Hostile",
+        "hearing": 1,
+        "investigate": false,
+        "pursuit": 1,
+        "radius": 3,
+        "cautious": true
+      },
+      {
+        "id": "guard",
+        "leads": [
+          "shield",
+          "piper",
+          "captain"
+        ],
+        "hostile_to": [],
+        "disposition": "Hostile",
+        "hearing": 2,
+        "investigate": false,
+        "pursuit": 2,
+        "radius": 1,
+        "cautious": false
+      },
+      {
+        "id": "raiders",
+        "leads": [
+          "hexer",
+          "brute"
+        ],
+        "hostile_to": [],
+        "disposition": "Hostile",
+        "hearing": 2,
+        "investigate": true,
+        "pursuit": 4,
+        "radius": 5,
+        "cautious": false
+      }
+    ]
   }
 ]

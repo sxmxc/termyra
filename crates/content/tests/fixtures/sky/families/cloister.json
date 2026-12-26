@@ -1,0 +1,21 @@
+[
+  {
+    "id": "cloister",
+    "title": "Floating Monastery",
+    "names": ["House of the Winds"],
+    "inhabitants": ["gust"],
+    "objects": ["reliquary", "vane"],
+    "entry": "landing",
+    "passage": "A bridge of wind forms between the towers.",
+    "rooms": [
+      {"id": "landing", "name": "Landing", "description": "Loose ropes whip over the edge."},
+      {"id": "steeple", "name": "Steeple", "description": "The bells turn silently.", "features": ["vane"]},
+      {"id": "cell", "name": "Cell", "description": "A folded robe rests on a narrow bed.", "shelter": true},
+      {"id": "arch", "name": "Arch", "description": "A pair of boots hangs in midair."}
+    ],
+    "exploration": {
+      "loops": 65, "secret": 85, "gate": 0, "key": "Iron", "cache_gold": [1, 2],
+      "traps": [{"id":"squall", "name":"Crosswind", "save":"strength", "consequence":{"Damage":1}, "notice":9, "disarm":11}]
+    }
+  }
+]

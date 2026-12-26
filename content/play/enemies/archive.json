@@ -27,8 +27,15 @@
       1,
       20
     ],
-    "role": "Keeper",
-    "rank": "Keeper"
+    "role": "Caster",
+    "rank": "Elite",
+    "hp_tenths": 30,
+    "company_divisor": 90,
+    "reserve_wave": true,
+    "escort_cost": [
+      7,
+      1
+    ]
   },
   {
     "id": "ink",
@@ -56,7 +63,8 @@
     ],
     "weak": "Radiant",
     "resist": null,
-    "variant": "Frenzied"
+    "variant": "Frenzied",
+    "hp_tenths": 5
   },
   {
     "id": "scribe",
@@ -88,7 +96,8 @@
     "weak": "Sonic",
     "resist": "Cold",
     "variant": null,
-    "reach": "Any"
+    "reach": "Any",
+    "hp_tenths": 12
   },
   {
     "id": "seal",
@@ -117,7 +126,8 @@
     ],
     "weak": "Bludgeoning",
     "resist": null,
-    "variant": "Armored"
+    "variant": "Armored",
+    "hp_tenths": 5
   },
   {
     "id": "bailiff",
@@ -148,7 +158,8 @@
     ],
     "weak": "Arcane",
     "resist": "Cold",
-    "variant": "Armored"
+    "variant": "Armored",
+    "hp_tenths": 12
   },
   {
     "id": "clerk",
@@ -178,7 +189,8 @@
     ],
     "weak": "Void",
     "resist": "Arcane",
-    "variant": null
+    "variant": null,
+    "hp_tenths": 12
   },
   {
     "id": "judge",
@@ -211,7 +223,8 @@
     ],
     "weak": "Sonic",
     "resist": "Cold",
-    "variant": null
+    "variant": null,
+    "hp_tenths": 23
   },
   {
     "id": "redactor",
@@ -241,6 +254,36 @@
     "weak": "Sonic",
     "resist": "Cold",
     "summon": null,
-    "reach": "Any"
+    "reach": "Any",
+    "hp_tenths": 12
+  },
+  {
+    "id": "fry",
+    "name": "Lantern Pike",
+    "hp": 4,
+    "ac": 11,
+    "dexterity": 14,
+    "attack": 1,
+    "damage": "d4-2",
+    "weight": 2,
+    "pattern": [
+      "Burrow",
+      "Surface",
+      "Prepare"
+    ],
+    "allies": [
+      "fry"
+    ],
+    "weak": "Sonic",
+    "resist": null,
+    "summon": null,
+    "levels": [
+      1,
+      8
+    ],
+    "role": "Attacker",
+    "rank": "Minion",
+    "variant": null,
+    "hp_tenths": 5
   }
 ]

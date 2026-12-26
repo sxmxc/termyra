@@ -355,6 +355,51 @@ fn invalid_family_references_and_sizes() {
         ),
         ("play/families/mine.json", "/0/lair", json!("missing")),
         ("play/families/warren.json", "/0/boss", json!("scout")),
+        (
+            "play/families/warren.json",
+            "/0/rooms/1/features/0",
+            json!("missing"),
+        ),
+        (
+            "play/families/warren.json",
+            "/0/populations/0/hearing",
+            json!(3),
+        ),
+        (
+            "play/families/warren.json",
+            "/0/populations/0/radius",
+            json!(23),
+        ),
+        (
+            "play/families/warren.json",
+            "/0/populations/0/pursuit",
+            json!(7),
+        ),
+        (
+            "play/families/warren.json",
+            "/0/populations/0/hostile_to/0",
+            json!("watch"),
+        ),
+        (
+            "play/families/warren.json",
+            "/0/populations/0/hostile_to/0",
+            json!("missing"),
+        ),
+        (
+            "play/families/warren.json",
+            "/0/populations/0/leads/0",
+            json!("rat"),
+        ),
+        (
+            "play/families/warren.json",
+            "/0/populations/0/leads/0",
+            json!("absent"),
+        ),
+        (
+            "play/families/mine.json",
+            "/0/exploration/traps/0/id",
+            json!("choke_gas"),
+        ),
         ("play/features/crypt.json", "/1/aliases", json!(["\u{1b}"])),
         (
             "play/incidents/accidents.json",
@@ -363,7 +408,8 @@ fn invalid_family_references_and_sizes() {
         ),
         ("play/director.json", "/guard_limit", json!(4)),
         ("play/director.json", "/budget/0", json!(0)),
-        ("play/director.json", "/keeper_divisor", json!(0)),
+        ("play/enemies/mine.json", "/2/company_divisor", json!(0)),
+        ("play/enemies/mine.json", "/0/hp_tenths", json!(0)),
         ("play/director.json", "/frenzy_percent", json!(101)),
         ("play/director.json", "/mend_limit", json!(0)),
         ("play/market.json", "/resale_percent", json!(101)),
@@ -377,7 +423,12 @@ fn invalid_family_references_and_sizes() {
             "/0/skills/3/mastery",
             json!([5, 5]),
         ),
-        ("play/disciplines/starting.json", "/0/recovery", json!(20)),
+        (
+            "play/disciplines/starting.json",
+            "/0/gain/amount",
+            json!(20),
+        ),
+        ("play/disciplines/starting.json", "/0/resource", json!("")),
         ("play/field.json", "/conditions/0/attack", json!(-10)),
         ("play/entities/objects.json", "/8/force/condition", json!(2)),
         ("play/field.json", "/traits/pack_mule/travel/0", json!(0)),
@@ -490,7 +541,7 @@ fn authored_condition_treatment_training_and_enemy_overrides() {
         v[0]["skills"][2]["strength"] = json!(7);
         v[0]["skills"][2]["mastery"][1] = json!({"Strength":9});
         v[0]["skills"][3]["mastery"] = json!(["Efficient",{"Focus":"2d10"}]);
-        v[0]["recovery"] = json!(2);
+        v[0]["gain"]["amount"] = json!(2);
     });
     tree.edit("play/enemies/crypt.json", |v| {
         let healer = v
@@ -602,10 +653,29 @@ fn author_without_new_dispatch() {
         v["danger_percent"] = json!(100);
         v["assistance_percent"] = json!(100);
     });
+    // This fixture visits specific placements directly to compare edits. Use
+    // peaceful occupants so a pursuit cannot interrupt the interaction sequence.
+    for family in ["mine", "crypt", "warren", "archive", "glasshouse"] {
+        tree.edit(&format!("play/families/{family}.json"), |v| {
+            for p in v[0]["populations"].as_array_mut().unwrap() {
+                p["disposition"] = json!("Neutral");
+                p["hostile_to"] = json!([]);
+            }
+        });
+    }
     tree.edit("play/families/mine.json", |v| {
-        for id in v[0]["objects"].as_array_mut().unwrap() {
+        let family = &mut v[0];
+        let rename = |id: &mut Value| {
             if matches!(id.as_str(), Some("ore_chest" | "pay_chest")) {
                 *id = json!(format!("locker_{}", id.as_str().unwrap()));
+            }
+        };
+        for id in family["objects"].as_array_mut().unwrap() {
+            rename(id);
+        }
+        for room in family["rooms"].as_array_mut().unwrap() {
+            if let Some(features) = room.get_mut("features").and_then(Value::as_array_mut) {
+                features.iter_mut().for_each(rename);
             }
         }
     });
@@ -998,7 +1068,8 @@ fn private_conversation_replay_and_editorial_limits() {
                 && run
                     .rooms
                     .iter()
-                    .any(|r| r.at == run.rooms[0].at.step(p.dir) && r.enemy.is_none())
+                    .enumerate()
+                    .any(|(i, r)| r.at == run.rooms[0].at.step(p.dir) && run.enemy(i).is_none())
         }) else {
             outcomes.remove(&expected);
             continue;
@@ -2294,3 +2365,6 @@ nodes:
         assert!(read().unwrap_err().contains("binder.yaml"));
     }
 }
+
+#[path = "fixtures/sky.rs"]
+mod sky;

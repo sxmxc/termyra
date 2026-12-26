@@ -17,7 +17,8 @@
       "pollen",
       "rose",
       "rind",
-      "bloom"
+      "bloom",
+      "graftling"
     ],
     "objects": [
       "royal_writ",
@@ -27,118 +28,202 @@
       "wage_box",
       "thorn_altar",
       "glasshouse_broken_racks",
-      "exhaust_wheel"
+      "exhaust_wheel",
+      "glasshouse_signal",
+      "glasshouse_lookout"
     ],
     "rooms": [
       {
         "id": "seed_vault",
         "name": "Seed vault",
-        "description": "Seeds rattle in a hundred copper jars sealed behind glass."
+        "description": "Seeds rattle in a hundred copper jars sealed behind glass.",
+        "shelter": true
       },
       {
         "id": "graft_bench",
         "name": "Graft bench",
-        "description": "A line of knives reflects one red star."
+        "description": "A line of knives reflects one red star.",
+        "features": [
+          "royal_writ"
+        ]
       },
       {
         "id": "pear_walk",
         "name": "Pear walk",
-        "description": "Pear skins lie coiled like sleeping snakes."
+        "description": "Pear skins lie coiled like sleeping snakes.",
+        "features": [
+          "glasshouse_travel_chest"
+        ]
       },
       {
         "id": "orchid_bath",
         "name": "Orchid bath",
-        "description": "A white bloom opens at your approach."
+        "description": "A white bloom opens at your approach.",
+        "obscured": true,
+        "features": [
+          "thorn_altar"
+        ]
       },
       {
         "id": "cold_frame",
         "name": "Cold frame",
-        "description": "Ice feathers the edge of every pane."
+        "description": "Ice feathers the edge of every pane.",
+        "shelter": true,
+        "features": [
+          "glasshouse_roller_lever"
+        ]
       },
       {
         "id": "pruning_court",
         "name": "Pruning court",
-        "description": "Black sap drips from a crown of thorns."
+        "description": "Black sap drips from a crown of thorns.",
+        "features": [
+          "glasshouse_broken_racks"
+        ]
       },
       {
         "id": "mist_lane",
         "name": "Mist lane",
-        "description": "Beads of water roll uphill along the hairs of a leaf."
+        "description": "Beads of water roll uphill along the hairs of a leaf.",
+        "obscured": true,
+        "features": [
+          "exhaust_wheel"
+        ]
       },
       {
         "id": "seed_bank",
         "name": "Seed bank",
-        "description": "The glass jars click as seeds inside them split."
+        "description": "The glass jars click as seeds inside them split.",
+        "shelter": true,
+        "features": [
+          "iron_gate",
+          "wage_box"
+        ]
       },
       {
         "id": "bee_gallery",
         "name": "Bee gallery",
-        "description": "Amber combs sag over a tile floor sticky with honey."
+        "description": "Amber combs sag over a tile floor sticky with honey.",
+        "shelter": true,
+        "features": [
+          "glasshouse_signal"
+        ]
       },
       {
         "id": "heat_duct",
         "name": "Heat duct",
-        "description": "Roots have grown tight around the warm pipes."
+        "description": "Roots have grown tight around the warm pipes.",
+        "features": [
+          "glasshouse_roller_lever",
+          "exhaust_wheel"
+        ]
       },
       {
         "id": "frost_trench",
         "name": "Frost trench",
-        "description": "A rim of ice preserves a single red petal."
+        "description": "A rim of ice preserves a single red petal.",
+        "features": [
+          "glasshouse_broken_racks"
+        ]
       },
       {
         "id": "sap_yard",
         "name": "Sap yard",
-        "description": "A sweet smell rises from the cuts in the rubber trees."
+        "description": "A sweet smell rises from the cuts in the rubber trees.",
+        "features": [
+          "glasshouse_travel_chest"
+        ]
       },
       {
         "id": "moon_beds",
         "name": "Moon beds",
-        "description": "Pale flowers close one by one as your light passes."
+        "description": "Pale flowers close one by one as your light passes.",
+        "obscured": true,
+        "features": [
+          "glasshouse_lookout"
+        ]
       },
       {
         "id": "thorn_maze",
         "name": "Thorn maze",
-        "description": "The path here is just as wide as a wheelbarrow."
+        "description": "The path here is just as wide as a wheelbarrow.",
+        "obscured": true,
+        "features": [
+          "iron_gate"
+        ]
       },
       {
         "id": "glass_kiln",
         "name": "Glass kiln",
-        "description": "A long bubble of glass still hangs from a cold iron pipe."
+        "description": "A long bubble of glass still hangs from a cold iron pipe.",
+        "features": [
+          "exhaust_wheel"
+        ]
       },
       {
         "id": "spore_loft",
         "name": "Spore loft",
-        "description": "Golden dust shifts above the rafters in a single sheet."
+        "description": "Golden dust shifts above the rafters in a single sheet.",
+        "shelter": true,
+        "obscured": true,
+        "features": [
+          "wage_box",
+          "glasshouse_lookout"
+        ]
       },
       {
         "id": "fern_pit",
         "name": "Fern pit",
-        "description": "Every frond folds inward at the sound of your steps."
+        "description": "Every frond folds inward at the sound of your steps.",
+        "obscured": true,
+        "features": [
+          "glasshouse_signal"
+        ]
       },
       {
         "id": "cutting_room",
         "name": "Cutting room",
-        "description": "Fine roots trail from the stems suspended in water."
+        "description": "Fine roots trail from the stems suspended in water.",
+        "shelter": true,
+        "features": [
+          "glasshouse_broken_racks"
+        ]
       },
       {
         "id": "vine_bower",
         "name": "Vine bower",
-        "description": "Green tendrils have taken the shape of a missing chair."
+        "description": "Green tendrils have taken the shape of a missing chair.",
+        "shelter": true,
+        "obscured": true,
+        "features": [
+          "thorn_altar"
+        ]
       },
       {
         "id": "rain_gauge",
         "name": "Rain gauge",
-        "description": "Tiny orange frogs swim in a column of rainwater."
+        "description": "Tiny orange frogs swim in a column of rainwater.",
+        "features": [
+          "glasshouse_roller_lever",
+          "glasshouse_lookout"
+        ]
       },
       {
         "id": "tea_shed",
         "name": "Tea shed",
-        "description": "Bundles of bitter leaves hang over the empty drying trays."
+        "description": "Bundles of bitter leaves hang over the empty drying trays.",
+        "shelter": true,
+        "features": [
+          "royal_writ"
+        ]
       },
       {
         "id": "sun_well",
         "name": "Sun well",
-        "description": "A shaft of light falls on a carpet of scorched moss."
+        "description": "A shaft of light falls on a carpet of scorched moss.",
+        "features": [
+          "glasshouse_signal"
+        ]
       }
     ],
     "entry": "seed_vault",
@@ -160,7 +245,8 @@
           "save": "wisdom",
           "consequence": "Exhaustion",
           "notice": 13,
-          "disarm": 15
+          "disarm": 15,
+          "id": "whispering_thorns"
         },
         {
           "name": "Choke gas",
@@ -169,15 +255,81 @@
             "Condition": 1
           },
           "notice": 11,
-          "disarm": 10
+          "disarm": 10,
+          "id": "choke_gas"
         }
       ]
     },
     "lower_floor": true,
     "accord": "The Grafter accepts the appeal and lifts the ban on leaving the garden.",
     "relief": {
+      "feature": "exhaust_wheel",
       "group": "Gardeners",
       "bonus": 10
-    }
+    },
+    "populations": [
+      {
+        "id": "pollinators",
+        "leads": [
+          "beetle",
+          "moth"
+        ],
+        "hostile_to": [
+          "vines"
+        ],
+        "disposition": "Neutral",
+        "hearing": 1,
+        "investigate": true,
+        "pursuit": 1,
+        "radius": 2,
+        "cautious": true
+      },
+      {
+        "id": "vines",
+        "leads": [
+          "vine",
+          "briar"
+        ],
+        "hostile_to": [
+          "pollinators"
+        ],
+        "disposition": "Hostile",
+        "hearing": 2,
+        "investigate": true,
+        "pursuit": 4,
+        "radius": 4,
+        "cautious": false
+      },
+      {
+        "id": "seeds",
+        "leads": [
+          "bud",
+          "pollen",
+          "graftling"
+        ],
+        "hostile_to": [],
+        "disposition": "Hostile",
+        "hearing": 2,
+        "investigate": true,
+        "pursuit": 2,
+        "radius": 3,
+        "cautious": true
+      },
+      {
+        "id": "beds",
+        "leads": [
+          "rose",
+          "rind",
+          "bloom"
+        ],
+        "hostile_to": [],
+        "disposition": "Hostile",
+        "hearing": 1,
+        "investigate": false,
+        "pursuit": 0,
+        "radius": 0,
+        "cautious": false
+      }
+    ]
   }
 ]

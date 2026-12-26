@@ -272,7 +272,9 @@ fn every_founder_can_reach_the_ward_and_only_the_warlock_hears_the_levy() {
                     assert_eq!(attempt.story.quests[&31], None);
                     assert_eq!(attempt.record.receipt.as_ref().unwrap().bounty, 0);
                     assert_eq!(attempt.postings(&b).len(), 1);
-                    reject(&mut attempt, &b, Depart(job.id));
+                    // Abandoning early retains the same promise and cannot reroll the posting.
+                    assert_eq!(attempt.postings(&b)[0], job);
+                    play(&mut attempt, &b, &[Depart(job.id)]);
                 }
             }
             let memory = run.story.clone();
@@ -706,10 +708,29 @@ fn between(g: &mut Game, b: &Book, q: u32) {
                 play(&mut fight, b, &[Story(443)]);
                 work(&mut fight, b, "caught");
                 play(&mut fight, b, &[Walk(East), Walk(East)]);
+                // Companions can win initiative. Wait for the mage's own turn.
+                while let Some(ally) = fight.acting_companion() {
+                    let Context::Dungeon(run) = &fight.context else {
+                        panic!()
+                    };
+                    let battle = run.encounter.as_ref().unwrap();
+                    assert!(battle.round == 1 && ally.hero.hp > 0);
+                    let defend = Decide(Decision {
+                        encounter: battle.room,
+                        skill: Skill::Defend,
+                        targets: [0, 0],
+                    });
+                    play(&mut fight, b, &[defend]);
+                }
                 let Context::Dungeon(run) = &fight.context else {
                     panic!()
                 };
                 let battle = run.encounter.as_ref().unwrap();
+                assert!(
+                    !battle.wiped(),
+                    "guard formation wiped before command: {:?}",
+                    battle.log
+                );
                 let rules = b.classes.iter().find(|c| c.id == fight.hero.class).unwrap();
                 let choices = battle.choices(&fight.hero, rules, b, &[]).unwrap();
                 let spell = choices
@@ -1128,11 +1149,13 @@ fn every_class_can_resolve_the_road_alone_and_return_to_work() {
                     };
                     let pit = run
                         .rooms
-                        .iter_mut()
-                        .find(|room| room.archetype == "nest")
+                        .iter()
+                        .position(|room| room.archetype == "nest")
                         .unwrap();
-                    pit.visited = true;
-                    pit.cleared = pit.enemy.take();
+                    run.rooms[pit].visited = true;
+                    let guard = run.groups.iter_mut().find(|g| g.home == pit).unwrap();
+                    guard.resolution = GroupResolution::Victory;
+                    guard.members.clear();
                     play(&mut garden, &b, &[Reply("relief".into())]);
                     assert_eq!(garden.story.quests[&69], Some(2));
                 }

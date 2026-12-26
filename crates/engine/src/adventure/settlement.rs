@@ -50,6 +50,10 @@ impl Game {
         let route = self.route(b);
         let lost = !matches!(exit, Exit::Extract);
         let completed = !lost && route.is_some();
+        let exploring = matches!(&self.context,Context::Dungeon(d) if d.spec.generated().is_some_and(|s|!s.has_quest()));
+        let refresh = completed
+            || !lost
+                && matches!(&self.context,Context::Dungeon(d) if d.battles>0||!d.credited.is_empty());
         let ending = if completed
             && let Context::Dungeon(run) = &self.context
             && let Some(a) = run.spec.adventure(b).filter(|a| !a.endings.is_empty())
@@ -77,6 +81,7 @@ impl Game {
 
         let abandoned = matches!(exit, Exit::Abandon);
         let result = match exit {
+            Exit::Extract if exploring && old.position == 0 && old.trail.len() > 1 => "Returned",
             Exit::Extract if completed => "Complete",
             Exit::Extract if old.position == 0 && old.rooms.iter().skip(1).any(|r| r.visited) => {
                 "Withdrew"
@@ -101,7 +106,7 @@ impl Game {
         self.xp = self.xp.checked_add(u64::from(xp)).ok_or(Error::Limit)?;
         if let Some(team) = &mut self.company {
             team.award(xp, b.progression.floor(self.xp))?;
-            if completed {
+            if refresh {
                 team.refresh(b, self.xp)?;
             }
         }
@@ -124,12 +129,12 @@ impl Game {
         if !lost && let Some(route @ (Route::Patrol | Route::Survey)) = route {
             summary.push_str(&format!(" / {}", route.label()));
         }
-        if old.accord {
-            summary.push_str(" / keeper spared");
-        } else if old.boss_defeated {
-            summary.push_str(" / keeper killed");
+        if old.accord() {
+            summary.push_str(" / peace agreed");
+        } else if old.guardian_defeated() {
+            summary.push_str(" / guardian defeated");
         }
-        if let Some(f) = old.spec.contract().and_then(|c| c.definition(b))
+        if let Some(f) = old.spec.generated().and_then(|c| c.definition(b))
             && let Some(relief) = &f.relief
         {
             if old.relief_failed(f) {
@@ -142,7 +147,9 @@ impl Game {
         }
 
         let director = Director::new(b);
-        let (mut story, referral) = if let Some(c) = old.spec.contract() {
+        let (mut story, referral) = if exploring {
+            (vec![], false)
+        } else if let Some(c) = old.spec.generated() {
             let case = c.incident(b).ok_or(Error::InvalidDefinition)?;
             let outcome = if let Some(route) = route.filter(|_| !lost) {
                 old.route_ending(b, route).ok_or(Error::InvalidDefinition)?
@@ -172,7 +179,7 @@ impl Game {
                 summary.push_str(" / referral");
                 story.push("An ally sends a referral.".into());
             }
-            if !matches!(exit, Exit::Defeat(Fate::Died, _)) {
+            if refresh {
                 self.record.recent.insert(0, case.id.clone());
                 self.record.recent.truncate(director.memory());
             }
@@ -226,11 +233,15 @@ impl Game {
             finds,
         });
         if !matches!(exit, Exit::Defeat(Fate::Died, _)) {
-            self.return_home(b)?;
-            if completed {
+            if refresh || self.board.entries.is_empty() {
+                self.return_home(b)?;
+            } else {
+                self.context = Context::Home;
+            }
+            if refresh {
                 self.restock(b)?;
             }
-            if referral && let Some(c) = old.spec.contract() {
+            if referral && let Some(c) = old.spec.generated() {
                 self.board.refer(b, &c.family, &c.incident)?;
             }
         }

@@ -1,11 +1,5 @@
 {
   "difficulty": {
-    "hp_tenths": [
-      5,
-      12,
-      23,
-      30
-    ],
     "attack_levels": 2,
     "damage_levels": 2,
     "armor_levels": 4

@@ -93,7 +93,45 @@
       "dc": 10,
       "success": "The bell sounds. Lanterns approach through the thinning fog.",
       "failure": "The bell cracks. No sound carries across the water.",
-      "neutralizes": "Grave fog"
+      "neutralizes": "grave_fog"
+    }
+  },
+  {
+    "id": "archive_signal",
+    "kind": "Clue",
+    "name": "Boat horn",
+    "observation": "A brass horn curls up from a stone trough. Its mouthpiece is dry.",
+    "aliases": [
+      "horn",
+      "reed"
+    ],
+    "detail": "Boat crews use these to hail one another in the fog. A single breath could wake the reed.",
+    "noise": 2,
+    "technique": {
+      "verb": "sound",
+      "skill": "performance",
+      "dc": 10,
+      "success": "You blow a long, low note. The water shivers against the sides of the trough.",
+      "failure": "The reed sticks fast. A little brown water runs out."
+    }
+  },
+  {
+    "id": "archive_lookout",
+    "kind": "Clue",
+    "name": "Floating lamps",
+    "observation": "A raft of tiny oil lamps turns slowly in a shallow basin.",
+    "aliases": [
+      "lamps",
+      "wicks"
+    ],
+    "detail": "An open doorway shimmers beneath the lamps. A fish swims through it.",
+    "reveal": true,
+    "technique": {
+      "verb": "interpret",
+      "skill": "perception",
+      "dc": 12,
+      "success": "You look down between the flames. The water shows the rooms on the far side of each open doorway.",
+      "failure": "A fish takes a fly beside a wick and breaks the image into sparks."
     }
   }
 ]

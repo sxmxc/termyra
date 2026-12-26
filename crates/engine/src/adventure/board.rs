@@ -69,12 +69,54 @@ impl Board {
             }),
             start,
         );
-        Director::new(book).issue(&mut board, recent);
+        Director::new(book).offer_quests(&mut board, recent);
+        for e in &mut board.entries {
+            if !e.spec.has_quest() {
+                e.spec.bounty = 0;
+            }
+        }
         board
     }
 }
 
 impl Game {
+    /// Direct access does not depend on a posting or on accepting a quest.
+    /// A visit consumes a fresh seed on departure, never during inspection.
+    pub fn destinations(&self, book: &Book) -> Vec<Opportunity> {
+        let Some(entries) = self.board() else {
+            return vec![];
+        };
+        book.families
+            .iter()
+            .enumerate()
+            .filter_map(|(i, f)| {
+                let base = entries.get(i % entries.len().max(1))?;
+                let mut rng = Stream::new(base.spec.seed ^ 0x7761 ^ i as u64);
+                Some(Opportunity {
+                    id: self
+                        .board
+                        .next
+                        .checked_add(Release::SOURCE_IDS + i as u32)?,
+                    spec: Offer {
+                        family: f.id.clone(),
+                        name: f.names[rng.index(f.names.len())].clone(),
+                        level: self.hero.level,
+                        threat: base.spec.threat,
+                        size: base.spec.size,
+                        seed: rng.seed(),
+                        source: None,
+                        incident: String::new(),
+                        setting: String::new(),
+                        targets: vec![],
+                        goal: Goal::Explore,
+                        followup: false,
+                        bounty: 0,
+                    },
+                })
+            })
+            .collect()
+    }
+
     pub fn board(&self) -> Option<&[Opportunity]> {
         matches!(self.context, Context::Home).then_some(self.board.entries.as_slice())
     }
@@ -85,7 +127,7 @@ impl Game {
         let start = self
             .board
             .next
-            .checked_add(Release::SOURCE_IDS)
+            .checked_add(Release::SOURCE_IDS + book.families.len() as u32)
             .ok_or(Error::Limit)?;
         start
             .checked_add(Release::MAX_OFFERS + Release::SOURCE_IDS)
@@ -109,6 +151,9 @@ impl Release {
 }
 
 impl Offer {
+    pub fn has_quest(&self) -> bool {
+        !self.incident.is_empty()
+    }
     pub(super) fn base_bounty(threat: u8) -> u16 {
         match threat {
             4 => 56,

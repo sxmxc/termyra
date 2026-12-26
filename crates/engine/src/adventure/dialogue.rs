@@ -51,7 +51,7 @@ pub struct Knowledge {
     pub quests: BTreeMap<u32, Option<u32>>,
     /// Durable gameplay receipts, independent of conversational recollections.
     pub(super) claims: BTreeSet<String>,
-    attempts: BTreeMap<String, bool>,
+    pub(super) attempts: BTreeMap<String, bool>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     memories: BTreeMap<u32, BTreeSet<String>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]

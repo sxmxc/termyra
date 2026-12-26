@@ -121,10 +121,10 @@ impl Pages {
             };
             let mut body = String::from(match category.as_str() {
                 "families" => {
-                    "Names and layouts change between contracts. Compare recurring hazards, inhabitants and finds, or browse [fixed expedition sites](/termyra/world/locations/#dungeons-and-expedition-sites)."
+                    "Each expedition has its own layout. Compare recurring hazards, inhabitants and finds, or browse [fixed expedition sites](/termyra/world/locations/#dungeons-and-expedition-sites)."
                 }
                 "enemies" => {
-                    "Compare [dungeon families](/termyra/reference/families/) for patrols and Keepers. Levels are natural ranges. An escort can appear away from its usual ground. Level, threat and party size affect the actual group."
+                    "Compare [dungeon families](/termyra/reference/families/) for the groups you may encounter. Levels are natural ranges. An escort can appear away from its usual ground. Level, threat and party size affect the actual group."
                 }
                 "equipment" => {
                     "[Inspect, lend or sell equipment](/termyra/playing/equipment/). Compare weight (Wt.) and base resale value in gold. A dash means no listed resale. For unworn supplies see [items](/termyra/items/). Compare [materials and modifiers](/termyra/reference/forge/) and [unique equipment](/termyra/reference/unique/)."
@@ -145,7 +145,7 @@ impl Pages {
                     "Choose up to two compatible traits at creation. Compare drawbacks as well as benefits."
                 }
                 "backgrounds" => {
-                    "Your former trade supplies skills, knowledge and personal belongings. Explore [life in the March](/termyra/world/culture/)."
+                    "Your former trade supplies skills, knowledge and personal belongings. Explore [cultures and customs](/termyra/world/culture/)."
                 }
                 "races" => {
                     "Compare starting training with [class choices](/termyra/reference/classes/) or read about [peoples and customs](/termyra/world/culture/)."
@@ -485,15 +485,15 @@ impl Catalogue<'_> {
 
     fn encounters(&self, p: &mut Pages) -> Result {
         let b = self.b;
-        use engine::combat::{Intent, Rank};
+        use engine::combat::Intent;
         let mut locations = BTreeMap::new();
         for f in &b.families {
-            // Only leads select escorts. A Keeper's later wave uses the same
+            // Only leads select escorts. A later wave uses the same
             // pool. An escort may call a summon, but cannot form a new patrol.
             let leads = f
                 .inhabitants
                 .iter()
-                .chain([&f.boss])
+                .chain((!f.boss.is_empty()).then_some(&f.boss))
                 .collect::<BTreeSet<_>>();
             let escorts = b
                 .enemies
@@ -524,7 +524,13 @@ impl Catalogue<'_> {
                 "Visiting escorts",
                 self.links("enemies", escorts.difference(&leads).copied())?,
             );
-            line(&mut t, "Keeper", self.reference("enemies", &f.boss)?);
+            if !f.boss.is_empty() {
+                line(
+                    &mut t,
+                    "Possible guardian",
+                    self.reference("enemies", &f.boss)?,
+                );
+            }
             line(&mut t, "Summons", self.links("enemies", summons)?);
             line(&mut t, "Field hazards", self.field_hazards(&f.id));
             let loot = b
@@ -556,6 +562,30 @@ impl Catalogue<'_> {
                         .map(equipment::relic_link),
                 ),
             );
+            if !f.populations.is_empty() {
+                t.push_str("\n## Group behavior\n\nA group's leader determines how the group reacts. Your actions can change the situation.\n\n| Led by | Initial stance and movement |\n|---|---|\n");
+                for population in &f.populations {
+                    let mut traits = vec![format!("{:?}", population.disposition)];
+                    if population.radius == 0 {
+                        traits.push("holds its post".into());
+                    } else {
+                        if population.investigate {
+                            traits.push("investigates noise".into());
+                        }
+                        if population.pursuit > 0 {
+                            traits.push("can give chase".into());
+                        }
+                        if population.cautious {
+                            traits.push("may retreat".into());
+                        }
+                    }
+                    line(
+                        &mut t,
+                        &self.links("enemies", &population.leads)?,
+                        join(traits),
+                    );
+                }
+            }
             if !f.exploration.traps.is_empty() {
                 t.push_str("\n## Traps\n\n| Hazard | Save and consequence |\n|---|---|\n");
             }
@@ -678,7 +708,7 @@ impl Catalogue<'_> {
                         .map(|x| &x.id),
                 )?,
             );
-            if e.rank == Rank::Keeper {
+            if e.reserve_wave {
                 line(
                     &mut company,
                     "Reinforcements",
@@ -708,18 +738,18 @@ impl Catalogue<'_> {
                         .map(|x| &x.id),
                 )?,
             );
-            if e.rank == Rank::Keeper {
+            line(
+                &mut company,
+                "Can guard",
+                self.links(
+                    "families",
+                    b.families.iter().filter(|f| f.boss == e.id).map(|f| &f.id),
+                )?,
+            );
+            if e.company_divisor.is_some() {
                 line(
                     &mut company,
-                    "Keeper of",
-                    self.links(
-                        "families",
-                        b.families.iter().filter(|f| f.boss == e.id).map(|f| &f.id),
-                    )?,
-                );
-                line(
-                    &mut company,
-                    "Keeper health",
+                    "Health",
                     "Company size and levels also affect maximum HP.",
                 );
             }
@@ -729,18 +759,12 @@ impl Catalogue<'_> {
             }
             t.push_str("\n## Growth\n\n| Statistic | Per-level rules |\n|---|---|\n");
             let growth = &b.progression.difficulty;
-            let profile = match e.rank {
-                Rank::Minion => 0,
-                Rank::Standard => 1,
-                Rank::Elite => 2,
-                Rank::Keeper => 3,
-            };
             line(
                 &mut t,
                 "HP per level above first",
                 format!(
                     "{} (round the total gain down)",
-                    f32::from(growth.hp_tenths[profile]) / 10.0
+                    f32::from(e.hp_tenths) / 10.0
                 ),
             );
             line(

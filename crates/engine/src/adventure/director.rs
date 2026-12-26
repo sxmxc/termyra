@@ -8,7 +8,6 @@ pub struct Settings {
     pub(super) level_offsets: [i8; 4],
     pub rank_cost: [u8; 3],
     pub specialist: u8,
-    pub keeper_divisor: u8,
     pub opening_armor: u8,
     pub alert_armor: u8,
     pub wave_size: u8,
@@ -44,7 +43,6 @@ impl Settings {
             || self.rank_cost[0] < 2
             || self.rank_cost[2] > 20
             || self.specialist > 5
-            || !(50..=200).contains(&self.keeper_divisor)
             || !(100..=280).contains(&self.company_threshold)
             || !(1..=3).contains(&self.wave_size)
             || !(1..=5).contains(&self.elite_escort_tier)
@@ -111,16 +109,24 @@ impl<'a> Director<'a> {
 }
 
 impl Enemy {
+    pub fn valid_formation(&self) -> bool {
+        (1..=60).contains(&self.hp_tenths)
+            && self.company_divisor.is_none_or(|n| (50..=200).contains(&n))
+            && self
+                .escort_cost
+                .is_none_or(|costs| costs.iter().all(|&n| (1..=30).contains(&n)))
+            && (!self.reserve_wave || !self.allies.is_empty())
+    }
+
     pub fn eligible(&self, level: u8) -> bool {
         (self.levels[0]..=self.levels[1]).contains(&level)
     }
     /// Opening encounter cost including specialist and relative level adjustments.
-    pub fn cost(&self, cfg: &Settings, level: u8, contract: u8) -> u16 {
+    pub fn cost(&self, cfg: &Settings, level: u8, reference_level: u8) -> u16 {
         let base = u16::from(match self.rank {
             Rank::Minion => cfg.rank_cost[0],
             Rank::Standard => cfg.rank_cost[1],
             Rank::Elite => cfg.rank_cost[2],
-            Rank::Keeper => 0,
         });
         let specialist = u16::from(
             self.pattern
@@ -128,7 +134,7 @@ impl Enemy {
                 .any(|i| matches!(i, Intent::Mend | Intent::Cover | Intent::Alarm)),
         );
         (base + specialist * u16::from(cfg.specialist))
-            .saturating_add_signed(i16::from(level) - i16::from(contract))
+            .saturating_add_signed(i16::from(level) - i16::from(reference_level))
             .max(2)
     }
 }
@@ -198,12 +204,10 @@ impl<'a> Director<'a> {
     }
 
     /// The lead is guaranteed. Spend the remaining points on compatible escorts.
-    /// Keepers have a separate escort allowance and a possible later wave.
     pub(crate) fn group(
         &self,
         lead: &'a Enemy,
         c: crate::encounter::Challenge,
-        boss: bool,
         previous: &[Vec<String>],
         rng: &mut Stream,
     ) -> Result<Vec<(&'a Enemy, u8)>, Error> {
@@ -215,16 +219,12 @@ impl<'a> Director<'a> {
             .ok_or(Error::InvalidDefinition)?;
         let mut points = u16::from(base) * c.company_percent / 100;
         let mut group = vec![(lead, c.level)];
-        if boss {
-            points =
-                points.saturating_sub(if c.threat >= 3 || lead.pattern.contains(&Intent::Banner) {
-                    1
-                } else {
-                    7
-                });
-        } else {
-            points = points.saturating_sub(lead.cost(&self.0.director, c.level, c.level));
-        }
+        let cost = lead.escort_cost.map_or_else(
+            || lead.cost(&self.0.director, c.level, c.level),
+            |cost| u16::from(cost[usize::from(c.threat >= 3)]),
+        );
+        points = points.saturating_sub(cost);
+        let ordered = lead.escort_cost.is_some();
         let mut pool = Vec::new();
         for id in &lead.allies {
             let e = self
@@ -234,7 +234,7 @@ impl<'a> Director<'a> {
                 .find(|e| e.id == *id)
                 .ok_or(Error::InvalidDefinition)?;
             if (e.rank == Rank::Elite
-                && (boss
+                && (ordered
                     || c.threat < self.0.director.elite_escort_tier
                     || (lead.rank == Rank::Elite && c.threat < 5)))
                 || e.levels[0] > c.level
@@ -248,16 +248,16 @@ impl<'a> Director<'a> {
                 .clamp(e.levels[0], e.levels[1]);
             pool.push((e, level));
         }
-        if !boss && !pool.is_empty() {
+        if !ordered && !pool.is_empty() {
             let offset = rng.index(pool.len());
             pool.rotate_left(offset)
         }
-        let cap = if !boss && c.level < 4 && c.threat <= 2 {
+        let cap = if !ordered && c.level < 4 && c.threat <= 2 {
             2
         } else {
             4
         };
-        if !boss {
+        if !ordered {
             // At most eight authored escorts and three free slots. Score
             // multisets, retaining the seeded order for ties and initiative.
             let mut candidates = Vec::new();
@@ -336,33 +336,5 @@ impl<'a> Director<'a> {
             pool.remove(i);
         }
         Ok(group)
-    }
-}
-
-impl Expedition {
-    /// Resolve a room's opening patrol without playing combat or advancing any stream.
-    pub fn patrol<'a>(
-        &self,
-        b: &'a Book,
-        i: usize,
-        history: &[Vec<String>],
-    ) -> Result<Vec<(&'a Enemy, u8)>, Error> {
-        let id = self
-            .rooms
-            .get(i)
-            .and_then(|r| r.enemy.as_ref())
-            .ok_or(Error::Unavailable)?;
-        let lead = b
-            .enemies
-            .iter()
-            .find(|e| e.id == *id && e.rank != Rank::Keeper)
-            .ok_or(Error::InvalidDefinition)?;
-        Director::new(b).group(
-            lead,
-            self.challenge(),
-            false,
-            history,
-            &mut self.challenge().formation_stream(i as u8),
-        )
     }
 }

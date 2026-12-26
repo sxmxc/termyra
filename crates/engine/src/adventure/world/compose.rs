@@ -25,10 +25,27 @@ struct Group<'a> {
     site: &'a Site,
     members: Vec<Selection<'a>>,
 }
-struct Plan<'a> {
+impl<'a> Group<'a> {
+    fn draw(population: &mut Stream, site: &'a Site) -> Option<Self> {
+        let mut members = vec![];
+        for placement in &site.members {
+            members.push(Selection {
+                placement,
+                id: draw(population, &placement.choose)?,
+                access: None,
+                obstruction: None,
+            });
+        }
+        Some(Group { site, members })
+    }
+}
+struct Placements<'a> {
     groups: Vec<Group<'a>>,
     cause: Option<&'a Cause>,
     local: Option<&'a String>,
+}
+struct Plan<'a> {
+    placements: Placements<'a>,
     employer: &'a Employer,
     objective: &'a Objective,
 }
@@ -67,18 +84,6 @@ impl Incident {
         // The population draw is independent of which compatible event occurs.
         let mut population = Stream::new(seed ^ 0x3a4c);
         let mut groups = Vec::new();
-        let place = |population: &mut Stream, site: &'a Site| -> Option<Group<'a>> {
-            let mut members = vec![];
-            for placement in &site.members {
-                members.push(Selection {
-                    placement,
-                    id: draw(population, &placement.choose)?,
-                    access: None,
-                    obstruction: None,
-                });
-            }
-            Some(Group { site, members })
-        };
         for id in &setting.sites {
             let site = b.site(id)?;
             let included = match site.chance {
@@ -92,7 +97,7 @@ impl Incident {
                 }
             };
             if included {
-                groups.push(place(&mut population, site)?)
+                groups.push(Group::draw(&mut population, site)?)
             }
         }
         let mut rng = Stream::new(seed ^ 0xf163);
@@ -132,7 +137,7 @@ impl Incident {
         if let Some(id) = &self.add {
             let site = b.site(id)?;
             affected.push(site);
-            let mut addition = place(&mut population, site)?;
+            let mut addition = Group::draw(&mut population, site)?;
             for m in &mut addition.members {
                 m.access = draw(&mut rng, &m.placement.access);
             }
@@ -140,7 +145,7 @@ impl Incident {
         }
         let mut local = None;
         if let Some(c) = cause {
-            groups.push(place(&mut population, b.site(&c.trace)?)?);
+            groups.push(Group::draw(&mut population, b.site(&c.trace)?)?);
             let knows = |id: &str| b.entity(id).is_some_and(|d| d.accounts.contains_key(&c.id));
             if !groups
                 .iter()
@@ -193,9 +198,11 @@ impl Incident {
         let employer = *draw(&mut rng, &employers)?;
         let goals: Vec<_> = employer.goals.iter().filter(applicable).collect();
         Some(Plan {
-            groups,
-            cause,
-            local,
+            placements: Placements {
+                groups,
+                cause,
+                local,
+            },
             employer,
             objective: draw(&mut rng, &goals)?,
         })
@@ -218,7 +225,8 @@ impl<'a> Plan<'a> {
     }
     fn target(&self) -> Option<&'a str> {
         let key = self.objective.targets.first()?;
-        self.groups
+        self.placements
+            .groups
             .iter()
             .flat_map(|g| &g.members)
             .find(|m| &m.placement.key == key)
@@ -284,7 +292,6 @@ impl Game {
             spec.seed = rng.fork().seed();
             spec.source = Some(id);
             spec.followup = false;
-            spec.bounty = Offer::base_bounty(spec.threat) + e.bonus;
             let offset = rng.index(b.families.len());
             // A second population draw can give an employer a different
             // objective for the same incident. Never displace a sole posting.
@@ -296,7 +303,7 @@ impl Game {
                 let f = &b.families[(i + offset) % b.families.len()];
                 spec.family.clone_from(&f.id);
                 if director
-                    .assign(&mut spec, &self.record.recent, &advertised)
+                    .choose_quest(&mut spec, &self.record.recent, &advertised)
                     .is_some()
                 {
                     spec.name.clone_from(&f.names[rng.index(f.names.len())]);
@@ -323,16 +330,16 @@ impl Game {
 }
 
 impl Director<'_> {
-    pub(in crate::adventure) fn issue(&self, board: &mut Board, recent: &[String]) {
+    pub(in crate::adventure) fn offer_quests(&self, board: &mut Board, recent: &[String]) {
         let mut advertised = vec![];
         for entry in &mut board.entries {
-            if let Some(job) = self.assign(&mut entry.spec, recent, &advertised) {
+            if let Some(job) = self.choose_quest(&mut entry.spec, recent, &advertised) {
                 advertised.push(job);
             }
         }
     }
 
-    fn assign<'a>(
+    fn choose_quest<'a>(
         &'a self,
         s: &mut Offer,
         recent: &[String],
@@ -366,6 +373,22 @@ impl Director<'_> {
                 else {
                     continue;
                 };
+                if plan.objective.change == Goal::Explore && s.boss(self.0).is_none() {
+                    continue;
+                }
+                if plan
+                    .placements
+                    .groups
+                    .iter()
+                    .flat_map(|g| &g.members)
+                    .any(|m| matches!(m.access, Some(Access::Locked)))
+                    && ![Kind::Chest, Kind::BookPage].into_iter().all(|kind| {
+                        s.definition(self.0)
+                            .is_some_and(|f| f.objects.iter().any(|d| d.kind == kind))
+                    })
+                {
+                    continue;
+                }
                 choices.push((deferred, plan.assignment(setting, event)));
             }
         }
@@ -387,21 +410,25 @@ impl Director<'_> {
             }
             (*deferred, penalty)
         })?;
+        s.bounty = Offer::base_bounty(s.threat) + best.employer.bonus;
         s.setting = best.setting.to_owned();
         s.incident = best.incident.to_owned();
         s.goal = best.objective.change;
         s.targets.clone_from(&best.objective.targets);
         Some(best)
     }
-    pub(in crate::adventure) fn populate_incident(
+    pub(in crate::adventure) fn place_sites(
         &self,
         s: &Offer,
-        rooms: &mut [Room],
+        rooms: &mut [RoomPlan],
         boss: usize,
     ) -> Result<(), Error> {
         let b = self.0;
         let f = s.definition(b).ok_or(Error::InvalidDefinition)?;
-        let plan = s.plan(b).ok_or(Error::InvalidDefinition)?;
+        let plan = s.placements(b).ok_or(Error::InvalidDefinition)?;
+        if plan.groups.is_empty() && plan.local.is_none() {
+            return Ok(());
+        }
         let mut rng = Stream::new(s.seed ^ 0x34ab);
         let mut path = vec![0];
         let mut distance = vec![usize::MAX; rooms.len()];
@@ -530,7 +557,7 @@ impl Director<'_> {
     }
 }
 struct Sites<'a> {
-    rooms: &'a mut [Room],
+    rooms: &'a mut [RoomPlan],
     path: Vec<usize>,
     pressure: Vec<usize>,
     rng: &'a mut Stream,
@@ -539,15 +566,16 @@ struct Sites<'a> {
 impl Sites<'_> {
     fn locked_container(&mut self, i: usize, f: &Family) -> Result<u8, Error> {
         // Use the family's actual container and key mechanics.
-        let key = f.exploration.key;
-        if !self
-            .path
-            .iter()
-            .any(|&j| self.rooms[j].objects.iter().any(|o| o.key == Some(key)))
-        {
+        let key = &f.exploration.key;
+        if !self.path.iter().any(|&j| {
+            self.rooms[j]
+                .objects
+                .iter()
+                .any(|o| o.key.as_ref() == Some(key))
+        }) {
             let j = self.room(3, true, 0)?;
             let mut page = super::super::generation::feature(f, Kind::BookPage, self.rng, None)?;
-            page.key = Some(key);
+            page.key = Some(key.clone());
             self.rooms[j].objects.push(page);
         }
         let existing = self.rooms[i].objects.iter().find(|o| {
@@ -564,7 +592,7 @@ impl Sites<'_> {
             .map(|o| o.id.as_str());
         let mut chest = super::super::generation::feature(f, Kind::Chest, self.rng, avoid)?;
         chest.locked = true;
-        chest.requires = Some(key);
+        chest.requires = Some(key.clone());
         let slot = self.rooms[i].objects.len();
         self.rooms[i].objects.push(chest);
         Ok(slot as u8)
@@ -645,11 +673,11 @@ impl Board {
                 )
             })
             .collect();
-        let s = &mut self
+        let entry = self
             .entries
             .get_mut(index)
-            .ok_or(Error::InvalidDefinition)?
-            .spec;
+            .ok_or(Error::InvalidDefinition)?;
+        let mut s = entry.spec.clone();
         let f = b
             .families
             .iter()
@@ -661,11 +689,14 @@ impl Board {
         }
         s.followup = true;
         // Compare the replacement with the three offers that remain.
-        Director::new(b)
-            .assign(s, &[previous.into()], &advertised)
-            .ok_or(Error::InvalidDefinition)?;
-        if !s.valid_offer(b) {
-            return Err(Error::InvalidDefinition);
+        if Director::new(b)
+            .choose_quest(&mut s, &[previous.into()], &advertised)
+            .is_some()
+        {
+            if !s.valid_offer(b) {
+                return Err(Error::InvalidDefinition);
+            }
+            entry.spec = s;
         }
         Ok(())
     }
@@ -680,7 +711,7 @@ impl Offer {
         event.plan(b, setting, self.seed, self.followup, self.source, None)
     }
     pub(super) fn cause<'a>(&self, b: &'a Book) -> Option<&'a Cause> {
-        self.plan(b)?.cause
+        self.plan(b)?.placements.cause
     }
     pub(super) fn proposal<'a>(&self, b: &'a Book) -> Option<&'a str> {
         b.setting(&self.setting)?
@@ -700,7 +731,13 @@ impl Offer {
             Goal::Contain => format!("Contain the {}", name()?),
             Goal::Prevent => format!("Disable the {}", name()?),
             Goal::Negotiate => format!("Settle {}", c.title),
-            Goal::Explore => "Defeat the Keeper".into(),
+            Goal::Explore => format!(
+                "Defeat {}",
+                b.enemies
+                    .iter()
+                    .find(|e| Some(e.id.as_str()) == self.boss(b))?
+                    .name
+            ),
         })
     }
     pub fn request(&self, b: &Book) -> Option<String> {
@@ -731,7 +768,7 @@ impl Offer {
             None if f.accord.is_some() => " or reach an accord",
             None => "",
         };
-        Some(format!("Defeat the Keeper{alternative}."))
+        Some(format!("{}{alternative}.", self.task(b)?))
     }
     pub(in crate::adventure) fn employer<'a>(&self, b: &'a Book) -> Option<&'a Employer> {
         Some(self.plan(b)?.employer)
@@ -744,11 +781,145 @@ impl Offer {
             && self
                 .definition(b)
                 .is_some_and(|f| f.names.contains(&self.name))
-            && self.plan(b).is_some_and(|p| {
-                (self.source.is_none() || !self.followup)
-                    && self.bounty == Self::base_bounty(self.threat) + p.employer.bonus
-                    && p.objective.change == self.goal
-                    && p.objective.targets == self.targets
+            && (if !self.has_quest() {
+                self.source.is_none()
+                    && self.setting.is_empty()
+                    && self.targets.is_empty()
+                    && self.bounty == 0
+                    && !self.followup
+                    && self.goal == Goal::Explore
+            } else {
+                self.plan(b).is_some_and(|p| {
+                    (self.source.is_none() || !self.followup)
+                        && (self.goal != Goal::Explore || self.boss(b).is_some())
+                        && self.bounty == Self::base_bounty(self.threat) + p.employer.bonus
+                        && p.objective.change == self.goal
+                        && p.objective.targets == self.targets
+                })
             })
+    }
+}
+
+impl Offer {
+    /// Chance sites can stand on their own, including when the setting has
+    /// no incidents or employers. Only draw from one compatible setting.
+    fn placements<'a>(&self, b: &'a Book) -> Option<Placements<'a>> {
+        if self.has_quest() {
+            return Some(self.plan(b)?.placements);
+        }
+        let mut rng = Stream::new(self.seed ^ 0x3a4c);
+        let eligible: Vec<_> = b
+            .settings
+            .iter()
+            .filter(|s| s.families.contains(&self.family))
+            .collect();
+        let mut groups = vec![];
+        if let Some(setting) = draw(&mut rng, &eligible) {
+            for id in &setting.sites {
+                let site = b.site(id)?;
+                let chance = match site.chance {
+                    Some(Frequency::Danger) => b.director.danger_percent,
+                    Some(Frequency::Assistance) => b.director.assistance_percent,
+                    None => continue,
+                };
+                if rng.index(100) < usize::from(chance) {
+                    groups.push(Group::draw(&mut rng, site)?);
+                }
+            }
+        }
+        Some(Placements {
+            groups,
+            cause: None,
+            local: None,
+        })
+    }
+
+    /// Verify the immutable identities and links selected at departure. Coordinates
+    /// may belong to an older map, so this deliberately never rebuilds a layout.
+    pub(super) fn bindings_match(&self, b: &Book, rooms: &[Room]) -> bool {
+        let Some(plan) = self.placements(b) else {
+            return false;
+        };
+        let mut matched = 0;
+        let mut extra = Vec::new();
+        if let Some(id) = plan.local {
+            extra.push(id.as_str())
+        }
+        for group in &plan.groups {
+            let mut at = None;
+            for m in &group.members {
+                let key = &m.placement.key;
+                let Some((i, r, o, state)) = rooms.iter().enumerate().find_map(|(i, r)| {
+                    r.objects.iter().find_map(|o| {
+                        let state = o.state.as_ref()?;
+                        (state.key == *key).then_some((i, r, o, state))
+                    })
+                }) else {
+                    return false;
+                };
+                if at.replace(i).is_some_and(|prev| prev != i)
+                    || o.id != m.id
+                    || state.owner != m.placement.owner
+                    || state.helped.is_some() != m.placement.needs_help
+                    || state.proven.is_some()
+                        != (plan.cause.is_some_and(|c| c.trace == group.site.id)
+                            && b.entity(m.id).is_some_and(|d| d.investigate.is_some()))
+                {
+                    return false;
+                }
+                let link = |slot: Option<u8>| {
+                    r.objects
+                        .get(usize::from(slot?))?
+                        .state
+                        .as_ref()
+                        .map(|s| &s.key)
+                };
+                if link(state.subject) != m.placement.subject.as_ref()
+                    || link(state.reference) != m.placement.reference.as_ref()
+                {
+                    return false;
+                }
+                let source = state.source.and_then(|n| r.objects.get(n as usize));
+                if let Some(id) = m.controller() {
+                    if source.is_none_or(|v| v.id != id) {
+                        return false;
+                    }
+                    extra.push(id);
+                } else if let Some(Access::Local(k)) = m.access {
+                    if link(state.source) != Some(k) {
+                        return false;
+                    }
+                } else if matches!(m.access, Some(Access::Locked)) {
+                    if source.is_none_or(|z| z.requires.is_none() || z.state.is_some()) {
+                        return false;
+                    }
+                } else if state.source.is_some() {
+                    return false;
+                }
+                matched += 1;
+            }
+        }
+        for o in rooms.iter().flat_map(|r| &r.objects) {
+            let Some(s) = &o.state else { continue };
+            if s.knows
+                != plan.cause.is_some_and(|c| {
+                    b.entity(&o.id)
+                        .is_some_and(|d| d.accounts.contains_key(&c.id))
+                })
+            {
+                return false;
+            }
+            if s.key.is_empty() {
+                let Some(i) = extra.iter().position(|&id| id == o.id) else {
+                    return false;
+                };
+                extra.swap_remove(i);
+            } else if matched == 0 {
+                return false;
+            } else {
+                matched -= 1
+            }
+        }
+        matched == 0 && extra.is_empty()
     }
 }
