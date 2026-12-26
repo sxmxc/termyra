@@ -3,6 +3,7 @@ mod management;
 mod social;
 mod staff;
 mod transport;
+mod upgrade;
 use anyhow::{Result, ensure};
 use axum::{
     Router,
@@ -231,7 +232,12 @@ async fn main() -> Result<()> {
             anyhow::anyhow!("Operator request rejected. Check realm, role, target and arguments.")
         });
     }
-    sqlx::migrate!("../../migrations").run(&pool).await.map_err(|e|anyhow::anyhow!("Realm schema initialization failed ({e}). For incompatible schemas restore matching software or initialize a fresh installation."))?;
+    // A failing SQL constraint may echo a private snapshot in its diagnostics.
+    upgrade::migrate(&pool, &cfg, std::path::Path::new("content"))
+        .await
+        .map_err(|_| anyhow::anyhow!(
+            "Realm migration failed. Check the realm, database and catalogue against the upgrade guide. Keep the backup and matching release together."
+        ))?;
     if env::args().nth(1).as_deref() == Some("migrate") {
         return Ok(());
     }

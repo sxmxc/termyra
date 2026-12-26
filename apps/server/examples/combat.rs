@@ -40,7 +40,7 @@ fn main() {
         let Context::Dungeon(r) = &mut g.context else {
             panic!()
         };
-        let Mission::Contract(offer) = &mut r.spec else {
+        let engine::adventure::Destination::Generated(offer) = &mut r.spec else {
             unreachable!()
         };
         offer.threat = 3;
@@ -54,7 +54,6 @@ fn main() {
                     0,
                     e,
                     if boss { 3 } else { 4 },
-                    boss,
                     &mut h,
                     &book,
                     &mut Stream::new(seed),
@@ -97,7 +96,9 @@ fn main() {
         b.sequence = b.log.len() as u64;
         r.position = 1;
         r.rooms[1].visited = true;
-        r.rooms[1].enemy = Some(lead.into());
+        r.place_group(&book, 1, lead).unwrap();
+        r.engaged = Some(r.groups.len() - 1);
+        r.groups.last_mut().unwrap().members.clear();
         r.encounter = Some(Box::new(b));
         g.hero.hp = g.hero.max_hp - 2;
         if id == "mage" {
@@ -177,7 +178,10 @@ fn main() {
                         .find(|l| {
                             r.can_walk(l.dir)
                                 && r.rooms.iter().any(|room| {
-                                    room.at == r.rooms[0].at.step(l.dir) && room.enemy.is_none()
+                                    room.at == r.rooms[0].at.step(l.dir)
+                                        && r.groups
+                                            .iter()
+                                            .all(|g| r.rooms[g.location].at != room.at)
                                 })
                         })?
                         .dir;

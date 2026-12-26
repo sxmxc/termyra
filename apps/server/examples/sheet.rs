@@ -66,7 +66,6 @@ fn main() {
                 0,
                 enemy,
                 1,
-                false,
                 &mut game.hero,
                 &book,
                 &mut engine::resolution::Stream::new(4),

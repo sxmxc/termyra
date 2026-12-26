@@ -349,7 +349,7 @@ fn project_page(
                             .filter(|_| result.cure)
                             .map(|c| c.name.clone()),
                         points: result.points,
-                        resource: format!("{:?}", class.resource),
+                        resource: class.resource.clone(),
                     })
                 };
                 let mut options = vec![project(
@@ -471,7 +471,7 @@ fn project_page(
                 recipient_load: None,
                 quote: None,
                 key: 0,
-                name: format!("{k:?} key"),
+                name: format!("{k} key"),
                 properties: String::new(),
                 description: "Opens a matching lock. Expires on return.".into(),
                 quality: "Expedition".into(),
@@ -508,30 +508,33 @@ fn project_page(
                 r.earned,
                 r.used
             ));
-            if let Some(assignment) = r.assignment(b, complete) {
+            if r.spec.generated().is_some_and(|s| !s.has_quest()) {
+                journal.push("Explore freely. Return at the entrance to secure your finds.".into());
+            } else if let Some(assignment) = r.assignment(b, complete) {
                 journal.push(assignment);
             } else if let Some(f) = r.spec.definition(b) {
                 journal.push(match r.alternative {
                     _ if complete => "Objective complete. Return to secure carried loot.".into(),
                     Some(Alternative::Survey) => format!(
-                        "Map {} of {} rooms and return to the entrance, or defeat the keeper.",
+                        "Map {} of {} rooms and return to the entrance, or defeat the guardian.",
                         r.rooms.len() - 1,
                         r.rooms.len()
                     ),
                     Some(Alternative::Patrol) => {
-                        "Clear every patrol or defeat the keeper. Escaped enemies still count."
+                        "Clear every patrol or defeat the guardian. Escaped enemies still count."
                             .into()
                     }
                     None if f.accord.is_some() && (r.writ_read(f) || r.helped(f)) => {
-                        "Evidence ready. Parley at the lower altar to forgo the keeper drop.".into()
+                        "Evidence ready. Parley at the lower altar to forgo the guardian drop."
+                            .into()
                     }
                     None if f.accord.is_some() && !r.relief_failed(f) => {
-                        "Reach an accord or defeat the Keeper.".into()
+                        "Reach an accord or defeat the guardian.".into()
                     }
                     None if f.accord.is_some() => {
-                        "Read the upper writ or defeat the keeper.".into()
+                        "Read the upper writ or defeat the guardian.".into()
                     }
-                    None => format!("Defeat the keeper of {}.", f.title),
+                    None => format!("Defeat the guardian of {}.", f.title),
                 });
             }
 
@@ -777,7 +780,7 @@ pub fn project_company(
             max: h.max_hp,
             ac: h.ac,
             points: h.points,
-            resource: format!("{:?}", class.resource),
+            resource: class.resource.clone(),
             skills: h.skills.iter().map(|(k, v)| (k.clone(), *v)).collect(),
             kit: m
                 .kit

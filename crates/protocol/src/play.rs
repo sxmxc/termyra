@@ -1,4 +1,4 @@
-//! Gameplay v35 uses script-local symbolic replies.
+//! Gameplay v36 adds exploration, local activity and retreat routes.
 fn initial_level() -> u8 {
     1
 }
@@ -21,10 +21,13 @@ fn reply_key<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Error>
     }
 }
 
-pub const PLAY_VERSION: u16 = 35;
+pub const PLAY_VERSION: u16 = 36;
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
+    Wait,
+    Engage(u8),
+    Retreat(Heading),
     Arrive,
     Talk(u32),
     Reply(#[serde(deserialize_with = "reply_key")] String),
@@ -50,9 +53,18 @@ pub enum Move {
     Rest,
     DeathSave,
 }
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum Heading {
+    North,
+    South,
+    East,
+    West,
+}
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Contract {
+pub struct Journey {
+    #[serde(default)]
+    pub explore: bool,
     #[serde(default)]
     pub story: bool,
     pub level: u8,
@@ -69,7 +81,7 @@ pub struct Contract {
 #[serde(deny_unknown_fields)]
 pub struct DungeonBoard {
     pub destinations: Vec<Destination>,
-    pub contracts: Vec<Contract>,
+    pub journeys: Vec<Journey>,
 }
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -236,7 +248,7 @@ impl Scene {
                         })
                         && t.suggested_tier <= 5
                         && party_valid(&t.party)
-                        && !board.contracts.is_empty()
+                        && !board.journeys.is_empty()
                         && t.rest_points <= self.capacity
                         && !t.services.is_empty()
                         && t.services
@@ -249,13 +261,13 @@ impl Scene {
                                     .into_iter()
                                     .all(|s| label(s))
                         })
-                        && board.contracts.iter().enumerate().all(|(i, c)| {
+                        && board.journeys.iter().enumerate().all(|(i, c)| {
                             label(&c.name)
                                 && usize::from(c.destination) < board.destinations.len()
                                 && (if c.story { 2 } else { 5 }..=22).contains(&c.rooms)
                                 && (1..=20).contains(&c.level)
                                 && c.threat <= 5
-                                && !board.contracts[..i]
+                                && !board.journeys[..i]
                                     .iter()
                                     .any(|d| d.story == c.story && d.id == c.id)
                         })
@@ -335,6 +347,7 @@ pub struct Visible {
 #[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub enum Link {
     Open,
+    Closed,
     Locked,
     Secret,
 }
@@ -368,6 +381,10 @@ pub struct ForcePreview {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Exploration {
+    #[serde(default)]
+    pub explore: bool,
+    #[serde(default)]
+    pub engage: Vec<(u8, String)>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub recent: Vec<String>,
     #[serde(default)]
@@ -401,7 +418,11 @@ impl Exploration {
     fn valid(&self) -> bool {
         let safe = |s: &String| !s.is_empty() && s.len() <= 160 && !s.chars().any(char::is_control);
         let point = |p: &[i16; 2]| p.iter().all(|v| v.unsigned_abs() <= 22);
-        self.risks.len() <= self.objects.len()
+        self.engage.len() <= 22
+            && self.engage.iter().enumerate().all(|(i, (id, name))| {
+                *id < 22 && safe(name) && self.engage[..i].iter().all(|(j, _)| j != id)
+            })
+            && self.risks.len() <= self.objects.len()
             && self.risks.iter().enumerate().all(|(i, p)| {
                 p.hp >= 0
                     && safe(&p.effect)
@@ -465,6 +486,8 @@ pub use tactics::*;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Combat {
+    #[serde(default)]
+    pub retreats: Vec<(Heading, String)>,
     /// Other members' use of discipline-local ability numbers in the log.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub casts: Vec<(u16, u8, String)>,
@@ -610,6 +633,8 @@ impl Combat {
             self.party.iter().filter(|m| m.4 > 0).count()
         };
         self.round > 0
+            && self.retreats.len() <= 4
+            && self.retreats.iter().all(|(_, name)| safe(name))
             && self.casts.len() <= 48
             && self
                 .casts
@@ -664,8 +689,7 @@ impl Combat {
                     && safe(&f.species)
                     && safe(&f.name)
                     && (1..=20).contains(&f.level)
-                    && (f.rank == Rank::Keeper) == (f.role == Role::Keeper)
-                    && (f.variant.is_none() || f.level >= 5 && f.rank != Rank::Keeper)
+                    && (f.variant.is_none() || f.level >= 5)
                     && valid_effects(&f.effects)
                     && f.max > 0
                     && (0..=f.max).contains(&f.hp)
@@ -862,7 +886,7 @@ mod tests {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 35);
+        assert_eq!(PLAY_VERSION, 36);
         let reply = Move::Reply("join_supper".into());
         assert_eq!(
             serde_json::to_string(&reply).unwrap(),
@@ -898,13 +922,13 @@ mod tests {
         );
         for level in [0, 21] {
             let mut board = raw.clone();
-            board["state"]["board"]["contracts"][0]["level"] = level.into();
+            board["state"]["board"]["journeys"][0]["level"] = level.into();
             elite["state"]["foes"][0]["level"] = level.into();
             for invalid in [board, elite.clone()] {
                 assert!(!serde_json::from_value::<Scene>(invalid).unwrap().valid());
             }
         }
-        raw["state"]["board"]["contracts"][0]["id"] = 17.into();
+        raw["state"]["board"]["journeys"][0]["id"] = 17.into();
         assert!(
             !serde_json::from_value::<Scene>(raw.clone())
                 .unwrap()

@@ -23,7 +23,7 @@ fn main() {
     if let Context::Dungeon(r) = &mut g.context {
         r.gold = 14;
         r.rooms[1].visited = true;
-        r.keys.push(Key::Brass)
+        r.keys.push("Brass".into())
     }
     let i = &mut g.inventory;
     for (j, item) in [

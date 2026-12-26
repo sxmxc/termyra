@@ -456,7 +456,7 @@ async fn expedition_resume(pool: PgPool) {
     .execute(&pool)
     .await
     .unwrap();
-    let command = Some((0, Move::Depart(tavern.board.contracts[0].id)));
+    let command = Some((0, Move::Depart(tavern.board.journeys[0].id)));
     let (a, b) = tokio::join!(
         play(&first, &world, id, command.clone()),
         play(&first, &world, id, command)
@@ -516,7 +516,11 @@ async fn expedition_resume(pool: PgPool) {
                 .any(|e| e.id == **id && e.eligible(run.spec.level()))
         })
         .unwrap();
-    run.rooms.iter_mut().find(|r| r.at == dest).unwrap().enemy = Some(guard.clone());
+    let room = run.rooms.iter().position(|r| r.at == dest).unwrap();
+    run.place_group(&book, room, guard).unwrap();
+    let group = run.groups.last_mut().unwrap();
+    group.population = None;
+    group.attitude = engine::adventure::Attitude::Hostile;
     save_expedition(&pool, &game).await;
     let battle = play(&replacement, &world, id, next).await.unwrap();
     assert_eq!(battle.revision, "2");
@@ -665,7 +669,10 @@ async fn expedition_settlement(pool: PgPool) {
                     Some(r)
                 })
                 .unwrap();
-            run.boss_defeated = true;
+            let defeated = run.groups.iter_mut().find(|g| g.guardian).unwrap();
+            defeated.resolution = engine::adventure::GroupResolution::Victory;
+            defeated.members.clear();
+            assert!(run.guardian_defeated());
             run.gold = 7;
             game.pack.push("rowan".into());
             Move::Extract
@@ -744,7 +751,7 @@ async fn expedition_settlement(pool: PgPool) {
                 &next,
                 &world,
                 id,
-                Some((2, Move::Depart(home.board.contracts[0].id))),
+                Some((2, Move::Depart(home.board.journeys[0].id))),
             )
             .await
             .unwrap();
@@ -1139,8 +1146,9 @@ async fn expedition_company(pool: PgPool) {
         panic!()
     };
     let at = run.rooms[0].at.step(direction);
-    run.rooms.iter_mut().find(|r| r.at == at).unwrap().enemy =
-        Some(run.spec.boss(&book).unwrap().into());
+    let room = run.rooms.iter().position(|r| r.at == at).unwrap();
+    run.place_group(&book, room, run.spec.boss(&book).unwrap())
+        .unwrap();
     save_expedition(&pool, &game).await;
     let mut view = play(&a, &world, id, Some((4, action))).await.unwrap();
     let second = roster.enter(id).await.unwrap();
@@ -1579,7 +1587,7 @@ async fn promised_contract_survives_concurrent_departure_and_catalogue_addition(
     };
     let job = home
         .board
-        .contracts
+        .journeys
         .iter()
         .find(|c| {
             home.board.destinations[usize::from(c.destination)]
@@ -1599,7 +1607,7 @@ async fn promised_contract_survives_concurrent_departure_and_catalogue_addition(
     let engine::adventure::Context::Dungeon(run) = &saved.context else {
         panic!()
     };
-    assert_eq!(run.spec.contract().unwrap().source, Some(5));
+    assert_eq!(run.spec.generated().unwrap().source, Some(5));
     assert_eq!(saved.story.quests[&31], None);
     drop(world);
     let mut expanded = load();
@@ -1675,10 +1683,7 @@ async fn roster_tracks_applied_growth_across_pages(pool: PgPool) {
                     .map(|(_, gain)| gain)
                     .sum::<u8>();
             assert_eq!(scene.capacity, expected);
-            let zero = matches!(
-                class.resource,
-                engine::combat::Resource::Rage | engine::combat::Resource::Conviction
-            );
+            let zero = class.rest_empty;
             assert_eq!(scene.points, if zero { 0 } else { expected });
             for points in [scene.points, expected, expected - 1] {
                 if points != scene.points {

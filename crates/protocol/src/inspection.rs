@@ -2,7 +2,7 @@
 use crate::play::{Condition, OptionView};
 use serde::{Deserialize, Serialize};
 
-pub const VERSION: u16 = 20;
+pub const VERSION: u16 = 21;
 /// A revision-bound preview. Only the resulting validated plan can be applied.
 #[derive(Clone, Copy, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -74,7 +74,9 @@ pub enum Gear {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Statistics {
-    pub recovery: u8,
+    pub gain: Option<tactics::ResourceGain>,
+    #[serde(default)]
+    pub reset_after_battle: bool,
     pub fatal_wounds: u8,
     pub condition: Option<(String, i8, String)>,
     #[serde(default)]
@@ -278,7 +280,7 @@ mod tests {
         let mut wire = serde_json::to_value(req).unwrap();
         assert_eq!(
             wire,
-            json!({"version":20,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
+            json!({"version":21,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
         );
         let mut invalid = wire.clone();
         invalid["command"]["plan"] = json!({"retrain":true,"picks":vec![0;20]});

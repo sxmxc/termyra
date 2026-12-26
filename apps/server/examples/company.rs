@@ -209,7 +209,7 @@ fn main() {
         .unwrap()
         .dir;
     let at = r.rooms[0].at.step(step);
-    r.rooms.iter_mut().find(|v| v.at == at).unwrap().enemy = None;
+    r.groups.retain(|g| r.rooms[g.location].at != at);
     veteran.apply(&b, Command::Walk(step)).unwrap();
     veteran.apply(&b, Command::Abandon).unwrap();
     out["mythic"] = scene(&veteran, &b, &[], false);
@@ -265,12 +265,13 @@ fn main() {
         .dir;
     let at = r.rooms[0].at.step(dir);
     // This settlement preview uses the family Keeper alternative.
-    let Mission::Contract(offer) = &mut r.spec else {
+    let engine::adventure::Destination::Generated(offer) = &mut r.spec else {
         unreachable!()
     };
     offer.goal = Goal::Explore;
     let boss = r.spec.boss(&b).unwrap().to_string();
-    r.rooms.iter_mut().find(|v| v.at == at).unwrap().enemy = Some(boss);
+    r.place_group(&b, r.rooms.iter().position(|v| v.at == at).unwrap(), &boss)
+        .unwrap();
     let events = g.apply(&b, Command::Walk(dir)).unwrap();
     out["battle"] = scene(&g, &b, &events, false);
     for _ in 0..8 {
@@ -417,12 +418,12 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
         g.initialize_company(b, founder()).unwrap();
         g.apply(b, Command::Depart(0)).unwrap();
         let r = run(&mut g);
-        let offer = r.spec.contract().unwrap();
+        let offer = r.spec.generated().unwrap();
         let Some((i, n, state)) =
             r.rooms
                 .iter()
                 .enumerate()
-                .filter(|(_, room)| room.enemy.is_none())
+                .filter(|(i, _)| r.enemy(*i).is_none())
                 .find_map(|(i, room)| {
                     room.objects.iter().enumerate().find_map(|(slot, o)| {
                         let state = o.state.as_ref()?;
@@ -476,7 +477,7 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
             continue;
         }
         let e = g.apply(b, Command::Interact(n, Verb::Move)).unwrap();
-        if !run(&mut g).contract_complete() {
+        if !run(&mut g).quest_complete() {
             continue;
         }
         g.apply(b, Command::Take).unwrap();

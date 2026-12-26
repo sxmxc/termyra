@@ -23,7 +23,7 @@
       "merchant"
     ],
     "board": {
-      "contracts": [
+      "journeys": [
         {
           "id": 18,
           "rooms": 6,

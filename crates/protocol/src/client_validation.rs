@@ -134,7 +134,7 @@ fn unsafe_and_ambiguous_scenes() {
             ("/state/services", json!(["board", "board"])),
             ("/state/services", json!(["reroll"])),
             ("/state/board/destinations/0/boss", json!("\x1b")),
-            ("/state/board/contracts/0/seed", json!(123)),
+            ("/state/board/journeys/0/seed", json!(123)),
         ],
     );
 }

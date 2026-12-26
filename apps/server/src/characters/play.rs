@@ -205,10 +205,10 @@ impl Session<'_> {
             && matches!(view.state, protocol::play::PlayState::Expedition { .. })
             && !matches!(events.first(), Some(Event::Departed))
         {
-            let previous: Vec<String> = sqlx::query_scalar(
-                "SELECT events::text FROM play_history
-                 WHERE realm=$1 AND owner=$2 AND character_id=$3 AND revision<$4
-                 ORDER BY revision DESC LIMIT 4",
+            let previous: Vec<(String, bool)> = sqlx::query_as(
+                "SELECT events::text,command='null'::jsonb FROM play_history
+                 WHERE realm=$1 AND owner=$2 AND character_id=$3 AND revision<=$4
+                 ORDER BY revision DESC LIMIT 5",
             )
             .bind(realm)
             .bind(owner)
@@ -217,7 +217,12 @@ impl Session<'_> {
             .fetch_all(&mut *tx)
             .await?;
             if let protocol::play::PlayState::Expedition { exploration, .. } = &mut view.state {
-                for row in previous {
+                // Initial states and version transitions are replay boundaries.
+                for (row, _) in previous
+                    .into_iter()
+                    .take_while(|(_, checkpoint)| !checkpoint)
+                    .skip(1)
+                {
                     let batch: Vec<Event> = decode(&row)?;
                     if matches!(batch.first(), Some(Event::Departed)) {
                         break;

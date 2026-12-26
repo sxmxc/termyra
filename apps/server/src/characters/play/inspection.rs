@@ -532,7 +532,8 @@ fn statistics(
         ));
     }
     Ok(Statistics {
-        recovery: c.recovery,
+        gain: c.gain,
+        reset_after_battle: c.reset_after_battle,
         fatal_wounds: book.progression.fatal_wounds,
         condition: h.health.active(book).map(|v| {
             let mut text = format!("{} Rest at the tavern.", v.description);
@@ -560,7 +561,7 @@ fn statistics(
         xp: game.map_or(0, |g| g.xp),
         hp: h.hp,
         max_hp: h.max_hp,
-        resource: format!("{:?}", c.resource),
+        resource: c.resource.clone(),
         points: h.points,
         capacity: h.capacity(c),
         tonics: game.map_or(0, |g| g.pack.len() as u8),

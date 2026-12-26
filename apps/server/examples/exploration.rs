@@ -46,7 +46,7 @@ fn main() {
                     continue;
                 }
                 d.rooms[i].visited = true;
-                d.rooms[i].enemy = None;
+                d.groups.retain(|g| g.location != i);
                 d.rooms[i].gold = 0;
                 d.rooms[i].tonic = None;
                 for p in d.passages(i) {
