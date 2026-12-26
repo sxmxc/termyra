@@ -288,3 +288,55 @@ fn a_quiet_round_trip_keeps_the_board_and_ends_the_instance() {
     }
     assert_eq!(returned.len(), book.families.len());
 }
+
+#[test]
+fn quest_sites_do_not_reroll_the_occupied_map() {
+    let (book, hero) = setup();
+    let mut compared = BTreeSet::new();
+    for seed in 0..60 {
+        let home = Game::new(hero.clone(), seed, &book);
+        for entry in home.board().unwrap() {
+            if entry.spec.goal == Goal::Explore || compared.contains(&entry.spec.family) {
+                continue;
+            }
+            let mut g = home.clone();
+            g.apply(&book, Command::Depart(entry.id)).unwrap();
+            let r = run(&g);
+            let coords: Vec<_> = r.rooms.iter().map(|q| q.at).collect();
+            let mut free = entry.spec.clone();
+            free.source = None;
+            free.incident.clear();
+            free.setting.clear();
+            free.bounty = 0;
+            free.targets.clear();
+            free.goal = Goal::Explore;
+            let plain = construct(&book, &free, &coords).unwrap();
+            if !plain.iter().any(|r| {
+                r.enemy
+                    .as_deref()
+                    .is_some_and(|e| Some(e) != free.boss(&book))
+            }) {
+                continue;
+            }
+            assert_eq!(
+                r.paths,
+                connections(&plain, free.definition(&book)).unwrap()
+            );
+            for (i, plan) in plain.iter().enumerate() {
+                assert_eq!(plan.enemy.as_deref(), r.enemy(i));
+                assert_eq!(plan.archetype, r.rooms[i].archetype);
+                assert_eq!(plan.gold, r.rooms[i].gold);
+                assert_eq!(plan.tonic, r.rooms[i].tonic);
+            }
+            assert!(
+                r.rooms
+                    .iter()
+                    .flat_map(|r| &r.objects)
+                    .filter_map(|o| o.state.as_ref())
+                    .any(|s| entry.spec.targets.contains(&s.key))
+            );
+            compared.insert(free.family);
+        }
+    }
+    assert_eq!(compared.len(), book.families.len());
+}

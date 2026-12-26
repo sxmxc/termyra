@@ -466,6 +466,7 @@ impl Game {
             Command::Walk(_) => 1,
             Command::Engage(_) => 0,
             Command::Interact(slot, v) => {
+                reveal = !before.handler_help() && run.handler_help();
                 let def = run.rooms[run.position]
                     .objects
                     .get(*slot as usize)
@@ -480,7 +481,7 @@ impl Game {
                     d.technique.as_ref().is_some_and(|t| t.verb == *v)
                         && matches!(event,Event::Interaction(out) if out.discovery)
                 }) {
-                    reveal = d.reveal;
+                    reveal |= d.reveal;
                     d.noise
                 } else if matches!(v, Verb::Force | Verb::Threaten)
                     || matches!(event,Event::Interaction(o) if o.trap_save.is_some())

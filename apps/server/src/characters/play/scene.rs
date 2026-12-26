@@ -1134,7 +1134,7 @@ fn known(
                     let key =
                         format!("{} key", o.key.as_ref().ok_or(Error::Unavailable)?).to_lowercase();
                     aliases.extend(["key".into(), key.clone()]);
-                    format!("A {key} lies beside the {}.", d.name.to_lowercase())
+                    format!("The {key} lies beside the {}.", d.name.to_lowercase())
                 }
                 Kind::Clue if d.reveal || d.noise > 0 => {
                     format!("You’ve already used the {}.", d.name.to_lowercase())

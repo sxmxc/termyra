@@ -249,7 +249,7 @@ fn approaches(e: &Exploration, choices: &[ChoiceView], i: usize) -> String {
     if let Some(key) = &o.key
         && !o.actions.contains(&Verb::Unlock)
     {
-        text.push_str(&format!(" · Unlock needs a {key}."))
+        text.push_str(&format!(" · Unlock with the {key}."))
     }
     for (v, why) in &o.unavailable {
         if matches!(v, Verb::Secure | Verb::Help | Verb::Talk)

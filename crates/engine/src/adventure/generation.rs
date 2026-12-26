@@ -353,7 +353,10 @@ pub(super) fn populate(
     if spec.followup && guards.iter().any(|&i| dist[i] > 1) {
         guards.retain(|&i| dist[i] > 1);
     }
-    let count = if !spec.has_quest() && encounters.index(6) == 0 {
+    // A quiet visit must not shift the draw used to locate a patrol
+    // when applying a quest to an otherwise identical occupied map.
+    let quiet = root.fork().index(6) == 0;
+    let count = if !spec.has_quest() && quiet {
         0
     } else {
         1 + usize::from(spec.threat) + (n - 5) / 8

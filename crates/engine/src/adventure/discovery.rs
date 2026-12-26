@@ -604,7 +604,10 @@ impl Expedition {
                         obj.tried.push(Read);
                         obj.examined = true
                     }
-                    format!("{} A key slips out of the fold ({key}).", def.detail)
+                    format!(
+                        "{} The {key} key lies loose. Take it before you leave.",
+                        def.detail
+                    )
                 }
                 Take => {
                     obj.collected = true;
@@ -676,7 +679,7 @@ impl Expedition {
                     out.gold = obj.reward;
                     if let Some(key) = obj.key.take() {
                         self.keys.push(key.clone());
-                        format!("Packed {} gold and a {key} key.", out.gold)
+                        format!("Packed {} gold and the {key} key.", out.gold)
                     } else {
                         format!("Packed {} gold.", out.gold)
                     }

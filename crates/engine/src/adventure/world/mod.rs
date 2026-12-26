@@ -225,7 +225,7 @@ impl Expedition {
         self.instances()
             .any(|o| o.state.as_ref().is_some_and(|s| s.knows) && o.tried.contains(&Verb::Talk))
     }
-    fn handler_help(&self) -> bool {
+    pub(super) fn handler_help(&self) -> bool {
         self.spec.generated().is_some()
             && self.rooms.iter().any(|r| {
                 r.objects.iter().any(|o| {

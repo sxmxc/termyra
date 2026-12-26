@@ -751,7 +751,9 @@ impl Game {
                             .ok_or(Error::Unavailable)?,
                     )
                 };
-                let repeat = self.record.receipt.as_ref().is_some_and(|r| r.bounty == 0);
+                // Keep the issued seed for the initial visit. Later visits draw
+                // fresh geography independently of the previous outcome or pay.
+                let subsequent_visit = self.record.receipt.is_some();
                 self.record.archive();
 
                 let mut spec = spec;
@@ -761,7 +763,7 @@ impl Game {
                     s.seed = self.opportunities.fork().seed()
                 }
                 let mut rooms = match spec.generated() {
-                    Some(s) if s.has_quest() && repeat => {
+                    Some(s) if s.has_quest() && subsequent_visit => {
                         layout::visit(book, s, self.opportunities.fork().seed())?
                     }
                     _ => spec.construct(book)?,

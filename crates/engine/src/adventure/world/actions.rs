@@ -520,6 +520,8 @@ impl Expedition {
         }
         // Support changes the odds. Only failed, still-open approaches reopen.
         if !assisted && self.handler_help() {
+            out.followup
+                .push("With another pair of eyes, you check the approaches.".into());
             for i in 0..self.rooms.len() {
                 for slot in 0..self.rooms[i].objects.len() {
                     if self.relevant_force(&self.rooms[i], slot) {
