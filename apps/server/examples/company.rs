@@ -234,7 +234,7 @@ fn main() {
     let slot = r.rooms[0].objects.len() as u8;
     r.rooms[0].objects.push(Object {
         id: chest.id.clone(),
-        hazard: Some(hazard.name.clone()),
+        hazard: Some(hazard.id.clone()),
         ..Default::default()
     });
     let events = trapped
@@ -251,7 +251,7 @@ fn main() {
         .unwrap();
     r.rooms[0].objects = vec![Object {
         id: chest.id.clone(),
-        hazard: Some(family.exploration.traps[0].name.clone()),
+        hazard: Some(family.exploration.traps[0].id.clone()),
         ..Default::default()
     }];
     let events = scout.apply(&b, Command::Interact(0, Verb::Search)).unwrap();
@@ -264,7 +264,7 @@ fn main() {
         .unwrap()
         .dir;
     let at = r.rooms[0].at.step(dir);
-    // This settlement preview uses the family Keeper alternative.
+    // This settlement preview uses the family guardian alternative.
     let engine::adventure::Destination::Generated(offer) = &mut r.spec else {
         unreachable!()
     };

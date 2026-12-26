@@ -167,31 +167,16 @@ fn main() {
                         }
                     }
                     g.apply(&book, Command::Rest).unwrap();
-                    // Issue a fresh board at the developed level.
-                    g.apply(&book, Command::Depart(0)).unwrap();
-                    let Context::Dungeon(r) = &g.context else {
-                        unreachable!()
-                    };
-                    let dir = r
-                        .passages(0)
-                        .into_iter()
-                        .find(|l| {
-                            r.can_walk(l.dir)
-                                && r.rooms.iter().any(|room| {
-                                    room.at == r.rooms[0].at.step(l.dir)
-                                        && r.groups
-                                            .iter()
-                                            .all(|g| r.rooms[g.location].at != room.at)
-                                })
-                        })?
-                        .dir;
-                    g.apply(&book, Command::Walk(dir)).ok()?;
-                    g.apply(&book, Command::Abandon).ok()?;
                 }
+                // A direct visit uses the current company level. Abandoning
+                // another expedition must never be used to refresh the board.
                 let id = if xp == 0 {
                     g.board()?.get(1)?.id
                 } else {
-                    g.board()?.last()?.id
+                    g.destinations(&book)
+                        .into_iter()
+                        .max_by_key(|e| e.spec.threat)?
+                        .id
                 };
                 g.apply(&book, Command::Depart(id)).unwrap();
                 let Context::Dungeon(r) = &g.context else {
