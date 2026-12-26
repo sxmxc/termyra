@@ -619,7 +619,10 @@ impl Expedition {
                     } else if obj.collected {
                         "The chest is empty.".into()
                     } else {
-                        "You see coins under the lid.".into()
+                        format!(
+                            "{} gold under the lid. Loot the chest to collect it.",
+                            obj.reward
+                        )
                     }
                 }
                 Close => {

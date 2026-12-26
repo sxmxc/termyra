@@ -588,8 +588,9 @@ fn discover_backtrack_and_unlock_once() {
                         }
                         sample.apply(&book, act(Unlock)).unwrap();
                     }
-                    sample.apply(&book, act(Open)).unwrap();
-                    if dungeon(&sample).rooms[i].objects[slot as usize].reward == 0 {
+                    let events = sample.apply(&book, act(Open)).unwrap();
+                    let reward = dungeon(&sample).rooms[i].objects[slot as usize].reward;
+                    if reward == 0 {
                         rejected(&mut sample, &book, act(Loot));
                         assert!(
                             dungeon(&sample).rooms[i]
@@ -599,6 +600,8 @@ fn discover_backtrack_and_unlock_once() {
                         );
                         continue;
                     }
+                    assert!(events.iter().any(|event| matches!(event, Event::Interaction(out)
+                        if out.gold == 0 && out.text.contains(&format!("{reward} gold under the lid")))));
                     let mut all = sample.clone();
                     let Context::Dungeon(run) = &mut all.context else {
                         unreachable!()

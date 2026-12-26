@@ -1744,6 +1744,24 @@ mod tests {
         assert!(render(&f, 80, 24).contains("SAVE"));
     }
     #[test]
+    fn readiness_points_to_the_tavern_for_rest() {
+        let mut form = fixture("board");
+        form.play_mut()
+            .unwrap()
+            .scene
+            .ailments
+            .push("Exhausted".into());
+        for key in [None, Some(KeyCode::Enter)] {
+            if let Some(key) = key {
+                form.dispatch(key);
+            }
+            for (w, h) in [(80, 24), (120, 40)] {
+                let view = render(&form, w, h);
+                assert!(view.contains("Ailments · rest in tavern"), "{view}");
+            }
+        }
+    }
+    #[test]
     fn modals_capture_input_and_restore_selection() {
         let mut f = fixture("board");
         let before = render(&f, 80, 24);

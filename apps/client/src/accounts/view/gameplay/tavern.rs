@@ -247,7 +247,7 @@ impl Play {
         info.extend(paragraphs(&d.objective, t.ink));
         info.push(Line::styled(d.warning.clone(), t.muted));
         let warning = if !s.ailments.is_empty() {
-            "Untreated conditions / rest [R]"
+            "Ailments · rest in tavern"
         } else if home.party.iter().any(|m| m.4 < m.5)
             || s.hp < s.max_hp
             || s.points < home.rest_points
