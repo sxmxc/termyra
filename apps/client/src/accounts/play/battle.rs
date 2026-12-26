@@ -30,6 +30,7 @@ pub struct BattleUi {
     pub row: usize,
     pub foe: usize,
     pub ally: usize,
+    pub retreat: usize,
     pub selected: Vec<u16>,
     pub action: Option<Skill>,
     pub condition_scroll: std::cell::Cell<u16>,
@@ -108,6 +109,9 @@ impl BattleUi {
         if a.reason.is_some() {
             return None;
         }
+        if a.skill == Skill::Flee && !b.retreats.is_empty() {
+            return Some(Move::Retreat(b.retreats.get(self.retreat)?.0));
+        }
         let recipients = b.recipients(a.skill);
         let targets = if !recipients.is_empty() {
             [recipients.get(self.ally)?.0, 1]
@@ -141,6 +145,11 @@ impl BattleUi {
                 }
 
                 (Confirm, Up | Down) => {
+                    if self.action == Some(Skill::Flee) && !b.retreats.is_empty() {
+                        let len = b.retreats.len();
+                        self.retreat = (self.retreat + if k == Up { len - 1 } else { 1 }) % len;
+                        return None;
+                    }
                     let len = b.recipients(self.choice(b)?.skill).len();
                     if len > 0 {
                         self.ally = (self.ally + if k == Up { len - 1 } else { 1 }) % len
@@ -213,6 +222,7 @@ impl BattleUi {
                     0 => Inspect,
                     1 => Conditions,
                     2 => {
+                        self.retreat = 0;
                         self.action = Some(Skill::Flee);
                         Confirm
                     }
@@ -364,7 +374,12 @@ impl Play {
         use KeyCode::*;
 
         if self.battle.popup == Some(Popup::History) {
-            let max = self.combat()?.records.len().saturating_sub(1);
+            let extra = if self.battle.previous.is_none() {
+                self.scene.log.len()
+            } else {
+                0
+            };
+            let max = (self.combat()?.records.len() + extra).saturating_sub(1);
             let ui = &mut self.battle;
             match k {
                 Up | PageUp => ui.offset = (ui.offset + if k == Up { 1 } else { 8 }).min(max),
@@ -458,14 +473,13 @@ pub(in crate::accounts) fn rider(r: protocol::play::Rider) -> String {
         Dread => "Slow surviving targets on hit.",
         Feint => "Hinder the next attack against you.",
         Fury(n) => return format!("+{n} damage at half HP or lower."),
-        Hound => "Command the hound to mark survivors on hit.",
         Parry => "Counter the next hit for 2.",
-        Pilfer => "Recover a point on interrupt against a surviving foe.",
+        Pilfer => "Recover a point on hitting an interrupted foe that survives.",
         Quarry(n) => return format!("+{n} against marks. Mark surviving targets on hit."),
         Reap(n) => return format!("+{n} damage against foes at half HP or lower."),
         Remnants(n) => return format!("+{n} damage after a foe falls in this encounter."),
         Sacrifice => "Spend up to 3 HP, leaving at least 1.",
-        Sentence => "Mark surviving targets on hit.",
+        MarkOnHit => "Mark surviving targets on hit.",
         Shift => "Bear guards until your turn. Wolf counters the next hit.",
         Snipe(n) => return format!("+{n} damage from behind a living front rank."),
         Storm(n) => return format!("+{n} damage against slowed foes."),

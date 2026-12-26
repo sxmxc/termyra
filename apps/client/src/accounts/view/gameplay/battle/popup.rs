@@ -12,17 +12,12 @@ impl Play {
         use Popup::*;
         let ui = &self.battle;
         if ui.popup == Some(History) {
-            return history::show(f, area, t, b, player, &self.scene.resource, ui);
+            return history::show(f, area, t, b, player, self);
         }
         let s = &self.scene;
         let vitals = format!(
             "HP {}/{}    {} {}/{}    Tonics {}",
-            s.hp,
-            s.max_hp,
-            resource(&s.resource),
-            s.points,
-            s.capacity,
-            s.tonics
+            s.hp, s.max_hp, s.resource, s.points, s.capacity, s.tonics
         );
         let saves = || {
             let [fail, pass] = b.saves.unwrap_or_default();
@@ -49,11 +44,7 @@ impl Play {
             Some(Inspect) => (
                 format!("INSPECT / {}", foe.name),
                 vec![
-                    if foe.rank == Rank::Keeper {
-                        format!("Lv {}  Keeper", foe.level)
-                    } else {
-                        format!("Lv {}  {:?}  {:?}", foe.level, foe.rank, foe.role)
-                    },
+                    format!("Lv {}  {:?}  {:?}", foe.level, foe.rank, foe.role),
                     match foe.variant {
                         Some(Variant::Armored) => format!("Armored · +{} AC included", foe.armored),
                         Some(Variant::Frenzied) => format!(
@@ -153,15 +144,25 @@ impl Play {
                     ),
                     Skill::Flee => {
                         let (exit, m, dc, p) = &b.escape;
-                        (
-                            format!("FLEE TO {}", exit.to_uppercase()),
-                            vec![
-                                format!("DEX {m:+}  /  DC {dc}  /  {p}% success"),
-                                "Failure spends your main action.".into(),
-                                "".into(),
-                                "Keep loot. The expedition continues.".into(),
-                            ],
-                        )
+                        let mut lines = vec![
+                            format!("DEX {m:+}  /  DC {dc}  /  {p}% success"),
+                            "Failure spends your main action.".into(),
+                            "Escape keeps your finds but causes exhaustion.".into(),
+                        ];
+                        if b.retreats.is_empty() {
+                            lines.push(format!("Retreat to {exit}"))
+                        } else {
+                            if b.retreats.len() > 1 {
+                                lines.push("[Up/Down] Choose an exit".into())
+                            }
+                            for (i, (heading, name)) in b.retreats.iter().enumerate() {
+                                lines.push(format!(
+                                    "{} {heading:?} · {name}",
+                                    if i == ui.retreat { ">" } else { " " }
+                                ))
+                            }
+                        }
+                        ("FLEE".into(), lines)
                     }
                     _ => (
                         a.name.to_uppercase(),
@@ -186,8 +187,10 @@ impl Play {
             Some(Result(r)) => {
                 let mut lines = vec![];
                 if r == BattleResult::Victory {
-                    let lead = name(b, 1);
-                    lines.push(format!("{lead} defeated  /  {}", s.location));
+                    lines.push(format!(
+                        "{} defeated ({}/{})  /  {}",
+                        foe.name, foe.hp, foe.max, s.location
+                    ));
                     lines.push(String::new());
                 } else {
                     if let Some((d, m, dc)) = b.records.iter().rev().find_map(|r| match r.3 {
@@ -199,7 +202,7 @@ impl Play {
                             d + m
                         ));
                     }
-                    lines.push(format!("Safe in {}", s.location));
+                    lines.push(format!("Retreated to {}", s.location));
                 }
                 lines.push(vitals);
                 if let PlayState::Expedition {
@@ -223,30 +226,19 @@ impl Play {
                                 None => item.label.clone(),
                             })
                         }
-                        if !b.boss || exploration.terms.is_some() {
-                            lines.push(exploration.objective.clone());
-                        }
+                        lines.push(exploration.objective.clone());
                     }
                 }
                 lines.push(String::new());
                 lines.push(
                     if r == BattleResult::Escaped {
                         "Injuries retained. Expedition continues."
-                    } else if b.boss {
-                        "Check your assignment and any belongings left here."
                     } else {
                         "Explore or type look to inspect the room."
                     }
                     .into(),
                 );
-                (
-                    if b.boss && r == BattleResult::Victory {
-                        "KEEPER VICTORY".into()
-                    } else {
-                        format!("{r:?}").to_uppercase()
-                    },
-                    lines,
-                )
+                (format!("{r:?}").to_uppercase(), lines)
             }
             Some(Defeat) => {
                 let mut lines = saves();

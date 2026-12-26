@@ -263,12 +263,7 @@ fn overview(d: &Report, c: &Statistics) -> Vec<Entry> {
         format!("{} / {} / {}", d.race, d.class, d.background),
         format!(
             "HP {}/{} / {} {}/{} / {} XP",
-            c.hp,
-            c.max_hp,
-            gameplay::resource(&c.resource),
-            c.points,
-            c.capacity,
-            c.xp
+            c.hp, c.max_hp, c.resource, c.points, c.capacity, c.xp
         ),
         format!(
             "{} / {} saved gold / {}. {}",
@@ -456,25 +451,58 @@ fn skills(d: &Report, all: bool) -> Vec<Entry> {
         .collect()
 }
 fn recovery(c: &Statistics) -> String {
-    if c.recovery > 0 {
-        return format!(
-            "Recover {} {} after {}.",
-            c.recovery,
-            c.resource,
-            if matches!(c.resource.as_str(), "Rage" | "Conviction") {
-                "a free main attack or Defend"
-            } else {
-                "a main action"
-            }
-        );
-    }
-    match c.resource.as_str() {
-        "Inspiration" => "Recover 1 Inspiration per enemy channel you interrupt on hit.",
-        "PactCharges" if c.reclaimed => "Cursed kill recovery already used this battle.",
-        "PactCharges" => "Your curse restores one missing charge on a direct kill once per battle. Allies can land the blow.",
-        _ => "Rest in town to refill your resource.",
-    }
-    .into()
+    use protocol::play::GainOn;
+    let Some(gain) = c.gain else {
+        return format!("Rest to refill {}.", c.resource);
+    };
+    let when = match gain.on {
+        GainOn::MainAction {
+            free_only,
+            exclude_flee,
+        } => format!(
+            "after a {}main action{}",
+            if free_only { "free " } else { "" },
+            if exclude_flee { " except fleeing" } else { "" }
+        ),
+        GainOn::Interrupt => "per interrupted enemy channel".to_string(),
+        GainOn::Defeat {
+            required_condition,
+            applied_by_recipient,
+        } => {
+            let target = required_condition.map_or_else(String::new, |condition| {
+                format!(
+                    " affected by {}{condition:?}",
+                    if applied_by_recipient { "your " } else { "" }
+                )
+            });
+            format!(
+                "when {} defeat an enemy{target}",
+                if applied_by_recipient {
+                    "you or an ally"
+                } else {
+                    "you"
+                }
+            )
+        }
+    };
+    let limit = if gain.once_per_battle {
+        if c.reclaimed {
+            " Already used this battle."
+        } else {
+            " Once per battle."
+        }
+    } else {
+        ""
+    };
+    let reset = if c.reset_after_battle {
+        " Resets after combat."
+    } else {
+        ""
+    };
+    format!(
+        "Recover {} {} {when}.{limit}{reset}",
+        gain.amount, c.resource
+    )
 }
 fn abilities(c: &Statistics) -> Vec<Entry> {
     let mut rows = vec![];
@@ -491,15 +519,7 @@ fn abilities(c: &Statistics) -> Vec<Entry> {
         let cost = if a.cost == 0 {
             "Free".into()
         } else {
-            format!(
-                "{} {}",
-                a.cost,
-                if c.resource == "PactCharges" {
-                    "Pact"
-                } else {
-                    "pts"
-                }
-            )
+            format!("{} pts", a.cost)
         };
         let turn = if a.quick { "Quick" } else { "Main" };
         let state = if !c.fighting && a.reason.is_none() {
@@ -551,9 +571,7 @@ fn abilities(c: &Statistics) -> Vec<Entry> {
             format!("{kind} / {target} / {cost}"),
             format!(
                 "{turn} action / {state} / {} {}/{}",
-                gameplay::resource(&c.resource),
-                c.points,
-                c.capacity
+                c.resource, c.points, c.capacity
             ),
             body,
             a.rider.map_or_else(
@@ -643,14 +661,14 @@ fn traits(d: &Report) -> Vec<Entry> {
     if let Some(c) = &d.combat {
         entries.push(Entry::new(
             [&c.menu, &d.class, "Active"],
-            format!("{} / {}", d.class, gameplay::resource(&c.resource)),
+            format!("{} / {}", d.class, c.resource),
             "Class training",
             "Grants the actions listed in Abilities.",
             recovery(c),
         ));
         entries.push(Entry::new(
             ["Recovery", &d.class, "Conditional"],
-            gameplay::resource(&c.resource),
+            &c.resource,
             "Class resource",
             recovery(c),
             "",

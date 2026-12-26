@@ -534,15 +534,7 @@ fn status(f: &mut Frame<'_>, area: Rect, t: &Theme, l: &Live) {
         Rect::new(area.x, y, area.width, 2),
         t,
         (c.hp as u16, c.max_hp as u16),
-        (
-            if c.resource == "PactCharges" {
-                "Pact"
-            } else {
-                &c.resource
-            },
-            c.points,
-            c.capacity,
-        ),
+        (&c.resource, c.points, c.capacity),
     );
 }
 fn inspect(f: &mut Frame<'_>, t: &Theme, l: &Live, row: &Entry) {

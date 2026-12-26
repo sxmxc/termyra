@@ -34,7 +34,7 @@ impl Chart<'_> {
                 } else {
                     continue;
                 };
-                if kind == Link::Locked
+                if matches!(kind, Link::Locked | Link::Closed)
                     || !self.seen.contains(&next)
                     || queue.iter().any(|(p, _)| *p == next)
                 {
@@ -60,7 +60,7 @@ impl Chart<'_> {
             Some('!') => "Trap",
             Some('$') => "Loot",
             Some('E') => "Entry",
-            Some('B') => "Keeper",
+            Some('B') => "Guardian",
             _ => "Visited",
         }
         .to_owned();
@@ -81,7 +81,7 @@ impl Chart<'_> {
                 self.theme.success,
             ),
             Line::styled(
-                "@ You  E Entry  o Seen  ? Fog  + Lock  : Secret  $ Loot  ! Trap  B Keeper",
+                "@ You  E Entry  o Seen  ? Fog  + Shut  : Secret  $ Loot  ! Trap  B Guardian",
                 self.theme.muted,
             ),
         ]
@@ -143,7 +143,7 @@ impl Widget for Chart<'_> {
             let n = if x == u { dy } else { dx };
             for j in 1..n {
                 let (g, color) = match kind {
-                    Link::Locked if j == n / 2 => ("+", t.warning),
+                    Link::Locked | Link::Closed if j == n / 2 => ("+", t.warning),
                     Link::Secret => (":", t.magic),
                     _ => (if x == u { "|" } else { "-" }, t.muted),
                 };

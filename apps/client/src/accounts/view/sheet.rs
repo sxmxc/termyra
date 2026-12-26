@@ -244,12 +244,7 @@ impl<'a> Pane<'a> {
                     if let Some(a) = ability {
                         self.title(&a.name);
                         self.text(
-                            format!(
-                                "{} {}   /   {}",
-                                a.cost,
-                                super::gameplay::resource(&a.resource),
-                                a.damage
-                            ),
+                            format!("{} {}   /   {}", a.cost, a.resource, a.damage),
                             t.magic,
                         );
                         if a.healing > 0 {

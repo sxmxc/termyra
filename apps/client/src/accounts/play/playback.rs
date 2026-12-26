@@ -127,8 +127,11 @@ impl Play {
                         .iter()
                         .any(|r| r.3 == Fact::Summon && r.2 == f.id)
                 });
+                // A group can arrive wounded. Never invent a healthy opening roster.
+                if b.foes.iter().any(|foe| foe.hp != foe.max) {
+                    return;
+                }
                 for f in &mut b.foes {
-                    f.hp = f.max;
                     f.effects.clear();
                 }
                 b.effects.clear();
@@ -353,10 +356,7 @@ fn apply_record(
     {
         b.foes
             .retain(|v| end.foes.iter().any(|e| e.id == v.id) || v.hp > 0);
-        let mut arrival = f.clone();
-        arrival.hp = arrival.max;
-        arrival.effects.clear();
-        b.foes.push(arrival);
+        b.foes.push(f.clone());
     }
 }
 fn effect(list: &mut Vec<(Condition, u8)>, fact: Fact) {

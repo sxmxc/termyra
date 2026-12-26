@@ -231,12 +231,10 @@ pub(super) fn initiative(b: &Combat, width: usize) -> String {
     }
 }
 fn pool<'a>(b: &'a Combat, id: u16, fallback: &'a str) -> &'a str {
-    resource(
-        b.party
-            .iter()
-            .find(|m| m.0 == id)
-            .map_or(fallback, |m| &m.7),
-    )
+    b.party
+        .iter()
+        .find(|m| m.0 == id)
+        .map_or(fallback, |m| &m.7)
 }
 pub(super) fn compact(
     b: &Combat,
@@ -321,9 +319,14 @@ pub(super) fn show(
     t: &Theme,
     b: &Combat,
     player: &str,
-    resource: &str,
-    ui: &crate::accounts::play::battle::BattleUi,
+    play: &Play,
 ) {
+    let ui = &play.battle;
+    let extra = if ui.previous.is_none() {
+        play.scene.log.as_slice()
+    } else {
+        &[]
+    };
     let r = modal(f, area, t, 96, area.height.saturating_sub(3));
     let unread = if ui.unread > 0 {
         format!(" / {} new", ui.unread)
@@ -345,24 +348,25 @@ pub(super) fn show(
         ),
         true,
     );
-    let end = b.records.len().saturating_sub(ui.offset);
+    let count = b.records.len() + extra.len();
+    let end = count.saturating_sub(ui.offset);
     let mut lines = vec![];
-    for (i, &rec) in b.records[..end].iter().enumerate() {
+    for (i, &rec) in b.records[..end.min(b.records.len())].iter().enumerate() {
         if i == 0 || b.records[i - 1].0 != rec.0 {
             lines.push(Line::styled(format!("  Round {}", rec.0), t.title));
         }
-        lines.push(result(b, player, t, resource, rec))
+        lines.push(result(b, player, t, &play.scene.resource, rec))
     }
+    lines.extend(
+        extra
+            .iter()
+            .take(end.saturating_sub(b.records.len()))
+            .map(|s| Line::styled(s.as_str(), t.warning)),
+    );
     let body = Paragraph::new(lines).wrap(Wrap { trim: false });
     let scroll = body
         .line_count(inner.width)
         .saturating_sub(inner.height.into());
     f.render_widget(body.scroll((scroll as u16, 0)), inner);
-    scrollbar(
-        f,
-        inner,
-        b.records.len(),
-        end.saturating_sub(inner.height.into()),
-        t,
-    );
+    scrollbar(f, inner, count, end.saturating_sub(inner.height.into()), t);
 }

@@ -47,13 +47,16 @@ pub(super) struct Play {
     pub reveal: usize,
     pub revealing: bool,
     pub accelerated: bool,
-    pub contract: usize,
+    pub journey: usize,
 
     #[cfg(target_arch = "wasm32")]
     pub targets: std::cell::Cell<crate::Targets>,
 }
 impl Play {
-    pub fn new(scene: Box<Scene>, sheet: Sheet) -> Self {
+    pub fn new(mut scene: Box<Scene>, sheet: Sheet) -> Self {
+        if let PlayState::Tavern(t) = &mut scene.state {
+            t.board.journeys.sort_by_key(|j| !j.explore);
+        }
         let mut battle = battle::BattleUi::default();
         if let PlayState::Combat(b) = &scene.state {
             battle.foe = b.foes.iter().position(|f| f.hp > 0).unwrap_or(0);
@@ -81,7 +84,7 @@ impl Play {
             reveal: 0,
             revealing: false,
             accelerated: false,
-            contract: 0,
+            journey: 0,
 
             #[cfg(target_arch = "wasm32")]
             targets: Default::default(),
@@ -372,10 +375,16 @@ impl Play {
             ]),
             Board => {
                 if let PlayState::Tavern(t) = &self.scene.state
-                    && !t.board.contracts.is_empty()
+                    && !t.board.journeys.is_empty()
                 {
                     out.extend([("Up/Down", "Browse", false), ("Enter", "Prepare", false)]);
-                    if t.board.contracts.iter().any(|c| c.story) {
+                    if t.board.journeys.iter().any(|c| c.explore) {
+                        out.push(("E", "Explore", false));
+                        if t.board.journeys.iter().any(|c| !c.story && !c.explore) {
+                            out.push(("Q", "Quests", false))
+                        }
+                    }
+                    if t.board.journeys.iter().any(|c| c.story) {
                         out.push(("S", "Story", false));
                     }
                 }
@@ -678,12 +687,16 @@ impl Play {
                 return self.open_service(*t.services.get(self.service)?);
             }
             (PlayState::Tavern(t), Board) => {
-                if key == KeyCode::Char('s') {
-                    self.contract = t.board.contracts.iter().position(|c| c.story)?;
+                if let KeyCode::Char(category @ ('e' | 'q' | 's')) = key {
+                    self.journey = t.board.journeys.iter().position(|c| match category {
+                        'e' => c.explore,
+                        's' => c.story,
+                        _ => !c.story && !c.explore,
+                    })?;
                     return None;
                 }
-                if !t.board.contracts.is_empty()
-                    && !navigation::navigate(key, &mut self.contract, t.board.contracts.len())
+                if !t.board.journeys.is_empty()
+                    && !navigation::navigate(key, &mut self.journey, t.board.journeys.len())
                     && key == KeyCode::Enter
                 {
                     self.mode = Prepare
@@ -691,7 +704,7 @@ impl Play {
                 return None;
             }
             (PlayState::Tavern(t), Prepare) if key == KeyCode::Char('d') => {
-                let c = t.board.contracts.get(self.contract)?;
+                let c = t.board.journeys.get(self.journey)?;
                 if c.story {
                     Move::Story(c.id)
                 } else {
@@ -729,7 +742,7 @@ pub(super) fn service_info(s: Service) -> (char, &'static str, &'static str) {
         Service::Board => (
             'b',
             "Adventure board",
-            "Compare private contracts and prepare an expedition.",
+            "Explore a destination or take on a quest.",
         ),
         Service::Rest => (
             'r',

@@ -228,7 +228,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
             if let Some(r) = &page.receipt {
                 lines.push(Line::styled(
                     format!(
-                        "{} {} expired / {} g bounty",
+                        "{} {} expired / {} g reward",
                         r.keys,
                         if r.keys == 1 { "key" } else { "keys" },
                         r.bounty
@@ -248,7 +248,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
             }
         } else {
             if let PlayState::Expedition { exploration, .. } = &p.scene.state {
-                lines.push(Line::styled("ACTIVE CONTRACT", t.title));
+                lines.push(Line::styled("ACTIVE EXPEDITION", t.title));
                 lines.push(Line::styled(&exploration.objective, t.success));
             }
             for entry in &b.journal {
@@ -261,7 +261,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
             if let Some(r) = &b.receipt {
                 lines.push(Line::styled(
                     format!(
-                        "LATEST RECEIPT   {} g bounty / {} expired keys",
+                        "LATEST RECEIPT   {} g reward / {} expired keys",
                         r.bounty, r.keys
                     ),
                     t.title,
@@ -293,7 +293,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     } else if b.load >= b.capacity {
                         "Store or sell surplus before leaving."
                     } else {
-                        "Review the new contracts at the board."
+                        "Review destinations at the board."
                     },
                     t.ink,
                 ));
@@ -342,17 +342,15 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                 if d == Receipt {
                     if lost {
                         "Field supplies forfeited"
-                    } else if bounty > 0 {
-                        "CONTRACT COMPLETE"
                     } else {
-                        "WITHDRAWAL"
+                        "EXPEDITION ENDED"
                     }
-                } else if bounty > 0 {
-                    "Objective complete / confirm to settle"
+                } else if matches!(&p.scene.state, PlayState::Expedition { exploration, .. } if exploration.withdrawal && !exploration.explore) {
+                    "Return before finishing the quest?"
                 } else {
-                    "Leave without the bounty?"
+                    "Return home with your finds?"
                 },
-                if bounty > 0 { t.success } else { t.warning },
+                if lost || d == Extract { t.warning } else { t.success },
             ),
             pair(
                 "Expedition gold",
@@ -383,9 +381,9 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                 t.success,
             ),
             pair(
-                "Contract bounty",
+                "Quest reward",
                 if bounty == 0 {
-                    "0 g / No bounty".into()
+                    "0 g".into()
                 } else {
                     format!("{bounty} g")
                 },

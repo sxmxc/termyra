@@ -30,12 +30,6 @@ fn regions(area: Rect, contacts: bool) -> [Rect; 4] {
     let [b, d] = split.areas(right);
     [a, b, c, d]
 }
-pub(in crate::accounts::view) fn resource(s: &str) -> &str {
-    match s {
-        "PactCharges" | "pact_charges" => "Pact Charges",
-        other => other,
-    }
-}
 pub(in crate::accounts::view) fn meters(f: &mut Frame<'_>, area: Rect, t: &Theme, s: &Scene) {
     draw_meters(
         f,
@@ -52,12 +46,7 @@ pub(in crate::accounts::view) fn draw_meters(
     hp: (u16, u16),
     pool: (&str, u8, u8),
 ) {
-    let label = resource(pool.0);
-    let label = match (label, area.width) {
-        ("Pact Charges", 0..=21) => "Pact",
-        ("Inspiration", 0..=21) => "Insp.",
-        _ => label,
-    };
+    let label = pool.0;
     let width = label.width().max(4) as u16 + 1;
     for (i, (name, value, max, color)) in [
         ("HP", hp.0, hp.1, t.success),
@@ -211,12 +200,7 @@ impl Play {
                 let (key, name, _) = service_info(*s);
                 let note = match s {
                     protocol::play::Service::Board => {
-                        let stories = home.board.contracts.iter().filter(|c| c.story).count();
-                        if stories == 0 {
-                            format!("{} contracts", home.board.contracts.len())
-                        } else {
-                            format!("{stories} story")
-                        }
+                        format!("{} journeys", home.board.journeys.len())
                     }
                     protocol::play::Service::Rest => rest_cost(home),
                     protocol::play::Service::Sheet if ready => "Level up [L]".into(),
@@ -607,7 +591,7 @@ impl Play {
         if rest && let PlayState::Tavern(h) = &self.scene.state {
             let s = &self.scene;
             let inner = panel(f, r, t, "REST UPSTAIRS", true);
-            f.render_widget(Paragraph::new(format!("{}   /   {}\n\nHP   {} -> {}\n{}   {} -> {}\nRestore full HP. Treat all wounds, illness and exhaustion. Contracts stay.\n\n[R] Rest     [Esc] Cancel",s.location,rest_cost(h),s.hp,s.max_hp,resource(&s.resource),s.points,h.rest_points)).wrap(Wrap{trim:true}),inner);
+            f.render_widget(Paragraph::new(format!("{}   /   {}\n\nHP   {} -> {}\n{}   {} -> {}\nRestore full HP. Treat all wounds, illness and exhaustion. Journeys stay.\n\n[R] Rest     [Esc] Cancel",s.location,rest_cost(h),s.hp,s.max_hp,s.resource,s.points,h.rest_points)).wrap(Wrap{trim:true}),inner);
         } else if actions {
             let Some(p) = c.chosen() else {
                 f.render_widget("Player left. Esc to close", r);

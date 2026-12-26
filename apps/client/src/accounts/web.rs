@@ -638,7 +638,7 @@ impl Client {
         match control.target {
             Target::Setting(i) => self.form.preferences.row = i,
             Target::Row(i) => self.form.select_row(i),
-            Target::Service(i) | Target::Contract(i) => {
+            Target::Service(i) | Target::Journey(i) => {
                 let Some(roster::Roster {
                     mode: roster::Mode::Play(play),
                     scroll,
@@ -647,8 +647,8 @@ impl Client {
                 else {
                     return false;
                 };
-                if matches!(control.target, Target::Contract(_)) {
-                    play.contract = i
+                if matches!(control.target, Target::Journey(_)) {
+                    play.journey = i
                 } else {
                     play.service = i
                 }
@@ -669,7 +669,7 @@ impl Client {
             return self.focus(index) && self.key("ArrowRight");
         }
         let preview = !control.selected
-            && (matches!(control.target, Target::Contract(_))
+            && (matches!(control.target, Target::Journey(_))
                 || matches!(control.target, Target::Row(_))
                     && self
                         .form

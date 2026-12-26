@@ -96,6 +96,12 @@ impl Play {
                 );
             }
             let mut lines = vec![Line::styled(e.dungeon.clone(), t.title)];
+            for (idx, (_, name)) in e.engage.iter().enumerate() {
+                lines.push(Line::styled(
+                    format!("Here · {name}  /  attack {}", idx + 1),
+                    t.warning,
+                ))
+            }
             if !e.objects.is_empty() {
                 lines.push(Line::styled(
                     e.objects
@@ -134,6 +140,7 @@ impl Play {
                 };
                 let (suffix, color) = match kind {
                     Link::Locked => ("+", t.warning),
+                    Link::Closed => (" (closed)", t.warning),
                     Link::Secret => (":", t.magic),
                     _ if seen.contains(&d) => ("", t.ink),
                     _ => ("?", t.title),
@@ -341,8 +348,12 @@ impl Play {
             let help = if self.playback.is_some() {
                 String::new()
             } else if self.prompt.line().is_empty() {
-                if choices.iter().any(|c| c.action == Move::Extract) {
+                if !e.engage.is_empty() {
+                    "attack <name> · wait · exits · help"
+                } else if choices.iter().any(|c| c.action == Move::Extract) {
                     "return · help · ~ map · / chat"
+                } else if choices.iter().any(|c| c.action == Move::Wait) {
+                    "wait · help · actions <target> · ~ map"
                 } else {
                     "help · actions <target> · ~ map · / chat"
                 }
@@ -354,6 +365,12 @@ impl Play {
             let [prefix, field] = Layout::horizontal([Length(2), Fill(1)]).areas(command);
             f.render_widget(Line::styled("> ", t.title), prefix);
             if let Some(action) = self.prompt.confirm.clone() {
+                if let Move::Engage(_) = action {
+                    let r = modal(f, area, t, 66, 7);
+                    let inner = panel(f, r, t, "START COMBAT", true);
+                    self.confirmation(f, inner, t, self.prompt.feedback.as_deref().unwrap_or(""));
+                    return;
+                }
                 if let Move::Interact(slot, protocol::play::Verb::Force) = action {
                     let Some(p) = e.risks.iter().find(|p| p.slot == slot) else {
                         return;
@@ -388,7 +405,7 @@ impl Play {
                     match action {
                         Move::Parley => "OFFER AN ACCORD",
                         Move::Abandon => "ABANDON EXPEDITION",
-                        Move::Extract if e.withdrawal => "WITHDRAW",
+                        Move::Extract if e.withdrawal && !e.explore => "WITHDRAW",
                         _ => "RETURN",
                     },
                     true,
@@ -421,9 +438,9 @@ impl Play {
                         format!("{} keys expire", e.keys.len())
                     },
                     if action == Move::Parley {
-                        "The keeper leaves with its treasure. Explore or return later."
+                        "The guardian leaves with its treasure. You can keep exploring."
                     } else if action == Move::Abandon {
-                        "Lose field loot and bounty. Keep earned XP."
+                        "Lose field loot and unpaid rewards. Keep earned XP."
                     } else {
                         "Secure collected loot. Leave anything still on the floor."
                     },

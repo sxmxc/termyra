@@ -133,7 +133,7 @@ fn preview(a: &OptionView, f: &Opponent, pool: &str) -> String {
         text += &format!(" / +{} HP", a.heal)
     }
     if a.cost > 0 {
-        text += &format!(" / {} {}", a.cost, resource(pool));
+        text += &format!(" / {} {}", a.cost, pool);
     } else {
         text += &format!(" / {}", cost(a));
     }
@@ -233,14 +233,7 @@ impl Play {
         };
         let top = Rect::new(head.x, head.y + u16::from(head.height > 1), head.width, 1);
         f.render_widget(
-            Line::styled(
-                format!(
-                    "{}  /  ROUND {:02}",
-                    if b.boss { "KEEPER" } else { "COMBAT" },
-                    b.round
-                ),
-                t.title,
-            ),
+            Line::styled(format!("COMBAT  /  ROUND {:02}", b.round), t.title),
             top,
         );
         f.render_widget(
@@ -290,12 +283,7 @@ impl Play {
             f.render_widget(
                 Paragraph::new(format!(
                     "HP {}/{}  {} {}/{}\nAC {}  Quick {quick}",
-                    s.hp,
-                    s.max_hp,
-                    resource(&s.resource),
-                    s.points,
-                    s.capacity,
-                    s.armor
+                    s.hp, s.max_hp, s.resource, s.points, s.capacity, s.armor
                 )),
                 right,
             )
@@ -440,7 +428,7 @@ impl Play {
             order,
         );
         let inner = panel(f, log, t, "COMBAT LOG", false);
-        let compact = history::compact(
+        let mut compact = history::compact(
             b,
             &row.name,
             &s.resource,
@@ -449,6 +437,12 @@ impl Play {
             inner.height.into(),
             inner.width.into(),
         );
+        if !ended
+            && self.playback.is_none()
+            && let Some(line) = s.log.last()
+        {
+            compact.push(Line::styled(line.as_str(), t.warning));
+        }
         let lines = Paragraph::new(compact).wrap(Wrap { trim: true });
         let scroll = lines
             .line_count(inner.width)

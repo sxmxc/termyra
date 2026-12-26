@@ -10,7 +10,7 @@ pub(super) enum Target {
     Key(String),
     Setting(usize),
     Row(usize),
-    Contract(usize),
+    Journey(usize),
     Service(usize),
     Input(usize),
 }
@@ -47,7 +47,7 @@ impl Control {
             selected,
             selectable: matches!(
                 target,
-                Target::Setting(_) | Target::Row(_) | Target::Contract(_) | Target::Service(_)
+                Target::Setting(_) | Target::Row(_) | Target::Journey(_) | Target::Service(_)
             ),
             target,
             kind: "button",
@@ -704,7 +704,7 @@ impl play::Play {
                         let (_, name, _) = play::service_info(*s);
                         (name.to_string(), Target::Service(i), i == self.service)
                     }
-                    ScreenMode::Board if i < home.board.contracts.len() => (
+                    ScreenMode::Board if i < home.board.journeys.len() => (
                         lines[y]
                             .chars()
                             .skip(t.area.x.into())
@@ -713,8 +713,8 @@ impl play::Play {
                             .trim_start_matches([' ', '>'])
                             .trim()
                             .to_owned(),
-                        Target::Contract(i),
-                        i == self.contract,
+                        Target::Journey(i),
+                        i == self.journey,
                     ),
                     _ => break,
                 };

@@ -48,7 +48,7 @@ pub(in crate::accounts::view) fn reading(
 }
 
 impl Play {
-    pub(super) fn contracts(
+    pub(super) fn journeys(
         &self,
         frame: &mut Frame<'_>,
         area: Rect,
@@ -56,7 +56,7 @@ impl Play {
         home: &Tavern,
     ) -> Rect {
         let board = &home.board;
-        let count = board.contracts.len();
+        let count = board.journeys.len();
         let spacious = area.height >= 18 && area.width >= 66;
         let gap = u16::from(spacious);
         let visible = area
@@ -80,20 +80,20 @@ impl Play {
             title,
         );
         let progress = if count > usize::from(visible) {
-            format!("{} / {count}", self.contract + 1)
+            format!("{} / {count}", self.journey + 1)
         } else {
-            format!("{count} offers")
+            format!("{count} journeys")
         };
         frame.render_widget(Line::styled(progress, t.muted).right_aligned(), position);
         let compact = area.width < 58;
         let mut widths = vec![Length(3), Length(5), Fill(1), Length(6)];
-        let mut labels = vec!["Lv", "Rooms", "Threat", "Bounty"];
+        let mut labels = vec!["Lv", "Rooms", "Threat", "Reward"];
         if !compact {
             widths.insert(0, Percentage(43));
             labels.insert(0, "Adventure")
         }
         let header = Row::new(labels).style(t.muted);
-        let rows = board.contracts.iter().map(|c| {
+        let rows = board.journeys.iter().map(|c| {
             let color = match c.threat {
                 0 => t.success,
                 1 => t.title,
@@ -112,7 +112,12 @@ impl Play {
                     format!("~{}", c.rooms)
                 }),
                 TableCell::from(tier(c.threat)).style(color),
-                TableCell::from(format!("{} g", c.bounty)).style(t.warning),
+                TableCell::from(if c.bounty == 0 {
+                    "—".to_string()
+                } else {
+                    format!("{} g", c.bounty)
+                })
+                .style(t.warning),
             ];
             if !compact {
                 cells.insert(
@@ -120,7 +125,12 @@ impl Play {
                     TableCell::from({
                         use unicode_segmentation::UnicodeSegmentation;
                         let limit = usize::from(table.width.saturating_sub(6)) * 43 / 100;
-                        let mut name = c.name.as_str();
+                        let title = if c.explore {
+                            format!("Explore · {}", c.name)
+                        } else {
+                            c.name.clone()
+                        };
+                        let mut name = title.as_str();
                         if name.width() > limit {
                             while name.width() >= limit.max(1) {
                                 name = &name
@@ -140,7 +150,7 @@ impl Play {
             .column_spacing(if compact { 1 } else { 2 })
             .highlight_symbol("> ")
             .row_highlight_style(t.selected);
-        let mut state = TableState::default().with_selected((count > 0).then_some(self.contract));
+        let mut state = TableState::default().with_selected((count > 0).then_some(self.journey));
         frame.render_stateful_widget(table_widget, table, &mut state);
         #[cfg(target_arch = "wasm32")]
         self.targets.set(crate::Targets::new(
@@ -169,9 +179,9 @@ impl Play {
     ) {
         let board = &home.board;
         let s = &self.scene;
-        let details = self.contracts(f, area, t, home);
-        let Some(c) = board.contracts.get(self.contract) else {
-            f.render_widget("No contracts available.", details);
+        let details = self.journeys(f, area, t, home);
+        let Some(c) = board.journeys.get(self.journey) else {
+            f.render_widget("No journeys available.", details);
             return;
         };
         let wide = details.width >= 62 && details.height >= 8 + home.party.len() as u16;
@@ -198,11 +208,17 @@ impl Play {
             ),
             Line::styled(
                 format!(
-                    "{} · {}{} rooms · {} gold",
+                    "{} · {}{} rooms{}",
                     d.family,
                     if c.story { "" } else { "~" },
                     c.rooms,
-                    c.bounty
+                    if c.explore {
+                        " · Explore freely".into()
+                    } else if c.bounty > 0 {
+                        format!(" · {} gold", c.bounty)
+                    } else {
+                        String::new()
+                    }
                 ),
                 t.warning,
             ),
@@ -234,7 +250,13 @@ impl Play {
                 format!(
                     "Lv {} / {} {}",
                     s.level,
-                    if c.story { "Story" } else { "Contract" },
+                    if c.story {
+                        "Story"
+                    } else if c.explore {
+                        "Explore"
+                    } else {
+                        "Quest"
+                    },
                     c.level
                 ),
                 t.title,
@@ -266,7 +288,13 @@ impl Play {
                 f,
                 left,
                 t,
-                if c.story { "STORY" } else { "CONTRACT" },
+                if c.story {
+                    "STORY"
+                } else if c.explore {
+                    "EXPLORE"
+                } else {
+                    "QUEST"
+                },
                 false,
             )
         } else {
@@ -374,12 +402,12 @@ impl Play {
 mod tests {
     use super::*;
     use protocol::{
-        play::Contract,
+        play::Journey,
         roster::{CharacterState, Sheet},
     };
     use ratatui::{Terminal, backend::TestBackend};
     #[test]
-    fn selected_contract_survives_resize_and_scroll() {
+    fn selected_journey_survives_resize_and_scroll() {
         let mut scene: Scene =
             serde_json::from_str(include_str!("../../../../../../tests/support/tavern.json"))
                 .unwrap();
@@ -387,14 +415,15 @@ mod tests {
             panic!()
         };
         t.board.destinations[0].objective = "Bring back evidence of the theft.".into();
-        t.board.contracts = (0..24)
-            .map(|id| Contract {
-                story: false,
+        t.board.journeys = (0..24)
+            .map(|id| Journey {
+                story: id == 20,
+                explore: id == 13,
                 level: 10,
                 referral: false,
                 id,
                 destination: 0,
-                name: format!("Contract {id}"),
+                name: format!("Journey {id}"),
                 rooms: 7,
                 threat: 1,
                 bounty: 100 + id as u16,
@@ -419,6 +448,14 @@ mod tests {
         };
         let mut play = Play::new(Box::new(scene), sheet);
         play.input(KeyCode::Char('b'));
+        for (shortcut, expected) in [('e', 13), ('q', 0), ('s', 20)] {
+            play.input(KeyCode::Char(shortcut));
+            let PlayState::Tavern(t) = &play.scene.state else {
+                panic!()
+            };
+            assert_eq!(t.board.journeys[play.journey].id, expected);
+            assert_eq!(t.board.journeys[0].id, 13);
+        }
         play.input(KeyCode::End);
         let theme = Theme::detect();
         let mut terminal = Terminal::new(TestBackend::new(76, 20)).unwrap();
@@ -441,7 +478,7 @@ mod tests {
             );
             assert!(rows.iter().any(|r| r.contains("Bring back evidence")));
         }
-        assert_eq!(play.contract, 23);
+        assert_eq!(play.journey, 23);
         let PlayState::Tavern(t) = &mut play.scene.state else {
             panic!()
         };

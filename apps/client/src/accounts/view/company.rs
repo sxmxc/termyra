@@ -148,7 +148,7 @@ impl Form {
         if rows.is_empty() {
             f.render_widget(
                 Paragraph::new(if ui.recruits {
-                    "New recruits arrive after completing a contract."
+                    "New recruits arrive after a successful expedition."
                 } else {
                     if ui.field {
                         "Travelling solo."

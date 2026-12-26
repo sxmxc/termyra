@@ -1,4 +1,4 @@
-pub(super) use social::{draw_meters, resource};
+pub(super) use social::draw_meters;
 pub(super) use tavern::reading;
 pub(super) mod battle;
 mod chart;
@@ -45,12 +45,7 @@ fn status(p: &mut Pane<'_>, t: &Theme, row: &CharacterRow, s: &Scene) {
     p.text("", t.ink);
     p.text(format!("HP {}/{}", s.hp, s.max_hp), t.success);
     p.text(
-        format!(
-            "{} {}/{}",
-            social::resource(&s.resource),
-            s.points,
-            s.capacity
-        ),
+        format!("{} {}/{}", s.resource, s.points, s.capacity),
         t.magic,
     );
     p.text(format!("AC {}    {} gold", s.armor, s.gold), t.warning);

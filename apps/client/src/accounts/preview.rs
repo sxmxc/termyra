@@ -131,6 +131,8 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
             (Move::Take, "Take supplies"),
         ];
         let mut exploration = Exploration {
+            explore: false,
+            engage: vec![],
             members: vec![],
             recent: vec![],
             terms: None,
@@ -212,7 +214,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
         };
     }
     if name == "pact" {
-        s.resource = "PactCharges".into();
+        s.resource = "Pact Charges".into();
     }
     assert!(s.valid());
     let mut p = Play::new(Box::new(s), sheet);
@@ -223,7 +225,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
 
         _ => ScreenMode::Main,
     };
-    p.contract = 1;
+    p.journey = 1;
     if name == "explore-map" {
         p.input(KeyCode::Char('~'));
     }
@@ -900,7 +902,7 @@ fn battle_fixture(name: &str, sheet: Sheet) -> Play {
                     ..
                 } = &mut out.scene.state
             {
-                exploration.objective = "Keeper slain · return for bounty".into();
+                exploration.objective = "Guardian slain · return for reward".into();
                 choices.last_mut().unwrap().label = "Take 4 gold + Rowan cordial".into();
             }
             out.scene.result = Some(Ending::Battle {
@@ -1417,6 +1419,30 @@ mod tests {
         assert!(text.contains("drinks Ember tea") && !text.contains("drinks Ember tea +2 Focus"));
     }
     #[test]
+    fn directional_retreat_uses_the_chosen_exit() {
+        use KeyCode::*;
+        let mut f = fixture("fight-12");
+        let p = f.play_mut().unwrap();
+        let PlayState::Combat(b) = &mut p.scene.state else {
+            panic!()
+        };
+        b.retreats = vec![
+            (Heading::South, "Chapel".into()),
+            (Heading::West, "Vault".into()),
+        ];
+        p.scene.log = vec!["You hear movement to the West.".into()];
+        assert!(render(&f, 80, 24).contains("> South"));
+        assert!(matches!(f.dispatch(Down), Action::Stay));
+        assert!(render(&f, 32, 14).contains("> West"));
+        assert!(matches!(
+            f.dispatch(Enter),
+            Action::Send(CharacterCommand::Play {
+                action: Some(Move::Retreat(Heading::West)),
+                ..
+            })
+        ));
+    }
+    #[test]
     fn explicit_combat_selection_and_cancel() {
         use KeyCode::*;
         let mut f = fixture("fight-split");
@@ -1502,7 +1528,7 @@ mod tests {
             let view = render(&f, 80, 24);
             assert!(!view.contains("[1] Attack"));
             if scene == "fight-16" {
-                assert!(view.contains("0/20") && !view.contains("Toll"));
+                assert!(view.contains("0/20") && !view.contains("Toll"), "{view}");
             }
             assert!(matches!(f.dispatch(Char('l')), Action::Stay));
             assert!(render(&f, 80, 24).contains(finish));
@@ -1715,6 +1741,38 @@ mod exploration_tests {
         p.input(KeyCode::Enter)
     }
     #[test]
+    fn perceived_groups_and_wait_use_authoritative_choices() {
+        let mut f = fixture("exploration");
+        let p = f.play_mut().unwrap();
+        let PlayState::Expedition {
+            exploration,
+            choices,
+            ..
+        } = &mut p.scene.state
+        else {
+            panic!()
+        };
+        exploration.engage = vec![(7, "Watch".into()), (2, "Watch".into())];
+        for action in [Move::Engage(2), Move::Engage(7), Move::Wait] {
+            choices.push(ChoiceView {
+                action,
+                label: "Action".into(),
+            });
+        }
+        assert!(enter(p, "attack watch").is_none());
+        assert!(p.prompt.confirm.is_none());
+        assert!(enter(p, "attack 2").is_none());
+        assert_eq!(p.prompt.confirm, Some(Move::Engage(2)));
+        p.input(KeyCode::Esc);
+        assert!(matches!(
+            enter(p, "wait"),
+            Some(protocol::roster::CharacterCommand::Play {
+                action: Some(Move::Wait),
+                ..
+            })
+        ));
+    }
+    #[test]
     fn authored_targets_share_completion_ambiguity_and_conversation() {
         let mut f = fixture("exploration");
         let p = f.play_mut().unwrap();
@@ -1890,7 +1948,7 @@ mod exploration_tests {
         assert!(enter(p, "talk to the merchant").is_none());
     }
     #[test]
-    fn contract_verbs_use_visible_targets_and_prerequisites() {
+    fn quest_verbs_use_visible_targets_and_prerequisites() {
         let mut f = fixture("exploration");
         let p = f.play_mut().unwrap();
         let PlayState::Expedition { exploration: e, .. } = &mut p.scene.state else {

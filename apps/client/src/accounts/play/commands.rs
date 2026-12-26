@@ -159,6 +159,7 @@ fn verb_name(v: Verb) -> &'static str {
         Verb::Present => "present",
         Verb::Examine => "examine",
         Verb::Investigate => "investigate",
+        Verb::Sound => "sound",
         Verb::Consecrate => "pray",
         Verb::Silence => "disarm",
         Verb::Vent => "turn",
@@ -186,6 +187,7 @@ fn choice_name(m: &Move) -> Option<&'static str> {
         Move::South => "south",
         Move::East => "east",
         Move::West => "west",
+        Move::Wait => "wait",
         Move::Take => "take all",
         Move::TakeGold => "take gold",
         Move::Drink => "drink",
@@ -284,6 +286,11 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
                 }
             }
         }
+        words.extend(
+            e.engage
+                .iter()
+                .map(|(_, name)| format!("attack {}", normalize(name))),
+        );
         words.extend(INFO.iter().map(|s| s.to_string()));
         return words;
     }
@@ -301,6 +308,14 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
         .any(|c| matches!(c.action, Move::Interact(_, Verb::Talk)))
     {
         words.push("ask".into());
+    }
+    if !e.engage.is_empty() {
+        words.push("attack".into());
+        words.extend(
+            e.engage
+                .iter()
+                .map(|(_, name)| format!("attack {}", normalize(name))),
+        );
     }
     for member in &e.party {
         for verb in ["lead", "effects", "conditions"] {
@@ -688,6 +703,44 @@ impl Play {
         }
         let (verb, arg) = line.split_once(' ').unwrap_or((line, ""));
         let verb = canonical(verb);
+        if verb == "attack" {
+            let number = arg.parse::<usize>().ok();
+            let matches = e
+                .engage
+                .iter()
+                .enumerate()
+                .filter(|(i, (_, name))| {
+                    number.map_or_else(
+                        || normalize(name).starts_with(noun_phrase(arg)),
+                        |n| n == i + 1,
+                    )
+                })
+                .collect::<Vec<_>>();
+            let [(_, (id, name))] = matches.as_slice() else {
+                return Err(if e.engage.is_empty() {
+                    "No one here to attack.".into()
+                } else {
+                    format!(
+                        "Attack whom? {}",
+                        e.engage
+                            .iter()
+                            .enumerate()
+                            .map(|(i, (_, name))| format!("{}. {name}", i + 1))
+                            .collect::<Vec<_>>()
+                            .join("  ")
+                    )
+                });
+            };
+            let action = Move::Engage(*id);
+            if !choices.iter().any(|c| c.action == action) {
+                return Err("That group is no longer here.".into());
+            }
+            self.prompt.confirm = Some(action);
+            self.prompt.feedback = Some(format!(
+                "Attack {name}? Their group will fight you. [Y] Attack   [Esc] Cancel"
+            ));
+            return Ok(None);
+        }
         if line == "company" {
             return Ok(None);
         }
@@ -878,8 +931,8 @@ impl Play {
                     .join(" / "),
             ),
             "help" | "?" => {
-                Some(concat!("N S E W · look · exits · map · objective · actions <target> · people · journal · company · i · score · / chat · help <verb>. ",
-                  "Examine, search, investigate, read, open, close, pull, move, turn, repair, sneak, pray, ",
+                Some(concat!("N S E W · look · exits · wait · attack <name> · map · objective · actions <target> · people · journal · company · i · score · / chat · help <verb>. ",
+                  "Examine, search, investigate, read, open, close, pull, move, turn, repair, sound, sneak, pray, ",
                   "disarm, pick, unlock, use, talk, help, persuade, threaten, secure, calm, free, present, force, loot, take, drink, return.").into())
             }
             _ if verb == "help" && !environmental || verb == "?" => Some(help(canonical(arg)).into()),
@@ -898,6 +951,7 @@ impl Play {
             "e" | "east" => Some(Move::East),
             "w" | "west" => Some(Move::West),
             "s" | "south" => Some(Move::South),
+            "wait" => Some(Move::Wait),
             "drink" | "drink tonic" => Some(Move::Drink),
             "take gold" | "get gold" => Some(Move::TakeGold),
             "take all" | "get all" if !choices.iter().any(|c| c.action == Move::Take) => {
@@ -924,21 +978,27 @@ impl Play {
                 Move::West => [-1, 0],
                 _ => [0, 0],
             };
-            if e.links.iter().any(|&(a, b, link)| {
-                link == protocol::play::Link::Locked
-                    && ((a == [0, 0] && b == delta) || (a == delta && b == [0, 0]))
-            }) {
-                return Err(format!("{m:?} is locked."));
+            if let Some((_, _, link)) = e
+                .links
+                .iter()
+                .find(|&&(a, b, _)| (a == [0, 0] && b == delta) || (a == delta && b == [0, 0]))
+            {
+                match link {
+                    protocol::play::Link::Closed => return Err(format!("{m:?} is closed.")),
+                    protocol::play::Link::Locked => return Err(format!("{m:?} is locked.")),
+                    protocol::play::Link::Open | protocol::play::Link::Secret => {}
+                }
             }
             let c = choices
                 .iter()
                 .find(|c| c.action == m)
                 .ok_or_else(|| match m {
                     Move::Extract if e.markers.contains(&([0, 0], 'E')) => {
-                        "Explore beyond the entrance before withdrawing."
+                        "Explore beyond the entrance before returning."
                     }
-                    Move::Extract => "Go back to the entrance (E) to withdraw with your finds.",
-                    Move::Parley if !e.withdrawal => "Contract complete. Type return for payment.",
+                    Move::Extract => "Go back to the entrance (E) to return with your finds.",
+                    Move::Parley if e.explore => "There is no accord to offer here.",
+                    Move::Parley if !e.withdrawal => "Objective complete. Type return to go home.",
                     Move::Parley => &e.objective,
                     Move::Take => {
                         "Nothing accessible fits. Check loot, pack space and closed containers."
@@ -988,6 +1048,7 @@ impl Play {
             }
             "look" | "l" | "examine" | "x" | "inspect" => Verb::Examine,
             "investigate" => Verb::Investigate,
+            "sound" => Verb::Sound,
             "turn" => Verb::Vent,
             "sneak" => Verb::Sneak,
             "repair" | "reinforce" => Verb::Brace,
@@ -1124,9 +1185,13 @@ fn similar(input: &str, word: &str) -> bool {
 }
 fn help(arg: &str) -> &'static str {
     match arg {
-        "abandon" => "Leave now. Lose field loot and bounty. Keep earned XP.",
+        "attack" => {
+            "Attack <name> or attack <number> starts a fight with a group here. Type attack for a list."
+        }
+        "wait" => "Wait one turn. Nearby groups may move or attack. Looking around costs no time.",
+        "abandon" => "Leave now. Lose field loot and unpaid rewards. Keep earned XP.",
         "return" | "extract" | "withdraw" => {
-            "Return to settle a completed route. Withdraw at the entrance without a bounty if incomplete."
+            "Return at the entrance to keep your finds. Completing a quest may let you return earlier."
         }
         "unlock" | "pick" | "use" => {
             "Unlock <target> with <key>, use <key> on <target>, or pick <lock>."
@@ -1135,6 +1200,7 @@ fn help(arg: &str) -> &'static str {
         "search" => "Search for hidden features with Perception. Each approach gets one attempt.",
         "investigate" => "Investigate <target> to study evidence or mechanisms. A check may fail.",
         "turn" => "Turn <object> to operate it.",
+        "sound" => "Sound <object> to make a noise. Nearby creatures may come looking.",
         "repair" | "reinforce" => "Repair <object> to stabilize it.",
         "sneak" => "Sneak past <obstacle> to avoid disturbing it.",
         "open" | "close" | "loot" => {
