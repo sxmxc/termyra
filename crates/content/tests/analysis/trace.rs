@@ -28,120 +28,255 @@ fn choose(d: &Expedition, b: &Book, force: bool) -> Option<Command> {
     if d.quest_complete() {
         return Some(Command::Extract);
     }
-    let quest = d.spec.generated()?.quest.as_ref()?;
-    if quest.goal == Goal::Explore {
-        if !force && d.alternative == Some(Alternative::Survey) {
-            if d.rooms.iter().filter(|r| !r.visited).count() <= 1 {
-                return walk(d, 0);
-            }
-            for (i, r) in d.rooms.iter().enumerate() {
-                if !r.visited
-                    && !d
-                        .groups
-                        .iter()
-                        .any(|g| g.location == i && g.guardian && g.present())
-                    && let Some(cmd) = walk(d, i)
+    use engine::adventure::Condition as GoalFact;
+    let spec = d.spec.generated()?;
+    let Some(quest) = spec.quest.as_ref() else {
+        if !force {
+            for (slot, o) in d.rooms[d.position].objects.iter().enumerate() {
+                if o.state.is_none() {
+                    continue;
+                }
+                let actions = d.actions(b, slot)?;
+                if let Some(v) = [
+                    Talk,
+                    Read,
+                    Disarm,
+                    Calm,
+                    Move,
+                    Persuade,
+                    Present,
+                    Investigate,
+                    Take,
+                ]
+                .into_iter()
+                .find(|v| actions.contains(v))
                 {
-                    return Some(cmd);
+                    return Some(Command::Interact(slot as u8, v));
                 }
             }
         }
-        let patrol = !force && d.alternative == Some(Alternative::Patrol);
-        let (index, group) = d.groups.iter().enumerate().find(|(_, g)| {
-            g.present() && g.guardian != patrol && g.attitude != Attitude::Friendly
-        })?;
-        return if group.location == d.position {
-            Some(Command::Engage(index))
+        let limit = if force { 3 } else { d.rooms.len() };
+        if d.trail.len() < limit {
+            let next = d
+                .rooms
+                .iter()
+                .enumerate()
+                .filter(|(_, r)| !r.visited)
+                .filter_map(|(i, r)| {
+                    Some((
+                        (!r.objects.iter().any(|o| o.state.is_some()), i),
+                        walk(d, i)?,
+                    ))
+                })
+                .min_by_key(|(key, _)| *key);
+            if let Some((_, cmd)) = next {
+                return Some(cmd);
+            }
+        }
+        return if d.position == 0 {
+            Some(Command::Extract)
         } else {
-            walk(d, group.location)
+            walk(d, 0)
         };
-    }
-    let target = |o: &Object| {
-        o.state
-            .as_ref()
-            .is_some_and(|s| quest.targets.contains(&s.key))
     };
-    let witness =
-        |o: &Object| o.state.as_ref().is_some_and(|s| s.knows) && !o.tried.contains(&Talk);
-    let needs_report = quest.goal == Goal::Investigate
-        && !d
-            .rooms
-            .iter()
-            .flat_map(|r| &r.objects)
-            .any(|o| o.state.as_ref().is_some_and(|s| s.knows) && o.tried.contains(&Talk));
-    let asked = d
-        .rooms
-        .iter()
-        .flat_map(|r| &r.objects)
-        .any(|o| target(o) && o.tried.contains(&Investigate));
-    if needs_report
-        && (!force || asked)
-        && let Some(i) = d.rooms.iter().position(|r| r.objects.iter().any(witness))
-    {
-        if d.position != i {
-            return walk(d, i);
-        }
-        let slot = d.rooms[i].objects.iter().position(witness)?;
-        if d.actions(b, slot)?.contains(&Talk) {
-            return Some(Command::Interact(slot as u8, Talk));
-        }
+    let mut alternatives: Vec<_> = quest.any.iter().collect();
+    if !force {
+        alternatives.reverse()
     }
-    let to = d.rooms.iter().position(|r| r.objects.iter().any(target))?;
-    if d.position != to {
-        return walk(d, to);
-    }
-    let objects = &d.rooms[to].objects;
-    let mut offered = vec![];
-    for (i, o) in objects.iter().enumerate() {
-        if target(o)
-            || objects.iter().filter(|v| target(v)).any(|v| {
-                let s = v.state.as_ref().unwrap();
-                [s.source, s.reference].contains(&Some(i as u8))
+    let unmet = quest.all.iter().filter(|c| !c.holds(d)).chain(
+        alternatives
+            .into_iter()
+            .filter(|_| !quest.any.iter().any(|c| c.holds(d))),
+    );
+    for c in unmet {
+        let Some(key) = c.key() else {
+            if let GoalFact::Survey(n) = c {
+                if d.rooms.iter().filter(|r| !r.visited).count() <= usize::from(*n) {
+                    return walk(d, 0);
+                }
+                if let Some(step) = d
+                    .rooms
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, r)| {
+                        !r.visited
+                            && !d
+                                .groups
+                                .iter()
+                                .any(|g| g.location == *i && g.guardian && g.present())
+                    })
+                    .find_map(|(i, _)| walk(d, i))
+                {
+                    return Some(step);
+                }
+                // Remaining branches can be behind a hidden passage or gate.
+                for (i, r) in d.rooms.iter().enumerate().filter(|(_, r)| r.visited) {
+                    for (n, o) in r.objects.iter().enumerate() {
+                        if o.open || o.passage_to.is_none_or(|j| d.rooms[j].visited) {
+                            continue;
+                        }
+                        if d.position != i {
+                            return walk(d, i);
+                        }
+                        let actions = d.actions(b, n)?;
+                        if let Some(v) = [Pull, Unlock, Open, Pick, Force]
+                            .into_iter()
+                            .find(|v| actions.contains(v))
+                        {
+                            return Some(Command::Interact(n as u8, v));
+                        }
+                    }
+                }
+            }
+            if matches!(c, GoalFact::Peace(_)) {
+                if d.can_parley(b) {
+                    return Some(Command::Parley);
+                }
+                let p = spec.definition(b)?.parley.as_ref()?;
+                let ready = d.has_support(p);
+                for (i, r) in d.rooms.iter().enumerate() {
+                    for (n, o) in r.objects.iter().enumerate() {
+                        if ready && o.id == p.place
+                            || !ready
+                                && p.accepts.contains(&o.id)
+                                && o.tried.is_empty()
+                                && spec.definition(b)?.objects.iter().any(|def| {
+                                    def.id == o.id
+                                        && matches!(def.kind, Kind::BookPage | Kind::Chest)
+                                })
+                        {
+                            if i != d.position {
+                                return walk(d, i);
+                            }
+                            if let Some(v) = d
+                                .actions(b, n)?
+                                .into_iter()
+                                .find(|v| matches!(v, Read | Open))
+                            {
+                                return Some(Command::Interact(n as u8, v));
+                            }
+                        }
+                    }
+                }
+            }
+            let group = d
+                .groups
+                .iter()
+                .enumerate()
+                .filter(|(_, g)| match c {
+                    GoalFact::Defeated(id) => g.lead == *id,
+                    GoalFact::Cleared => !g.guardian && g.present(),
+                    _ => false,
+                })
+                .min_by_key(|(_, g)| g.home);
+            if let Some((index, g)) =
+                group.filter(|(_, g)| g.present() && g.attitude != Attitude::Friendly)
+            {
+                return if g.location == d.position {
+                    Some(Command::Engage(index))
+                } else {
+                    walk(d, g.location)
+                };
+            }
+            continue;
+        };
+        let locate = |key: &str| {
+            d.rooms.iter().enumerate().find_map(|(i, r)| {
+                Some((
+                    i,
+                    r.objects
+                        .iter()
+                        .position(|o| o.state.as_ref().is_some_and(|s| s.key == key))?,
+                ))
+            })
+        };
+        let (mut to, mut slot) = locate(key)?;
+        let target = &d.rooms[to].objects[slot];
+        let state = target.state.as_ref()?;
+        if matches!(c, GoalFact::Helped(_))
+            && target.tried.contains(&Calm)
+            && state.support.is_none()
+        {
+            continue;
+        }
+        if let Some(support) = state.support.as_ref().filter(|s| !s.holds(d))
+            && (!force || !target.tried.is_empty())
+        {
+            (to, slot) = locate(support.key()?)?;
+        } else if matches!(c, GoalFact::Learned(_))
+            && (!force || target.tried.contains(&Investigate))
+            && let Some(other) = d.rooms.iter().enumerate().find_map(|(i, r)| {
+                Some((
+                    i,
+                    r.objects.iter().position(|o| {
+                        o.state
+                            .as_ref()
+                            .is_some_and(|s| s.knows.as_deref() == Some(key))
+                            && !o.tried.contains(&Talk)
+                    })?,
+                ))
             })
         {
+            (to, slot) = other;
+        }
+        if d.position != to {
+            return walk(d, to);
+        }
+        let mut offered = vec![];
+        for i in std::iter::once(slot).chain(
+            d.rooms[to].objects[slot]
+                .state
+                .as_ref()?
+                .source
+                .map(usize::from),
+        ) {
             for v in d.actions(b, i)? {
                 offered.push((i as u8, v))
             }
         }
-    }
-    let order = if force {
-        [
-            Force,
-            Threaten,
-            Take,
-            Investigate,
-            Talk,
-            Persuade,
-            Disarm,
-            Free,
-            Move,
-            Pick,
-            Unlock,
-            Open,
-            Read,
-            Present,
-        ]
-    } else {
-        [
-            Talk,
-            Read,
-            Present,
-            Take,
-            Investigate,
-            Free,
-            Move,
-            Disarm,
-            Persuade,
-            Unlock,
-            Pick,
-            Open,
-            Force,
-            Threaten,
-        ]
-    };
-    for v in order {
-        if let Some(&(slot, _)) = offered.iter().find(|(_, verb)| *verb == v) {
-            return Some(Command::Interact(slot, v));
+        let order = if force {
+            [
+                Force,
+                Threaten,
+                Take,
+                Investigate,
+                Talk,
+                Persuade,
+                Disarm,
+                Free,
+                Move,
+                Pick,
+                Unlock,
+                Open,
+                Read,
+                Present,
+                Calm,
+                Examine,
+            ]
+        } else {
+            [
+                Talk,
+                Read,
+                Present,
+                Take,
+                Investigate,
+                Free,
+                Move,
+                Disarm,
+                Persuade,
+                Unlock,
+                Pick,
+                Open,
+                Force,
+                Threaten,
+                Calm,
+                Examine,
+            ]
+        };
+        for v in order {
+            if let Some(&(slot, _)) = offered.iter().find(|(_, verb)| *verb == v) {
+                return Some(Command::Interact(slot, v));
+            }
         }
     }
     None
@@ -188,7 +323,7 @@ fn optional(g: &Game, b: &Book) -> Option<Command> {
                     v.id == o.id && matches!(v.kind, Kind::Chest | Kind::Rubble | Kind::Clue)
                 })
             });
-            Some(((value, r.lower, d.enemy(i).is_some()), walk(d, i)?))
+            Some(((value, r.lower, i), walk(d, i)?))
         })
         .max_by_key(|(rank, _)| *rank)
         .map(|(_, cmd)| cmd)
@@ -229,6 +364,7 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
     let mut gear_uses = 0;
     let mut steps = vec![];
     let mut failed = 0;
+    let independent = !run(&g).spec.generated().unwrap().has_quest();
     let mut result = json!({"force":force,"status":"limit"});
     for _ in 0..200 {
         let d = run(&g);
@@ -243,6 +379,8 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
         if d.quest_complete() {
             fights.get_or_insert(d.battles);
         }
+        metrics["encounters"] = json!(d.battles);
+        metrics["unresolvedGroups"] = json!(d.groups.iter().filter(|g| g.present()).count());
         metrics["visited"] = json!(d.trail.len());
         metrics["optionalFights"] = json!(d.battles - fights.unwrap_or(d.battles));
         metrics["containers"] = json!(d.opened.len());
@@ -274,6 +412,8 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
             && g.clone().apply(b, Command::Take).is_ok()
         {
             Some(Command::Take)
+        } else if independent && explore {
+            optional(&g, b).or_else(|| choose(d, b, force))
         } else if explore && fights.is_some() {
             let equip = g.inventory.stacks.iter().find(|s| {
                 field_gear.is_none()
@@ -337,7 +477,7 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
             }
         }
         if matches!(cmd, Command::Extract) {
-            result["ending"] = json!(d.ending(b));
+            result["ending"] = json!(d.terms(b));
         }
         match g.apply(b, cmd.clone()) {
             Err(e) => {
@@ -360,6 +500,9 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
                             .is_some_and(|(_, _, r)| r.kept + r.bonus < r.target)
                     {
                         failed += 1
+                    }
+                    if let Event::Returned { explored: true, .. } = e {
+                        result["status"] = json!("returned");
                     }
                     if let Event::Returned {
                         completed: true, ..
@@ -424,7 +567,15 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
     metrics["companyPoints"] = json!(party().map(|h| u32::from(h.points)).sum::<u32>());
     metrics["companyWounds"] = json!(party().map(|h| u32::from(h.health.wounds)).sum::<u32>());
     result["metrics"] = metrics;
-    result["strategy"] = json!(if explore {
+    result["strategy"] = json!(if independent {
+        if explore {
+            "scavenge"
+        } else if force {
+            "short visit"
+        } else {
+            "intervene"
+        }
+    } else if explore {
         "explore"
     } else if force {
         "force"

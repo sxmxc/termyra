@@ -8,7 +8,7 @@
       { "source": { "text": "Orla buys and sells equipment at the Bell and keeps spare gear in storage." } },
       { "source": { "discovery": 490 } }
     ],
-    "tavern": true,
+    "home": true,
     "dialogue": "orla"
   }
 ]

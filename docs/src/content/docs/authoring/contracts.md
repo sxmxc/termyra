@@ -2,49 +2,43 @@
 title: Dungeon families and optional quests
 ---
 
-To add a destination, [prepare its family](#prepare-a-family) and check [placement and behavior](/termyra/authoring/dungeon-master/). To add a request, decide which circumstances it needs. An employer decides which part of that situation merits payment. Use a procedural contract when the job can happen in several places. Use an [authored expedition](/termyra/authoring/expeditions/) when it depends on a particular route.
+Add a [family](#prepare-a-family) when you need a new destination. To offer work at an existing destination, look for circumstances the [Dungeon Master](/termyra/authoring/dungeon-master/) can already produce. Use an [authored expedition](/termyra/authoring/expeditions/) when the geography or staging matters to the story.
 
-## Add an employer
+## Write a request
 
-Edit the affected group's `employers` in [sites](https://github.com/sxmxc/termyra/blob/main/content/play/sites/locations.json). The Director offers only work the resulting incident supports. A survey can support a rescue under an obstruction or an investigation with evidence. A property group can request recovery of a displaced shipment. Choose local keys from the group, or the cause’s trace for an investigation. Test each pairing against the actual reports and possible subjects.
+Give the [request](https://github.com/sxmxc/termyra/tree/main/content/play/requests) a stable `id`, a public `request`, a precise `task` and an `ending` that makes sense after any successful approach. Its `skill` can influence equipment rewards. Each actual check uses the skill of the interaction.
 
-<details data-pagefind-ignore>
-<summary>Spoilers — A survey referral and its requirements</summary>
+Use `sites` to name alternative sites where the request makes sense. The site or its dependencies must supply every member the request mentions. Omit `sites` for work that depends only on geography or opponents. An optional `families` list narrows eligibility.
 
-This existing entry in the survey group offers work only after outcome 1 of quest 12 and discovery 102. It adds six gold to the bounty. Rescue and investigation are alternatives for the Director to select from when composing an offer.
+List facts that must all hold in `all`. A nonempty `any` list also requires at least one of its facts. For example, Termyra’s `payday` request needs contact with the crew and either their papers or an open way out.
 
 ```json
 {
-  "source": 1,
-  "request": "Harrowden mine office · Mara filed your freight run.",
-  "when": {"all": [{"outcome": [12, 1]}, {"discovered": 102}]},
-  "bonus": 6,
-  "goals": [
-    {"change": "Rescue", "targets": ["workers"]},
-    {"change": "Investigate", "targets": ["trace"]}
-  ]
+  "all": [{"Contacted": "workers"}],
+  "any": [{"Collected": "shipment"}, {"Accessible": "workers"}]
 }
 ```
 
-When adding a similar employer, choose a fresh source ID. Reusing 1 would collide with this posting. Test with neither prerequisite, each alone and both together.
+| Condition | What to supply |
+| --- | --- |
+| `Collected`, `Accessible`, `Examined`, `Disabled`, `Friendly`, `Helped`, `Learned`, `Read`, `Contacted` | The placement key. Check that every possible entity can meet the condition. Examining a clue and establishing what it means are separate facts. |
+| `Defeated`, `Peace` | The featured group’s lead. A peaceful resolution needs a matching family parley. A rival’s victory gives no credit. |
+| `"Cleared"` | No argument. The company must defeat all ordinary patrols on a visit that has them. |
+| `Survey` | Maximum number of unvisited rooms allowed when the company returns to the entrance, from zero to three. |
 
-</details>
+Plan for failed checks. For example, a witness can make an investigation reliable or the client can accept the physical evidence instead. Keep the brief true for every draw, even when the company finds its target before meeting anyone.
 
-- Leave `source` absent for the ordinary draw. Its employer order and goals are pinned. To add independent work, use an unused positive source ID through 1024. Keep the same group and ID thereafter. The combined limit is 24 ordinary slots and independent postings, with at most 16 employers per group.
-- Write a short public `request` (64 UTF-8 bytes) explaining the connection. Include the origin. Use `npc` to show an existing person’s name or identify the commissioning office in the request itself. The offer can come from elsewhere. It does not place the employer at the inn.
-- On independent postings, use the [usual requirements](/termyra/authoring/quests/#requirements) in `when`. Use persistent knowledge for discoveries made in the field. The board checks eligibility at home. Omit `bonus` for base pay or add up to 80 gold to the completion bounty. Give 1–12 achievable goals.
-
-To connect a posting to a promise, follow [Elian’s medicine request](/termyra/authoring/quests/). A fresh independent posting leaves earlier draws intact. Changing an existing source, site, goal, condition or payment affects [compatibility](/termyra/authoring/validation/).
+For a separate posting, choose an unused `source` from 1 to 1024. Only independent postings can use [campaign requirements](/termyra/authoring/quests/#requirements) in `when`, a `bonus` of up to 80 gold, an `npc` as the named client or a `finish` outcome. See [Elian’s medicine request](/termyra/authoring/quests/) for a complete example. Test with and without the prerequisites. Keep issued terms stable across [catalogue updates](/termyra/authoring/validation/).
 
 ## Configure the board
 
 The required `board_tiers` list in [play/release.json](https://github.com/sxmxc/termyra/blob/main/content/play/release.json) provides one opportunity per entry in authored order. Direct visits are available separately. Use at least one tier and keep tiers and independent postings within 24 entries combined. Each tier is an integer 0–3 controlling the existing guards, hazard and bounty rules. Repeated tiers are allowed.
 
-The three inclusive sizes default to 5–8, 9–14 and 15–22. Tier and size are separate. Posted jobs rotate through families and names. For a direct visit each family draws its own name, size band and base threat (0–3) independently of the postings. Both kinds of visit raise a base threat of 2 or higher by one at level 10 and again at 15. Threat above 3 requires at least 15 rooms. The board shows the midpoint of the authored size band. A guardian can occupy a farthest reachable room. Optional gates and hidden passages can protect side rooms. The key must be accessible before the lock.
+Give `sizes` one or more inclusive room ranges within 5–22. Termyra uses 5–8, 9–14 and 15–22. Tier and size are separate. Posted jobs rotate through families and names. For a direct visit each family draws its own name, size band and base threat (0–3) independently of the postings. Both kinds of visit raise a base threat of 2 or higher by one at level 10 and again at 15. Threat above 3 requires at least 15 rooms. The board shows the midpoint of the authored size band. A guardian can occupy a farthest reachable room. Optional gates and hidden passages can protect side rooms. The key must be accessible before the lock.
 
 ## Prepare a family
 
-[Families](https://github.com/sxmxc/termyra/tree/main/content/play/families/) provide unique names, an entry, ordinary room templates, passage narration, weighted enemy references, optional hazards and ordered IDs from [features](https://github.com/sxmxc/termyra/tree/main/content/play/features/). Share an ID only for the same definition. Choose floor layout with `lower_floor` independently of accord wording. Supply at least a Chest or Rubble. Secret routes need a Lever. Gates need Gate and BookPage definitions. Two floors need a Shrine and BookPage. An optional `boss` names an enemy outside the ordinary lead pool. An optional `lair` names a distinct room. Keep a Minion or Standard lead available at every level from 1 to 20. Keep names short enough for a 46-cell room panel.
+[Families](https://github.com/sxmxc/termyra/tree/main/content/play/families/) provide unique names, an entry, ordinary room templates, passage narration, weighted enemy references, optional hazards and ordered IDs from [features](https://github.com/sxmxc/termyra/tree/main/content/play/features/). Share an ID only for the same definition. Choose floor layout with `lower_floor` independently of parley. If you use gates or secret routes, supply a Chest or Rubble. Secret routes need a Lever. Gates need a `Gate` and either a `Book` or an unlocked `Chest` to hold the key. An optional `boss` names an enemy outside the ordinary lead pool. An optional `lair` names a distinct room. For ordinary patrols keep a Minion or Standard lead available at every level from 1 to 20. Keep names short enough for a 46-cell room panel.
 
 Give each object a short first-sight `observation` (up to 86 bytes) and a closer `detail`. Keep both independent of the final placement. The [interaction guide](/termyra/authoring/dungeon-master/#define-what-players-can-interact-with) covers evidence and witnesses.
 
@@ -56,10 +50,10 @@ A DC 10 save prevents that consequence. Passive notice, disarm and technique tar
 
 Give a Clue a `technique` with a known skill, DC, verb and success and failure text. Supported verbs include `sound`, `consecrate`, `silence`, `vent`, `interpret`, `sneak` and `brace`. Set `neutralizes` inside the technique to a family trap ID to remove that hazard here and one open passage away. Alternatively, set `noise` (1–2 passages) or `reveal` (true) on the feature itself for a signal or a look through open passages into adjacent rooms. A successful lookout reports nearby groups after movement, including an explicit result when none are present. See the [mine features](https://github.com/sxmxc/termyra/blob/main/content/play/features/mine.json). A Rubble technique offers another way to expose a cache and cannot neutralize a named hazard. Use `just test content invalid_family` to exercise validation.
 
-An optional family `accord` requires two floors and a guardian and supplies the guardian’s response. Provide an upper BookPage and lower Shrine with clear clues. The generator selects reachable sites independently, including a separate upper Clue for relief. Write an accord that works with either testimony or a writ and avoids repeating the rescue. The server adds the outcome of attempted aid. Match aliases and instructions to executable verbs and keep purely decorative details clear.
+For `parley`, identify the group by `lead`, name the meeting feature in `place` and list features that can earn support in `accepts`. Use an empty list for open talks. Otherwise include a `Book` or `Chest` among up to three accepted features so a failed check leaves another way to earn support. Give a `hint`, a `ready` message and a `result`. In the [Archive](https://github.com/sxmxc/termyra/blob/main/content/play/families/archive.json), a writ and a bell offer different ways to earn a hearing. The company can negotiate when it reaches the altar outside combat with the group still present.
 
-Optional family `relief` names its exact Clue in `feature`. Only success on that instance can grant aid. It can appear elsewhere on the upper floor. Give its `group` a short label (up to 18 bytes) and set `bonus` to 1–50 XP. Success on the clue technique qualifies the company for that bonus and a remembered favor on quest completion and extraction. Independent exploration can still benefit from hazard relief. See [Glass Garden](https://github.com/sxmxc/termyra/blob/main/content/play/families/glasshouse.json). Keep each family ID stable across releases.
+Optional family `relief` names its exact Clue in `feature`. Only success on that instance can grant aid. Give its `group` a short label (up to 18 bytes) and set `bonus` to 1–50 XP. Success on the clue technique qualifies the company for that bonus and a remembered favor on quest completion and extraction. Independent exploration can still benefit from hazard relief. See [Glass Garden](https://github.com/sxmxc/termyra/blob/main/content/play/families/glasshouse.json). Keep each family ID stable across releases.
 
 ## Test the posting
 
-Run `cargo test --locked -p termyra-content --test sources independent_employers_share_a_survey_without_changing_prior_offers` to check how the loader and board handle an additional source. For your new posting, exercise every eligible pairing in a disposable realm and check what the employer can actually know.
+Run `cargo test --locked -p termyra-content --test sources independent_requests_share_a_site_without_changing_prior_offers` to check how the loader and board handle an additional source. For your new posting, exercise every eligible pairing in a disposable realm and check what the employer can actually know.

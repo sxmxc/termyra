@@ -752,33 +752,39 @@ impl Play {
             }
             Enter => {
                 let line = normalize(p.line());
-                if let Some(text) = p.feedback.take() {
-                    p.replies.push_back(text)
-                }
-                if p.replies.len() > 16 {
-                    p.replies.pop_front();
-                }
+                let previous = p.feedback.take();
                 p.clear();
+                let result = if line.is_empty() {
+                    Ok(None)
+                } else {
+                    self.parse(&line)
+                };
+                let valid = result.is_ok();
+                let action = result.unwrap_or_else(|message| {
+                    self.prompt.feedback = Some(message);
+                    None
+                });
+                if previous != self.prompt.feedback
+                    && let Some(text) = previous
+                {
+                    self.prompt.replies.push_back(text);
+                    if self.prompt.replies.len() > 16 {
+                        self.prompt.replies.pop_front();
+                    }
+                }
                 if line.is_empty() {
                     return None;
                 }
-                let result = self.parse(&line);
-                if matches!(result, Ok(Some(_))) {
+                if action.is_some() {
                     self.prompt.pending = Some(line.clone())
                 }
-                if result.is_ok() && self.prompt.past.back() != Some(&line) {
+                if valid && self.prompt.past.back() != Some(&line) {
                     self.prompt.past.push_back(line);
                     if self.prompt.past.len() > 40 {
                         self.prompt.past.pop_front();
                     }
                 }
-                return match result {
-                    Ok(m) => m,
-                    Err(message) => {
-                        self.prompt.feedback = Some(message);
-                        None
-                    }
-                };
+                return action;
             }
             _ => {}
         }
@@ -1081,9 +1087,7 @@ impl Play {
                         "Explore beyond the entrance before returning."
                     }
                     Move::Extract => "Go back to the entrance (E) to return with your finds.",
-                    Move::Parley if e.explore => "There is no accord to offer here.",
-                    Move::Parley if !e.withdrawal => "Objective complete. Type return to go home.",
-                    Move::Parley => &e.objective,
+                    Move::Parley => "Parley is unavailable here. Check actions and objective.",
                     Move::Take => {
                         "Nothing accessible fits. Check loot, pack space and closed containers."
                     }
@@ -1096,7 +1100,7 @@ impl Play {
             }
             return Ok(Some(m));
         }
-        let mut document_slot = None;
+        let mut support_slot = None;
         let mut key = None;
         let v = match verb {
             "talk" | "ask" => {
@@ -1113,20 +1117,10 @@ impl Play {
             "calm" | "soothe" => Verb::Calm,
             "free" | "release" | "rescue" => Verb::Free,
             "present" | "show" => {
-                if let Some((document, person)) = arg.split_once(" to ") {
-                    let slot = target(e, &self.scene, noun_phrase(document), Verb::Read)?;
-                    let item = &e.objects[slot];
-                    if !item.read
-                        && (item.actions.contains(&Verb::Read)
-                            || item.unavailable.iter().any(|(v, _)| *v == Verb::Read))
-                    {
-                        return Err("You haven’t read that yet.".into());
-                    }
-                    if !item.read {
-                        return Err("That isn’t a document.".into());
-                    }
-                    document_slot = Some(slot);
-                    arg = person;
+                if let Some((support, recipient)) = arg.split_once(" to ") {
+                    support_slot =
+                        Some(target(e, &self.scene, noun_phrase(support), Verb::Examine)?);
+                    arg = recipient;
                 }
                 Verb::Present
             }
@@ -1200,8 +1194,8 @@ impl Play {
                 return Ok(None);
             }
         }
-        if document_slot.is_some_and(|n| o.document.map(usize::from) != Some(n)) {
-            return Err("That document does not concern this person.".into());
+        if support_slot.is_some_and(|n| o.document.map(usize::from) != Some(n)) {
+            return Err("That does not concern this target.".into());
         }
         let v = o
             .actions
@@ -1320,7 +1314,9 @@ fn help(arg: &str) -> &'static str {
         "secure" => "Secure <danger> to make the site safer.",
         "free" => "Free <actor> to clear a restraint.",
         "calm" => "Calm <actor> to settle a frightened creature.",
-        "present" => "Present <participant> to show a document you have read.",
+        "present" => {
+            "Present <target> uses any support you have. Show <item> to <target> names a local item."
+        }
         "force" => {
             "Force <target> risks traps or injury. Check the consequences before forcing a site."
         }

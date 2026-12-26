@@ -229,7 +229,6 @@
     "entry": "lamp_station",
     "lair": "drill_pit",
     "passage": "The brake releases a counterweight.",
-    "objective": "Slay",
     "exploration": {
       "loops": 37,
       "secret": 63,

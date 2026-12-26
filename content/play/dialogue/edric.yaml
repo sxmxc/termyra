@@ -35,7 +35,7 @@ nodes:
         go: rail
       - id: rest
         say: Could I see about a bed upstairs?
-        when: tavern
+        when: home
         then: [{service: rest}]
         go: end
       - id: empty_chair

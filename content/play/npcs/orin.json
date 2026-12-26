@@ -4,7 +4,7 @@
     "dialogue": "orin",
     "name": "Orin",
     "description": "The Dwarf on the pump tread has charcoal on the sides of his fingers. His bare feet shine with water in the lamplight.",
-    "tavern": false,
+    "home": false,
     "when": {},
     "journal": [
       {

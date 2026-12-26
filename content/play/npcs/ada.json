@@ -4,7 +4,7 @@
     "dialogue": "ada",
     "name": "Ada Rill",
     "description": "A dyer unpicks a black ribbon from a sleeve.",
-    "tavern": true,
+    "home": true,
     "when": {
       "all": [
         {

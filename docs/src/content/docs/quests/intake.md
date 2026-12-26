@@ -15,6 +15,6 @@ The search for missing intake workers is a possible [board request](/termyra/que
 <details data-pagefind-ignore>
 <summary>Spoilers — Chapter V employer</summary>
 
-The living crews send this request after the Unbinding with the seal set. Opening and releasing together instead brings a council survey. The premium is ten gold. Find the trapped crew, inspect the obstacle and free them. Switching from the workers to the barrier won’t reset a failed attempt. Look for assistance or review the cost of force. Collect any loose reward before returning.
+The living crews send this request after the Unbinding with the seal set. Opening and releasing together instead brings a council survey. The premium is ten gold. Speak to the crew, then make sure they have a clear path out or return to the entrance with at most two rooms unvisited. A survey can spare you the cost of forcing a barrier.
 
 </details>

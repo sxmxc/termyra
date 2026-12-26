@@ -4,7 +4,7 @@
     "dialogue": "hal",
     "name": "Hal Pike",
     "description": "A broad line of scar tissue crosses one palm. Hal Pike braces a split wooden drum between his knees.",
-    "tavern": false,
+    "home": false,
     "when": {},
     "journal": [
       {

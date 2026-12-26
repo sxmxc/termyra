@@ -8,16 +8,17 @@ See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 
 **1.0.0-alpha.1 is complete.** The owner accepted the [integrated baseline and independent evaluation](docs/roadmap.md#p8-04--alpha-beta-and-stable-release). P7 and P8-01–03 remain closed. P8-04 stays open through stable release. Major feature scope remains frozen.
 
-#### 1.0.0-alpha.2 — Correctness, continuity and player trust
+The owner accepted Alpha.2 as the baseline for correctness, continuity and recovery. The [release handoff](docs/src/content/docs/development/releases.md) covers coordinated updates. Preserve the saved-character and independent reading evidence under `artifacts/playtest/termyra-playtest-alpha-2/`. The original interruption reports have no single confirmed cause. Retain the sustained-session checks below.
 
-Prepared locally. The [release handoff](docs/src/content/docs/development/releases.md) covers coordinated updates. Preserve the focused saved-character and independent reading evidence under `artifacts/playtest/termyra-playtest-alpha-2/`. The original interruption reports have no single confirmed cause. Retain the sustained-session checks below.
+#### 1.0.0-alpha.3 — RPG engine and Dungeon Master
 
-#### 1.0.0-alpha.3 — Gameplay refinement
+- [ ] Review the coordinated Alpha.3 evidence and clean versioned builds with the owner.
 
-- [ ] Compare decisions on repeated quests and independent trips across all five families against the [evaluation baseline](docs/roadmap.md#evaluation-baseline). Sample free departures separately. Check alternate resolutions, inhabitant reactions, rivalries, pursuit after resume and routes home.
+#### 1.0.0-alpha.4 — Combat, economy and sustained play
+
 - [ ] Compare consecutive encounters solo and in a company, resource use and repeated tactics. Check equipment progression, legendary finds, consignment purchases, spending pressure, companion participation and the impact of training through level 20 and after settlement.
 
-#### 1.0.0-alpha.4 — Professional client visual and UX refinement
+#### 1.0.0-alpha.5 — Professional desktop-first visual and interaction design
 
 - [ ] Have `client_developer` lead the [visual review](docs/roadmap.md#p8-04--alpha-beta-and-stable-release) and implementation. Compare both production clients from startup, authentication and realm choice through roster management, creation, opening, tavern, conversations, services, recruitment, company, board and preparation.
 - [ ] Review exploration, navigation, maps, combat, targets, abilities, history, Journal, People, Bestiary, equipment, inventory, storage, trade, advancement, rewards, settlement and homecoming. Include social features, settings, connection recovery, moderator and administrator screens.
@@ -29,7 +30,8 @@ Prepared locally. The [release handoff](docs/src/content/docs/development/releas
 
 - [ ] Freeze features and content. Agree [measurable release criteria](docs/roadmap.md#evidence-and-closure) with the owner. Verify social safety and privacy across accounts and realms.
 - [ ] Verify account, authorization and persistence security. Measure concurrent capacity and performance during sustained sessions, independent outages, interrupted commands and reconnects. Investigate combined WSS intermittency if reproduced. Verify actionable monitoring and privacy-safe logs.
-- [ ] Rehearse compatible content, protocol and service upgrades, independent replacement, restart, backup restore and rollback on disposable [populated installations](docs/roadmap.md#player-data-throughout-p8). Include both play 29/save 14 and play 30/save 15 upgrades to play 30/save 16 with active, escaped and authored encounters, preserved CA trust, player records and active adventure continuity.
+- [ ] Track upstream [client](apps/client/Cargo.toml) upgrades for Beamterm’s LRU cache (RUSTSEC-2026-0253) and the Secret Service backend’s unmaintained D-Bus dependencies (RUSTSEC-2026-0370 through 0372). Recheck the lockfile with cargo-audit and exercise browser text rendering and native credential recovery after updating.
+- [ ] Rehearse compatible content, protocol and service upgrades, independent replacement, restart, backup restore and rollback on disposable [populated installations](docs/roadmap.md#player-data-throughout-p8). Include both play 29/save 14 and play 30/save 15 upgrades through Alpha.2 (play 30/save 16) to Alpha.3 (play 31/save 17) with active, escaped and authored encounters, preserved CA trust, player records and active adventure continuity.
 - [ ] Rehearse masked administrator setup, populated upgrade and explicit restart after scheduled shutdown in disposable Compose. Verify directory admission and resumption with another realm continuously available. Compare release fingerprints.
 - [ ] OPS-01 Exercise the installed native client and saved preferences on a separate Windows workstation with Credential Manager available and locked. Verify unlocked Linux Secret Service, credential recovery, private CA rejection and trusted restoration after restart on actual platforms.
 - [ ] OPS-02 With an authorized domain, ingress and operator-managed mail credentials, test external DNS, TLS, ACME renewal, HTTPS, WSS and any upstream proxy. Verify forwarded client addresses and rate limits, firewall and service exposure from another network, actual STARTTLS relay delivery and redemption for account verification and recovery.

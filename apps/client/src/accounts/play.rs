@@ -493,7 +493,7 @@ impl Play {
             if key == KeyCode::Enter {
                 pack.typing = false;
                 if !self.query.is_empty() {
-                    pack.resolve(&std::mem::take(&mut self.query));
+                    pack.resolve_in(&std::mem::take(&mut self.query), Some(&self.scene));
                 }
                 if let Some(message) = self.prompt.feedback.take() {
                     pack.message = message;

@@ -314,7 +314,7 @@ pub(super) fn validate(
                 verify(c).map_err(|e| format!("{key}/{id}: {e}"))?
             }
             let gate = |k: &str| o.conditions.iter().any(|c| requires(c, k));
-            let home = p.tavern && (!placed || gate("tavern"));
+            let home = p.home && (!placed || gate("home"));
             let mut updates = BTreeSet::new();
             for (index, e) in o.outcomes.iter().enumerate() {
                 use StoryEffect::*;

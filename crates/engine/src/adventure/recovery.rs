@@ -1,6 +1,7 @@
 //! Transient battle effects end with the encounter. Untreated wounds follow
 //! their owner home. Only trusted realm rules determine mortality at settlement.
 use super::*;
+use tactics::Condition;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

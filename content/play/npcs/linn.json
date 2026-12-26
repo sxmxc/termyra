@@ -4,7 +4,7 @@
     "dialogue": "linn",
     "name": "Linn Vale",
     "description": "A woman near fifty with strong forearms and flour in the seams of her sleeves. She has brought a loaf in a lidded pot.",
-    "tavern": true,
+    "home": true,
     "when": {
       "all": [
         {

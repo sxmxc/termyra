@@ -3,7 +3,7 @@
     "id": 73,
     "name": "Listener",
     "description": "One foot taps in time.",
-    "tavern": true,
+    "home": true,
     "dialogue": "listener"
   }
 ]

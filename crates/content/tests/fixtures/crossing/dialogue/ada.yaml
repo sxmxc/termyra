@@ -4,7 +4,7 @@ start:
   - rope
 nodes:
   tide:
-    when: tavern
+    when: home
     say:
       - The tide is turning.
       - when: decided_rope_confirmed
@@ -16,7 +16,7 @@ nodes:
     options:
       - id: merchant
         say: Show me your wares.
-        when: tavern
+        when: home
         then:
           - service: merchant
         go: end

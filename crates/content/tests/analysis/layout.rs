@@ -1,7 +1,7 @@
 use super::*;
 use std::collections::{BTreeSet, VecDeque};
 
-/// Open approaches without crossing the Keeper. Minimize patrols among shortest paths.
+/// Open approaches to bound targets. Minimize patrols among shortest paths.
 pub fn measure(d: &Expedition, b: &Book) -> Value {
     let mut paths = vec![(usize::MAX, usize::MAX); d.rooms.len()];
     paths[0] = (0, 0);
@@ -41,11 +41,11 @@ pub fn measure(d: &Expedition, b: &Book) -> Value {
                 d.spec
                     .generated()
                     .and_then(|c| c.quest.as_ref())
-                    .is_some_and(|q| q.targets.contains(&s.key))
+                    .is_none_or(|q| q.conditions().any(|c| c.key() == Some(&s.key)))
             })
         {
             assert_ne!(paths[i].0, usize::MAX);
-            subjects.push(json!({"distance":paths[i].0,"exposure":paths[i].1,"restricted":s.source.is_some()||s.reference.is_some()}));
+            subjects.push(json!({"distance":paths[i].0,"exposure":paths[i].1,"restricted":s.source.is_some()||s.support.is_some()}));
         }
         let Some(group) = d.groups.iter().find(|g| g.location == i && !g.guardian) else {
             continue;

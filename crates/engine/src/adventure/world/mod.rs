@@ -1,53 +1,94 @@
-//! Incident definitions and persistent room-local relationships. A room and
-//! immutable slot identify an instance. Slots are never removed or reordered.
+//! Persistent instance links use immutable room slots. Cross-room references
+//! use unique placement keys. Multiple slots may share one definition.
 use super::*;
 mod actions;
 mod compose;
 mod validate;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Goal {
-    Recover,
-    Rescue,
-    Investigate,
-    Negotiate,
-    Prevent,
-    Contain,
-    Explore,
+/// Predicates read live state. An outcome can require all of one set and
+/// at least one alternative from another, without prescribing a command path.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Condition {
+    Collected(String),
+    Accessible(String),
+    Examined(String),
+    Disabled(String),
+    Friendly(String),
+    Helped(String),
+    Learned(String),
+    Read(String),
+    Contacted(String),
+    Survey(u8),
+    Defeated(String),
+    Peace(String),
+    Cleared,
+}
+impl Condition {
+    pub fn key(&self) -> Option<&str> {
+        use self::Condition::*;
+        match self {
+            Collected(k) | Accessible(k) | Examined(k) | Disabled(k) | Friendly(k) | Helped(k)
+            | Learned(k) | Read(k) | Contacted(k) => Some(k),
+            Defeated(_) | Peace(_) | Cleared | Survey(_) => None,
+        }
+    }
+    pub fn holds(&self, run: &Expedition) -> bool {
+        use self::Condition::*;
+        let entity = || {
+            let key = self.key()?;
+            run.rooms.iter().find_map(|r| {
+                r.objects.iter().find_map(|o| {
+                    let s = o.state.as_ref()?;
+                    (s.key == key).then_some((r, o, s))
+                })
+            })
+        };
+        match self {
+            Collected(_) => entity().is_some_and(|(_, o, _)| o.collected),
+            Accessible(_) => {
+                entity().is_some_and(|(r, _, s)| s.source.is_none_or(|n| !r.obstructed(n)))
+            }
+            Examined(_) => entity().is_some_and(|(_, o, _)| o.examined),
+            Disabled(_) => entity().is_some_and(|(_, _, s)| s.disabled == Some(true)),
+            Friendly(_) => {
+                entity().is_some_and(|(_, _, s)| s.disposition == Some(Disposition::Friendly))
+            }
+            Helped(_) => entity().is_some_and(|(_, _, s)| s.helped == Some(true)),
+            Learned(_) => entity().is_some_and(|(_, _, s)| s.proven == Some(true)),
+            Read(_) => entity().is_some_and(|(_, o, _)| o.tried.contains(&Verb::Read)),
+            Contacted(_) => {
+                entity().is_some_and(|(_, o, s)| s.contacted || o.tried.contains(&Verb::Talk))
+            }
+            Survey(n) => {
+                run.position == 0
+                    && run.rooms.iter().filter(|r| !r.visited).count() <= usize::from(*n)
+            }
+            Defeated(id) => run
+                .focus_group(id)
+                .is_some_and(|g| g.resolution == GroupResolution::Victory),
+            Peace(id) => run
+                .focus_group(id)
+                .is_some_and(|g| g.resolution == GroupResolution::Peace),
+            Cleared => {
+                run.groups.iter().any(|g| !g.guardian)
+                    && run
+                        .groups
+                        .iter()
+                        .filter(|g| !g.guardian)
+                        .all(|g| g.resolution == GroupResolution::Victory)
+            }
+        }
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Incident {
-    pub id: String,
-    pub title: String,
-    pub families: Vec<String>,
-    /// Relevant skill for forged equipment.
-    pub skill: String,
-    pub requires: Option<String>,
-    pub affects: String,
-    pub report: String,
+pub struct Request {
     #[serde(default)]
-    pub obstructions: Vec<String>,
-    pub add: Option<String>,
-    #[serde(default)]
-    pub causes: Vec<Cause>,
-}
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Setting {
-    /// An uncommon setting can still supply the only viable assignment.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub availability_percent: Option<u8>,
-    pub id: String,
-    pub families: Vec<String>,
     pub sites: Vec<String>,
-    pub locals: Vec<String>,
-}
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Employer {
-    /// An independent posting alongside the ordinary seeded draw.
+    #[serde(default)]
+    pub families: Vec<String>,
+    pub id: String,
     pub source: Option<u32>,
     pub npc: Option<u32>,
     #[serde(default)]
@@ -56,39 +97,25 @@ pub struct Employer {
     pub bonus: u16,
     pub finish: Option<(u32, u32)>,
     pub request: String,
-    pub goals: Vec<Objective>,
+    pub task: String,
+    pub ending: String,
+    pub skill: String,
+    #[serde(default)]
+    pub all: Vec<Condition>,
+    #[serde(default)]
+    pub any: Vec<Condition>,
 }
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Objective {
-    pub change: Goal,
-    pub targets: Vec<String>,
-}
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Cause {
-    pub id: String,
-    pub trace: String,
-    pub conclusion: String,
-    pub weight: u8,
-}
-/// Each group occupies one reachable room. Keys refer to instances, not definitions.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Site {
     pub id: String,
-    pub members: Vec<Placement>,
-    pub proposal: Option<String>,
+    pub families: Vec<String>,
+    pub weight: u16,
     #[serde(default)]
-    pub employers: Vec<Employer>,
-    pub chance: Option<Frequency>,
+    pub requires: Vec<String>,
+    pub members: Vec<Placement>,
     #[serde(default)]
     pub location: LocationRule,
-}
-#[derive(Debug, Serialize, Deserialize)]
-pub enum Frequency {
-    Danger,
-    Assistance,
 }
 #[derive(Default, Debug, Serialize, Deserialize)]
 pub enum LocationRule {
@@ -102,10 +129,11 @@ pub enum LocationRule {
 pub struct Placement {
     pub key: String,
     pub choose: Vec<String>,
+    pub knows: Option<String>,
     #[serde(default)]
     pub access: Vec<Access>,
     pub subject: Option<String>,
-    pub reference: Option<String>,
+    pub support: Option<Condition>,
     pub owner: Option<String>,
     #[serde(default)]
     pub needs_help: bool,
@@ -131,6 +159,8 @@ pub struct Entity {
     pub shift: Option<Attempt>,
     pub disarm: Option<Attempt>,
     pub calm: Option<Attempt>,
+    #[serde(default)]
+    pub reveals_on_help: bool,
     pub persuade: Option<Attempt>,
     pub observation: Vec<String>,
     #[serde(default)]
@@ -174,8 +204,10 @@ pub struct State {
     pub owner: Option<String>,
     pub source: Option<u8>,
     pub subject: Option<u8>,
-    pub reference: Option<u8>,
-    pub knows: bool,
+    pub support: Option<Condition>,
+    #[serde(default)]
+    pub contacted: bool,
+    pub knows: Option<String>,
     pub proven: Option<bool>,
     pub cleared: Option<bool>,
     pub disabled: Option<bool>,
@@ -196,22 +228,19 @@ impl Book {
     pub fn site(&self, id: &str) -> Option<&Site> {
         self.sites.iter().find(|s| s.id == id)
     }
-    pub fn setting(&self, id: &str) -> Option<&Setting> {
-        self.settings.iter().find(|s| s.id == id)
-    }
     pub fn entity(&self, id: &str) -> Option<&Entity> {
         self.entities.iter().find(|d| d.id == id)
     }
 }
-impl Offer {
-    pub fn incident<'a>(&self, b: &'a Book) -> Option<&'a Incident> {
-        let terms = self.quest.as_ref()?;
-        b.incidents
-            .iter()
-            .find(|c| c.id == terms.incident && c.families.contains(&self.family))
-    }
-}
 impl Expedition {
+    // The lowest home slot is a stable tie-breaker, even after a retreat,
+    // a change of leader in combat, or movement by another identical group.
+    pub(super) fn focus_group(&self, id: &str) -> Option<&Group> {
+        self.groups
+            .iter()
+            .filter(|g| g.lead == id)
+            .min_by_key(|g| g.home)
+    }
     fn instances(&self) -> impl Iterator<Item = &Object> {
         self.rooms.iter().flat_map(|r| &r.objects)
     }
@@ -220,25 +249,11 @@ impl Expedition {
             .filter_map(|o| o.state.as_ref())
             .any(predicate)
     }
-    // A generated incident has one cause. Only its assigned witnesses
-    // and trace receive knows/proven during placement.
-    fn heard(&self) -> bool {
-        self.instances()
-            .any(|o| o.state.as_ref().is_some_and(|s| s.knows) && o.tried.contains(&Verb::Talk))
-    }
-    /// Only a linked handler can assist with an assigned obstruction.
-    fn handler_subjects(&self) -> impl Iterator<Item = &Object> {
-        self.rooms.iter().flat_map(|r| {
-            r.objects
-                .iter()
-                .filter_map(|o| r.objects.get(usize::from(o.state.as_ref()?.subject?)))
+    fn heard(&self, key: &str) -> bool {
+        self.instances().any(|o| {
+            o.state.as_ref().and_then(|s| s.knows.as_deref()) == Some(key)
+                && o.tried.contains(&Verb::Talk)
         })
-    }
-    pub(super) fn handler_help(&self) -> bool {
-        self.spec.generated().is_some()
-            && self
-                .handler_subjects()
-                .any(|o| o.state.as_ref().is_some_and(|s| s.helped == Some(true)))
     }
     pub(super) fn pressure(&self, b: &Book) -> i16 {
         if self.spec.generated().is_none() {
@@ -263,69 +278,26 @@ impl Expedition {
             0
         }
     }
+    fn reward(&self) -> Option<&Reward> {
+        self.spec.generated()?.quest.as_deref()
+    }
     fn targeted(&self, s: &State) -> bool {
-        self.spec
-            .generated()
-            .and_then(|s| s.quest.as_ref())
-            .is_some_and(|c| c.targets.contains(&s.key))
+        self.reward()
+            .is_some_and(|q| q.all.iter().chain(&q.any).any(|c| c.key() == Some(&s.key)))
     }
-    fn achieved(&self, r: &Room, o: &Object, s: &State) -> bool {
-        let Some(contract) = self.spec.generated().and_then(|s| s.quest.as_ref()) else {
-            return false;
+    fn progress(&self) -> (usize, usize) {
+        let Some(q) = self.reward() else {
+            return (0, 0);
         };
-        match contract.goal {
-            Goal::Recover => o.collected,
-            Goal::Rescue => s.source.is_some_and(|n| r.cleared_obstacle(n)),
-            Goal::Investigate => s.proven == Some(true),
-            Goal::Negotiate => {
-                s.reference.is_some()
-                    && (o.tried.contains(&Verb::Present)
-                        || o.tried.contains(&Verb::Persuade)
-                            && s.disposition == Some(Disposition::Friendly))
-            }
-            Goal::Contain | Goal::Prevent => s.disabled == Some(true),
-            Goal::Explore => false,
-        }
+        (
+            q.all.iter().filter(|c| c.holds(self)).count()
+                + usize::from(q.any.iter().any(|c| c.holds(self))),
+            q.all.len() + usize::from(!q.any.is_empty()),
+        )
     }
-    fn progress(&self) -> usize {
-        self.rooms
-            .iter()
-            .map(|r| {
-                r.objects
-                    .iter()
-                    .filter(|o| {
-                        o.state
-                            .as_ref()
-                            .is_some_and(|s| self.targeted(s) && self.achieved(r, o, s))
-                    })
-                    .count()
-            })
-            .sum()
-    }
-    pub(super) fn fulfilled(&self) -> bool {
-        self.spec
-            .generated()
-            .and_then(|s| s.quest.as_ref())
-            .is_some_and(|c| !c.targets.is_empty() && self.progress() == c.targets.len())
-    }
-    pub(super) fn earned_referral(&self) -> bool {
-        self.heard() && self.any(|s| self.targeted(s) && s.proven == Some(true))
-            || self.handler_help()
-            || self.rooms.iter().any(|room| {
-                room.objects.iter().enumerate().any(|(i, o)| {
-                    self.relevant_force(room, i)
-                        && o.state
-                            .as_ref()
-                            .is_some_and(|s| s.disposition == Some(Disposition::Friendly))
-                })
-            })
-            || self
-                .spec
-                .generated()
-                .and_then(|s| s.quest.as_ref())
-                .is_some_and(|c| c.goal == Goal::Rescue)
-                && self.fulfilled()
-                && !self.forced_objective()
+    pub fn quest_complete(&self) -> bool {
+        let (done, total) = self.progress();
+        total > 0 && done == total
     }
     pub(super) fn relevant_force(&self, r: &Room, slot: usize) -> bool {
         r.objects.iter().enumerate().any(|(i, o)| {

@@ -13,7 +13,7 @@
       { "source": { "outcome": [11, 4] } },
       { "source": { "outcome": [31, 1] } }
     ],
-    "tavern": true,
+    "home": true,
     "dialogue": "elian"
   }
 ]

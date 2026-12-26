@@ -29,8 +29,6 @@ pub struct Settings {
     variant_percent: u8,
     memory: u8,
     pub(super) placement: u8,
-    pub(super) danger_percent: u8,
-    pub(super) assistance_percent: u8,
     followup_percent: u8,
     alert_room: u8,
     guard_limit: u8,
@@ -74,13 +72,7 @@ impl Settings {
             || !(1..=60).contains(&self.companion_percent)
             || !(1..=8).contains(&self.memory)
             || !(1..=22).contains(&self.placement)
-            || [
-                self.danger_percent,
-                self.assistance_percent,
-                self.followup_percent,
-            ]
-            .into_iter()
-            .any(|n| n > 100)
+            || self.followup_percent > 100
             || !(3..=8).contains(&self.alert_room)
             || !(1..=3).contains(&self.guard_limit)
         {
@@ -184,20 +176,10 @@ impl<'a> Director<'a> {
         if pool.iter().any(|e| !adjacent(&e.id)) {
             pool.retain(|e| !adjacent(&e.id))
         }
-        let total = pool.iter().map(|e| usize::from(e.weight)).sum();
-        if total == 0 {
-            return Err(Error::InvalidDefinition);
-        }
-        let mut draw = rng.index(total);
-        for e in pool {
-            if draw < usize::from(e.weight) {
-                return Ok(e.id.clone());
-            }
-            draw -= usize::from(e.weight)
-        }
-        Err(Error::InvalidDefinition)
+        rng.weighted(&pool, |e| usize::from(e.weight))
+            .map(|e| e.id.clone())
+            .ok_or(Error::InvalidDefinition)
     }
-
     pub(crate) fn variant(&self, e: &Enemy, level: u8, rng: &mut Stream) -> Option<Variant> {
         e.variant
             .filter(|_| level >= 5 && rng.index(100) < usize::from(self.0.director.variant_percent))

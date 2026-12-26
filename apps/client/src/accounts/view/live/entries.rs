@@ -409,7 +409,7 @@ fn skills(d: &Report, all: bool) -> Vec<Entry> {
                 };
                 let usage = match key.as_str() {
                     "investigation" => {
-                        "Investigate objects. Examine an object first to improve your chances."
+                        "Investigate objects. Examine a target to learn about checks."
                     }
                     "perception" => "Notice hazards and search for hidden details.",
                     "athletics" => "Force obstacles or move heavy objects.",

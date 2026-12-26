@@ -4,7 +4,7 @@
     "dialogue": "bryn",
     "name": "Bryn Fold",
     "description": "The mine operator wears a pay packet on a string round his neck.",
-    "tavern": false,
+    "home": false,
     "when": {}
   }
 ]

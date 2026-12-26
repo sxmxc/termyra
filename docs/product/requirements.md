@@ -94,7 +94,7 @@ A visible inhabitant must be discoverable on arrival and through ordinary explor
 | Personal requests | Short authored circumstances arising from a person, discovery or prior decision |
 | Campaign adventures | Main and personal stories with persistent participants, decisions and consequences |
 
-Use the [existing construction path](../decisions/002-content.md) for each. Authored definitions can require inhabitants, objects, relationships, encounters, layouts and objectives while leaving compatible details to the generator. Reuse [world entities and environmental interactions](../src/content/docs/authoring/dungeon-master.md), party management, checks, combat, inventory, equipment, settlement and persistence. Validate bounded conditions and effects in versioned content. Exclude separate scenario engines, story-specific Rust handlers, unrestricted scripts and runtime generative AI.
+These are ways to play Termyra. Other settings may use the same [construction rules](../decisions/002-content.md) with different content and combinations of mechanics. Authored definitions can require inhabitants, objects, relationships, encounters, layouts and objectives while leaving compatible details to the generator. Reuse [world entities and environmental interactions](../src/content/docs/authoring/dungeon-master.md), party management, checks, combat, inventory, equipment, settlement and persistence. Validate bounded conditions and effects in versioned content. Exclude separate scenario engines, story-specific Rust handlers, unrestricted scripts and runtime generative AI.
 
 Allow independent inhabitants, conversations and standalone quests. Campaigns group existing quests. Dialogue must navigate explicitly, distinguish speech, action and narration, and retain the order of exchanges. A filtered choice never redirects the player.
 
@@ -178,19 +178,19 @@ Authenticate subscriptions and sends. Validate membership, message type, size, c
 
 ## Dynamic adventures and itemization
 
-See [current mechanics](../src/content/docs/reference/rules.md#contracts-and-settlement) and [Director guide](../src/content/docs/authoring/dungeon-master.md) for the supported subset. A company returning to the same family should face different situations, make different decisions and see the consequences. Keep typed exploration, fast manual JRPG turns and the existing deterministic server game master. Compose reusable authored parts so authors can design a situation once and use it across compatible adventures.
+See [current mechanics](../src/content/docs/reference/rules.md#contracts-and-settlement) and [Dungeon Master guide](../src/content/docs/authoring/dungeon-master.md) for the supported subset. A company returning to the same family should face different situations, make different decisions and see the consequences. Keep typed exploration, fast manual JRPG turns and the existing deterministic server game master. Compose reusable authored parts so authors can design a situation once and use it across compatible adventures.
 
 A player character can hear a personal request under People and agree to help without departing. Check the ordinary board for work from that contact. The [contract rules](../src/content/docs/reference/rules.md#contracts-and-settlement) describe how a return affects the promise.
 
 ### Adventure composition
 
-A destination can be worth visiting for its own sake. Build a connected place with plausible inhabitants, treasure, dangers, routes and secrets. A quest can require particular circumstances. Keep unrelated choices independent. Preserve explicitly staged encounters. In ordinary exploration, return through an accessible exit. Completed objectives may allow immediate return outside combat.
+A destination can be worth visiting for its own sake. Let geography, occupants and objects create opportunities that make sense together. Any visit can be quiet. A quest can offer payment for a change the company can bring about. Keep unrelated choices independent. Preserve explicitly staged encounters. In ordinary exploration, return through an accessible exit. Completed objectives may allow immediate return outside combat.
 
 Inhabitants can notice movement, respond to sound, pursue, retreat or confront one another. Let players anticipate and exploit those responses. An empty room grants no victory credit. Preserve active expeditions through disconnects and restarts. Discard the instance on settlement, retaining earned character progress, discoveries, decisions and history. Prevent trivial abandonment from refreshing postings and supplies. See [ADR 002](../decisions/002-content.md).
 
 ### Interactive encounters and identity
 
-Build reusable encounters around survivors, injured strangers, hostages, rivals, rituals, machinery, suspicious witnesses, evidence, territorial creatures and unstable routes. Offer applicable checks, tool use, environmental changes, companion help, negotiation, fighting, detours or accepting a cost. A failed attempt can spend supplies, increase danger, give partial information or open another approach. Bound retries and keep a way forward without any one specialty.
+Let players act on what they can observe and what their company can do. For example, a witness can explain a mark, a rival can draw off a guard and a party member can help with a difficult check. A failed attempt can spend supplies, increase danger, give partial information or open another approach. Bound retries and keep a way forward without any one specialty.
 
 Review racial and background capabilities, knowledge, proficiencies, neglected skills, companion opportunities and both benefits and drawbacks of each starting trait before activation. Verify each approved effect in the engine and show its actual use in creation and on the sheet. Use a small typed Rust vocabulary of conditions, checks, actions and consequences in validated data. Bound resolution and reject executable content and recursive rule chains.
 

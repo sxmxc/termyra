@@ -20,6 +20,11 @@ export async function summarize(dir) {
     for (const [k, v] of Object.entries(values))
       if (Number.isFinite(v)) group[k] = (group[k] ?? 0) + v;
   }
+  const kind = (c) => typeof c === "string" ? c : Object.keys(c)[0];
+  const shape = (q) => q
+    ? [q.all.map(kind).sort().join("+"), q.any.map(kind).sort().join("|")].join("/")
+    : "independent";
+  let current;
   let board = [],
     previous,
     contract,
@@ -40,8 +45,8 @@ export async function summarize(dir) {
       repeated((v) => JSON.stringify([v.task, v.brief])),
     );
     count(
-      "repeatRecovery",
-      board.filter((v) => v.spec.quest?.goal === "Recover").length > 1,
+      "repeatedConditions",
+      repeated((v) => shape(v.spec.quest)),
     );
     board = [];
   }
@@ -54,7 +59,12 @@ export async function summarize(dir) {
     if (r.rooms) {
       if (previous !== r.seed) flush();
       previous = r.seed;
-      board.push(r);
+      current = r;
+      if (s.quest) board.push(r);
+      count("entry", r.entry);
+      accumulate(r.entry + " " + s.family, {quiet: +r.quiet, sites: s.sites.length});
+      count(r.entry + " sites", s.sites.length);
+      for (const id of s.sites) count(r.entry + " coverage", id);
       const { subjects, patrols, kinds, roles } = r.layout;
       const forms = patrols.map((p) => JSON.stringify(p.ids));
       const frequencies = forms.map((f) => forms.filter((x) => x === f).length);
@@ -68,7 +78,7 @@ export async function summarize(dir) {
       count("peakFormation", layout.maxFrequency);
       const labels = ["all", s.family, "tier " + s.threat, s.family + "/" + s.threat];
       for (const label of labels) accumulate("layout " + label, layout);
-      if (s.quest) labels.push(s.quest.goal + "/" + s.threat);
+      if (s.quest) labels.push(shape(s.quest) + "/" + s.threat);
       const far = subjects.sort((a, b) => b.distance - a.distance)[0];
       for (const label of labels) {
         if (far)
@@ -89,7 +99,7 @@ export async function summarize(dir) {
       }
       for (const k of ["family", "threat", "level"]) count(k, s[k]);
       if (s.quest)
-        for (const k of ["goal", "incident", "setting"]) count(k, s.quest[k]);
+        count("conditions", shape(s.quest));
       count("size", r.size);
       count("founderLevel", r.level);
       count("company", r.party.map(([name]) => name).join("+"));
@@ -120,19 +130,21 @@ export async function summarize(dir) {
       for (const room of r.rooms)
         for (const o of room.objects) {
           if (!o.state) continue;
-          const { source, reference, owner, subject, key, knows } = o.state;
+          const { source, support, owner, subject, key, knows } = o.state;
           const at = (i) => room.objects[i];
-          links.push(
-            [
-              o.id,
-              at(source)?.id,
-              at(reference)?.id,
-              owner,
-              at(subject)?.id,
-              knows,
-            ].join("/"),
-          );
-          if (s.quest?.targets.includes(key)) {
+          const linksHere = [
+            source != null && (at(source)?.locked ? "lock" : at(source)?.state?.cleared != null ? "move" : "social"),
+            support && kind(support),
+            owner && "owned",
+            subject != null && "aid",
+            knows && "informs",
+            o.state.disabled != null && "hazard",
+            o.state.helped != null && "care",
+            o.state.proven != null && "study",
+            o.state.disposition != null && "disposition",
+          ].filter(Boolean);
+          links.push(linksHere.sort().join("+") || "unlinked");
+          if (s.quest && [...s.quest.all, ...s.quest.any].some(c => typeof c === "object" && Object.values(c)[0] === key)) {
             const gate = at(source);
             targets.push(
               gate
@@ -141,28 +153,39 @@ export async function summarize(dir) {
                   : gate.state?.cleared != null
                     ? "obstacle"
                     : "custodian"
-                : reference != null
-                  ? "document"
+                : support != null
+                  ? kind(support)
                   : "direct",
             );
           }
         }
-      count("relations", links.sort().join("+"));
+      count(r.entry + " relations", links.sort().join("+"));
       count(
         "structure",
         [
-          s.quest?.goal ?? "Independent",
+          shape(s.quest),
           ...targets.sort(),
-          ...(!targets.length ? [r.alternative] : []),
+          ...links.sort(),
         ].join("/"),
       );
     } else if (r.steps) {
       const route = r.strategy;
-      accumulate(route+" tier "+board.at(-1).spec.threat,{completed:+(r.status==="completed"),defeat:+(r.status==="defeat")});
+      const choices = r.steps.filter(t => t.actions);
+      const band = current.level < 7 ? "early" : current.level < 14 ? "middle" : "late";
+      const party = current.size === 1 ? "solo" : "company";
+      accumulate([r.entry, current.spec.family, band, party, route].join("/"), {
+        ...r.metrics, choices: choices.filter(t => t.actions.length > 1).length,
+        interactions: choices.length, failed: r.failed_checks,
+        finished: +["completed", "returned"].includes(r.status),
+      });
+      accumulate(route + " tier " + current.spec.threat, {
+        finished: +["completed", "returned"].includes(r.status),
+        defeat: +(r.status === "defeat"),
+      });
       count(route + "Outcome", r.status);
       const sequence = r.steps
-        .filter((t) => t.command.Interact && !t.error)
-        .map((t) => t.command.Interact[1])
+        .filter((t) => (t.command.Interact || t.command === "Parley") && !t.error)
+        .map((t) => t.command.Interact?.[1] ?? t.command)
         .join(" ");
       count(route + "Sequence", sequence + " / " + r.status);
       for (const item of r.equipment ?? []) {
@@ -214,13 +237,13 @@ export async function summarize(dir) {
           accumulate("continueMinusExtract", diff);
         }
       }
-      if (r.next && route === "contract" && board.at(-1)?.spec.quest)
+      if (r.next && route === "contract" && current?.spec.quest)
         count(
           "recentRepeat",
-          r.next.some((e) => e.spec.quest?.incident === board.at(-1).spec.quest.incident),
+          r.next.some((e) => e.spec.quest?.id === current.spec.quest.id),
         );
       accumulate(route, {
-        completed: +(r.status === "completed"),
+        finished: +["completed", "returned"].includes(r.status),
         failed: r.failed_checks,
         hp: r.final_hp,
         points: r.final_points,

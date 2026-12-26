@@ -1,0 +1,47 @@
+[
+  {
+    "id": "mine_approach",
+    "families": ["mine"],
+    "request": "Another shift lost to the Deep Borer. We need the drill pit back.",
+    "task": "Defeat the Deep Borer.",
+    "ending": "The miners light their lamps and head back down.",
+    "skill": "survival",
+    "any": [{"Defeated": "borer"}]
+  },
+  {
+    "id": "crypt_approach",
+    "families": ["crypt"],
+    "request": "The mourners need a safe way to the graves.",
+    "task": "Defeat the Bell Widow or return to the entrance with at most one room unvisited.",
+    "ending": "At dusk the mourners make their way inside.",
+    "skill": "religion",
+    "any": [{"Defeated": "widow"}, {"Survey": 1}]
+  },
+  {
+    "id": "warren_approach",
+    "families": ["warren"],
+    "request": "Scrapfang’s patrols have shut the road.",
+    "task": "Defeat the Scrapfang Chief or defeat every patrol.",
+    "ending": "The road opens to carts again.",
+    "skill": "stealth",
+    "any": [{"Defeated": "chief"}, "Cleared"]
+  },
+  {
+    "id": "glasshouse_approach",
+    "families": ["glasshouse"],
+    "request": "The Grafter has forbidden the gardeners to leave.",
+    "task": "Defeat the Grafter or negotiate the gardeners’ release.",
+    "ending": "The garden gates open for the evening shift.",
+    "skill": "nature",
+    "any": [{"Defeated": "grafter"}, {"Peace": "grafter"}]
+  },
+  {
+    "id": "archive_approach",
+    "families": ["archive"],
+    "request": "The Notary holds the dead to their debts.",
+    "task": "Defeat the Notary or negotiate a release from the debt.",
+    "ending": "The boatmen take down the list of debtors.",
+    "skill": "history",
+    "any": [{"Defeated": "notary"}, {"Peace": "notary"}]
+  }
+]

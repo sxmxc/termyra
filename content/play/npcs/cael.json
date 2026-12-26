@@ -12,7 +12,7 @@
       { "source": { "discovery": 103 } },
       { "source": { "discovery": 206 } }
     ],
-    "tavern": true,
+    "home": true,
     "dialogue": "cael"
   }
 ]

@@ -1,3 +1,4 @@
+use super::Condition;
 use super::*;
 use std::collections::BTreeSet;
 
@@ -8,43 +9,108 @@ fn text(s: &str, max: usize) -> bool {
         && !s.chars().any(char::is_control)
         && !s.contains(['{', '}'])
 }
-impl Objective {
-    fn supported(&self, b: &Book, site: &Site) -> bool {
-        let local = |k: &String| site.members.iter().find(|m| &m.key == k);
-        if self.change == Goal::Explore {
-            return self.targets.is_empty();
-        }
-        if self.change == Goal::Negotiate {
-            return self.targets.len() == 2
-                && self.targets[0] != self.targets[1]
-                && site.proposal.is_some()
-                && self
-                    .targets
-                    .iter()
-                    .all(|k| local(k).is_some_and(|m| m.reference.is_some()));
-        }
-        let [key] = self.targets.as_slice() else {
-            return false;
-        };
-        let eligible = |m: &Placement| {
+
+fn capable(b: &Book, sites: &[&Site], c: &Condition) -> bool {
+    use super::Condition::*;
+    sites
+        .iter()
+        .flat_map(|s| &s.members)
+        .find(|m| Some(m.key.as_str()) == c.key())
+        .is_some_and(|m| {
             m.choose.iter().all(|id| {
-                b.entity(id).is_some_and(|d| match self.change {
-                    Goal::Recover => d.portable,
-                    Goal::Rescue => !d.blocked.is_empty(),
-                    Goal::Prevent | Goal::Contain => d.disarm.is_some(),
-                    Goal::Investigate => d.investigate.is_some(),
-                    Goal::Explore | Goal::Negotiate => false,
+                b.entity(id).is_some_and(|d| match c {
+                    Collected(_) => d.portable,
+                    Accessible(_) => m.access.iter().any(|a| !matches!(a, Access::Open)),
+                    Examined(_) => true,
+                    Disabled(_) => d.disarm.is_some(),
+                    Friendly(_) => d.persuade.is_some(),
+                    Helped(_) => m.needs_help && d.calm.is_some(),
+                    Learned(_) => d.investigate.is_some(),
+                    Read(_) => d.reading.is_some(),
+                    Contacted(_) => !d.dialogue.is_empty(),
+                    Defeated(_) | Peace(_) | Cleared | Survey(_) => false,
                 })
             })
+        })
+}
+
+/// Check both authored and already-issued outcomes against the same capabilities.
+fn supported(b: &Book, f: &Family, sites: &[&Site], all: &[Condition], any: &[Condition]) -> bool {
+    use super::Condition::*;
+    let friendly = |id: &str| {
+        f.populations
+            .iter()
+            .any(|p| p.disposition == Attitude::Friendly && p.leads.iter().any(|l| l == id))
+    };
+    let mut featured = None;
+    let mut terms = all.iter().chain(any);
+    (1..=16).contains(&(all.len() + any.len()))
+        && terms.all(|c| match c {
+            Defeated(id) | Peace(id) => {
+                !id.is_empty()
+                    && featured.replace(id).is_none_or(|prev| prev == id)
+                    && (!matches!(c, Defeated(_)) || !friendly(id))
+                    && (*id == f.boss || f.inhabitants.contains(id))
+                    && if matches!(c, Peace(_)) {
+                        f.parley.as_ref().is_some_and(|p| p.lead == *id)
+                            && !all.contains(&Defeated(id.clone()))
+                    } else {
+                        !all.contains(&Peace(id.clone()))
+                    }
+            }
+            Survey(n) => *n < 4,
+            Cleared => {
+                !f.inhabitants.is_empty()
+                    && !f.inhabitants.iter().any(|id| friendly(id))
+                    && !all.iter().any(|c| matches!(c, Peace(id) if *id!=f.boss))
+            }
+            _ => capable(b, sites, c),
+        })
+}
+
+impl Request {
+    /// Every mandatory test needs a route that survives a failed roll. For
+    /// alternatives it is enough for one branch to supply that route.
+    fn has_fallback(&self, sites: &[&Site]) -> bool {
+        let members = || sites.iter().flat_map(|s| &s.members);
+        let reliable = |c: &Condition| match c {
+            Condition::Friendly(k) | Condition::Helped(k) => {
+                members().any(|m| m.key == *k && m.support.is_some())
+            }
+            Condition::Learned(k) => members()
+                .any(|m| (m.key == *k && m.support.is_some()) || m.knows.as_ref() == Some(k)),
+            _ => true,
         };
-        if self.change == Goal::Investigate {
-            b.sites
+        self.all.iter().all(reliable) && (self.any.is_empty() || self.any.iter().any(reliable))
+    }
+
+    fn valid_scope(&self, b: &Book) -> bool {
+        if self.sites.iter().collect::<BTreeSet<_>>().len() != self.sites.len()
+            || self.families.iter().collect::<BTreeSet<_>>().len() != self.families.len()
+            || self
+                .families
                 .iter()
-                .flat_map(|s| &s.members)
-                .any(|m| &m.key == key && eligible(m))
-        } else {
-            local(key).is_some_and(eligible)
+                .any(|id| !b.families.iter().any(|f| &f.id == id))
+        {
+            return false;
         }
+        let check = |f: &Family, groups: &[&Site]| {
+            supported(b, f, groups, &self.all, &self.any) && self.has_fallback(groups)
+        };
+        let families = || b.families.iter().filter(|f| self.covers(&f.id));
+        if self.sites.is_empty() {
+            return families().all(|f| check(f, &[]));
+        }
+        self.sites.iter().all(|id| {
+            let Some(site) = b.site(id) else { return false };
+            let mut groups = vec![];
+            let mut eligible = families()
+                .filter(|f| site.families.contains(&f.id))
+                .peekable();
+            site.include(b, &mut groups, &mut vec![])
+                && eligible.peek().is_some()
+                && eligible.all(|f| check(f, &groups))
+        })
     }
 }
 impl Book {
@@ -73,6 +139,7 @@ impl Book {
                 || (danger || d.persuade.is_some() || d.calm.is_some() || !d.blocked.is_empty())
                     && d.after.is_empty()
                 || d.persuade.is_some() && d.dialogue.is_empty()
+                || d.reveals_on_help && d.calm.is_none()
                 || d.shift.is_some() && d.disarm.is_some()
                 || danger != d.force.is_some()
                 || danger != d.forced.is_some()
@@ -96,11 +163,9 @@ impl Book {
                     })
                 || d.accounts.iter().any(|(key, v)| {
                     v.is_empty()
-                        || !self
-                            .incidents
-                            .iter()
-                            .flat_map(|c| &c.causes)
-                            .any(|c| &c.id == key)
+                        || self
+                            .entity(key)
+                            .is_none_or(|target| target.investigate.is_none())
                         || v.iter().any(|s| !text(s, 100))
                 })
                 || lines.iter().any(|v| {
@@ -120,6 +185,7 @@ impl Book {
             self.entity(id)
                 .is_some_and(|d| d.shift.is_some() || d.persuade.is_some())
         };
+        let mut requests = BTreeSet::new();
         for site in &self.sites {
             let local = |k: &str| site.members.iter().find(|m| m.key == k);
             let mut keys = BTreeSet::new();
@@ -129,19 +195,19 @@ impl Book {
                     site.id
                 )
             };
-            if !(1..=4).contains(&site.members.len())
-                || site.proposal.as_ref().is_some_and(|v| !text(v, 96))
-                || site.employers.len() > 16
-                || site.employers.iter().any(|e| {
-                    !text(&e.request, 64)
-                        || e.source.is_none()
-                            && (!e.when.unconditional()
-                                || e.bonus != 0
-                                || e.npc.is_some()
-                                || e.finish.is_some())
-                        || e.goals.is_empty()
-                        || e.goals.len() > 12
-                        || e.goals.iter().any(|g| !g.supported(self, site))
+
+            let mut groups = Vec::new();
+            if site.weight == 0
+                || site.families.is_empty()
+                || site.members.len() > 6
+                || site.members.is_empty()
+                || !site.include(self, &mut groups, &mut Vec::new())
+                || groups.iter().map(|s| s.slots()).sum::<usize>() > 6
+                || site.requires.iter().collect::<BTreeSet<_>>().len() != site.requires.len()
+                || site.families.iter().collect::<BTreeSet<_>>().len() != site.families.len()
+                || site.families.iter().any(|id| {
+                    groups.iter().any(|g| !g.families.contains(id))
+                        || !self.families.iter().any(|f| &f.id == id)
                 })
             {
                 return Err(invalid());
@@ -151,34 +217,65 @@ impl Book {
                     || !keys.insert(&m.key)
                     || !(1..=32).contains(&m.choose.len())
                     || m.access.len() > 16
-                    || m.reference.is_some() && site.proposal.is_none()
+                    || m.owner.as_ref().is_some_and(|k| {
+                        k == &m.key
+                            || !groups
+                                .iter()
+                                .flat_map(|s| &s.members)
+                                .any(|other| &other.key == k && other.owner.is_none())
+                    })
                     || m.subject
                         .as_ref()
                         .is_some_and(|k| local(k).is_none_or(|t| !t.needs_help || k == &m.key))
-                    || m.reference.as_ref().is_some_and(|k| {
-                        local(k).is_none_or(|t| {
-                            k == &m.key
-                                || !t.access.is_empty()
-                                || t.choose
-                                    .iter()
-                                    .any(|id| self.entity(id).is_none_or(|d| d.reading.is_none()))
-                        })
+                    || m.knows.as_ref().is_some_and(|k| {
+                        k == &m.key
+                            || !groups.iter().flat_map(|g| &g.members).any(|target| {
+                                &target.key == k
+                                    && m.choose.iter().all(|id| {
+                                        self.entity(id).is_some_and(|d| {
+                                            target.choose.iter().all(|t| d.accounts.contains_key(t))
+                                        })
+                                    })
+                            })
+                    })
+                    || m.support.as_ref().is_some_and(|c| {
+                        !matches!(
+                            c,
+                            Condition::Read(_)
+                                | Condition::Examined(_)
+                                | Condition::Collected(_)
+                                | Condition::Contacted(_)
+                                | Condition::Disabled(_)
+                        ) || c.key() == Some(&m.key)
+                            || !capable(self, &groups, c)
                     })
                     || m.access.iter().any(|a| match a {
                         Access::Local(k) => {
                             k == &m.key
                                 || local(k).is_none_or(|t| {
                                     !t.access.is_empty()
+                                        || t.support.as_ref().and_then(Condition::key)
+                                            == Some(m.key.as_str())
                                         || t.choose.iter().any(|id| !controller(id))
                                 })
                         }
                         Access::Through(id) => !controller(id),
-                        Access::Locked | Access::Open => false,
+                        Access::Open => false,
+                        Access::Locked => self
+                            .families
+                            .iter()
+                            .filter(|f| site.families.contains(&f.id))
+                            .any(|f| !f.objects.iter().any(|d| d.kind == Kind::Chest)),
                     })
                     || m.choose.iter().any(|id| {
                         self.entity(id).is_none_or(|d| {
                             m.needs_help && d.calm.is_none()
-                                || m.reference.is_some() && d.persuade.is_none()
+                                || m.support.is_some()
+                                    && d.persuade.is_none()
+                                    && d.investigate.is_none()
+                                    && d.disarm.is_none()
+                                    && d.shift.is_none()
+                                    && !m.needs_help
                                 || m.subject.is_some()
                                     && (d.reply.is_empty()
                                         || d.after.is_empty()
@@ -194,150 +291,30 @@ impl Book {
                 }
             }
         }
-        for c in &self.incidents {
-            if !text(&c.title, 28)
-                || !text(&c.report, 64)
-                || !skill(&c.skill)
-                || c.families.is_empty()
-                || c.families
-                    .iter()
-                    .any(|id| !self.families.iter().any(|f| &f.id == id))
-                || c.requires
-                    .as_ref()
-                    .is_some_and(|id| self.site(id).is_none())
-                || c.add.as_ref().is_some_and(|id| self.site(id).is_none())
-                || c.obstructions.len() > 16
-                || c.obstructions.iter().any(|id| !controller(id))
-                || c.causes.len() > 16
-                || c.causes.iter().any(|a| {
-                    a.weight == 0
-                        || !text(&a.conclusion, 96)
-                        || self.site(&a.trace).is_none_or(|s| {
-                            !s.members.iter().any(|m| {
-                                m.choose.iter().all(|id| {
-                                    self.entity(id).is_some_and(|d| d.investigate.is_some())
-                                })
-                            })
-                        })
-                })
-                || !self
-                    .settings
-                    .iter()
-                    .any(|v| c.families.iter().any(|f| v.allows(self, c, f)))
+        for r in &self.requests {
+            if !text(&r.id, 64)
+                || !requests.insert(&r.id)
+                || !text(&r.request, 160)
+                || !text(&r.task, 120)
+                || !text(&r.ending, 160)
+                || !skill(&r.skill)
+                || r.bonus > 80
+                || !r.valid_scope(self)
+                || r.source.is_none()
+                    && (!r.when.unconditional()
+                        || r.bonus != 0
+                        || r.npc.is_some()
+                        || r.finish.is_some())
             {
-                return Err(format!("play/incidents: incompatible event {}", c.id));
-            }
-        }
-        for setting in &self.settings {
-            let invalid = || {
-                format!(
-                    "play/settings: invalid population or consequences for {}",
-                    setting.id
-                )
-            };
-            let groups = setting
-                .sites
-                .iter()
-                .map(|id| self.site(id))
-                .collect::<Option<Vec<_>>>()
-                .ok_or_else(invalid)?;
-            let members = || groups.iter().flat_map(|s| &s.members);
-            let keys = members().map(|m| &m.key).collect::<BTreeSet<_>>();
-            if setting
-                .availability_percent
-                .is_some_and(|p| !(1..=100).contains(&p))
-                || !(1..=6).contains(&groups.len())
-                || setting.locals.len() > 32
-                || setting
-                    .locals
-                    .iter()
-                    .any(|id| self.entity(id).is_none_or(|d| d.accounts.is_empty()))
-                || groups.iter().filter(|s| s.proposal.is_some()).count() > 1
-                || keys.len() != members().count()
-                || members().any(|m| {
-                    m.owner.as_ref().is_some_and(|k| {
-                        !groups
-                            .iter()
-                            .filter(|s| s.chance.is_none())
-                            .flat_map(|s| &s.members)
-                            .any(|a| &a.key == k && a.owner.is_none())
-                            || k == &m.key
-                    })
-                })
-                || setting.families.is_empty()
-                || setting.families.iter().any(|f| {
-                    !self.families.iter().any(|x| &x.id == f)
-                        || !groups.iter().any(|s| s.chance.is_some())
-                            && !self.incidents.iter().any(|c| setting.allows(self, c, f))
-                })
-            {
-                return Err(invalid());
-            }
-            for c in self
-                .incidents
-                .iter()
-                .filter(|c| setting.families.iter().any(|f| setting.allows(self, c, f)))
-            {
-                let Some(target) = members().find(|m| m.key == c.affects) else {
-                    return Err(invalid());
-                };
-                if groups
-                    .iter()
-                    .any(|s| s.chance.is_some() && s.members.iter().any(|m| m.key == c.affects))
-                    || target.choose.iter().any(|id| {
-                        self.entity(id).is_none_or(|d| {
-                            !d.blocked.is_empty()
-                                && c.obstructions
-                                    .iter()
-                                    .any(|v| self.entity(v).is_none_or(|h| h.shift.is_none()))
-                        })
-                    })
-                {
-                    return Err(invalid());
-                }
-                let mut combined = keys.clone();
-                if let Some(site) = c.add.as_deref().and_then(|id| self.site(id)) {
-                    for m in &site.members {
-                        if !combined.insert(&m.key)
-                            && !groups.iter().any(|s| {
-                                matches!(s.chance, Some(Frequency::Danger))
-                                    && s.members.iter().any(|a| a.key == m.key)
-                            })
-                        {
-                            return Err(invalid());
-                        }
-                    }
-                }
-                for a in &c.causes {
-                    let knows = |id: &String| {
-                        self.entity(id)
-                            .is_some_and(|d| d.accounts.contains_key(&a.id))
-                    };
-                    if !setting.locals.iter().any(knows)
-                        && !groups
-                            .iter()
-                            .filter(|s| s.chance.is_none())
-                            .flat_map(|s| &s.members)
-                            .any(|m| m.choose.iter().all(knows))
-                        || self
-                            .site(&a.trace)
-                            .is_none_or(|s| s.members.iter().any(|m| combined.contains(&m.key)))
-                    {
-                        return Err(invalid());
-                    }
-                }
-                if !c.satisfiable(self, setting) {
-                    return Err(invalid());
-                }
+                return Err(format!(
+                    "play/requests: invalid or unsupported request {}",
+                    r.id
+                ));
             }
         }
         let mut ids = BTreeSet::new();
-        for (id, e) in self.postings() {
-            if !(1..=Release::SOURCE_IDS).contains(&id)
-                || !ids.insert(id)
-                || e.bonus > 80
-                || e.goals.iter().any(|goal| !self.possible(id, goal))
-            {
+        for (id, _) in self.postings() {
+            if !(1..=Release::SOURCE_IDS).contains(&id) || !ids.insert(id) {
                 return Err(format!("play/sites: invalid or impossible posting {id}"));
             }
         }
@@ -356,6 +333,167 @@ impl Book {
         Ok(())
     }
 }
+
+impl Offer {
+    pub(in crate::adventure) fn valid_offer(&self, b: &Book) -> bool {
+        let Some(f) = self.definition(b) else {
+            return false;
+        };
+        let mut keys = BTreeSet::new();
+        let mut groups = Vec::new();
+        if !(5..=22).contains(&self.size)
+            || !(1..=20).contains(&self.level)
+            || self.threat > 5
+            || !f.names.contains(&self.name)
+            || self.sites.len() > b.sites.len()
+            || self.featured.as_ref().is_some_and(|id| {
+                id.is_empty()
+                    || *id != f.boss
+                        && !(f.inhabitants.contains(id)
+                            && b.enemies
+                                .iter()
+                                .any(|d| d.id == *id && d.eligible(self.level)))
+            })
+        {
+            return false;
+        }
+        for (i, id) in self.sites.iter().enumerate() {
+            let Some(site) = b.site(id) else { return false };
+            if self.sites[..i].contains(id)
+                || !site.families.contains(&self.family)
+                || site.requires.iter().any(|req| !self.sites.contains(req))
+                || site.members.iter().any(|m| !keys.insert(&m.key))
+            {
+                return false;
+            }
+            groups.push(site);
+        }
+        self.quest.as_ref().is_none_or(|q| {
+            let bonus = match q.source {
+                Some(id) => {
+                    let Some((_, r)) = b.postings().find(|(n, _)| *n == id) else {
+                        return false;
+                    };
+                    if q.followup || q.finish != r.finish {
+                        return false;
+                    }
+                    r.bonus
+                }
+                None if q.finish.is_none() => 0,
+                None => return false,
+            };
+            q.bounty == Self::base_bounty(self.threat) + bonus
+                && text(&q.id, 64)
+                && text(&q.task, 120)
+                && text(&q.request, 256)
+                && text(&q.ending, 180)
+                && b.guide.attributes.contains_key(&q.skill)
+                && supported(b, f, &groups, &q.all, &q.any)
+                && q.conditions().all(|c| match c {
+                    Condition::Defeated(id) | Condition::Peace(id) => {
+                        self.featured.as_ref() == Some(id)
+                    }
+                    Condition::Cleared => self.mobile,
+                    _ => true,
+                })
+        })
+    }
+
+    /// Verify immutable instance links against the saved population. Never
+    /// regenerate placements or infer identities from the current seed.
+    fn bindings_match(&self, b: &Book, rooms: &[Room]) -> bool {
+        let mut keyed = std::collections::BTreeMap::new();
+        for (i, r) in rooms.iter().enumerate() {
+            for (slot, o) in r.objects.iter().enumerate() {
+                let Some(s) = &o.state else { continue };
+                if s.key.is_empty() {
+                    if s.source.is_some()
+                        || s.owner.is_some()
+                        || s.support.is_some()
+                        || s.subject.is_some()
+                        || s.helped.is_some()
+                        || s.proven.is_some()
+                        || s.knows.is_none()
+                            && !r
+                                .objects
+                                .iter()
+                                .filter_map(|a| a.state.as_ref())
+                                .any(|m| m.source == Some(slot as u8))
+                    {
+                        return false;
+                    }
+                } else if keyed.insert(&s.key, (i, o, s)).is_some() {
+                    return false;
+                }
+            }
+        }
+        for o in rooms.iter().flat_map(|r| &r.objects) {
+            if let Some(s) = &o.state
+                && let Some(k) = &s.knows
+                && (k == &s.key
+                    || keyed.get(k).is_none_or(|(_, target, state)| {
+                        state.proven.is_none()
+                            || b.entity(&o.id)
+                                .is_none_or(|d| !d.accounts.contains_key(&target.id))
+                    }))
+            {
+                return false;
+            }
+        }
+        for id in &self.sites {
+            let Some(site) = b.site(id) else { return false };
+            let mut room = None;
+            for m in &site.members {
+                let Some((i, o, s)) = keyed.remove(&m.key) else {
+                    return false;
+                };
+                let r = &rooms[i];
+                let linked = |slot: Option<u8>, target: Option<&String>| match (slot, target) {
+                    (None, None) => true,
+                    (Some(n), Some(k)) => r
+                        .objects
+                        .get(usize::from(n))
+                        .and_then(|v| v.state.as_ref())
+                        .is_some_and(|v| &v.key == k),
+                    _ => false,
+                };
+                let source = s.source.and_then(|n| r.objects.get(usize::from(n)));
+                let access = |a: &Access| match a {
+                    Access::Open => s.source.is_none(),
+                    Access::Through(id) => source.is_some_and(|ctl| {
+                        &ctl.id == id
+                            && ctl.state.as_ref().is_some_and(|state| state.key.is_empty())
+                    }),
+                    Access::Local(key) => linked(s.source, Some(key)),
+                    Access::Locked => source.is_some_and(|ctl| {
+                        ctl.requires.is_some()
+                            && ctl.state.is_none()
+                            && self.definition(b).is_some_and(|f| {
+                                f.objects
+                                    .iter()
+                                    .any(|d| d.id == ctl.id && d.kind == Kind::Chest)
+                            })
+                    }),
+                };
+                if room.replace(i).is_some_and(|old| old != i)
+                    || !m.choose.contains(&o.id)
+                    || m.owner != s.owner
+                    || m.knows.is_some() && m.knows != s.knows
+                    || m.needs_help != s.helped.is_some()
+                    || b.entity(&o.id)
+                        .is_none_or(|d| d.investigate.is_some() != s.proven.is_some())
+                    || !linked(s.subject, m.subject.as_ref())
+                    || s.support != m.support
+                    || !(m.access.is_empty() && s.source.is_none() || m.access.iter().any(access))
+                {
+                    return false;
+                }
+            }
+        }
+        keyed.is_empty()
+    }
+}
+
 impl Game {
     /// Check pinned definitions, actual map integrity and the provenance of mutable relationships.
     pub fn valid_world(&self, b: &Book) -> bool {
@@ -380,7 +518,8 @@ impl Game {
         if r.spec.generated().is_some_and(|c| {
             !c.valid_offer(b)
                 || c.quest.as_ref().is_some_and(|q| q.source.is_some())
-                    && c.employer(b)
+                    && c.quest
+                        .as_ref()
                         .and_then(|e| e.finish)
                         .is_some_and(|(id, _)| self.story.quests.get(&id) != Some(&None))
         }) || r.position >= r.rooms.len()
@@ -479,7 +618,8 @@ impl Object {
         if s.key != initial.key
             || s.source != initial.source
             || s.subject != initial.subject
-            || s.reference != initial.reference
+            || s.support != initial.support
+            || s.contacted && !tried(Talk) && s.subject.is_none() && s.source.is_none()
             || s.owner != initial.owner
             || s.knows != initial.knows
             || !advanced(initial.proven, s.proven, Investigate, false)
@@ -499,17 +639,16 @@ impl Object {
         }
         let accessible = s.source.is_none_or(|n| {
             !r.obstructed(n)
-                || r.objects[usize::from(n)].state.is_none()
-                    && r.objects[usize::from(n)]
-                        .tried
-                        .iter()
-                        .any(|v| matches!(v, Unlock | Pick | Force))
-                    && !r.objects[usize::from(n)].locked
+                || r.objects.get(usize::from(n)).is_some_and(|o| {
+                    o.state.is_none()
+                        && !o.locked
+                        && o.tried.iter().any(|v| matches!(v, Unlock | Pick | Force))
+                })
         });
         self.tried.iter().all(|v| match v {
             Examine => true,
             Take => d.portable && accessible,
-            Talk => !d.dialogue.is_empty() || s.knows || !d.trapped_dialogue.is_empty(),
+            Talk => !d.dialogue.is_empty() || s.knows.is_some() || !d.trapped_dialogue.is_empty(),
             Move => s.cleared.is_some(),
             Force => s.cleared == Some(true) || s.disabled == Some(true),
             Disarm => s.disabled.is_some(),
@@ -517,11 +656,7 @@ impl Object {
             Read => d.reading.is_some() && accessible,
             Investigate => s.proven.is_some() && accessible,
             Persuade => s.disposition.is_some() && tried(Talk),
-            Present => {
-                s.disposition == Some(Disposition::Friendly)
-                    && s.reference
-                        .is_some_and(|n| r.objects[usize::from(n)].tried.contains(&Read))
-            }
+            Present => s.disposition == Some(Disposition::Friendly) && s.support.is_some(),
             Threaten => s.disposition == Some(Disposition::Intimidated),
             _ => false,
         })
@@ -559,7 +694,6 @@ impl Expedition {
     pub fn matches_checkpoint(&self, initial: &Self) -> bool {
         self.spec == initial.spec
             && self.company_percent == initial.company_percent
-            && self.alternative == initial.alternative
             && self.groups.len() == initial.groups.len()
             && self
                 .groups
@@ -599,7 +733,8 @@ impl Expedition {
                                         && s.source == t.source
                                         && s.owner == t.owner
                                         && s.subject == t.subject
-                                        && s.reference == t.reference
+                                        && s.support == t.support
+                                        && (!t.contacted || s.contacted)
                                         && s.knows == t.knows
                                 }
                                 (None, None) => true,
@@ -664,7 +799,12 @@ impl Expedition {
             g.home < n
                 && g.location < n
                 && g.guardian == (self.spec.boss(b) == Some(g.lead.as_str()))
-                && (g.resolution != GroupResolution::Peace || g.guardian)
+                && (g.resolution != GroupResolution::Peace
+                    || self
+                        .spec
+                        .definition(b)
+                        .and_then(|f| f.parley.as_ref())
+                        .is_some_and(|p| p.lead == g.lead))
                 && g.suspended
                     .as_ref()
                     .is_none_or(|s| s.exit < n && usize::from(s.room) < n)
@@ -707,8 +847,15 @@ impl Expedition {
                 .spec
                 .generated()
                 .and_then(|s| s.quest.as_ref())
-                .is_some_and(|q| q.goal == Goal::Explore)
-                && !self.groups.iter().any(|g| g.guardian)
+                .is_some_and(|q| {
+                    q.conditions().any(|c| match c {
+                        Condition::Defeated(id) | Condition::Peace(id) => {
+                            !self.groups.iter().any(|g| &g.lead == id)
+                        }
+                        Condition::Cleared => !self.groups.iter().any(|g| !g.guardian),
+                        _ => false,
+                    })
+                })
             || self.paths.iter().any(|p| {
                 let [a, z] = p.ends;
                 let controllers = [(a, z), (z, a)]
@@ -761,7 +908,9 @@ impl Expedition {
                     && r.objects.iter().enumerate().all(|(slot, o)| {
                         if let Some(state) = &o.state {
                             if o.passage_to.is_some()
-                                || [state.source, state.subject, state.reference]
+                                || (o.tried.contains(&Verb::Present)
+                                    && !state.support.as_ref().is_some_and(|c| c.holds(self)))
+                                || [state.source, state.subject]
                                     .into_iter()
                                     .flatten()
                                     .any(|k| k as usize >= r.objects.len() || k as usize == slot)
@@ -774,12 +923,12 @@ impl Expedition {
                             let mut initial = State::new(d);
                             initial.source = state.source;
                             initial.subject = state.subject;
-                            initial.reference = state.reference;
+                            initial.support.clone_from(&state.support);
                             initial.owner.clone_from(&state.owner);
                             initial.key.clone_from(&state.key);
                             initial.helped = state.helped.map(|_| false);
                             initial.proven = state.proven.map(|_| false);
-                            initial.knows = state.knows;
+                            initial.knows.clone_from(&state.knows);
                             o.valid_transition(
                                 &Object {
                                     id: o.id.clone(),

@@ -37,7 +37,7 @@ impl Output {
     fn save(&mut self, row: Value) {
         let status = row["status"].as_str().unwrap();
         self.count(status);
-        if !matches!(status, "departed" | "win" | "completed") {
+        if !matches!(status, "departed" | "win" | "completed" | "returned") {
             writeln!(self.failures, "{row}").unwrap();
         }
         writeln!(self.rows, "{row}").unwrap();
@@ -157,7 +157,12 @@ fn analyze() {
                 }
                 out.count("boards");
                 let entries = game.board().unwrap();
-                for entry in entries {
+                let independent = if p.mode == "adventures" {
+                    game.destinations(b)
+                } else {
+                    vec![]
+                };
+                for entry in entries.iter().chain(&independent) {
                     if p.offer.is_some_and(|v| v != entry.id)
                         || p.mode == "combat" && entry != entries.last().unwrap()
                     {
@@ -193,17 +198,29 @@ fn analyze() {
                     let r = p.ranks[seed as usize];
                     let d = run(&g);
                     row["rank"] = json!(r);
-                    row["task"] = json!(d.spec.generated().unwrap().task(b));
-                    row["brief"] = json!(d.spec.generated().unwrap().brief(b));
+                    row["task"] =
+                        json!(d.spec.generated().unwrap().quest.as_ref().map(|q| &q.task));
+                    row["brief"] = json!(d.spec.generated().unwrap().brief());
                     row["layout"] = layout::measure(d, b);
                     row["rooms"] = json!(d.rooms);
-                    row["alternative"] = json!(d.alternative);
+                    row["quiet"] = json!(d.groups.is_empty());
+                    row["entry"] = json!(if entry.spec.has_quest() {
+                        "posted"
+                    } else {
+                        "independent"
+                    });
+                    assert!(g.valid_world(b), "invalid departure {seed}: {}", entry.id);
                     row["company_percent"] = json!(d.company_percent);
                     row["status"] = json!("departed");
                     out.save(row);
                     if r < 1000 || p.offer.is_some() {
                         for (force, explore) in [(false, false), (true, false), (false, true)] {
                             let mut result = trace::play(g.clone(), b, force, explore);
+                            result["entry"] = json!(if entry.spec.has_quest() {
+                                "posted"
+                            } else {
+                                "independent"
+                            });
                             result["seed"] = json!(seed);
                             result["id"] = json!(entry.id);
                             out.save(result)
@@ -357,14 +374,12 @@ fn measure_posting(mut g: Game, b: &Book, rank: usize, source: u32, out: &mut Ou
     };
     let s = job.spec.quest.as_ref().unwrap();
     assert_eq!(s.source, Some(source));
-    out.count(&format!("source {source} {} {:?}", s.incident, s.goal));
+    out.count(&format!("source {source} {}", s.id));
     if g.board().unwrap().iter().any(|e| {
-        e.spec.quest.as_ref().is_some_and(|q| {
-            q.goal == s.goal
-                && q.targets == s.targets
-                && q.incident == s.incident
-                && q.setting == s.setting
-        })
+        e.spec
+            .quest
+            .as_ref()
+            .is_some_and(|q| q.all == s.all && q.any == s.any)
     }) {
         out.count(&format!("source {source} repeated assignment"));
     }
@@ -417,13 +432,13 @@ fn campaign_board(game: &Game, b: &Book, seed: u64, out: &mut Output) {
         let mut seen = Vec::new();
         for entry in g.board().unwrap().iter().chain(&jobs) {
             let s = entry.spec.quest.as_ref().unwrap();
-            let key = (&s.setting, &s.incident, s.goal, &s.targets);
+            let key = (&s.all, &s.any);
             if seen.contains(&key) {
                 out.count(&format!("{label} repeated assignment"));
             }
             seen.push(key);
             if let Some(source) = s.source {
-                out.count(&format!("{label} source {source} {:?}", s.goal));
+                out.count(&format!("{label} source {source} {}", s.id));
                 let mut run = g.clone();
                 assert!(run.apply(b, Command::Depart(entry.id)).is_ok() && run.valid_world(b));
             }

@@ -102,20 +102,17 @@ https://{$ALTERNATE_HOST} {
         catalogue = shutil.copytree("content", Path(directory, "content"), symlinks=True,
                                     ignore=lambda path, _: categories if Path(path) == Path("content/play") else [])
         # The workshop replaces the production cast and their postings.
-        tavern = catalogue / "play/tavern.json"
+        tavern = catalogue / "play/home.json"
         if tavern.is_symlink() or not tavern.resolve().is_relative_to(catalogue.resolve()):
             raise RuntimeError("Unexpected fixture tavern path")
         home = json.loads(tavern.read_text())
         home.pop("descriptions", None)
         tavern.write_text(json.dumps(home))
-        sites = catalogue / "play/sites/locations.json"
-        if sites.is_symlink() or not sites.resolve().is_relative_to(catalogue.resolve()):
-            raise RuntimeError("Unexpected fixture site path")
-        rows = json.loads(sites.read_text())
-        for row in rows:
-            if "employers" in row:
-                row["employers"] = [e for e in row["employers"] if "source" not in e]
-        sites.write_text(json.dumps(rows))
+        requests = catalogue / "play/requests/locations.json"
+        if requests.is_symlink() or not requests.resolve().is_relative_to(catalogue.resolve()):
+            raise RuntimeError("Unexpected fixture request path")
+        rows = json.loads(requests.read_text())
+        requests.write_text(json.dumps([row for row in rows if "source" not in row]))
         for fixture in ("conversation", "crossing"):
             shutil.copytree(Path("crates/content/tests/fixtures", fixture), catalogue / "play", dirs_exist_ok=True)
 

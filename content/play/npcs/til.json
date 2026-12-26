@@ -4,7 +4,7 @@
     "dialogue": "til",
     "name": "Til",
     "description": "A gardener weighs scraps before they go back to the beds.",
-    "tavern": false,
+    "home": false,
     "when": {}
   }
 ]

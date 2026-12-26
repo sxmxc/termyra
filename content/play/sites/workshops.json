@@ -1,0 +1,35 @@
+[
+  {
+    "id": "watch_post",
+    "families": ["mine", "archive", "warren", "crypt", "glasshouse"],
+    "weight": 6,
+    "requires": ["letters"],
+    "members": [
+      {"key": "gate_watch", "choose": ["night_guard"], "support": {"Collected": "shipment"}}
+    ]
+  },
+  {
+    "id": "worn_press",
+    "families": ["mine", "archive"],
+    "weight": 5,
+    "requires": ["coins"],
+    "members": [
+      {"key": "tool", "choose": ["trial_die"], "support": {"Examined": "trace"}}
+    ]
+  },
+  {
+    "id": "stables",
+    "families": ["warren", "mine", "glasshouse", "archive", "crypt"],
+    "weight": 4,
+    "members": [{"key": "tack", "choose": ["feed_card"]}]
+  },
+  {
+    "id": "stray_team",
+    "families": ["warren", "mine", "glasshouse", "archive", "crypt"],
+    "weight": 6,
+    "requires": ["stables"],
+    "members": [
+      {"key": "traveller", "choose": ["mare"], "needs_help": true, "support": {"Read": "tack"}}
+    ]
+  }
+]

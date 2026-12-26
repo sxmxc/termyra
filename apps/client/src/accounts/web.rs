@@ -148,6 +148,7 @@ async fn join(form: &mut Form, index: usize) -> Result<(), Failure> {
             archive: false,
             after: String::new(),
         },
+        &mut roster::Submission::Read,
     )
     .await?;
     form.inside = Some(index);
@@ -290,7 +291,8 @@ impl Client {
             serde_json::from_str::<Admission>(raw),
             Ok(Admission::Rejected)
         ) {
-            self.form.interrupted(Failure::Rejected, false)
+            self.form
+                .interrupted(Failure::Rejected, roster::Submission::Read)
         } else {
             self.form.lost()
         }
@@ -300,7 +302,7 @@ impl Client {
             return;
         };
         let form = &mut self.form;
-        let submitted = matches!(&action, Action::Send(cmd) if roster::mutates(cmd));
+        let mut submission = roster::Submission::Read;
         let result = match action {
             Action::Staff(control) => {
                 if serde_json::to_string(&control).is_ok_and(|s| chat(&s)) {
@@ -318,12 +320,14 @@ impl Client {
             }
             Action::Stay => Ok(()),
             Action::Join(index) => join(form, index).await,
-            Action::Send(cmd) => roster::load(&mut Socket, form.roster.as_ref(), cmd)
-                .await
-                .map(|r| {
-                    form.status = r.notice;
-                    form.roster = Some(r)
-                }),
+            Action::Send(cmd) => {
+                roster::load(&mut Socket, form.roster.as_ref(), cmd, &mut submission)
+                    .await
+                    .map(|r| {
+                        form.status = r.notice;
+                        form.roster = Some(r)
+                    })
+            }
             Action::Refresh => directory(form).await,
             Action::Submit => {
                 let req = form.request();
@@ -345,7 +349,7 @@ impl Client {
         if let Err(e) = result {
             disconnect();
             if form.inside.is_some() {
-                form.interrupted(e, submitted);
+                form.interrupted(e, submission);
                 return;
             }
             if matches!(e, Failure::Offline) && form.list.is_none() {

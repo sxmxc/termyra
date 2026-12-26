@@ -17,6 +17,6 @@ A personal contact can bring a [Warlock](/termyra/reference/classes/warlock/) wo
 
 Pay a substitute with a [dirk](/termyra/reference/equipment/dirk/) so Iven catches his coach. Look for his message about the new crew. The offer adds seven gold to the bounty.
 
-Locate the trapped survey crew and inspect the obstruction. Use the [rescue approach](/termyra/quests/postings/) before forcing it if you want the extra prize. When the crew are safe on your side, check for the reward and return. You don’t have to negotiate the next levy to qualify.
+Speak to the survey crew and check their way out. If it’s blocked, try [Free or Move](/termyra/quests/postings/) before forcing the obstruction. You don’t have to negotiate the next levy to qualify.
 
 </details>

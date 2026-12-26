@@ -1,0 +1,35 @@
+[
+  {
+    "id": "night_guard",
+    "name": "night guard",
+    "aliases": ["guard", "watchman"],
+    "observation": ["The night guard has a red crease down one cheek the width of the gate bar."],
+    "dialogue": ["Three drivers, three stories. Have you got the sealed dispatch?"],
+    "after": ["The bar rests against the wall. The guard counts the carts through."],
+    "persuade": {
+      "skill": "persuasion",
+      "dc": 13,
+      "success": "The guard lifts the bar and calls for the first driver.",
+      "failure": "The guard settles back against the bar. He wants to see the dispatch."
+    }
+  },
+  {
+    "id": "trial_die",
+    "name": "trial die",
+    "aliases": ["die", "stamp"],
+    "observation": ["A steel die sits face down in a pad of wool. The mint mark is still sharp on its side."],
+    "investigate": {
+      "skill": "perception",
+      "dc": 14,
+      "success": "The crown is the right way round on the die. It’ll come out backwards on the coins.",
+      "failure": "The fine cuts run together. A look at the stamped coins might help."
+    }
+  },
+  {
+    "id": "feed_card",
+    "name": "feed card",
+    "aliases": ["card", "instructions"],
+    "observation": ["A card tied to a sack of oats bears a sketch of a grey mare."],
+    "reading": "Mind the buckle. She shies at the clink of iron. Cup it in your hand and let her smell the oats."
+  }
+]

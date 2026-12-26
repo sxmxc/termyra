@@ -59,7 +59,7 @@ export default defineConfig({
         'authoring/contracts', 'authoring/validation',
       ] },
       { label: 'Development', collapsed: true, items: [
-        'development', 'contributing', 'development/setup', 'development/architecture',
+        'development', 'contributing', 'development/setup', 'development/architecture', 'development/rpg-engine',
         'development/security', 'development/client', 'development/testing',
         'development/commands', 'development/releases', 'website',
       ] },

@@ -10,7 +10,7 @@ nodes:
     options:
       - id: trade
         say: Trade the dirk for a spear.
-        when: tavern and possession_555 and completed_550
+        when: home and possession_555 and completed_550
         then:
           - deliver: 555
           - give: spear

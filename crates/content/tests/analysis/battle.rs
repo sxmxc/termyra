@@ -1,4 +1,5 @@
 use super::*;
+use engine::combat::Condition;
 use std::collections::BTreeSet;
 
 fn tactical(g: &Game, b: &Book) -> Option<(Command, u8, bool)> {

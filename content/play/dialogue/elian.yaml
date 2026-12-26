@@ -2,6 +2,7 @@ with: elian
 start:
   - homecoming
   - report
+  - back_to_ward
   - waiting
   - medicine_news
   - packed
@@ -380,6 +381,13 @@ nodes:
         text: I’ll ask Cael to keep those names to himself.
       - I’ll go round the laundries. Even the good ones put sheets aside when the middle wears thin.
     next: way
+  back_to_ward:
+    when: active_12 and (discovered_108 or discovered_109 or discovered_110 or discovered_111 or discovered_112)
+    say: Take a breather. I’ll see to those boots.
+    lines:
+      - speaker: elian
+        say: When you’re fit to go back, take the pump stairs down to the lower ward. Finish up there, then come straight to me. I need to know what Sella decided.
+    next: end
   directions:
     when: active_12
     say: Take word to Sella and come back to me as soon as you can.

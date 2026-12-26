@@ -56,7 +56,7 @@ On a modifier, restrict eligible rolls with `bases` alongside slots. For example
 
 In [forge.json](https://github.com/sxmxc/termyra/blob/main/content/play/forge.json) add eligible bases and families to a material. Mythril is available for selected bases in the mine, archive and crypt. The material adjusts weight and value independently of conditional effects. Cover each wearable family treasure, including advanced drops. Use signed weight adjustments from −3 through 3 and a value premium up to ten.
 
-Set a positive modifier draw weight, eligible slots and a typed effect. A suffix changes short naming. Skill matches to the incident and weapon banes against the family’s guardian get five times normal weight. Matching class and path effects also receive this weight outside trail finds. Wearable uncommon and rare family bases with sale quotes can appear as forged consignments on completion.
+Set a positive modifier draw weight, eligible slots and a typed effect. A suffix changes short naming. Skill matches to the request and weapon banes against the family’s guardian get five times normal weight. Matching class and path effects also receive this weight outside trail finds. Wearable uncommon and rare family bases with sale quotes can appear as forged consignments on completion.
 
 For a unique, choose a base in the family’s rare or advanced pool and two to four compatible effects. Use at most one conditional property per relic. An ordinary modifier can use `{"On":["Brace",3]}` in its effect field. BreakMark, Brace and Rescue accept 1–4 and Disrupt accepts 1. Only Rare and higher ordinary rolls can draw one.
 

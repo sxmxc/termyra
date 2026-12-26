@@ -93,7 +93,7 @@ Single-target hits gain 2 damage against Crush, Surface, Mend, Alarm, Toll and S
 
 ## Contracts and settlement
 
-Each of the five dungeon families allows exploration without a quest. A quest can add targets or a reward to a trip. [Nearby groups](/termyra/playing/dungeon-master/) can move, withdraw or fight each other. Only your own victories count towards combat rewards. The board lists what earns payment. Actions on people and objects count as soon as the world meets those terms. Extraction pays once. During exploration use `company` for ranks and equipment. A loan remains at risk if it was found on this trip. Forcing a required obstruction or danger forfeits the extra prize and bonus gold.
+Each of the five dungeon families allows exploration without a quest. A request can offer a reward for one or more outcomes. [Nearby groups](/termyra/playing/dungeon-master/) can move, withdraw or fight each other. Only your own victories count towards combat rewards. The board lists what earns payment. Actions on people and objects count as soon as the world meets those terms. Extraction pays once. During exploration use `company` for ranks and equipment. A loan remains at risk if it was found on this trip. Forcing a required obstruction or danger forfeits the extra prize and bonus gold.
 
 Return from the entrance after exploring to keep field spoils. Completion XP, a bounty and community favors require a completed assignment. Abandoning sacrifices those spoils. Rescue preserves earned encounter and discovery XP. Check the receipt at the inn before choosing your next expedition.
 
@@ -107,9 +107,9 @@ Check your own terms before attempting any alternative.
 | Assignment | Alternative to defeating the Keeper |
 | --- | --- |
 | Crypt survey | Visit every room or leave just one unexplored, then return to the entrance. |
-| Warrens patrol | Win at least one fight and leave only the Keeper standing. |
-| An accord in the Glass Garden or Drowned Archive | Follow signs to the writ and altar. Read the writ or successfully help the local community, then parley at the altar. |
+| Warrens patrol | Defeat every ordinary patrol yourself. A rival’s victory won’t count. |
+| An accord in the Glass Garden or Drowned Archive | Read the writ or successfully help the local community, then parley at the altar. |
 
-An accord grants encounter XP but the Keeper leaves with its loot. Helping the Gardeners or Boatmen requires the upper-floor clue technique. The whole company shares the attempt. Success neutralizes the corresponding hazard here and in rooms one open passage away. Completing the contract and extracting then earns another 10 XP and a favor with the community. If the attempt fails, the writ stays available.
+An accord grants encounter XP but the Keeper leaves with its loot. Helping the Gardeners or Boatmen requires the local clue technique. The whole company shares the attempt. Success neutralizes the corresponding hazard here and in rooms one open passage away. Completing the contract and extracting then earns another 10 XP and a favor with the community. If the attempt fails, the writ stays available.
 
 </details>

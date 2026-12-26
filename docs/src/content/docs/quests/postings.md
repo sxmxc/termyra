@@ -9,9 +9,10 @@ Some visitors can send work to the [Adventure Board](/termyra/interface/board/).
 | Wording | What counts |
 | --- | --- |
 | Recover | Take the specified object. The company carries it separately from trade goods. For a guarded shipment try persuading the porter (Persuasion 12). Check for another action if refused. For a grille use Engineering 12 or review the cost of force. |
-| Free | Find the obstruction holding the group. Freeing the captives and moving the obstruction share an attempt. Helping the handler’s subject can reopen the attempt and reduce its difficulty by two. Forcing a required obstacle sacrifices the extra prize and field gold. |
+| Free | Find the obstruction holding the group. Freeing the captives and moving the obstruction share an attempt. If the job also asks for contact, speak to the group even if the way out was already clear. Forcing a required obstacle sacrifices the extra prize and field gold. |
 | Investigate | Examine the trace and investigate it. If the evidence is inconclusive, ask a witness for a relevant account, then investigate again. A greeting alone won’t help. |
 | Contain | Disable the named hazard. Merely surviving it leaves the contract open. |
+| Survey | Return to the entrance. Check how many rooms can remain unvisited and whether the client also expects you to speak to someone. |
 
 Check `objective` and collect any prize from the room before returning. For more on [field interactions](/termyra/playing/exploration/#field-interactions) see the command guide.
 

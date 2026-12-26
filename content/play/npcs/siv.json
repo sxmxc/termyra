@@ -4,7 +4,7 @@
     "dialogue": "siv",
     "name": "Siv Fell",
     "description": "A broad-shouldered Goblin from a boat household at Rusk. Wet pages hang between the folds of her skirt.",
-    "tavern": false,
+    "home": false,
     "when": {},
     "journal": [
       {

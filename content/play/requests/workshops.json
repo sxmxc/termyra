@@ -1,0 +1,29 @@
+[
+  {
+    "id": "night_run",
+    "sites": ["watch_post"],
+    "request": "The guard’s holding three carts at the night gate. The escorts are still inside and the drivers have eaten half the apples.",
+    "task": "Win over the night guard and make sure the escorts have a clear way out.",
+    "ending": "The last driver tosses you an apple as she goes by. There’s a bite out of it.",
+    "skill": "persuasion",
+    "all": [{"Friendly": "gate_watch"}, {"Accessible": "workers"}]
+  },
+  {
+    "id": "bad_stamp",
+    "sites": ["worn_press"],
+    "request": "A money changer has refused a whole week’s pay in new coins. The mint wants a look at this batch.",
+    "task": "Find the fault in the trial die or bring the roll of stamped coins back to the mint.",
+    "ending": "The smith sets down her hammer. An apprentice runs to fetch the rest of the batch.",
+    "skill": "perception",
+    "any": [{"Learned": "tool"}, {"Collected": "trace"}]
+  },
+  {
+    "id": "loose_mare",
+    "sites": ["stray_team"],
+    "request": "Our grey mare bolted in harness. If you see a sack of oats, the stable lad left a note on it.",
+    "task": "Settle the grey mare.",
+    "ending": "The stable lad walks her home, one hand round the buckle of her harness.",
+    "skill": "animal_handling",
+    "all": [{"Helped": "traveller"}]
+  }
+]

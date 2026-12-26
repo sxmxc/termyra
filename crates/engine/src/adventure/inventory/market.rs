@@ -1,4 +1,4 @@
-//! Tavern exchanges run on Game::apply's rollback copy. Stored and sold
+//! Home exchanges run on Game::apply's rollback copy. Stored and sold
 //! stacks are absent from the carried list, including during settlement.
 use super::*;
 

@@ -594,14 +594,18 @@ impl Form {
         self.directory_stale = false;
         self.list = Some(list)
     }
-    fn interrupted(&mut self, reason: Failure, submitted: bool) {
+    fn interrupted(&mut self, reason: Failure, submission: roster::Submission) {
         self.lost();
         if matches!(reason, Failure::Expired) {
             self.failure(reason);
-            if submitted {
+            if submission == roster::Submission::Pending {
                 self.status = "Session ended. Log in to check whether the action succeeded.";
+            } else if submission == roster::Submission::Accepted {
+                self.status = "Action saved. Log in again to refresh.";
             }
-        } else if submitted {
+        } else if submission == roster::Submission::Accepted {
+            self.status = "Action saved. Rejoin to refresh.";
+        } else if submission == roster::Submission::Pending {
             self.status = "Action may have succeeded. Rejoin and check before retrying.";
         } else if matches!(reason, Failure::Rejected) {
             self.status = "Realm session ended. Refresh the directory or rejoin.";
@@ -699,11 +703,13 @@ fn interrupted_action_warns_until_rejoining_without_resubmission() {
     };
     offline.failure(Failure::Offline);
     assert!(!offline.directory_stale && offline.online == Some(false));
-    form.interrupted(Failure::Cancelled, true);
+    form.interrupted(Failure::Cancelled, roster::Submission::Pending);
     assert!(form.inside.is_none() && form.directory_stale);
     assert!(form.status.contains("may have succeeded"));
-    form.interrupted(Failure::Offline, false);
+    form.interrupted(Failure::Offline, roster::Submission::Read);
     assert!(form.status.contains("Connection lost"));
-    form.interrupted(Failure::Expired, true);
+    form.interrupted(Failure::Cancelled, roster::Submission::Accepted);
+    assert_eq!(form.status, "Action saved. Rejoin to refresh.");
+    form.interrupted(Failure::Expired, roster::Submission::Pending);
     assert!(form.screen == Screen::Menu && form.status.contains("Log in to check"));
 }

@@ -9,11 +9,11 @@
       { "source": { "discovery": 104 } },
       { "when": { "all": [{ "decided": "courier_engaged" }] }, "source": { "text": "Nett can get through the drain again with somebody light on the end of a rope." } }
     ],
-    "tavern": true,
+    "home": true,
     "when": {
       "any": [
         {
-          "tavern": true
+          "home": true
         },
         {
           "outcome": [

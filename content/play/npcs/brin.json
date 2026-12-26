@@ -13,7 +13,7 @@
       { "source": { "outcome": [40, 2] } },
       { "source": { "outcome": [40, 3] } }
     ],
-    "tavern": true,
+    "home": true,
     "when": {
       "any": [
         {

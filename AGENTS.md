@@ -14,7 +14,7 @@ Review remote clients, independent services, changed names and ports, other oper
 
 Players use a native terminal or a browser to explore private, seeded text adventures and meet other players in a realm community. Keep the game title configurable. Favor understandable choices, reliable outcomes and keyboard access on both clients.
 
-One account spans official realms. After authentication the player selects an independent realm, then selects or creates a persistent character with an explicit class. Each character belongs to that realm and initially has at most one active solo adventure. The server's rule-based game master combines authored content, procedural generation and player commands. Disconnected or suspended adventures make no progress.
+One account spans official realms. After authentication the player selects an independent realm, then selects or creates a persistent character with an explicit class. Each character belongs to that realm and initially has at most one active solo adventure. The [RPG engine](docs/src/content/docs/development/rpg-engine.md) resolves actions. The [Dungeon Master](docs/src/content/docs/authoring/dungeon-master.md) composes places and responds to play. Keep both independent of the setting. Termyra’s current catalogue illustrates what authors can build. Its size, scenarios and combinations of rules do not define the engine. Disconnected or suspended adventures make no progress.
 
 No character transfers, cross-realm trading, shared inventories or shared progression. No synchronous group adventures, continuous shared-world simulation or external AI services. A successful protocol handshake grants no account access.
 
@@ -105,7 +105,7 @@ Mark breaking changes with `!` before the colon or a `BREAKING CHANGE: descripti
 
 ## Application releases
 
-After authorized changes identify all affected applications, including effects from internal libraries. Assess [SemVer impact](docs/src/content/docs/development/releases.md#application-versions), verify focused paths and obtain required owner approval. Use `just version` and preview `just bump` before applying authorized increments at release preparation or milestone closure. Commit selected manifests with Cargo.lock. Avoid per-checkpoint bumps. Client and browser share one version. Accounts and realms advance independently. Preserve protocol, content, migration and save identities unless each independently needs change. The A9 baseline already includes this milestone. Require separate authorization for 1.0, tagging, publication and deployment.
+After authorized changes identify all affected applications, including effects from internal libraries. Assess [SemVer impact](docs/src/content/docs/development/releases.md#application-versions), verify focused paths and obtain required owner approval. Use `just version` and preview `just bump` before applying authorized increments at release preparation or milestone closure. Commit selected manifests with Cargo.lock. Avoid per-checkpoint bumps. Client and browser share one version. Accounts and realms advance independently. Preserve protocol, content, migration and save identities unless each independently needs change. Use the [release handoff](docs/src/content/docs/development/releases.md) for the current coordinated target. Require separate authorization for 1.0, tagging, publication and deployment.
 
 ## Protocol evolution
 

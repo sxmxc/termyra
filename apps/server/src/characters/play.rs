@@ -44,6 +44,7 @@ struct Save {
     revision: i64,
     state: String,
     events: String,
+    unchanged_sightings: Vec<i16>,
     release: Vec<u8>,
     checkpoint: Option<String>,
 }
@@ -57,7 +58,7 @@ impl Save {
     ) -> Result<Option<Self>, Error> {
         // Keep all readers on the same ownership and checkpoint boundary.
         let row = sqlx::query_as(
-            "SELECT s.revision,s.state::text,s.events::text,s.release,
+            "SELECT s.revision,s.state::text,s.events::text,s.unchanged_sightings,s.release,
                     (SELECT h.initial_state #>> '{context,Dungeon}'
                      FROM play_history h
                      WHERE (h.realm,h.owner,h.character_id)=(s.realm,s.owner,s.character_id)
@@ -179,8 +180,12 @@ impl Session<'_> {
         let mut tx = self.roster.store.pool.begin().await?;
         self.lock(&mut tx).await?;
         let row = Save::load(&mut tx, realm, owner, self.id).await?;
-        let (mut rev, mut game, mut events): (i64, Game, Vec<Event>) = match row {
-            Some(row) => (row.revision, world.resume(&row)?, decode(&row.events)?),
+        let unchanged = row
+            .as_ref()
+            .map(|s| s.unchanged_sightings.as_slice())
+            .unwrap_or_default();
+        let (mut rev, mut game, mut events): (i64, Game, Vec<Event>) = match row.as_ref() {
+            Some(row) => (row.revision, world.resume(row)?, decode(&row.events)?),
             None if decision.is_none() => (0, self.initialize(&mut tx, world).await?, vec![]),
             None => return Err(Error::Unavailable),
         };
@@ -202,6 +207,11 @@ impl Session<'_> {
                 events = game
                     .apply_in_realm(book, command, hard)
                     .map_err(|_| Error::ActionUnavailable)?;
+                let repeated: Vec<_> = scene::sightings(book, &game)
+                    .iter()
+                    .filter(|pair| previous.contains(pair))
+                    .map(|(i, _)| i16::try_from(*i).map_err(|_| Error::Unavailable))
+                    .collect::<Result<_, _>>()?;
                 let state = json(&game)?;
                 let log = json(&events)?;
                 if matches!(game.context, Context::Fallen) {
@@ -217,14 +227,18 @@ impl Session<'_> {
                     FROM play_states WHERE realm=$1 AND owner=$2 AND character_id=$3")
                     .bind(realm).bind(owner).bind(self.id).bind(rev).bind(encoded).bind(&log)
                     .bind((departing || active.is_some() && !matches!(game.context,Context::Dungeon(_))).then_some(&state)).execute(&mut *tx).await?;
-                sqlx::query("UPDATE play_states SET revision=$4,state=$5::text::jsonb,events=$6::text::jsonb WHERE realm=$1 AND owner=$2 AND character_id=$3")
-                    .bind(realm).bind(owner).bind(self.id).bind(rev).bind(state).bind(log).execute(&mut *tx).await?;
+                sqlx::query("UPDATE play_states SET revision=$4,state=$5::text::jsonb,events=$6::text::jsonb,unchanged_sightings=$7 WHERE realm=$1 AND owner=$2 AND character_id=$3")
+                    .bind(realm).bind(owner).bind(self.id).bind(rev).bind(state).bind(log).bind(repeated).execute(&mut *tx).await?;
             } else {
                 let duplicate:bool=sqlx::query_scalar("SELECT command=$5::text::jsonb FROM play_history WHERE realm=$1 AND owner=$2 AND character_id=$3 AND revision=$4")
                     .bind(realm).bind(owner).bind(self.id).bind(rev).bind(json(&action)?).fetch_one(&mut *tx).await?;
                 if expected != rev - 1 || !duplicate {
                     return Err(Error::RequestConflict);
                 }
+                previous = scene::sightings(book, &game)
+                    .into_iter()
+                    .filter(|(i, _)| i16::try_from(*i).is_ok_and(|n| unchanged.contains(&n)))
+                    .collect();
             }
         }
         let mut view = scene::project_after(book, &game, rev, &events, hard, &previous)?;

@@ -30,7 +30,7 @@ This excerpt from the culvert lists every connection. From the outfall there are
 
 Supply 2–22 rooms with unique string IDs, names (48), descriptions (8192 UTF-8 bytes) and unique `at` pairs of signed grid coordinates within ±21. East and south increase x and y. The entrance and withdrawal point at [0,0] cannot be the destination or hold an enemy or discovery. Supply up to 44 undirected pairs of room IDs joining adjacent cardinal neighbors, once per link. Connect every room to the entrance.
 
-A room may set an enemy ID, ground item ID, gold, a discovery ID, and up to 12 people by ID. Combine up to eight world `entities` and feature `objects`. Place each independent entity only once. Incident-specific evidence, accounts and subject substitutions require procedural construction. For objects select the adventure’s `features` family and give each object a `feature` ID from its chest, shrine, clue or rubble definitions. Optional `hazard` uses a stable trap ID from that family and `gold` allows 0–255. Omit the family for layouts without these objects.
+A room may set an enemy ID, ground item ID, gold, a discovery ID, and up to 12 people by ID. Combine up to eight world `entities` and feature `objects`. Place each independent entity only once. Linked evidence, witness accounts and subject substitutions require procedural construction. For objects select the adventure’s `features` family and give each object a `feature` ID from its chest, shrine, clue or rubble definitions. Optional `hazard` uses a stable trap ID from that family and `gold` allows 0–255. Omit the family for layouts without these objects.
 
 ## Make the objective achievable
 
@@ -62,7 +62,7 @@ An optional `assignment` accepts a quest on departure. Match its `endings` to mu
 
 Safe completion pays the bounty and normal threat-based completion XP and retires the listing. Optional `completed` and `returned` name decision IDs for completion and safe extraction respectively. A voluntary withdrawal can record return alone. Room discoveries and conversation decisions can survive loss. Check current custody separately.
 
-The tavern and authored rooms may provide `descriptions` in addition to the default description. An authored expedition may provide `unfinished` for withdrawal, abandonment or defeat. Each list has up to twelve editorial passages with `when` requirements and `text`. The first match replaces the default description or adds a line to the unfinished receipt. Keep tavern text within 120 bytes, rooms within 8192 and unfinished lines within 1024. These conditions only select prose. Access, work and rewards retain their own gates. Match directions to open exits and name the verb and target that actually perform the work. Revisit the room after a decision to check the changed description from each approach.
+The home location and authored rooms may provide `descriptions` in addition to the default description. An authored expedition may provide `unfinished` for withdrawal, abandonment or defeat. Each list has up to twelve editorial passages with `when` requirements and `text`. The first match replaces the default description or adds a line to the unfinished receipt. Keep tavern text within 120 bytes, rooms within 8192 and unfinished lines within 1024. These conditions only select prose. Access, work and rewards retain their own gates. Match directions to open exits and name the verb and target that actually perform the work. Revisit the room after a decision to check the changed description from each approach.
 
 ## Track a particular item
 

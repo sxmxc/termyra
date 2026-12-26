@@ -1,0 +1,28 @@
+[
+  {
+    "id": "soundings",
+    "weight": 2,
+    "families": [
+      "cloister"
+    ],
+    "members": [
+      {
+        "key": "zenith",
+        "choose": [
+          "kite"
+        ],
+        "access": [
+          {
+            "Through": "governor"
+          }
+        ]
+      },
+      {
+        "key": "nadir",
+        "choose": [
+          "kite"
+        ]
+      }
+    ]
+  }
+]

@@ -1,4 +1,8 @@
-use engine::{adventure::*, combat::*, creation::Draft};
+use engine::{
+    adventure::*,
+    combat::{Condition, *},
+    creation::Draft,
+};
 use std::collections::BTreeSet;
 const ROOT: &str = "../../content";
 
@@ -36,6 +40,7 @@ fn run(g: &Game) -> &Expedition {
 #[test]
 fn every_destination_is_replayable_without_a_quest() {
     let (book, hero) = setup();
+    let mut missing: BTreeSet<_> = book.sites.iter().map(|s| &s.id).collect();
     for family in &book.families {
         let mut shapes = BTreeSet::new();
         let mut quiet = false;
@@ -60,6 +65,9 @@ fn every_destination_is_replayable_without_a_quest() {
                 .find(|e| e.spec.family == family.id)
                 .unwrap();
             assert!(site.spec.quest.is_none());
+            for id in &site.spec.sites {
+                missing.remove(id);
+            }
             game.apply(&book, Command::Depart(site.id)).unwrap();
             assert!(game.valid_world(&book), "{} {seed}", family.id);
             let r = run(&game);
@@ -69,7 +77,7 @@ fn every_destination_is_replayable_without_a_quest() {
             quiet |= r.groups.is_empty();
             populated |= !r.groups.is_empty();
             shapes.insert((r.rooms.len(), r.paths.len(), r.groups.len()));
-            assert!(game.route(&book).is_none());
+            assert!(!game.complete(&book));
             let mut resumed: Game =
                 serde_json::from_slice(&serde_json::to_vec(&game).unwrap()).unwrap();
             assert!(resumed.apply(&book, Command::Engage(90)).is_err());
@@ -118,6 +126,10 @@ fn every_destination_is_replayable_without_a_quest() {
             assert!(changed_access, "{} never changed gate access", family.id);
         }
     }
+    assert!(
+        missing.is_empty(),
+        "No independent visit reached {missing:?}"
+    );
 }
 
 #[test]
@@ -236,7 +248,7 @@ fn one_position_two_choices_and_no_credit_for_rival_victory() {
     assert!(!run(&g).secured(1) && !run(&g).secured(5));
     assert_eq!(run(&g).earned, earned);
     assert_eq!(run(&g).battles, 0);
-    assert!(g.route(&b).is_none());
+    assert!(!g.complete(&b));
 }
 
 #[test]
@@ -398,11 +410,9 @@ fn unrelated_quests_preserve_quiet_and_occupied_destinations() {
         for seed in 0..80 {
             let home = Game::new(hero.clone(), seed, &book);
             for entry in home.board().unwrap() {
-                let quest = entry.spec.quest.as_ref().unwrap();
-                // A guardian assignment deliberately requires an occupied lair.
-                if quest.goal == Goal::Explore {
+                let Some(quest) = entry.spec.quest.as_ref() else {
                     continue;
-                }
+                };
                 let mut g = home.clone();
                 g.apply(&book, Command::Depart(entry.id)).unwrap();
                 let r = run(&g);
@@ -424,12 +434,16 @@ fn unrelated_quests_preserve_quiet_and_occupied_destinations() {
                         assert!(r.rooms[i].objects.contains(object));
                     }
                 }
-                assert!(quest.targets.iter().all(|key| {
+                // Removing the reward must preserve every resolved relationship.
+                for (room, plan) in r.rooms.iter().zip(&plain) {
+                    assert_eq!(room.objects, plan.objects);
+                }
+                assert!(quest.conditions().filter_map(|c| c.key()).all(|key| {
                     r.rooms
                         .iter()
                         .flat_map(|r| &r.objects)
                         .filter_map(|o| o.state.as_ref())
-                        .any(|s| s.key == *key)
+                        .any(|s| s.key == key)
                 }));
                 compared.insert((free.family, r.groups.is_empty()));
             }
@@ -443,7 +457,7 @@ fn unrelated_quests_preserve_quiet_and_occupied_destinations() {
 }
 
 #[test]
-fn destination_previews_are_stable_across_reconnect_and_family_order() {
+fn destination_previews_are_stable_across_reconnect_and_identifier_edits() {
     let (mut book, mut hero) = setup();
     for level in [1, 10, 20] {
         hero.level = level;
@@ -451,15 +465,27 @@ fn destination_previews_are_stable_across_reconnect_and_family_order() {
         let expected = game.destinations(&book);
         let resumed: Game = serde_json::from_slice(&serde_json::to_vec(&game).unwrap()).unwrap();
         assert_eq!(resumed.destinations(&book), expected);
-        book.families.reverse();
-        for site in resumed.destinations(&book) {
-            let prior = expected
-                .iter()
-                .find(|p| p.spec.family == site.spec.family)
-                .unwrap();
-            assert_eq!(site.spec, prior.spec);
+        // Catalogue order is pinned. A consistent rename in that order
+        // must preserve each stream, even when the identifier changes.
+        for family in &mut book.families {
+            family.id.push('_');
+        }
+        for site in &mut book.sites {
+            for id in &mut site.families {
+                id.push('_');
+            }
+        }
+        for request in &mut book.requests {
+            for family in &mut request.families {
+                family.push('_');
+            }
+        }
+        let mut renamed = expected;
+        for site in &mut renamed {
+            site.spec.family.push('_');
             assert_eq!(site.spec.level, level);
         }
+        assert_eq!(resumed.destinations(&book), renamed);
     }
 }
 

@@ -13,19 +13,14 @@ pub struct Family<T = FeatureDefinition> {
     #[serde(default)]
     pub populations: Vec<Population>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub alternative: Option<Alternative>,
+    pub parley: Option<Parley>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub relief: Option<Relief>,
     pub id: String,
     pub title: String,
     pub passage: String,
     #[serde(default)]
-    pub objective: String,
-    #[serde(default)]
     pub lower_floor: bool,
-    /// Two-floor contracts allow a documented accord at the lower shrine.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub accord: Option<String>,
     pub names: Vec<String>,
     pub entry: String,
     #[serde(default)]
@@ -232,7 +227,7 @@ impl Object {
         }
         if self.open
             && !self.collected
-            && (kind != Kind::Chest || self.reward > 0)
+            && (kind != Kind::Chest || self.reward > 0 || self.key.is_some())
             && matches!(kind, Kind::Chest | Kind::Rubble | Kind::Clue)
         {
             actions.push(Loot)
@@ -318,30 +313,17 @@ impl Room {
         }
     }
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Alternative {
-    Survey,
-    Patrol,
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Parley {
+    pub lead: String,
+    pub place: String,
+    pub accepts: Vec<String>,
+    pub hint: String,
+    pub ready: String,
+    pub result: String,
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Route {
-    Assignment,
-    Guardian,
-    Accord,
-    Survey,
-    Patrol,
-}
-impl Route {
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Assignment => "Assignment complete",
-            Self::Guardian => "Guardian defeated",
-            Self::Accord => "Accord signed",
-            Self::Survey => "Survey delivered",
-            Self::Patrol => "All patrols cleared",
-        }
-    }
-}
+
 impl Expedition {
     pub fn helped(&self, f: &Family) -> bool {
         f.relief.as_ref().is_some_and(|side| {
@@ -367,43 +349,6 @@ impl Expedition {
         })
     }
 
-    /// Follow only public passages. Reveal one local sign, never the destination
-    /// coordinates, hidden links, guards or intervening room identities.
-    pub fn signpost(&self, f: &Family, kind: Kind) -> Option<Direction> {
-        let mut queue = std::collections::VecDeque::from([(self.position, None)]);
-        let mut seen = vec![false; self.rooms.len()];
-        seen[self.position] = true;
-        while let Some((i, first)) = queue.pop_front() {
-            let room = &self.rooms[i];
-            if room.objects.iter().any(|o| {
-                f.objects.iter().any(|d| {
-                    d.id == o.id
-                        && d.kind == kind
-                        && (kind != Kind::Clue
-                            || f.relief.as_ref().is_some_and(|side| side.feature == d.id))
-                })
-            }) {
-                return first;
-            }
-            for link in self.passages(i) {
-                if link.barrier != Barrier::Open {
-                    continue;
-                }
-                let Some(j) = self
-                    .rooms
-                    .iter()
-                    .position(|r| r.at == room.at.step(link.dir))
-                else {
-                    continue;
-                };
-                if !seen[j] && self.rooms[j].archetype != f.lair {
-                    seen[j] = true;
-                    queue.push_back((j, first.or(Some(link.dir))));
-                }
-            }
-        }
-        None
-    }
     pub fn guardian_defeated(&self) -> bool {
         self.groups
             .iter()
@@ -414,95 +359,64 @@ impl Expedition {
             .iter()
             .any(|g| g.guardian && g.resolution == GroupResolution::Peace)
     }
-    pub fn quest_complete(&self) -> bool {
-        self.quest_route().is_some()
+    pub fn has_support(&self, rule: &Parley) -> bool {
+        rule.accepts.is_empty()
+            || self
+                .rooms
+                .iter()
+                .flat_map(|r| &r.objects)
+                .any(|o| o.open && rule.accepts.contains(&o.id))
     }
-    pub fn quest_route(&self) -> Option<Route> {
-        if self.spec.generated()?.quest.as_ref()?.goal != Goal::Explore {
-            self.fulfilled().then_some(Route::Assignment)
-        } else if self.guardian_defeated() {
-            Some(Route::Guardian)
-        } else if self.accord() {
-            Some(Route::Accord)
-        } else {
-            match self.alternative {
-                Some(Alternative::Survey)
-                    if self.position == 0
-                        && self.rooms.iter().filter(|r| !r.visited).count() <= 1 =>
-                {
-                    Some(Route::Survey)
-                }
-                Some(Alternative::Patrol)
-                    if self.battles > 0
-                        && self.groups.iter().filter(|g| g.guardian).count() == 1
-                        && self
-                            .groups
-                            .iter()
-                            .filter(|g| !g.guardian)
-                            .all(|g| g.resolution == GroupResolution::Victory) =>
-                {
-                    Some(Route::Patrol)
-                }
-                _ => None,
-            }
-        }
-    }
-    pub fn writ_read(&self, f: &Family) -> bool {
-        self.rooms.iter().flat_map(|r| &r.objects).any(|o| {
-            o.open
-                && f.objects
-                    .iter()
-                    .any(|d| d.id == o.id && d.kind == Kind::BookPage)
-        })
-    }
-    /// Only a guardian contract promises a keeper. Other expeditions
-    /// must not give away whether a guardian has been placed.
-    pub fn accord_hint(&self, book: &Book) -> Option<String> {
+    pub fn parley_hint(&self, book: &Book) -> Option<String> {
         let f = self.spec.definition(book)?;
-        if self.spec.generated()?.quest.as_ref()?.goal != Goal::Explore
-            || f.accord.is_none()
+        let rule = f.parley.as_ref()?;
+        if !self
+            .spec
+            .generated()?
+            .quest
+            .as_ref()?
+            .conditions()
+            .any(|c| matches!(c,Condition::Peace(id) if id==&rule.lead))
             || self.quest_complete()
-            || !self.groups.iter().any(|g| g.guardian && g.present())
+            || !self.focus_group(&rule.lead).is_some_and(Group::present)
         {
             return None;
         }
-        Some(if self.writ_read(f) || self.helped(f) {
-            "Evidence ready. Parley at the lower altar outside combat. The guardian keeps its treasure.".into()
-        } else if let Some(side) = &f.relief
-            && !self.relief_failed(f)
-        {
-            format!(
-                "For an accord, seek evidence upstairs before battle. Look for a writ or a way to help the {}.",
-                side.group
-            )
-        } else {
-            "For an accord, look for a writ upstairs before battle.".into()
-        })
+        if self.has_support(rule) {
+            return Some(rule.ready.clone());
+        }
+        if self.relief_failed(f) {
+            let remaining = f
+                .objects
+                .iter()
+                .filter(|d| rule.accepts.contains(&d.id) && d.technique.is_none())
+                .map(|d| d.name.as_str())
+                .collect::<Vec<_>>();
+            if !remaining.is_empty() {
+                return Some(format!(
+                    "Other support for parley · {}",
+                    remaining.join(" / ")
+                ));
+            }
+        }
+        Some(rule.hint.clone())
     }
     pub fn can_parley(&self, book: &Book) -> bool {
-        self.groups.iter().any(|g| g.guardian && g.present())
+        self.encounter.is_none()
+            && self.spec.generated().is_some()
             && self
                 .spec
-                .generated()
-                .is_some_and(|c| c.quest.as_ref().is_none_or(|q| !q.followup))
-            && !self.accord()
-            && !self.guardian_defeated()
-            && !self.quest_complete()
-            && self.encounter.is_none()
-            && self.spec.definition(book).is_some_and(|f| {
-                f.accord.is_some()
-                    && (self.writ_read(f) || self.helped(f))
-                    && self.rooms.get(self.position).is_some_and(|r| {
-                        r.lower
-                            && r.objects.iter().any(|o| {
-                                f.objects
-                                    .iter()
-                                    .any(|d| d.id == o.id && d.kind == Kind::Shrine)
-                            })
-                    })
-            })
+                .definition(book)
+                .and_then(|f| f.parley.as_ref())
+                .is_some_and(|rule| {
+                    self.focus_group(&rule.lead).is_some_and(Group::present)
+                        && self.has_support(rule)
+                        && self
+                            .rooms
+                            .get(self.position)
+                            .is_some_and(|r| r.objects.iter().any(|o| o.id == rule.place))
+                })
     }
-
     pub(super) fn roll_check(
         &mut self,
         hero: &Hero,
@@ -606,7 +520,7 @@ impl Expedition {
                         Disarm => "The catch slips.",
                         Force | Move => "It holds fast.",
                         Investigate | Search => "You find no further clues.",
-                        Pray => "No light answers your prayer.",
+                        Pray => "The check failed.",
                         _ => "Your attempt fails.",
                     }
                     .into()
@@ -830,20 +744,21 @@ impl Expedition {
 
 impl Game {
     /// Resolve against live custody and facts before moving the expedition into settlement.
-    pub fn route(&self, book: &Book) -> Option<Route> {
+    pub fn complete(&self, book: &Book) -> bool {
         let Context::Dungeon(run) = &self.context else {
-            return None;
+            return false;
         };
         match &run.spec {
-            Destination::Generated(_) => run.quest_route(),
+            Destination::Generated(_) => run.quest_complete(),
             Destination::Authored { .. } => {
-                let a = run.spec.adventure(book)?;
-                (run.rooms
+                let Some(a) = run.spec.adventure(book) else {
+                    return false;
+                };
+                run.rooms
                     .iter()
                     .enumerate()
                     .any(|(i, r)| r.archetype == a.destination && r.visited && run.secured(i))
-                    && a.requires.allows(self))
-                .then_some(Route::Assignment)
+                    && a.requires.allows(self)
             }
         }
     }

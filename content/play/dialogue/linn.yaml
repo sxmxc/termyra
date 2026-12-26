@@ -76,43 +76,43 @@ nodes:
     options:
       - id: enter_duct
         say: I’ll go down the return duct.
-        when: completed_100 and tavern
+        when: completed_100 and home
         then:
           - accept: 40
         go: brief_40
       - id: visit_court
         say: Take me to the burial court.
-        when: completed_401 and tavern and completed_404
+        when: completed_401 and home and completed_404
         then:
           - accept: 41
         go: brief_41
       - id: hear_pump_hand
         say: I’ll hear the pump hand.
-        when: completed_411 and tavern and completed_412
+        when: completed_411 and home and completed_412
         then:
           - accept: 42
         go: brief_42
       - id: present_records
         say: I’ll put the gate records before the hearing.
-        when: completed_421 and tavern and completed_423
+        when: completed_421 and home and completed_423
         then:
           - accept: 43
         go: brief_43
       - id: follow_toll_road
         say: I’ll go to the toll road.
-        when: completed_431 and tavern and completed_432
+        when: completed_431 and home and completed_432
         then:
           - accept: 44
         go: brief_44
       - id: last_shift
         say: Let me take the last shift.
-        when: completed_441 and tavern and completed_443
+        when: completed_441 and home and completed_443
         then:
           - accept: 45
         go: brief_45
       - id: call_delegates
         say: Call the delegates. We have to settle the crossing.
-        when: completed_451 and tavern
+        when: completed_451 and home
         then:
           - accept: 46
         go: brief_46

@@ -12,3 +12,6 @@ workspace = true
 tactics.workspace = true
 serde.workspace = true
 dramaturge = { workspace = true, features = ["serde"] }
+
+[dev-dependencies]
+proptest.workspace = true

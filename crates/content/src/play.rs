@@ -66,7 +66,7 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         .validate(creation)
         .map_err(|_| "play/progression.json: invalid enemy growth, thresholds, XP, class, specialization or skill")?;
     use crate::narrative::definitions;
-    let features = list!("features", FeatureDefinition);
+    let features = list!(optional "features", FeatureDefinition);
     let mut used = BTreeSet::new();
     let families = list!("families", Family<String>)
         .into_iter()
@@ -88,9 +88,8 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
                 id: f.id,
                 title: f.title,
                 passage: f.passage,
-                objective: f.objective,
                 lower_floor: f.lower_floor,
-                accord: f.accord,
+                parley: f.parley,
                 names: f.names,
                 entry: f.entry,
                 lair: f.lair,
@@ -99,7 +98,6 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
                 populations: f.populations,
                 boss: f.boss,
                 exploration: f.exploration,
-                alternative: f.alternative,
                 relief: f.relief,
             })
         })
@@ -128,8 +126,7 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         adventures,
         guide,
         entities: list!(optional "entities", Entity),
-        incidents: list!(optional "incidents", Incident),
-        settings: list!(optional "settings", Setting),
+        requests: list!(optional "requests", Request),
         sites: list!(optional "sites", Site),
         director: read(&root.join("director.json"))?,
         forge: read(&root.join("forge.json"))?,
@@ -140,11 +137,11 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         treasures: list!("treasures", Treasure),
         families,
         tonics,
-        tavern: read(&root.join("tavern.json"))?,
+        home: read(&root.join("home.json"))?,
         release,
         classes: list!("disciplines", Discipline),
         gear: list!("gear", Gear),
-        enemies: list!("enemies", Enemy),
+        enemies: list!(optional "enemies", Enemy),
     };
     book.guide
         .prepare(creation, &book.director)
@@ -228,14 +225,13 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
         }
     }
     let r = &book.release;
-    if !valid_key(&book.tavern.id) || !label(&book.tavern.name) || !label(&book.tavern.description)
-    {
-        return Err("tavern.json: invalid id, name or description".into());
+    if !valid_key(&book.home.id) || !label(&book.home.name) || !label(&book.home.description) {
+        return Err("home.json: invalid id, name or description".into());
     }
     if !(1..=Release::MAX_OFFERS as usize).contains(&r.board_tiers.len())
         || r.board_tiers.iter().any(|t| *t > 3)
-        || r.version != 30
-        || r.sizes.len() != 3
+        || r.version != 31
+        || r.sizes.is_empty()
         || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
         || book.families.is_empty()
         || r.creation_version != creation.version
@@ -323,19 +319,31 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
         }
         let valid_id = |id: &str| valid_key(id) && id.len() <= 40;
         let has = |kind| f.objects.iter().any(|o| o.kind == kind);
-        if f.accord.is_some() && (!f.lower_floor || f.boss.is_empty())
-            || f.accord.as_ref().is_some_and(|a| !label(a) || a.len() > 96)
-            || !label(&f.title)
+        if f.parley.as_ref().is_some_and(|p| {
+            p.lead.is_empty() || (p.lead != f.boss && !f.inhabitants.contains(&p.lead))
+                || ![&p.hint, &p.ready, &p.result].into_iter().all(|s| label(s))
+                || !f.objects.iter().any(|o| o.id == p.place && !matches!(o.kind, Gate | Lever | BookPage))
+                // Reserve separate rooms for the encounter and meeting place
+                // even on a five-room map. One action must work after a failed roll.
+                || p.accepts.len() > 3
+                || !p.accepts.is_empty() && !f.objects.iter().any(|o| matches!(o.kind,BookPage | Chest) && p.accepts.contains(&o.id))
+                || p.accepts.iter().enumerate().any(|(index, id)| {
+                    id == &p.place
+                        || p.accepts[..index].contains(id)
+                        || !f
+                            .objects
+                            .iter()
+                            .any(|o| &o.id == id && !matches!(o.kind, Gate | Lever))
+                })
+        }) || !label(&f.title)
             || !label(&f.passage)
             || f.passage.len() > 80
-            || !f.objective.is_empty() && !label(&f.objective)
-            || f.objective.len() > 16
             || f.names.is_empty()
             || !f
                 .names
                 .iter()
                 .all(|n| label(n) && n.len() <= 32 && names.insert(n))
-            || !(1..=20).all(|level| {
+            || !f.inhabitants.is_empty() && !(1..=20).all(|level| {
                 book.enemies.iter().any(|e| {
                     f.inhabitants.contains(&e.id)
                         && matches!(e.rank, Rank::Minion | Rank::Standard)
@@ -349,7 +357,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                 .inhabitants
                 .iter()
                 .all(|id| book.enemies.iter().any(|e| e.id == *id))
-            || f.rooms.len() < 3
+            || !f.rooms.iter().any(|r| r.id != f.entry && r.id != f.lair)
             || f.entry == f.lair
             || !f.rooms.iter().any(|r| r.id == f.entry)
             || !f.lair.is_empty() && !f.rooms.iter().any(|r| r.id == f.lair)
@@ -362,10 +370,9 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                     })
                     && !f.rooms[..i].iter().any(|a| a.id == r.id)
             })
-            || !has(Chest) && !has(Rubble)
+            || (rules.secret > 0 || rules.gate > 0) && !has(Chest) && !has(Rubble)
             || rules.secret > 0 && !has(Lever)
-            || rules.gate > 0 && (!has(Gate) || !has(BookPage))
-            || f.lower_floor && (!has(Shrine) || !has(BookPage))
+            || rules.gate > 0 && (!has(Gate) || !(has(BookPage)||has(Chest)))
             || f.relief.as_ref().is_some_and(|side| {
                 !f.objects
                     .iter()

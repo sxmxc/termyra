@@ -3,7 +3,7 @@
     "id": 5,
     "name": "Printer",
     "description": "Ink stains both sleeves.",
-    "tavern": true,
+    "home": true,
     "dialogue": "printer"
   }
 ]

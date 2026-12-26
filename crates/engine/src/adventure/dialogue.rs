@@ -19,7 +19,7 @@ pub struct Person {
     /// The same person can also be present at an existing world entity.
     pub entity: Option<String>,
     #[serde(default)]
-    pub tavern: bool,
+    pub home: bool,
     pub dialogue: String,
 }
 #[derive(Debug, Serialize, Deserialize)]
@@ -88,7 +88,7 @@ impl Game {
         self.hero.hp > 0
             && p.when.allows(self)
             && match &self.context {
-                Context::Home => p.tavern,
+                Context::Home => p.home,
                 Context::Dungeon(r) if r.encounter.is_none() => {
                     r.spec.adventure(b).is_some_and(|a| {
                         r.rooms.get(r.position).is_some_and(|room| {
@@ -230,8 +230,8 @@ fn grants(o: &Choice) -> bool {
 /// A gameplay leaf of a native condition. Boolean composition stays in Dramaturge.
 pub fn requirement(key: &str) -> Option<quest::Fact> {
     use quest::Fact::*;
-    if key == "tavern" {
-        return Some(Tavern(true));
+    if key == "home" {
+        return Some(Home(true));
     }
     let (k, v) = key.split_once('_')?;
     let id = || v.parse().ok();

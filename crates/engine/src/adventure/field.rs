@@ -9,6 +9,7 @@ pub struct Guide {
     #[serde(skip)]
     openings: BTreeMap<String, String>,
     pub conditions: Vec<Affliction>,
+    checks: Vec<(Verb, String)>,
     training_bonus: i16,
     pub races: BTreeMap<String, Knack>,
     pub backgrounds: BTreeMap<String, Vec<String>>,
@@ -72,16 +73,8 @@ impl Background {
 impl Guide {
     /// Standard field actions name an RPG skill. The creation catalogue sets
     /// its attribute, just as for an authored technique or entity check.
-    pub fn field_skill(&self, verb: Verb) -> Option<(&'static str, usize)> {
-        use Verb::*;
-        let skill = match verb {
-            Investigate => "investigation",
-            Search => "perception",
-            Pick | Disarm => "sleight_of_hand",
-            Force | Move => "athletics",
-            Pray => "religion",
-            _ => return None,
-        };
+    pub fn field_skill(&self, verb: Verb) -> Option<(&str, usize)> {
+        let (_, skill) = self.checks.iter().find(|(v, _)| *v == verb)?;
         Some((skill, *self.attributes.get(skill)?))
     }
 
@@ -187,13 +180,19 @@ impl Guide {
             !s.is_empty() && s.len() <= n && s.trim() == s && !s.chars().any(char::is_control)
         };
         settings.validate()?;
-        for verb in [
+        let required = [
             Verb::Investigate,
             Verb::Search,
             Verb::Pick,
             Verb::Force,
             Verb::Pray,
-        ] {
+            Verb::Disarm,
+            Verb::Move,
+        ];
+        if self.checks.len() != required.len() {
+            return Err("expected one skill per field action".into());
+        }
+        for verb in required {
             if self.field_skill(verb).is_none() {
                 return Err(format!("missing skill for {verb:?}"));
             }

@@ -65,6 +65,8 @@ Type `map` or press <kbd>~</kbd> at an empty prompt. In a browser, typing <kbd>~
 
 Use `objective` to review your goal if you have one. Address the person, item or obstacle you see. Try `talk to <person>`, `read <object>`, `examine <target>` or `investigate <evidence>`. Other verbs include `help`, `calm`, `free`, `move`, `persuade`, `threaten`, `present`, `secure`, `disarm` and `take`. Use <kbd>Tab</kbd> for available targets. A failed approach may need new circumstances. A lead change alone won’t restore it.
 
+Use `show <item> to <target>` when the item and the person are both here. If you found the supporting information elsewhere, use `present <target>` when Present appears in their actions.
+
 ### Investigation and testimony
 
 When a person is visible, try `people`, `examine <name>` and `talk to <name>`. Use a full name if two people share a first name. When both Talk and Ask appear, `ask <name>` requests a witness’s account. A greeting alone gives no testimony.

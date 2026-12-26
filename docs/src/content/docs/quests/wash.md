@@ -21,7 +21,7 @@ Six rope sheds stand apart along the toll road, each with a hearth and a rain bu
 3. Walk south to the chapel yard, west to the sheds and east again. This covers the sites for both ordinary plans.
 4. Go east to [Nell](/termyra/characters/nell/) at the cordon. Ask about a safe early crossing before committing.
 
-To prepare one yourself, go south from the chapel to the culvert and `disarm charge` (Engineering 13). If the pin sticks, forcing the fuse costs three HP. You can avoid this risk with the sisters on watch, [Elian’s medicine](/termyra/quests/medicine/), the first oath or open house in [The Unbroken Oath](/termyra/quests/paladin/), or a licensed medicine route in [The King’s Share](/termyra/quests/rogue/).
+To prepare one yourself, go south from the chapel to the culvert and `disarm charge` (Engineering 13). If the pin sticks, forcing the fuse costs three HP. You can avoid this risk with the sisters on watch, [Elian’s medicine](/termyra/quests/medicine/), the nurses Lia sends after you train the watch in [A Family at the Hatch](/termyra/quests/family-at-hatch/), the first oath or open house in [The Unbroken Oath](/termyra/quests/paladin/), or a licensed medicine route in [The King’s Share](/termyra/quests/rogue/).
 
 </details>
 

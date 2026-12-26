@@ -4,7 +4,7 @@
     "dialogue": "penn",
     "name": "Penn",
     "description": "An old soldier in an inside-out coat, leaning on the rail to spare a bad hip. Every button on the lining shines.",
-    "tavern": false,
+    "home": false,
     "when": {},
     "journal": [
       {

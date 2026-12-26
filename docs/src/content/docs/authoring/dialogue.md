@@ -15,7 +15,7 @@ In a disposable copy of `content`, find [Ysra’s record](https://github.com/sxm
     "name": "Ysra Dain",
     "title": "Retired adventurer",
     "description": "A woman in her late forties with close-cut hair and a level gaze. A short travelling cape just covers her broad shoulders. A narrow tool sheath hangs at her hip.",
-    "tavern": true,
+    "home": true,
     "dialogue": "ysra",
     "journal": [
       {"source": {"text": "Ysra introduces recruits and takes companies through the guild drills."}}
@@ -24,7 +24,7 @@ In a disposable copy of `content`, find [Ysra’s record](https://github.com/sxm
 ]
 ```
 
-For a new person choose a fresh positive numeric ID and a unique conversation key. The catalogue permits forty NPCs including witnesses. Here `tavern` places Ysra at the Tin Bell. For a field appearance, link one person to a world `entity` or put their ID in an authored room’s `people` list. Reuse the same person across locations. Optional [requirements](/termyra/authoring/quests/#requirements) in `when` limit availability.
+For a new person choose a fresh positive numeric ID and a unique conversation key. The catalogue permits forty NPCs including witnesses. Here `home` places Ysra at the Tin Bell. For a field appearance, link one person to a world `entity` or put their ID in an authored room’s `people` list. Reuse the same person across locations. Optional [requirements](/termyra/authoring/quests/#requirements) in `when` limit availability.
 
 ## Write the first visit and a return
 
@@ -52,7 +52,7 @@ nodes:
         go: buckle
       - id: recruit
         say: Who’s looking for a company?
-        when: tavern
+        when: home
         then: [{service: recruit}]
         go: end
   buckle:

@@ -230,7 +230,6 @@
     "entry": "sluice",
     "lair": "court_of_debts",
     "passage": "A rack swings back on iron rollers.",
-    "objective": "Stop or spare",
     "exploration": {
       "loops": 37,
       "secret": 63,
@@ -264,7 +263,6 @@
       ]
     },
     "lower_floor": true,
-    "accord": "The Notary strikes the debt from the register. The drowned sweep out to sea.",
     "relief": {
       "feature": "ferry_bell",
       "group": "Boatmen",
@@ -345,6 +343,17 @@
         "radius": 1,
         "cautious": true
       }
-    ]
+    ],
+    "parley": {
+      "lead": "notary",
+      "place": "tide_altar",
+      "accepts": [
+        "debt_writ",
+        "ferry_bell"
+      ],
+      "hint": "Read the debt writ or help the Boatmen at the ferry bell.",
+      "ready": "Parley at the Tide altar outside combat. The Notary keeps the treasure.",
+      "result": "The Notary strikes the debt from the register. The drowned sweep out to sea."
+    }
   }
 ]

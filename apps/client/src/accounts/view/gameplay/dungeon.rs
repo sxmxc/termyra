@@ -146,13 +146,7 @@ impl Play {
             }
             let mut pinned = vec![
                 Line::from(exits),
-                Line::styled(
-                    e.objective
-                        .split_once(". ")
-                        .map_or(e.objective.as_str(), |(task, _)| task)
-                        .to_owned(),
-                    t.warning,
-                ),
+                Line::styled(e.objective.clone(), t.warning),
             ];
             if let Some(c) = choices.iter().find(|c| c.action == Move::Take) {
                 pinned.push(Line::styled(c.label.clone(), t.success))
@@ -400,7 +394,7 @@ impl Play {
                     r,
                     t,
                     match action {
-                        Move::Parley => "OFFER AN ACCORD",
+                        Move::Parley => "PARLEY",
                         Move::Abandon => "ABANDON EXPEDITION",
                         Move::Extract if e.withdrawal && !e.explore => "WITHDRAW",
                         _ => "RETURN",
@@ -433,7 +427,7 @@ impl Play {
                     expedition_xp(s.earned, completion, bonus),
                     e.carried,
                     if action == Move::Parley {
-                        "The guardian leaves with its treasure. You can keep exploring."
+                        "You can keep exploring after the parley."
                     } else if action == Move::Abandon {
                         "Lose field loot and unpaid rewards. Keep earned XP."
                     } else {

@@ -8,7 +8,7 @@ Characters may meet at the same tavern but resume different private runs. A conn
 
 ## Decision
 
-The approved [world canon](../design/narrative/README.md) supersedes selectable starting locations only. Each realm has its own Tin Bell, community and persistent state. One [authored definition](../../content/play/tavern.json) supplies identity and presentation. The realm offers services according to character state. Neither configuration nor a character selects a home. Other settlements remain narrative places and adventure destinations.
+The approved [world canon](../design/narrative/README.md) supersedes selectable starting locations only. Each realm has its own Tin Bell, community and persistent state. One [authored definition](../../content/play/home.json) supplies identity and presentation. The realm offers services according to character state. Neither configuration nor a character selects a home. Other settlements remain narrative places and adventure destinations.
 
 Persist the character’s home, private expedition or fallen context in realm storage. Keep an expedition’s rooms and temporary encounters inside its saved instance. Derive Tavern membership from authorized home state. Presence and displayed names cannot establish context.
 

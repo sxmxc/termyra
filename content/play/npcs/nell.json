@@ -4,7 +4,7 @@
     "dialogue": "nell",
     "name": "Nell Vey",
     "description": "An Orc in a boiled apron over her toll uniform. A knot in her counting string catches on a chip in her right tusk.",
-    "tavern": false,
+    "home": false,
     "when": {},
     "journal": [
       {

@@ -128,7 +128,7 @@ nodes:
         go: coach
       - id: knife
         say: Give him a spare dirk to pay the substitute.
-        when: tavern
+        when: home
         then:
           - take: dirk
           - finish:

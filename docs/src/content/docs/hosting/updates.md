@@ -82,31 +82,30 @@ Extract over the existing operator files, keeping the directory and Docker proje
 
 ## Independent updates
 
-Pair the realm and both clients on character 5, roster 10, gameplay 36, inspection 21 and inventory 25. Upgrade the browser bundle and native client with the realm. Older gameplay clients cannot read the new board, movement or retreat choices. The public account API is unchanged. The separate [Gateway transition](#gateway-transition) requires updated Accounts.
+Pair the realm and both clients on character 5, roster 10, gameplay 36, inspection 21 and inventory 25. Upgrade the browser bundle and native client with the realm. Clients using earlier gameplay protocols cannot read the board, movement or retreat choices. The public account API is unchanged. The separate [Gateway transition](#gateway-transition) requires updated Accounts.
 
-For 1.0.0-alpha.2, update both Accounts and the realm server so accepted player requests count toward account activity at lease renewal. With either service still on Alpha.1, an active player can reach the 30-minute idle limit. Leaving a connection open or receiving messages does not count as activity. The 12-hour session limit and revocation still apply.
+When updating from Alpha.1, update both Accounts and the realm server so accepted player requests count toward account activity at lease renewal. Leaving a connection open or receiving messages does not count as activity. The 12-hour session limit and revocation still apply.
 
-### Upgrade a populated play 29 or 30 realm
+### Upgrade a populated realm
 
-Alpha.1 and Alpha.2 both use play 30 and save 16. An Alpha.1 installation needs no save conversion for Alpha.2. For the older formats below, start the replacement realm once. It converts game data and applies the required migrations in one transaction. Never run the SQL files alone.
+Alpha.3 keeps gameplay protocol 36. It changes the realm database, play catalogue and save format. Start the replacement realm with its matching content to run the conversion. Never run the SQL files alone.
 
-| Existing data | Startup conversion |
+| Existing realm | Upgrade path |
 | --- | --- |
-| Shipped play 29 mechanics, save 14 | Migration 0019 converts to play 30 and save 15, then 0020 converts to save 16. |
-| Compatible play 30 mechanics, save 15 | Migration 0020 separates optional quest terms from destination details and restores fixed discovery credit from character history. |
+| Shipped play 30 mechanics, save 16, migration 0020 | Alpha.3 applies migration 0021 and converts to play 31 and save 17. |
+| Shipped play 29 mechanics with save 14, or compatible play 30 with save 15 | Start Alpha.2 first. Verify the resulting play 30 and save 16 realm, then take a new backup before moving to Alpha.3. |
+| Earlier or modified incompatible mechanics | Preserve the matching builds and data. The Alpha.3 server has no direct conversion for these formats. |
 
-Both paths preserve issued quests, active expeditions, equipment and earned XP. Previews for direct visits can change because destinations now determine their own size and threat. If a counterattack already killed the final opponent in an interrupted fight, conversion settles that victory once.
+The conversion keeps character progress, equipment, story decisions and active expeditions, including their existing maps and interrupted battles. It translates issued work to new terms. Check the current objective before leaving on a previously offered job. New visits can differ from older previews.
 
-1. Keep the previous builds, content, realm identity, ruleset, creation catalogue and [backup](/termyra/backups/) together. Rehearse on an isolated restore. For play 28 or earlier, retain the corresponding software and data. The symbolic choices introduced with play 29 have no conversion from those older saves.
-2. Keep players off the realm during the change. Stop the old realm process before starting its replacement. Allow time and disk space to read character history, index checkpoints and write one new checkpoint per saved character. Conversion takes exclusive locks on gameplay tables.
+1. Keep the previous builds, content, realm identity, ruleset, creation catalogue and [backup](/termyra/backups/) together. Rehearse on an isolated restore.
+2. Keep players off the realm during the change. Stop the old realm process before starting its replacement. Allow time and disk space to check active expeditions and write one new checkpoint per saved character. Conversion takes exclusive locks on gameplay tables.
 3. Check availability, sign in with the matching client and resume a character. Compare company, possessions, journal, existing offers and any active expedition or interrupted battle against the rehearsal. The checkpoint advances the revision once. Reconnect to read that revision before sending a command.
 4. If startup rejects the realm, ruleset, catalogue, history or a snapshot, preserve the data and investigate the mismatch. The conversion rolls back as a unit on failure. After a committed conversion, rolling back requires restoring the matching backup and older software together. An older server cannot read the new snapshots.
 
-For play 29 the converter checks both the original and target mechanical catalogues. It recovers a previously unlocked gate’s direction from the departure snapshot or a unique matching side passage. Without that evidence, an ambiguous passage stays open and traversable. The gate cannot be closed again during that visit.
-
 ### Compatible catalogue changes
 
-Within play 30 an edited menu can resume at a retained exchange. A removed or unusable exchange closes on load. Retired personal memories and obsolete text variation can fall away. Accepted decisions, checks and rewards persist. Replacing an existing gameplay operation or its direct gate fails registration. Verify changes on a restored copy before applying a compatible update.
+Within play 31 an edited menu can resume at a retained exchange. A removed or unusable exchange closes on load. Retired personal memories and obsolete text variation can fall away. Accepted decisions, checks and rewards persist. Replacing an existing gameplay operation or its direct gate fails registration. Verify changes on a restored copy before applying a compatible update.
 
 ### Choose what to replace in a source checkout
 
@@ -148,7 +147,7 @@ The standard build passes revision and matching component tags without copying G
 
 ## Fresh initialization for incompatible development builds
 
-Use separate fresh realm data only for incompatible development builds. Keep the original server and data together. For a populated play 29 or 30 realm follow the [in-place upgrade](#upgrade-a-populated-play-29-or-30-realm). Remove retired starting_location settings from custom realm files.
+Use separate fresh realm data only for incompatible development builds. Keep the original server and data together. For a populated play 29 or 30 realm follow the [in-place upgrade](#upgrade-a-populated-realm). Remove retired starting_location settings from custom realm files.
 
 For `compatible additions` within this release, back up, rebuild affected realms and restart normally. Startup checks the pinned digest and repins compatible saves atomically. An incompatible catalogue stops startup. Restore matching software and data together.
 

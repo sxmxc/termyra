@@ -4,7 +4,7 @@
     "dialogue": "wren",
     "name": "Wren Pike",
     "description": "A carrier turns a customs token over with her thumb.",
-    "tavern": true,
+    "home": true,
     "when": {
       "all": [
         {

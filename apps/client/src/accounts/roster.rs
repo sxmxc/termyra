@@ -199,19 +199,53 @@ async fn exchange(
 }
 #[cfg(target_arch = "wasm32")]
 use super::web::{Socket, exchange};
-pub(super) fn mutates(command: &CharacterCommand) -> bool {
-    matches!(
+/// Kept by the caller so a timeout during a follow-up read cannot turn
+/// an acknowledged mutation back into an uncertain one.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Submission {
+    Read,
+    Pending,
+    Accepted,
+}
+
+pub(super) async fn load(
+    socket: &mut Socket,
+    current: Option<&Roster>,
+    command: CharacterCommand,
+    submission: &mut Submission,
+) -> Result<Roster, Failure> {
+    *submission = if matches!(
         command,
         CharacterCommand::Play {
             action: Some(_),
             ..
         } | CharacterCommand::Confirm { .. }
-    )
+    ) {
+        Submission::Pending
+    } else {
+        Submission::Read
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let mut events = Vec::new();
+        let mut next = load_pages(socket, current, command, submission, &mut events).await?;
+        if let Mode::Play(p) = &mut next.mode {
+            for event in events {
+                p.social.receive(event, &p.sheet.id);
+            }
+        }
+        Ok(next)
+    }
+    #[cfg(target_arch = "wasm32")]
+    load_pages(socket, current, command, submission).await
 }
-pub(super) async fn load(
+
+async fn load_pages(
     socket: &mut Socket,
     current: Option<&Roster>,
     mut command: CharacterCommand,
+    submission: &mut Submission,
+    #[cfg(not(target_arch = "wasm32"))] events: &mut Vec<protocol::social::Event>,
 ) -> Result<Roster, Failure> {
     let mut request = current.map_or(0, |r| r.serial);
     let mut saved = None;
@@ -224,8 +258,6 @@ pub(super) async fn load(
     let mut managed = None;
     let mut pages = vec![];
     let mut requests = 0usize;
-    #[cfg(not(target_arch = "wasm32"))]
-    let mut events = Vec::new();
     loop {
         request = request.checked_add(1).ok_or(Failure::Rejected)?;
         let input = CharacterRequest {
@@ -235,7 +267,7 @@ pub(super) async fn load(
         };
         let text = serde_json::to_string(&input).map_err(|_| Failure::Rejected)?;
         #[cfg(not(target_arch = "wasm32"))]
-        let raw = exchange(socket, text, &mut events).await?;
+        let raw = exchange(socket, text, events).await?;
         #[cfg(target_arch = "wasm32")]
         let raw = exchange(socket, text).await?;
         if matches!(
@@ -359,10 +391,6 @@ pub(super) async fn load(
                 if let Some(Mode::Play(old)) = current.map(|r| &r.mode) {
                     p.present_menu(old);
                 }
-                #[cfg(not(target_arch = "wasm32"))]
-                for event in events {
-                    p.social.receive(event, &id)
-                }
                 return Ok(next);
             }
             (
@@ -427,10 +455,6 @@ pub(super) async fn load(
                     }
                     ui.archive = Some((n, data));
                     ui.scroll.set(0);
-                    #[cfg(not(target_arch = "wasm32"))]
-                    for event in events {
-                        p.social.receive(event, &id)
-                    }
                     return Ok(next);
                 }
                 let previous = p.pack.take().or_else(|| {
@@ -479,10 +503,6 @@ pub(super) async fn load(
                     if p.exploring() && !ui.message.is_empty() && ui.matches.is_empty() {
                         p.prompt.feedback =
                             Some(format!("{} Try look, Tab or inventory.", ui.message));
-                        #[cfg(not(target_arch = "wasm32"))]
-                        for event in events {
-                            p.social.receive(event, &id);
-                        }
                         return Ok(next);
                     }
                 }
@@ -505,10 +525,6 @@ pub(super) async fn load(
                         }
                     }
                     p.pack = Some(ui);
-                    #[cfg(not(target_arch = "wasm32"))]
-                    for event in events {
-                        p.social.receive(event, &id);
-                    }
                     return Ok(next);
                 }
                 p.mode = play::ScreenMode::Inventory;
@@ -516,10 +532,6 @@ pub(super) async fn load(
                 p.pack = Some(ui);
                 if let Some(Mode::Play(old)) = current.map(|r| &r.mode) {
                     p.present_menu(old);
-                }
-                #[cfg(not(target_arch = "wasm32"))]
-                for event in events {
-                    p.social.receive(event, &id)
                 }
                 return Ok(next);
             }
@@ -599,12 +611,6 @@ pub(super) async fn load(
                     }
                 }
                 next.live = Some(Box::new(inspection::Live::new(*data)));
-                #[cfg(not(target_arch = "wasm32"))]
-                if let Mode::Play(p) = &mut next.mode {
-                    for event in events {
-                        p.social.receive(event, &id)
-                    }
-                }
                 return Ok(next);
             }
             (
@@ -622,6 +628,9 @@ pub(super) async fn load(
                     return Err(Failure::Rejected);
                 }
                 {
+                    if action.is_some() {
+                        *submission = Submission::Accepted;
+                    }
                     let mut play = play::Play::new(scene, sheet);
                     if let Some(row) = old.filter(|row| row.id == id) {
                         play.identify_player(&row.name);
@@ -729,10 +738,6 @@ pub(super) async fn load(
                     {
                         play.social.tab = 1
                     }
-                    #[cfg(not(target_arch = "wasm32"))]
-                    for event in events {
-                        play.social.receive(event, &play.sheet.id)
-                    }
                     Mode::Play(Box::new(play))
                 }
             }
@@ -746,12 +751,43 @@ pub(super) async fn load(
                     && (old.is_some_and(|r| r.id == id)
                         || current.is_some_and(|r| matches!(r.mode, Mode::Create(_)))) =>
             {
+                *submission = Submission::Accepted;
                 saved = Some(id);
                 command = CharacterCommand::List {
                     archive: false,
                     after: String::new(),
                 };
                 continue;
+            }
+            (_, CharacterReply::Failed { request: n, .. })
+                if n == request && *submission == Submission::Accepted =>
+            {
+                // The mutation succeeded. Discard incomplete secondary views,
+                // including the sheet staged while paging its inventory.
+                let mut next = match managed.take() {
+                    Some(next) => next,
+                    None => current.ok_or(Failure::Rejected)?.clone(),
+                };
+                next.live = None;
+                next.serial = request;
+                if saved.is_some() {
+                    next.mode = Mode::Unavailable;
+                    next.notice = "Character saved. Press Esc to reload the roster.";
+                } else {
+                    let Mode::Play(p) = &mut next.mode else {
+                        return Err(Failure::Rejected);
+                    };
+                    if let Some(updated) = refreshed.take() {
+                        *p = updated;
+                    }
+                    p.mode = play::ScreenMode::Main;
+                    p.company = None;
+                    p.pack = None;
+                    p.retraining = false;
+                    p.query.clear();
+                    next.notice = "Action saved. Reopen the view to refresh.";
+                }
+                return Ok(next);
             }
             (cmd, reply) if current.is_some_and(|r| matches!(r.mode, Mode::Create(_))) => {
                 let mut next = current.ok_or(Failure::Rejected)?.clone();
@@ -776,10 +812,6 @@ pub(super) async fn load(
                 next.serial = request;
                 if let Mode::Play(p) = &mut next.mode {
                     p.query.clear();
-                    if let Some(new) = refreshed {
-                        next.live = None;
-                        *p = new
-                    }
                 }
                 if selected_sheet.is_some() {
                     next.mode = Mode::Unavailable
@@ -877,6 +909,95 @@ mod gameplay_tests {
             notice: "",
             serial: 0,
         }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[tokio::test]
+    async fn failed_reads_keep_the_accepted_scene_and_interleaved_presence() {
+        use tokio_tungstenite::{accept_async, connect_async};
+        let original = tavern();
+        let Mode::Play(p) = &original.mode else {
+            panic!()
+        };
+        let mut scene = p.scene.clone();
+        scene.revision = "13".into();
+        scene.story.service = Some(protocol::play::Service::Merchant);
+        scene.log = vec!["Trade is open.".into()];
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+            .await
+            .unwrap();
+        let endpoint = format!("ws://{}", listener.local_addr().unwrap());
+        let serve = async {
+            let mut socket = accept_async(listener.accept().await.unwrap().0)
+                .await
+                .unwrap();
+            for request in 1..=3 {
+                let input = socket.next().await.unwrap().unwrap();
+                let input: CharacterRequest =
+                    serde_json::from_str(input.to_text().unwrap()).unwrap();
+                assert_eq!(input.request, request);
+                if request == 1 {
+                    assert!(matches!(input.command, CharacterCommand::Play { .. }));
+                } else {
+                    assert!(
+                        matches!(input.command, CharacterCommand::Bag { ref revision, .. } if revision == "13")
+                    );
+                }
+                let event = protocol::social::Event::Presence {
+                    online: request as u16,
+                    players: vec![],
+                    first: true,
+                };
+                let reply = if request == 1 {
+                    CharacterReply::Playing {
+                        request,
+                        scene: scene.clone(),
+                    }
+                } else {
+                    CharacterReply::Failed {
+                        request,
+                        code: CharacterError::RateLimited,
+                    }
+                };
+                for raw in [serde_json::to_string(&event), serde_json::to_string(&reply)] {
+                    socket
+                        .send(Message::Text(raw.unwrap().into()))
+                        .await
+                        .unwrap();
+                }
+            }
+        };
+        let client = async {
+            let (mut socket, _) = connect_async(endpoint).await.unwrap();
+            let cmd = CharacterCommand::Play {
+                id: p.sheet.id.clone(),
+                revision: Some(p.scene.revision.clone()),
+                action: Some(Move::Reply("trade".into())),
+            };
+            let mut submission = Submission::Read;
+            let next = load(&mut socket, Some(&original), cmd, &mut submission)
+                .await
+                .unwrap();
+            assert_eq!(submission, Submission::Accepted);
+            assert!(next.notice.contains("saved") && !next.notice.contains("retry"));
+            let Mode::Play(p) = &next.mode else { panic!() };
+            assert_eq!(p.scene.revision, "13");
+            assert_eq!(p.scene.log, ["Trade is open."]);
+            assert!(p.pack.is_none() && next.live.is_none());
+            assert_eq!(p.social.online, Some(2));
+            let again = load(&mut socket, Some(&next), p.bag_request(), &mut submission)
+                .await
+                .unwrap();
+            assert_eq!(submission, Submission::Read);
+            assert!(again.notice.contains("retry"));
+            let Mode::Play(p) = &again.mode else { panic!() };
+            assert_eq!(p.social.online, Some(3));
+        };
+        timeout(Duration::from_secs(5), async {
+            tokio::join!(serve, client);
+        })
+        .await
+        .unwrap();
     }
 
     #[test]

@@ -4,7 +4,7 @@
     "dialogue": "kin",
     "name": "Elset Moor",
     "description": "A laundress has tied three burial cords to her belt.",
-    "tavern": true,
+    "home": true,
     "when": {
       "all": [
         {

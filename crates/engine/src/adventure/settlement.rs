@@ -57,9 +57,9 @@ pub(super) enum Exit {
 
 impl Game {
     pub(super) fn settle(&mut self, b: &Book, exit: Exit) -> Result<Event, Error> {
-        let route = self.route(b);
+        let satisfied = self.complete(b);
         let lost = !matches!(exit, Exit::Extract);
-        let completed = !lost && route.is_some();
+        let completed = !lost && satisfied;
         let exploring = matches!(&self.context,Context::Dungeon(d) if d.spec.generated().is_some_and(|s|!s.has_quest()));
         let refresh = completed
             || !lost
@@ -136,9 +136,6 @@ impl Game {
             finds.len(),
             if lost { "lost" } else { "secured" }
         );
-        if !lost && let Some(route @ (Route::Patrol | Route::Survey)) = route {
-            summary.push_str(&format!(" / {}", route.label()));
-        }
         if old.accord() {
             summary.push_str(" / peace agreed");
         } else if old.guardian_defeated() {
@@ -160,37 +157,27 @@ impl Game {
         let (mut story, referral) = if exploring {
             (vec![], false)
         } else if let Some(c) = old.spec.generated() {
-            let case = c.incident(b).ok_or(Error::InvalidDefinition)?;
-            let outcome = if let Some(route) = route.filter(|_| !lost) {
-                old.route_ending(b, route).ok_or(Error::InvalidDefinition)?
+            let payment = c.quest.as_ref().ok_or(Error::InvalidDefinition)?;
+            let outcome = if completed {
+                payment.ending.clone()
             } else {
-                format!(
-                    "Unfinished assignment · {}. No bounty.",
-                    c.task(b).ok_or(Error::InvalidDefinition)?
-                )
+                "Unfinished. No bounty.".into()
             };
-            let mut story = vec![
-                case.title.clone(),
-                c.task(b).ok_or(Error::InvalidDefinition)?,
-                outcome,
-            ];
-            if c.quest.as_ref().is_some_and(|q| q.source.is_some()) {
-                story.insert(0, c.request(b).ok_or(Error::InvalidDefinition)?);
-                if completed
-                    && let Some((quest, outcome)) =
-                        c.employer(b).ok_or(Error::InvalidDefinition)?.finish
-                {
+            let mut story = vec![payment.task.clone(), outcome];
+            if payment.source.is_some() {
+                story.insert(0, payment.request.clone());
+                if completed && let Some((quest, outcome)) = payment.finish {
                     self.story.finish(quest, outcome)?;
                 }
             }
-            let referral = completed && old.earned_referral() && director.referral(c);
+            let referral = completed && !old.forced_objective() && director.referral(c);
             if referral {
                 self.inventory.account.referred = true;
                 summary.push_str(" / referral");
                 story.push("An ally sends a referral.".into());
             }
             if refresh {
-                self.record.recent.insert(0, case.id.clone());
+                self.record.recent.insert(0, payment.id.clone());
                 self.record.recent.truncate(director.memory());
             }
             (story, referral)
@@ -253,7 +240,7 @@ impl Game {
             }
             if referral && let Some(c) = old.spec.generated() {
                 let terms = c.quest.as_ref().ok_or(Error::InvalidDefinition)?;
-                self.board.refer(b, &c.family, &terms.incident)?;
+                self.board.refer(b, &c.family, &terms.id)?;
             }
         }
         Ok(match exit {

@@ -266,7 +266,7 @@ async fn visit(
                     Some(Ok(Message::Ping(_)|Message::Pong(_)))=>continue,
                     Some(Ok(Message::Text(raw))) if form.social_event(&raw)=>continue,
                     Some(Ok(Message::Text(raw))) if matches!(serde_json::from_str::<protocol::Admission>(&raw),Ok(protocol::Admission::Rejected))=>{
-                        form.interrupted(Failure::Rejected, false);
+                        form.interrupted(Failure::Rejected, roster::Submission::Read);
                     }
                     _=>{form.lost();}
                 }
@@ -400,13 +400,13 @@ async fn visit(
                     form.lost();
                     continue;
                 };
-                let submitted = roster::mutates(&command);
+                let mut submission = roster::Submission::Read;
                 let result = wait_realm(
                     term,
                     input,
                     &form,
                     title,
-                    roster::load(ws, form.roster.as_ref(), command),
+                    roster::load(ws, form.roster.as_ref(), command, &mut submission),
                 )
                 .await?;
                 match result {
@@ -416,7 +416,7 @@ async fn visit(
                     }
                     Some(Err(failure)) => {
                         socket = None;
-                        form.interrupted(failure, submitted)
+                        form.interrupted(failure, submission)
                     }
                     None => return Ok(None),
                 }
@@ -435,6 +435,7 @@ async fn visit(
                             archive: false,
                             after: String::new(),
                         },
+                        &mut roster::Submission::Read,
                     )
                     .await?;
                     Ok((ws, roster))

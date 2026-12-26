@@ -189,7 +189,7 @@ impl<'a> Pane<'a> {
         if !b.pending.is_empty() {
             self.title("Race and background together give at most +2 per check");
             self.text(
-                "Field skills help with checks. A witness account can guide an investigation.",
+                "Field skills help with checks. Examine a target to learn about possible checks.",
                 self.t.muted,
             );
             for v in &b.pending {

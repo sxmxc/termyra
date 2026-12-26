@@ -16,14 +16,15 @@ Use [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html) for application versions
 
 The owner accepted the independent AI evaluation of Alpha.1. The [release roadmap](https://github.com/sxmxc/termyra/blob/main/docs/roadmap.md#p8-04--alpha-beta-and-stable-release) records the findings. [P8-04](https://github.com/sxmxc/termyra/blob/main/TODO.md#p8-04--alpha-beta-and-stable-release) remains open.
 
-The coordinated local target for both clients, the realm server and Accounts is `1.0.0-alpha.2`. It retains gameplay protocol 36, play release 30 and save format 16. Check [service updates and saved games](/termyra/updates/#independent-updates) before replacing a component.
+The coordinated local target for both clients, the realm server and Accounts is `1.0.0-alpha.3`. Gameplay protocol 36 is unchanged. The realm moves to play release 31, save format 17 and migration 0021. Check [service updates and saved games](/termyra/updates/#independent-updates) before replacing a component.
 
 | Stage | Release policy |
 | --- | --- |
-| 1.0.0-alpha.1 | Integrated baseline complete. Major feature scope is frozen. |
-| 1.0.0-alpha.2 | Local preparation covers corrected controls, interaction feedback, campaign leads and recovery. Independent play resumed a saved character in both clients. |
-| 1.0.0-alpha.3 | Refine gameplay, progression and balance. |
-| 1.0.0-alpha.4 | Refine visual design and usability on both clients. Review rendered comparisons and verify the alpha changes in independent play before beta. |
+| 1.0.0-alpha.1 | Integrated baseline and independent evaluation complete. Major feature scope is frozen. |
+| 1.0.0-alpha.2 | Accepted implementation baseline for correctness, continuity and recovery. |
+| 1.0.0-alpha.3 | Complete the setting-independent [RPG engine](/termyra/development/rpg-engine/) and [Dungeon Master](/termyra/authoring/dungeon-master/), convert content and verify procedural gameplay. |
+| 1.0.0-alpha.4 | Refine combat balance, the economy, equipment, progression, companions and sustained play. |
+| 1.0.0-alpha.5 | Deliver professional desktop-first design on both clients. Preserve compact layouts, keyboard access and accessibility. Review rendered comparisons and verify the alpha changes in independent play before beta. |
 | 1.0.0-beta.x | Freeze features and content. Verify security, reliability, operations, populated upgrades, recovery and distribution on supported platforms. |
 | Stable 1.0.0 | Complete release prerequisites, publish compatibility and upgrade commitments and preserve supported player progress. Stable publication needs explicit owner approval. |
 
@@ -38,8 +39,8 @@ Each row shows an independent preview. Use the actual version reported for your 
 | Current server | Command | Proposed server |
 | --- | --- | --- |
 | 0.31.0 | `just bump all 1.0.0-alpha.1 --dry-run` | 1.0.0-alpha.1 |
-| 1.0.0-alpha.1 | `just bump all prerelease --dry-run` | 1.0.0-alpha.2 |
-| 1.0.0-alpha.4 | `just bump server beta --dry-run` | 1.0.0-beta.1 |
+| 1.0.0-alpha.2 | `just bump all prerelease --dry-run` | 1.0.0-alpha.3 |
+| 1.0.0-alpha.5 | `just bump server beta --dry-run` | 1.0.0-beta.1 |
 | 1.0.0-beta.1 | `just bump server stable --dry-run` | 1.0.0 |
 | 1.0.0 | `just bump server patch --dry-run` | 1.0.1 |
 

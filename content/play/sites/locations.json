@@ -1,597 +1,232 @@
 [
   {
     "id": "supplies",
+    "families": ["mine", "archive", "warren", "crypt"],
+    "weight": 5,
+    "requires": ["survey"],
     "members": [
       {
         "key": "shipment",
         "choose": ["records", "dispatch"],
-        "access": [
-          "Open",
-          "Locked",
-          {
-            "Through": "porter"
-          },
-          {
-            "Through": "grille"
-          }
-        ],
+        "access": ["Open", "Locked", {"Through": "porter"}, {"Through": "grille"}],
         "owner": "workers"
-      }
-    ],
-    "employers": [
-      {
-        "request": "The survey office needs its property back.",
-        "goals": [
-          {
-            "change": "Recover",
-            "targets": ["shipment"]
-          }
-        ]
-      },
-      {
-        "source": 4,
-        "request": "Harrowden · Brin’s search party needs the crew’s papers.",
-        "bonus": 5,
-        "when": {
-          "all": [
-            {
-              "outcome": [
-                12,
-                5
-              ]
-            },
-            {
-              "discovered": 112
-            }
-          ]
-        },
-        "goals": [
-          {
-            "change": "Recover",
-            "targets": [
-              "shipment"
-            ]
-          }
-        ]
       }
     ]
   },
   {
     "id": "letters",
+    "families": ["mine", "archive", "warren", "crypt", "glasshouse"],
+    "weight": 4,
+    "requires": ["escort"],
     "members": [
       {
         "key": "shipment",
         "choose": ["dispatch"],
-        "access": [
-          "Open",
-          "Locked",
-          {
-            "Through": "porter"
-          },
-          {
-            "Through": "grille"
-          }
-        ],
+        "access": ["Open", "Locked", {"Through": "porter"}, {"Through": "grille"}],
         "owner": "workers"
-      }
-    ],
-    "employers": [
-      {"source": 17, "request": "Watch office · Recover the registered delivery list.", "when": {"all": [{"decided": "declare"}, {"completed": 722}], "none": []}, "bonus": 16, "goals": [{"change": "Recover", "targets": ["shipment"]}]},
-      {
-        "request": "The watch needs its missing delivery.",
-        "goals": [
-          {
-            "change": "Recover",
-            "targets": ["shipment"]
-          }
-        ]
-      },
-      {
-        "source": 3,
-        "request": "Lastbridge · Another quiet run, this time for the watch.",
-        "bonus": 8,
-        "when": {
-          "all": [
-            {
-              "outcome": [
-                12,
-                3
-              ]
-            },
-            {
-              "discovered": 104
-            }
-          ]
-        },
-        "goals": [
-          {
-            "change": "Recover",
-            "targets": [
-              "shipment"
-            ]
-          }
-        ],
-        "npc": 6
       }
     ]
   },
   {
     "id": "goods",
+    "families": ["mine", "archive", "warren", "crypt", "glasshouse"],
+    "weight": 6,
     "members": [
       {
         "key": "shipment",
         "choose": ["records", "dispatch", "medicine", "relic"],
-        "access": [
-          "Open",
-          "Locked",
-          {
-            "Through": "porter"
-          },
-          {
-            "Through": "grille"
-          }
-        ]
-      }
-    ],
-    "employers": [
-      {
-        "request": "The guild wants its property back.",
-        "goals": [
-          {
-            "change": "Recover",
-            "targets": ["shipment"]
-          }
-        ]
-      },
-      {
-        "request": "The road wardens suspect the Keeper.",
-        "goals": [
-          {
-            "change": "Explore",
-            "targets": []
-          }
-        ]
+        "access": ["Open", "Locked", {"Through": "porter"}, {"Through": "grille"}, {"Through": "bidders"}]
       }
     ]
   },
   {
     "id": "drugs",
+    "families": ["mine", "warren", "glasshouse"],
+    "weight": 5,
     "members": [
       {
         "key": "shipment",
         "choose": ["medicine"],
-        "access": [
-          "Open",
-          "Locked",
-          {
-            "Through": "porter"
-          },
-          {
-            "Through": "grille"
-          }
-        ]
-      }
-    ],
-    "employers": [
-      {
-        "request": "The infirmary needs its supplies.",
-        "goals": [
-          {
-            "change": "Recover",
-            "targets": ["shipment"]
-          }
-        ]
-      },
-      {
-        "source": 5,
-        "request": "Harrowden · These medicines are for Sella’s beds.",
-        "bonus": 6,
-        "when": {
-          "all": [
-            {
-              "active": 31
-            }
-          ]
-        },
-        "goals": [
-          {
-            "change": "Recover",
-            "targets": [
-              "shipment"
-            ]
-          }
-        ],
-        "npc": 10,
-        "finish": [
-          31,
-          1
-        ]
+        "access": ["Open", "Locked", {"Through": "porter"}, {"Through": "grille"}]
       }
     ]
   },
   {
     "id": "survey",
+    "families": ["mine", "archive", "warren", "crypt"],
+    "weight": 7,
     "members": [
       {
         "key": "workers",
-        "choose": ["crew"]
+        "choose": ["crew"],
+        "access": [{"Through": "grille"}, {"Through": "beam"}, "Open"]
       }
-    ],
-    "employers": [
-      {"source": 19, "request": "Public landing · Find out why the cart road failed.", "when": {"all": [{"decided": "public_bay"}, {"completed": 404}], "none": [{"resolved": 46}]}, "bonus": 8, "goals": [{"change": "Investigate", "targets": ["trace"]}]},
-      {
-        "request": "The survey office has lost contact.",
-        "goals": [
-          {
-            "change": "Rescue",
-            "targets": ["workers"]
-          },
-          {
-            "change": "Investigate",
-            "targets": ["trace"]
-          }
-        ]
-      },
-      {
-        "request": "The foreman needs a report.",
-        "goals": [
-          {
-            "change": "Investigate",
-            "targets": ["trace"]
-          }
-        ]
-      },
-      {
-        "source": 1,
-        "request": "Harrowden mine office · Mara filed your freight run.",
-        "bonus": 6,
-        "when": {
-          "all": [
-            {
-              "outcome": [
-                12,
-                1
-              ]
-            },
-            {
-              "discovered": 102
-            }
-          ]
-        },
-        "goals": [
-          {
-            "change": "Rescue",
-            "targets": [
-              "workers"
-            ]
-          },
-          {
-            "change": "Investigate",
-            "targets": [
-              "trace"
-            ]
-          }
-        ]
-      },
-      {
-        "source": 6,
-        "request": "Harrowden · My new crew needs help. I owe you for that coach.",
-        "bonus": 7,
-        "when": {
-          "all": [
-            {
-              "outcome": [
-                21,
-                2
-              ]
-            },
-            {
-              "class": "warlock"
-            }
-          ]
-        },
-        "goals": [
-          {
-            "change": "Rescue",
-            "targets": [
-              "workers"
-            ]
-          }
-        ],
-        "npc": 21
-      },
-      {"source": 10, "request": "Seal watch · Find the missing maintenance gang.", "when": {"any": [{"outcome": [46, 1]}, {"outcome": [46, 7]}]}, "bonus": 10, "goals": [{"change": "Rescue", "targets": ["workers"]}]},
-      {"source": 11, "request": "Ward council · Survey the new crossings.", "when": {"any": [{"outcome": [46, 2]}, {"outcome": [46, 6]}]}, "bonus": 10, "goals": [{"change": "Investigate", "targets": ["trace"]}]},
-      {"source": 12, "request": "Royal convoy · Recover a missing escort.", "when": {"any": [{"outcome": [46, 3]}]}, "bonus": 10, "goals": [{"change": "Rescue", "targets": ["workers"]}]},
-      {"source": 13, "request": "Family witnesses · Inspect the service stations.", "when": {"any": [{"outcome": [46, 4]}]}, "bonus": 10, "goals": [{"change": "Investigate", "targets": ["trace"]}]},
-      {"source": 14, "request": "Living crews · Find the lost intake workers.", "when": {"any": [{"outcome": [46, 5]}]}, "bonus": 10, "goals": [{"change": "Rescue", "targets": ["workers"]}]}
     ]
   },
   {
     "id": "escort",
+    "families": ["mine", "archive", "warren", "crypt", "glasshouse"],
+    "weight": 5,
     "members": [
       {
         "key": "workers",
-        "choose": ["prisoners"]
-      }
-    ],
-    "employers": [
-      {"source": 16, "request": "Wren · Get my runners out without naming the houses.", "when": {"all": [{"decided": "smuggle"}, {"completed": 722}], "none": []}, "bonus": 12, "goals": [{"change": "Rescue", "targets": ["workers"]}]},
-      {
-        "request": "The watch wants its people out.",
-        "goals": [
-          {
-            "change": "Rescue",
-            "targets": ["workers"]
-          }
-        ]
+        "choose": ["prisoners"],
+        "access": [{"Through": "beam"}, {"Through": "grille"}, "Open"]
       }
     ]
   },
   {
     "id": "handlers",
+    "families": ["mine", "archive", "warren", "crypt", "glasshouse"],
+    "weight": 8,
+    "location": "Anywhere",
     "members": [
-      {
-        "key": "client",
-        "choose": ["courier", "driver"],
-        "subject": "traveller"
-      },
-      {
-        "key": "traveller",
-        "choose": ["mule", "mare"],
-        "needs_help": true
-      }
-    ],
-    "chance": "Assistance",
-    "location": "Anywhere"
+      {"key": "client", "choose": ["courier", "driver"], "subject": "traveller"},
+      {"key": "traveller", "choose": ["mule", "mare"], "needs_help": true}
+    ]
   },
   {
     "id": "loading",
+    "families": ["archive", "mine", "warren"],
+    "weight": 3,
     "members": [
-      {
-        "key": "contract",
-        "choose": ["deed"]
-      },
-      {
-        "key": "first",
-        "choose": ["millers"],
-        "reference": "contract"
-      },
-      {
-        "key": "second",
-        "choose": ["weavers"],
-        "reference": "contract"
-      }
-    ],
-    "proposal": "Millers load before noon. Weavers load after noon.",
-    "employers": [
-      {"source": 15, "request": "Return freight · Get both crews loading the ore carts.", "when": {"all": [{"decided": "freight"}, {"completed": 404}], "none": [{"resolved": 46}]}, "bonus": 9, "goals": [{"change": "Negotiate", "targets": ["first", "second"]}]},
-      {
-        "request": "The dockmaster needs both families back at work.",
-        "goals": [
-          {
-            "change": "Negotiate",
-            "targets": ["first", "second"]
-          }
-        ]
-      }
+      {"key": "contract", "choose": ["deed"]},
+      {"key": "first", "choose": ["millers"], "support": {"Read": "contract"}},
+      {"key": "second", "choose": ["weavers"], "support": {"Read": "contract"}}
     ]
   },
   {
     "id": "signal",
-    "members": [
-      {
-        "key": "risk",
-        "choose": ["alarm_wire"]
-      }
-    ],
+    "families": ["mine", "archive", "warren", "crypt", "glasshouse"],
+    "weight": 8,
     "location": "Approach",
-    "chance": "Danger"
+    "members": [{"key": "risk", "choose": ["alarm_wire"]}]
   },
   {
     "id": "magazine",
+    "families": ["archive", "crypt", "mine"],
+    "weight": 4,
+    "requires": ["escort"],
+    "location": "Approach",
     "members": [
       {
         "key": "risk",
         "choose": ["charge"],
         "access": ["Locked", {"Through": "porter"}, {"Through": "grille"}]
       }
-    ],
-    "location": "Approach",
-    "employers": [
-      {
-        "request": "The sappers need you inside before the charge fires.",
-        "goals": [{"change": "Prevent", "targets": ["risk"]}]
-      }
     ]
   },
   {
     "id": "timer",
-    "members": [
-      {
-        "key": "risk",
-        "choose": ["charge"]
-      }
-    ],
+    "families": ["mine", "archive", "warren"],
+    "weight": 5,
+    "requires": ["survey"],
     "location": "Approach",
-    "employers": [
-      {
-        "request": "The builders need the site made safe.",
-        "goals": [
-          {
-            "change": "Prevent",
-            "targets": ["risk"]
-          }
-        ]
-      }
-    ]
+    "members": [{"key": "risk", "choose": ["charge"]}]
   },
   {
     "id": "vent",
-    "members": [
-      {
-        "key": "risk",
-        "choose": ["dust"]
-      }
-    ],
+    "families": ["mine", "warren", "glasshouse"],
+    "weight": 4,
     "location": "Approach",
-    "employers": [
-      {"source": 18, "request": "Bread gardens · Stop the dust before it reaches our stock.", "when": {"all": [{"decided": "mixed"}, {"completed": 681}], "none": []}, "bonus": 11, "goals": [{"change": "Contain", "targets": ["risk"]}]},
-      {
-        "request": "The infirmary wants the source sealed.",
-        "goals": [
-          {
-            "change": "Contain",
-            "targets": ["risk"]
-          }
-        ]
-      },
-      {
-        "request": "The growers need to know how it spread.",
-        "goals": [
-          {
-            "change": "Investigate",
-            "targets": ["trace"]
-          }
-        ]
-      },
-      {
-        "source": 2,
-        "request": "Ward healers · Cael sent us to you after our watch.",
-        "bonus": 5,
-        "when": {
-          "all": [
-            {
-              "outcome": [
-                12,
-                2
-              ]
-            },
-            {
-              "discovered": 103
-            }
-          ]
-        },
-        "goals": [
-          {
-            "change": "Contain",
-            "targets": [
-              "risk"
-            ]
-          },
-          {
-            "change": "Investigate",
-            "targets": [
-              "trace"
-            ]
-          }
-        ]
-      }
-    ]
+    "members": [{"key": "risk", "choose": ["dust"]}]
   },
   {
     "id": "coins",
-    "members": [
-      {
-        "key": "trace",
-        "choose": ["coins"]
-      }
-    ]
+    "families": ["archive", "mine"],
+    "weight": 1,
+    "members": [{"key": "trace", "choose": ["coins"]}]
   },
   {
     "id": "filings",
-    "members": [
-      {
-        "key": "trace",
-        "choose": ["filings"]
-      }
-    ]
+    "families": ["archive", "mine"],
+    "weight": 1,
+    "members": [{"key": "trace", "choose": ["filings"]}]
   },
   {
     "id": "strut",
-    "members": [
-      {
-        "key": "trace",
-        "choose": ["strut"]
-      }
-    ]
+    "families": ["mine", "archive", "warren", "crypt"],
+    "weight": 1,
+    "members": [{"key": "trace", "choose": ["strut"]}]
   },
   {
     "id": "post",
-    "members": [
-      {
-        "key": "trace",
-        "choose": ["post"]
-      }
-    ]
+    "families": ["mine", "archive", "warren", "crypt"],
+    "weight": 1,
+    "members": [{"key": "trace", "choose": ["post"]}]
   },
   {
     "id": "dial",
-    "members": [
-      {
-        "key": "trace",
-        "choose": ["dial"]
-      }
-    ]
+    "families": ["mine", "archive", "warren"],
+    "weight": 1,
+    "members": [{"key": "trace", "choose": ["dial"]}]
   },
   {
     "id": "compost",
-    "members": [
-      {
-        "key": "trace",
-        "choose": ["compost"]
-      }
-    ]
+    "families": ["mine", "warren", "glasshouse"],
+    "weight": 1,
+    "members": [{"key": "trace", "choose": ["compost"]}]
   },
   {
     "id": "audit",
-    "members": [
-      {
-        "key": "weighing",
-        "choose": ["weighmaster"]
-      }
-    ],
-    "employers": [
-      {
-        "request": "The mint needs proof.",
-        "goals": [
-          {
-            "change": "Investigate",
-            "targets": ["trace"]
-          }
-        ]
-      }
-    ]
+    "families": ["archive", "mine"],
+    "weight": 4,
+    "members": [{"key": "weighing", "choose": ["weighmaster"]}]
   },
   {
     "id": "mint_bags",
+    "families": ["archive", "mine"],
+    "weight": 4,
+    "requires": ["audit"],
     "members": [
       {
         "key": "shipment",
         "choose": ["records"],
-        "access": [
-          "Open",
-          "Locked",
-          {
-            "Through": "porter"
-          },
-          {
-            "Through": "grille"
-          }
-        ],
+        "access": ["Open", "Locked", {"Through": "porter"}, {"Through": "grille"}],
         "owner": "weighing"
       }
-    ],
-    "employers": [
-      {
-        "request": "The auditors want their property returned.",
-        "goals": [
-          {
-            "change": "Recover",
-            "targets": ["shipment"]
-          }
-        ]
-      }
     ]
+  },
+  {
+    "id": "coins_account",
+    "families": ["archive", "mine"],
+    "weight": 4,
+    "requires": ["coins", "audit"],
+    "members": [{"key": "apprentice", "knows": "trace", "choose": ["apprentice"]}]
+  },
+  {
+    "id": "filings_account",
+    "families": ["archive", "mine"],
+    "weight": 3,
+    "requires": ["filings", "audit"],
+    "members": [{"key": "clerk_witness", "knows": "trace", "choose": ["clerk_witness"]}]
+  },
+  {
+    "id": "post_account",
+    "families": ["mine", "archive", "warren", "crypt"],
+    "weight": 4,
+    "requires": ["post"],
+    "members": [{"key": "miner", "knows": "trace", "choose": ["miner"]}]
+  },
+  {
+    "id": "strut_account",
+    "families": ["mine", "archive", "warren", "crypt"],
+    "weight": 5,
+    "requires": ["strut", "survey"],
+    "members": [{"key": "foreman", "knows": "trace", "choose": ["foreman"]}]
+  },
+  {
+    "id": "dial_account",
+    "families": ["mine", "archive", "warren"],
+    "weight": 3,
+    "requires": ["dial", "timer"],
+    "members": [{"key": "sapper", "knows": "trace", "choose": ["sapper"]}]
+  },
+  {
+    "id": "compost_account",
+    "families": ["mine", "warren", "glasshouse"],
+    "weight": 4,
+    "requires": ["compost", "vent"],
+    "members": [{"key": "gardener", "knows": "trace", "choose": ["gardener"]}]
   }
 ]

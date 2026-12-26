@@ -40,15 +40,13 @@ impl Tree {
         copy(Path::new("../../content"), &dir, production);
         let tree = Self(dir);
         if !production {
-            tree.edit("play/tavern.json", |v| {
+            tree.edit("play/home.json", |v| {
                 v.as_object_mut().unwrap().remove("descriptions");
             });
-            tree.edit("play/sites/locations.json", |sites| {
-                for site in sites.as_array_mut().unwrap() {
-                    if let Some(rows) = site.get_mut("employers").and_then(Value::as_array_mut) {
-                        rows.retain(|e| e.get("source").is_none());
-                    }
-                }
+            tree.edit("play/requests/locations.json", |rows| {
+                rows.as_array_mut()
+                    .unwrap()
+                    .retain(|e| e.get("source").is_none());
             });
         }
         tree
@@ -96,10 +94,14 @@ fn standard_field_checks_follow_the_catalogue_attribute() {
             }
         }
     });
+    tree.edit("play/field.json", |v| {
+        v["checks"][4][1] = json!("perception");
+    });
     let creation = load(&tree.0).unwrap();
     let book = termyra_content::load_play(&tree.0, creation.data()).unwrap();
     for (verb, id) in [
         (Verb::Search, "perception"),
+        (Verb::Force, "perception"),
         (Verb::Pick, "sleight_of_hand"),
         (Verb::Disarm, "sleight_of_hand"),
     ] {
@@ -162,7 +164,7 @@ fn long_narrative_is_editorial_and_bounded() {
         v[0]["outcomes"][0]["text"] = prose.clone().into();
         v[0]["discoveries"][0]["text"] = prose.clone().into();
     });
-    t.edit("play/tavern.json", |v| {
+    t.edit("play/home.json", |v| {
         v["descriptions"] = serde_json::json!([]);
     });
     t.edit("play/adventures/relief.json", |v| {
@@ -427,8 +429,8 @@ fn invalid_family_references_and_sizes() {
         ),
         ("play/features/crypt.json", "/1/aliases", json!(["\u{1b}"])),
         (
-            "play/incidents/accidents.json",
-            "/0/causes/0/trace",
+            "play/sites/locations.json",
+            "/0/requires/0",
             json!("missing"),
         ),
         ("play/director.json", "/guard_limit", json!(4)),
@@ -481,17 +483,13 @@ fn invalid_family_references_and_sizes() {
             "/modifiers/0/effect",
             json!({"On":["Brace",5]}),
         ),
-        (
-            "play/settings/populations.json",
-            "/3/availability_percent",
-            json!(0),
-        ),
+        ("play/sites/locations.json", "/3/weight", json!(0)),
         (
             "play/forge.json",
             "/relics/0/effects",
             json!(["Frail", "Guard"]),
         ),
-        ("play/incidents/trade.json", "/0/skill", json!("missing")),
+        ("play/requests/locations.json", "/0/skill", json!("missing")),
         (
             "play/entities/objects.json",
             "/7/observation/0",
@@ -511,25 +509,46 @@ fn invalid_family_references_and_sizes() {
 }
 
 #[test]
-fn content_only_danger_toggle_changes_available_actions() {
+fn site_dependencies_change_available_actions() {
     use engine::{adventure::*, combat::Hero};
     let tree = Tree::new();
     let creation = load(&tree.0).unwrap();
     let data = creation.data();
     let build = data.recommend("human", "mage", None).unwrap();
     let (actor, grants) = data.resolve(&build).unwrap();
-    for chance in [0, 100] {
-        tree.edit("play/director.json", |v| {
-            v["danger_percent"] = json!(chance)
+    fs::remove_dir_all(tree.0.join("play/requests")).unwrap();
+    for file in fs::read_dir(tree.0.join("play/sites")).unwrap() {
+        let file = file.unwrap();
+        if file.file_name() != "locations.json" {
+            fs::remove_file(file.path()).unwrap();
+        }
+    }
+    for include in [false, true] {
+        // An independent visit uses the same dependencies as a posted request.
+        tree.edit("play/sites/locations.json", |rows| {
+            *rows = if include {
+                json!([
+                    {"id":"bells","weight":1,"families":["mine"],"members":[{"key":"alarm","choose":["alarm_wire"]}]},
+                    {"id":"camp","weight":20,"families":["mine"],"requires":["bells"],"members":[{"key":"visitor","choose":["porter"]}]}
+                ])
+            } else {
+                json!([{"id":"camp","weight":20,"families":["mine"],"members":[{"key":"visitor","choose":["porter"]}]}])
+            };
         });
         let book = termyra_content::load_play(&tree.0, data).unwrap();
         let class = book.classes.iter().find(|c| c.id == "mage").unwrap();
         let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
-        let mut game = (0..128)
-            .map(|seed| Game::new(hero.clone(), seed, &book))
-            .find(|g| g.board().unwrap()[0].spec.quest.as_ref().unwrap().incident == "detention")
+        let (mut game, id) = (0..128)
+            .find_map(|seed| {
+                let g = Game::new(hero.clone(), seed, &book);
+                let site = g
+                    .destinations(&book)
+                    .into_iter()
+                    .find(|d| d.spec.sites.iter().any(|id| id == "camp"))?;
+                Some((g, site.id))
+            })
             .unwrap();
-        game.apply(&book, Command::Depart(0)).unwrap();
+        game.apply(&book, Command::Depart(id)).unwrap();
         let Context::Dungeon(mut r) = game.context else {
             panic!()
         };
@@ -539,7 +558,7 @@ fn content_only_danger_toggle_changes_available_actions() {
                 (0..r.rooms[i].objects.len())
                     .any(|n| r.actions(&book, n).unwrap().contains(&Verb::Secure))
             }),
-            chance == 100
+            include
         );
     }
 }
@@ -621,30 +640,53 @@ fn authored_condition_treatment_training_and_enemy_overrides() {
 }
 
 #[test]
-fn reject_incompatible_incident_and_unbound_narration() {
+fn reject_incompatible_dependencies_and_unbound_narration() {
     let tree = Tree::new();
     let creation = load(&tree.0).unwrap();
     for (file, path, value) in [
         ("sites/locations", "/0/members/0/choose/0", json!("missing")),
         (
-            "sites/locations",
-            "/0/employers/0/goals/0/change",
-            json!("Negotiate"),
+            "requests/locations",
+            "/0/all/0",
+            json!({"Friendly":"shipment"}),
         ),
         ("sites/locations", "/6/members/1/choose/0", json!("porter")),
         (
             "sites/locations",
-            "/7/members/1/reference",
+            "/7/members/1/support/Read",
             json!("missing"),
         ),
         ("sites/locations", "/0/members/0/owner", json!("missing")),
-        ("settings/populations", "/0/locals/0", json!("courier")),
+        ("sites/locations", "/0/requires/0", json!("supplies")),
+        ("sites/locations", "/0/requires/0", json!("handlers")),
         (
-            "incidents/accidents",
-            "/0/causes/0/trace",
-            json!("handlers"),
+            "sites/workshops",
+            "/3/members/0/support",
+            json!({"Read":"traveller"}),
         ),
-        ("incidents/accidents", "/0/affects", json!("unknown")),
+        ("sites/workshops", "/3/requires", json!([])),
+        ("sites/workshops", "/3/members/0/support", Value::Null),
+        (
+            "requests/locations",
+            "/0/any/0",
+            json!({"Collected":"absent"}),
+        ),
+        ("requests/locations", "/0/all", json!([{"Survey":5}])),
+        ("requests/locations", "/1/id", json!("payday")),
+        (
+            "requests/locations",
+            "/1/sites",
+            json!(["letters", "audit"]),
+        ),
+        ("requests/approaches", "/0/any/0", json!({"Peace":"borer"})),
+        ("families/archive", "/0/parley/lead", json!("missing")),
+        (
+            "families/archive",
+            "/0/parley/accepts",
+            json!(["ferry_bell"]),
+        ),
+        ("families/archive", "/0/parley/place", json!("missing")),
+        ("families/archive", "/0/parley/accepts/0", json!("missing")),
         (
             "entities/people",
             "/0/observation/0",
@@ -674,10 +716,6 @@ fn author_without_new_dispatch() {
     let tree = Tree::new();
     let creation = load(&tree.0).unwrap();
     let data = creation.data();
-    tree.edit("play/director.json", |v| {
-        v["danger_percent"] = json!(100);
-        v["assistance_percent"] = json!(100);
-    });
     // This fixture visits specific placements directly to compare edits. Use
     // peaceful occupants so a pursuit cannot interrupt the interaction sequence.
     for family in ["mine", "crypt", "warren", "archive", "glasshouse"] {
@@ -723,7 +761,7 @@ fn author_without_new_dispatch() {
         let rows=v.as_array_mut().unwrap();
         rows.push(json!({"id":"reeve","name":"reeve","aliases":[],"observation":["A reeve holds a lead."],"after":["The reeve ties a loose knot."],"dialogue":["Can you help my {subject}?"],"reply":["My thanks. The {subject} is quiet again."]}));
         rows.push(json!({"id":"foal","name":"foal","aliases":[],"observation":["A foal shies."],"after":["The foal nuzzles your hand."],"calm":{"skill":"animal_handling","dc":9,"success":"The foal settles.","failure":"The foal bolts away."}}));
-        rows.push(json!({"id":"smith","name":"smith","aliases":[],"observation":["A smith watches."],"dialogue":["I keep tools for the crew."],"accounts":{"strut":["I heard a saw."]},"after":["The smith hands over the work order."],"persuade":{"skill":"engineering","dc":9,"success":"The smith lets you pass.","failure":"The smith wants a receipt."}}));
+        rows.push(json!({"id":"smith","name":"smith","aliases":[],"observation":["A smith watches."],"dialogue":["I keep tools for the crew."],"accounts":{"kerf":["I heard a saw."]},"after":["The smith hands over the work order."],"persuade":{"skill":"engineering","dc":9,"success":"The smith lets you pass.","failure":"The smith wants a receipt."}}));
     });
     tree.edit("play/entities/evidence.json",|v|{
         v.as_array_mut().unwrap().push(json!({"id":"kerf","name":"kerf","aliases":[],"observation":["A narrow cut marks the post."],"investigate":{"skill":"investigation","dc":11,"success":"You match the teeth.","failure":"The marks are too faint."}}));
@@ -735,7 +773,7 @@ fn author_without_new_dispatch() {
             }
         }
     });
-    // Change stock and relationships only. Keep every production event intact.
+    // Use authored bindings and dependencies without changing any action rules.
     tree.edit("play/sites/locations.json", |v| {
         for site in v.as_array_mut().unwrap() {
             match site["id"].as_str().unwrap() {
@@ -753,19 +791,10 @@ fn author_without_new_dispatch() {
                         .push(json!({"key":"keeper","choose":["smith"]}));
                 }
                 "strut" => site["members"][0]["choose"] = json!(["kerf"]),
+                "strut_account" => site["members"][0]["choose"] = json!(["smith"]),
                 _ => {}
             }
         }
-    });
-    tree.edit("play/settings/populations.json", |v| {
-        v[0]["sites"]
-            .as_array_mut()
-            .unwrap()
-            .push(json!("handlers"));
-        v[0]["families"]
-            .as_array_mut()
-            .unwrap()
-            .push(json!("glasshouse"));
     });
     let b = termyra_content::load_play(&tree.0, data).unwrap();
     tree.edit("play/entities/people.json", |v| {
@@ -810,9 +839,8 @@ fn author_without_new_dispatch() {
     }
     let mut custody = BTreeSet::new();
     let mut settled = BTreeSet::new();
-    let mut goals = BTreeSet::new();
-    let mut uses = BTreeSet::new();
-    let mut proven = false;
+    let mut completed = BTreeSet::new();
+    let mut forced = false;
     let mut read = false;
     let mut locker = false;
     let mut routes = BTreeSet::new();
@@ -820,18 +848,13 @@ fn author_without_new_dispatch() {
         let board = Game::new(hero.clone(), seed, &b);
         for offer in board.board().unwrap() {
             let mut g = board.clone();
-            if !read && offer.spec.quest.as_ref().unwrap().incident == "rota" {
-                g.apply(&b, Command::Depart(offer.id)).unwrap();
-                assert!(
-                    act(&mut g, &b, "schedule", Verb::Read)
-                        .text
-                        .contains("before noon")
-                );
-                read = true;
-            }
-            if offer.spec.quest.as_ref().unwrap().setting != "works"
-                || offer.spec.quest.as_ref().unwrap().incident == "blast"
-            {
+            let Some(reward) = offer.spec.quest.as_ref().map(|q| &q.id) else {
+                continue;
+            };
+            if !matches!(
+                reward.as_str(),
+                "rota" | "roof" | "payday" | "missing_shift" | "late_cart" | "bells"
+            ) {
                 continue;
             }
             let mut other = Game::new(hero.clone(), seed, &edited);
@@ -841,72 +864,70 @@ fn author_without_new_dispatch() {
             let Context::Dungeon(r) = &g.context else {
                 panic!()
             };
-            let animal = if r
-                .rooms
-                .iter()
-                .flat_map(|x| &x.objects)
-                .any(|o| o.id == "foal")
-            {
-                "foal"
-            } else {
-                "mare"
-            };
-            assert_ne!(
-                act(&mut g, &b, "reeve", Verb::Talk).text,
-                act(&mut other, &edited, "reeve", Verb::Talk).text
-            );
-            let result = act(&mut g, &b, animal, Verb::Calm);
-            assert_eq!(result, act(&mut other, &edited, animal, Verb::Calm));
-            assert_eq!(g, other);
-            if result.discovery {
-                assert!(
-                    act(&mut g, &b, "reeve", Verb::Talk)
-                        .text
-                        .contains("quiet again")
-                );
-                let slot = locate(&mut g, "reeve");
-                let Context::Dungeon(r) = &g.context else {
-                    panic!()
-                };
-                assert!(
-                    r.observe_entity(&b, slot.into())
-                        .unwrap()
-                        .state
-                        .contains("loose knot")
-                );
-                settled.insert(animal);
-            }
-            let hp = g.hero.hp;
-            act(&mut g, &b, "alarm_wire", Verb::Force);
-            assert_eq!(g.hero.hp, hp - 2);
-            let goal = offer.spec.quest.as_ref().unwrap().goal;
-            uses.insert(offer.spec.quest.as_ref().unwrap().incident.clone());
-            if goal == Goal::Explore {
-                continue;
-            }
-            goals.insert(format!("{goal:?}"));
-            match goal {
-                Goal::Investigate => {
-                    if !matches!(&g.context,Context::Dungeon(r) if r.rooms.iter().flat_map(|r|&r.objects).any(|o|o.id=="kerf"))
+            match reward.as_str() {
+                "rota" => {
+                    let reading = act(&mut g, &b, "schedule", Verb::Read);
+                    assert!(reading.text.contains("before noon"));
+                    act(&mut g, &b, "millers", Verb::Talk);
+                    act(&mut g, &b, "millers", Verb::Present);
+                    read = true;
+                }
+                "late_cart" => {
+                    let animal = if r
+                        .rooms
+                        .iter()
+                        .flat_map(|x| &x.objects)
+                        .any(|o| o.id == "foal")
                     {
+                        "foal"
+                    } else {
+                        "mare"
+                    };
+                    assert_ne!(
+                        act(&mut g, &b, "reeve", Verb::Talk).text,
+                        act(&mut other, &edited, "reeve", Verb::Talk).text
+                    );
+                    let result = act(&mut g, &b, animal, Verb::Calm);
+                    assert_eq!(result, act(&mut other, &edited, animal, Verb::Calm));
+                    assert_eq!(g, other);
+                    if result.discovery {
+                        assert!(
+                            act(&mut g, &b, "reeve", Verb::Talk)
+                                .text
+                                .contains("quiet again")
+                        );
+                        let slot = locate(&mut g, "reeve");
+                        let Context::Dungeon(r) = &g.context else {
+                            panic!()
+                        };
+                        assert!(
+                            r.observe_entity(&b, slot.into())
+                                .unwrap()
+                                .state
+                                .contains("loose knot")
+                        );
+                        settled.insert(animal);
+                    }
+                    if !result.discovery {
                         continue;
                     }
+                }
+                "bells" => {
+                    let hp = g.hero.hp;
+                    act(&mut g, &b, "alarm_wire", Verb::Force);
+                    assert_eq!(g.hero.hp, hp - 2);
+                    forced = true;
+                }
+                "roof" => {
+                    act(&mut g, &b, "crew", Verb::Talk);
                     let statement = act(&mut g, &b, "smith", Verb::Talk);
                     assert!(statement.text.contains("heard a saw"));
                     let proof = act(&mut g, &b, "kerf", Verb::Investigate);
-                    assert!(proof.followup[0].contains("sawed through"));
-                    if !proven {
-                        println!(
-                            "{} {} {} {}",
-                            offer.spec.brief(&b).unwrap(),
-                            statement.text,
-                            proof.text,
-                            proof.followup[0]
-                        );
-                    }
-                    proven = true;
+                    assert_eq!(proof.text, "You match the teeth.");
+                    assert!(proof.check.is_none());
                 }
-                Goal::Recover => {
+                "payday" => {
+                    act(&mut g, &b, "crew", Verb::Talk);
                     let slot = locate(&mut g, "parcel");
                     let Context::Dungeon(r) = &g.context else {
                         panic!()
@@ -943,17 +964,22 @@ fn author_without_new_dispatch() {
                     }
                     act(&mut g, &b, "parcel", Verb::Take);
                 }
-                Goal::Rescue => {
+                "missing_shift" => {
+                    act(&mut g, &b, "crew", Verb::Talk);
                     let n = locate(&mut g, "crew");
                     let Context::Dungeon(r) = &g.context else {
                         panic!()
                     };
-                    let barrier = r.rooms[r.position].objects[n as usize]
+                    let Some(barrier) = r.rooms[r.position].objects[n as usize]
                         .state
                         .as_ref()
                         .unwrap()
                         .source
-                        .unwrap();
+                    else {
+                        assert!(g.complete(&b));
+                        routes.insert("open");
+                        continue;
+                    };
                     if act(&mut g, &b, "crew", Verb::Free).discovery {
                         routes.insert("lift");
                     } else {
@@ -964,22 +990,22 @@ fn author_without_new_dispatch() {
                 }
                 _ => panic!(),
             }
-            assert!(g.route(&b).is_some());
+            assert!(g.complete(&b));
             assert!(g.valid_world(&b));
+            completed.insert(reward.clone());
             if read
                 && locker
-                && uses.len() >= 2
-                && proven
+                && forced
                 && settled.len() == 2
                 && custody.len() == 4
-                && goals.len() == 3
-                && routes.len() == 2
+                && completed.len() == 6
+                && routes.len() == 3
             {
                 return;
             }
         }
     }
-    panic!("{read} {locker} {settled:?} {custody:?} {goals:?} {routes:?}");
+    panic!("{read} {locker} {settled:?} {custody:?} {completed:?} {routes:?}");
 }
 
 #[test]
@@ -1170,7 +1196,7 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     let mut retry = game.clone();
     for cmd in [Walk(East), Take] {
         retry.apply(&book, cmd).unwrap();
-        assert!(retry.route(&book).is_none());
+        assert!(!retry.complete(&book));
         let before = retry.clone();
         assert!(retry.apply(&book, Extract).is_err());
         assert_eq!(retry, before);
@@ -1195,7 +1221,7 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     ] {
         stored.apply(&book, cmd).unwrap();
     }
-    assert!(stored.route(&book).is_none());
+    assert!(!stored.complete(&book));
     assert_eq!(stored.inventory.account.storage[0].unique, Some(555));
     assert!(
         !stored
@@ -1223,12 +1249,12 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     );
     assert!(retry.apply(&book, Reply("merchant".into())).is_err());
     retry.apply(&book, Reply("cross".into())).unwrap();
-    assert!(retry.route(&book).is_some());
+    assert!(retry.complete(&book));
     retry.apply(&book, Leave).unwrap();
     retry.apply(&book, Inventory(Op::Drop(key, 1))).unwrap();
-    assert!(retry.route(&book).is_none());
+    assert!(!retry.complete(&book));
     retry.apply(&book, Take).unwrap();
-    assert!(retry.route(&book).is_some());
+    assert!(retry.complete(&book));
     let mut ordinary = retry.clone();
     ordinary
         .inventory
@@ -1237,7 +1263,7 @@ fn explicit_layout_dialogue_custody_and_settlement() {
         .find(|s| s.unique == Some(555))
         .unwrap()
         .unique = None;
-    assert!(ordinary.route(&book).is_none());
+    assert!(!ordinary.complete(&book));
     let mut duplicate = retry.clone();
     duplicate.inventory.stacks.push(
         retry
@@ -1371,11 +1397,11 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     reader
         .apply(&inscriptions, Interact(deed, Verb::Read))
         .unwrap();
-    assert!(reader.route(&inscriptions).is_none());
+    assert!(!reader.complete(&inscriptions));
     reader
         .apply(&inscriptions, Interact(bell, Verb::Read))
         .unwrap();
-    assert!(reader.route(&inscriptions).is_some());
+    assert!(reader.complete(&inscriptions));
     assert!(reader.valid_world(&inscriptions));
     assert!(reader.story.quests.is_empty());
     tree.edit(source, |v| {
@@ -1409,7 +1435,7 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     wearer
         .apply(&wearable, Inventory(Op::Equip(key, false)))
         .unwrap();
-    assert!(wearer.route(&wearable).is_some());
+    assert!(wearer.complete(&wearable));
     for cmd in [
         Inventory(Op::Remove(key)),
         Inventory(Op::Outfit(member, key, Some(false))),
@@ -1430,7 +1456,7 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     };
     assert!(requires("member"));
     assert!(!requires("companion"));
-    assert!(wearer.route(&wearable).is_none());
+    assert!(!wearer.complete(&wearable));
     assert!(
         !wearer
             .inventory
@@ -1455,7 +1481,7 @@ fn explicit_layout_dialogue_custody_and_settlement() {
         for cmd in [Story(550), Walk(East), Interact(0, Verb::Examine)] {
             g.apply(&alternate, cmd).unwrap();
         }
-        assert!(g.route(&alternate).is_none());
+        assert!(!g.complete(&alternate));
         for cmd in path {
             g.apply(&alternate, cmd).unwrap();
         }
@@ -1469,10 +1495,10 @@ fn explicit_layout_dialogue_custody_and_settlement() {
             "ada/nodes/topics_tide/options/0/then/0/service",
             json!("unknown"),
         ),
-        ("ada/nodes/topics_tide/options/0/when", json!("not tavern")),
+        ("ada/nodes/topics_tide/options/0/when", json!("not home")),
         (
             "rigger/nodes/topics_tools/options/0/when",
-            json!("tavern and possession_555"),
+            json!("home and possession_555"),
         ),
         (
             "/0/rooms/0",
@@ -1807,7 +1833,7 @@ fn exchanges_reserve_every_copy_and_check_capacity_before_rolling() {
         for (id,effects) in [("sell_pair",json!([{"gold":2},{"take":"dirk"},{"take":"dirk"}])),
             ("overload",json!([{"gold":2},{"give":"warhammer"},{"give":"warhammer"},{"give":"warhammer"},{"give":"warhammer"},{"give":"warhammer"},{"give":"warhammer"},{"give":"warhammer"}])),
             ("sell_dirk",json!([{"take":"dirk"},{"gold":2}]))] {
-            let mut row=json!({"id":id,"say":"Trade","go":"tide","when":"tavern","then":effects});
+            let mut row=json!({"id":id,"say":"Trade","go":"tide","when":"home","then":effects});
             if id!="sell_dirk"{row["then"].as_array_mut().unwrap().insert(0,json!({"check":{"skill":"investigation","dc":10}}));}
             rows.push(row);
         }
@@ -1981,7 +2007,7 @@ fn independent_catalogue_additions_pin_new_references_only() {
 }
 
 #[test]
-fn independent_employers_share_a_survey_without_changing_prior_offers() {
+fn independent_requests_share_a_site_without_changing_prior_offers() {
     use engine::{
         adventure::{Command::*, Game},
         combat::Hero,
@@ -2016,22 +2042,14 @@ fn independent_employers_share_a_survey_without_changing_prior_offers() {
     ] {
         prior.apply(&base, cmd).unwrap();
     }
-    let path = "play/sites/locations.json";
-    let add = |value: Value| {
-        tree.edit(path, |v| {
-            let site = v
-                .as_array_mut()
-                .unwrap()
-                .iter_mut()
-                .find(|s| s["id"] == "survey")
-                .unwrap();
-            site["employers"].as_array_mut().unwrap().push(value);
-        })
-    };
-    let goals = json!([{"change":"Rescue","targets":["workers"]},{"change":"Investigate","targets":["trace"]}]);
-    add(
-        json!({"source":100,"request":"A survey cooperative needs help.","goals":goals,"when":{"all":[{"race":"human"},{"class":class.id},{"background":build.background}]}}),
-    );
+    let path = "play/requests/locations.json";
+    let add = |value: Value| tree.edit(path, |v| v.as_array_mut().unwrap().push(value));
+    let request = |id: &str, source: u32, requirements: Value| json!({"id":id,"sites":["survey"],"source":source,"request":"A survey cooperative needs help.","task":"Check in with the crew.","ending":"The office records their names.","skill":"perception","all":[{"Contacted":"workers"}],"when":requirements});
+    add(request(
+        "cooperative",
+        100,
+        json!({"all":[{"race":"human"},{"class":class.id},{"background":build.background}]}),
+    ));
     let first = read().unwrap();
     assert_eq!(compatible_play(json!(base), json!(first)), Some(true));
     let mut active = company(1);
@@ -2040,17 +2058,26 @@ fn independent_employers_share_a_survey_without_changing_prior_offers() {
     tree.edit("play/dialogue/edric.yaml",|v|{
         v["nodes"]["topics_welcome"]["options"].as_array_mut().unwrap().push(json!({"id":"survey","say":"Send me the survey work.","go":"return","then":[{"decide":"ask_survey"}]}));
     });
-    add(
-        json!({"source":101,"npc":1,"request":"Two of my lodgers work there.","bonus":3,"goals":goals,"when":{"all":[{"met":1},{"decided":"ask_survey"}]}}),
+    let mut other = request(
+        "lodgers",
+        101,
+        json!({"all":[{"met":1},{"decided":"ask_survey"}]}),
     );
+    other["npc"] = json!(1);
+    other["bonus"] = json!(3);
+    other["task"] = json!("Speak to the crew and make sure they can get out.");
+    other["all"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"Accessible":"workers"}));
+    add(other);
     let both = read().unwrap();
     assert_eq!(compatible_play(json!(first), json!(both)), Some(true));
     assert!(active.valid_world(&both));
     assert!(prior.valid_world(&both));
     assert_eq!(prior.story.quests[&30], Some(1));
     assert_eq!(prior.story.conversation.as_ref().unwrap().1, "pans");
-    let mut changes = BTreeSet::new();
-    let mut shared = false;
+    let mut compositions = BTreeSet::new();
     for seed in 0..64 {
         let mut g = company(seed);
         let ordinary = g.board().unwrap().to_vec();
@@ -2068,36 +2095,31 @@ fn independent_employers_share_a_survey_without_changing_prior_offers() {
         assert_eq!(offers.len(), 2);
         let a = offers[0].spec.quest.as_ref().unwrap();
         let b = &offers[1].spec;
-        shared |= b
-            .quest
-            .as_ref()
-            .is_some_and(|q| a.incident == q.incident && a.setting == q.setting);
-        changes.insert(format!("{:?}", a.goal));
-        assert!(b.request(&both).unwrap().contains("Edric Vale"));
+        assert_ne!(a.all, b.quest.as_ref().unwrap().all);
+        assert!(
+            offers
+                .iter()
+                .all(|e| e.spec.sites.iter().any(|k| k == "survey"))
+        );
+        compositions.insert(b.sites.clone());
+        assert!(b.quest.as_ref().unwrap().request.contains("Edric Vale"));
         g.apply(&both, Depart(offers[1].id)).unwrap();
         assert!(g.valid_world(&both));
     }
-    assert!(shared && changes.len() == 2);
-    for bad in [
-        json!({"source":100,"goals":goals}),
-        json!({"source":102,"npc":999,"goals":goals}),
-        json!({"source":102,"goals":goals,"when":{"all":[{"resolved":12},{"active":12}]}}),
-        json!({"source":102,"goals":[{"change":"Recover","targets":["workers"]}]}),
-        json!({"source":102,"goals":goals,"finish":[30,1]}),
+    assert!(compositions.len() > 1);
+    for (key, bad) in [
+        ("source", json!(100)),
+        ("npc", json!(999)),
+        ("when", json!({"all":[{"resolved":12},{"active":12}]})),
+        ("all", json!([{"Collected":"workers"}])),
+        ("finish", json!([30, 1])),
     ] {
-        let mut row = bad;
-        row["request"] = json!("Find the crew.");
+        let mut row = request("unavailable", 102, json!({}));
+        row[key] = bad;
         add(row);
         assert!(read().is_err());
         tree.edit(path, |v| {
-            v.as_array_mut()
-                .unwrap()
-                .iter_mut()
-                .find(|s| s["id"] == "survey")
-                .unwrap()["employers"]
-                .as_array_mut()
-                .unwrap()
-                .pop();
+            v.as_array_mut().unwrap().pop();
         });
     }
 }
@@ -2256,7 +2278,7 @@ fn memories_follow_the_speaker_across_edits_and_reload() {
     let data = registry.data();
     let read = || termyra_content::load_play(&tree.0, data);
     let original = read().unwrap();
-    fs::write(tree.0.join("play/npcs/binder.json"),r#"[{"id":990,"name":"Binder","description":"A bench of books.","dialogue":"binder","tavern":true}]"#).unwrap();
+    fs::write(tree.0.join("play/npcs/binder.json"),r#"[{"id":990,"name":"Binder","description":"A bench of books.","dialogue":"binder","home":true}]"#).unwrap();
     let file = tree.0.join("play/dialogue/binder.yaml");
     let source = r#"with: binder
 start: [later, first]

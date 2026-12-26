@@ -90,7 +90,7 @@ Daylight brings food, cousins, witnesses and armed men along the same bend. Seal
 
 ## Returning to familiar ground
 
-Use the five [families](../../../content/play/families/) as categories. A mine can breach a different industrial district each time. A flooded court can hold debt records unrelated to the evacuation. A warren can be someone’s workshop or a contested route. Goblins are a playable people. Give hostile patrols local motives. A Glass Garden can feed a neighbourhood and a Crypt can still serve mourners.
+Termyra’s [families](../../../content/play/families/) describe places. Give each visit a reason to feel different. A mine can breach a different industrial district each time. A flooded court can hold debt records unrelated to the evacuation. A warren can be someone’s workshop or a contested route. Goblins are a playable people. Give hostile patrols local motives. A Glass Garden can feed a neighbourhood and a Crypt can still serve mourners.
 
 Repeated [Keeper](../../../content/play/enemies/) titles such as the Deep Borer or the Notary can describe creatures or offices found at multiple sites. A procedural victory does not settle the fate of a named individual. When a campaign returns to a specific site or person, honour its identity, damage, agreements and losses. Never turn an ordinary repeatable job into repeated discovery of the same historic proof.
 

@@ -589,16 +589,6 @@
             "when": {
               "all": [
                 {
-                  "decided": "local"
-                }
-              ]
-            },
-            "text": "The seals are gone. Runners take their orders from the people on each flight."
-          },
-          {
-            "when": {
-              "all": [
-                {
                   "decided": "broken_drive"
                 }
               ]
@@ -638,7 +628,7 @@
             "verb": "help",
             "name": "living shift",
             "hint": "Take a first shift with the volunteers. The next call can then be staggered.",
-            "result": "You push when the woman pushes. By the end of the hour you can feel the change coming through the soles of your feet. The gauge holds. Sen shifts the next appointment back four hours."
+            "result": "You push when the woman pushes. By the end of the hour you can feel the change coming through the soles of your feet. The gauge holds. The woman leans on the rail. “That buys us four hours.”"
           },
           {
             "id": "stay_call",

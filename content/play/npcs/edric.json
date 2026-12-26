@@ -11,7 +11,7 @@
       { "source": { "outcome": [30, 1] } },
       { "source": { "discovery": 100 } }
     ],
-    "tavern": true,
+    "home": true,
     "dialogue": "edric"
   }
 ]

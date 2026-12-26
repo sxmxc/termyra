@@ -4,7 +4,7 @@
     "dialogue": "olt",
     "name": "Marshal Olt",
     "description": "The marshal has taken off his flat-nosed sword to sit on the narrow bench. His escort can see him from the gallery.",
-    "tavern": false,
+    "home": false,
     "when": {},
     "journal": [
       {

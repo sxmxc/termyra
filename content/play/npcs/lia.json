@@ -4,7 +4,7 @@
     "dialogue": "lia",
     "name": "Lia",
     "description": "The novice has written her vows in ink on her wrist.",
-    "tavern": false,
+    "home": false,
     "when": {}
   }
 ]

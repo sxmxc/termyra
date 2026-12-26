@@ -16,7 +16,8 @@ A change to a combat rule belongs in the engine. A change to the way players cho
 | --- | --- |
 | A conversation, encounter or item | [Creating Content](/termyra/authoring/) explains which changes need only game data. |
 | A screen or keyboard action | [Shared client](/termyra/development/client/) covers both platforms. |
-| How an action changes the world | [Architecture](/termyra/development/architecture/) separates the rules the engine applies from the work of authorizing and saving a turn. |
+| How an action changes the world | [RPG engine](/termyra/development/rpg-engine/) covers checks, effects, movement and replay. |
+| What appears in a generated place | [Dungeon Master](/termyra/authoring/dungeon-master/) explains geography, populations and optional work. |
 | A login, network request or saved record | Check [security and persistence](/termyra/development/security/) and [content compatibility](/termyra/authoring/validation/) before changing stored data. |
 
 For day-to-day tasks see the [developer commands](/termyra/development/commands/). Before preparing a build for distribution, check [releases and versioning](/termyra/development/releases/). To run a released server, start with [Self-Hosting](/termyra/self-hosting/).

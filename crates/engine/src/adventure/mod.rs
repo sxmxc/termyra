@@ -18,6 +18,7 @@ pub use settlement::{ExpeditionRecord, Receipt};
 mod director;
 pub use director::*;
 mod world;
+pub use world::Condition;
 pub use world::*;
 mod field;
 pub use field::*;
@@ -84,9 +85,8 @@ pub struct Book {
     pub adventures: Vec<Adventure>,
     pub guide: Guide,
     pub entities: Vec<Entity>,
-    pub incidents: Vec<Incident>,
-    pub settings: Vec<Setting>,
     pub sites: Vec<Site>,
+    pub requests: Vec<Request>,
     pub director: Settings,
     pub forge: Forge,
     pub progression: Progression,
@@ -96,7 +96,7 @@ pub struct Book {
     pub treasures: Vec<Treasure>,
     pub families: Vec<Family>,
     pub tonics: Vec<Tonic>,
-    pub tavern: Location,
+    pub home: Location,
     pub release: Release,
     pub classes: Vec<Discipline>,
     pub gear: Vec<Gear>,
@@ -104,22 +104,34 @@ pub struct Book {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct QuestTerms {
-    #[serde(rename = "employer", default, skip_serializing_if = "Option::is_none")]
+pub struct Reward {
+    pub id: String,
     pub source: Option<u32>,
-    pub incident: String,
-    pub setting: String,
-    pub goal: Goal,
-    pub targets: Vec<String>,
     pub followup: bool,
     pub bounty: u16,
+    pub all: Vec<Condition>,
+    pub any: Vec<Condition>,
+    pub task: String,
+    pub request: String,
+    pub ending: String,
+    pub skill: String,
+    pub finish: Option<(u32, u32)>,
+}
+
+impl Reward {
+    pub fn conditions(&self) -> impl Iterator<Item = &Condition> {
+        self.all.iter().chain(&self.any)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Offer {
+    pub sites: Vec<String>,
+    pub featured: Option<String>,
+    pub mobile: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub quest: Option<QuestTerms>,
+    pub quest: Option<Box<Reward>>,
     pub level: u8,
     pub family: String,
     pub name: String,
@@ -131,10 +143,10 @@ pub struct Offer {
 pub struct Expedition {
     findings: Vec<String>,
     pub opened: Vec<(usize, u8)>,
+    // Completion can lapse when a passage closes or the party moves.
+    prize_claimed: bool,
     pub company_percent: u16,
     pub luck_used: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub alternative: Option<Alternative>,
     #[serde(default)]
     pub battles: u16,
     #[serde(default)]
@@ -339,7 +351,7 @@ pub struct TreatmentOutcome {
     pub cure: bool,
 }
 impl Game {
-    pub const SAVE_VERSION: u32 = 16;
+    pub const SAVE_VERSION: u32 = 17;
     pub fn acting_companion(&self) -> Option<&Member> {
         let Context::Dungeon(r) = &self.context else {
             return None;
@@ -890,13 +902,11 @@ impl Game {
                     agreed_bonus: None,
                     findings: vec![],
                     opened: vec![],
+                    prize_claimed: false,
                     company_percent: Director::new(book)
                         .company_percent(self.hero.level, self.company.as_ref()),
                     luck_used: false,
-                    alternative: spec
-                        .generated()
-                        .filter(|s| s.quest.as_ref().is_some_and(|q| q.goal == Goal::Explore))
-                        .and_then(|s| s.definition(book)?.alternative),
+
                     battles: 0,
                     used: 0,
                     trail: vec![0],
@@ -1026,18 +1036,14 @@ impl Game {
             }
             (Context::Dungeon(run), Command::Parley) if run.can_parley(book) => {
                 let family = run.spec.definition(book).ok_or(Error::InvalidDefinition)?;
-                let mut text = family.accord.clone().ok_or(Error::InvalidDefinition)?;
-                if let Some(side) = &family.relief {
-                    if run.helped(family) {
-                        text.push_str(&format!(" The {} testify for you.", side.group));
-                    } else if run.relief_failed(family) {
-                        text.push_str(" The writ prevailed despite the failed rescue.");
-                    }
-                }
+                let rule = family.parley.as_ref().ok_or(Error::InvalidDefinition)?;
+                let text = rule.result.clone();
                 let guard = run
                     .groups
                     .iter_mut()
-                    .find(|g| g.guardian && g.present())
+                    .filter(|g| g.lead == rule.lead)
+                    .min_by_key(|g| g.home)
+                    .filter(|g| g.present())
                     .ok_or(Error::Unavailable)?;
                 guard.resolution = GroupResolution::Peace;
                 guard.suspended = None;

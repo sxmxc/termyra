@@ -7,7 +7,7 @@ sidebar:
 
 A hollow rail hangs in a mine. You can leave it alone, try `sound rail` to see what comes running or watch from a side passage. If something comes, you have a different choice to make. Do you stand and fight, step back or try to slip past the room it just left?
 
-The Dungeon Master builds your private expedition, tells you what your company can perceive and resolves your actions. You can think for as long as you like. Reading the map, checking your journal, chatting or disconnecting gives nobody a free turn.
+The Dungeon Master builds your private expedition and tells you what your company can perceive. You can think for as long as you like. Reading the map, checking your journal, chatting or disconnecting gives nobody a free turn.
 
 ## Watch the inhabitants
 
@@ -18,29 +18,20 @@ The Dungeon Master builds your private expedition, tells you what your company c
 
 ## How contracts work
 
-Choose an exploration row on the [Adventure Board](/termyra/interface/board/) to set out without a task. A quest can add particular people, objects or a promised reward. For example, after a cave-in the foreman may want a report while the survey office wants its ledger. Read the brief for what someone has heard. Check `objective` in the field for what earns payment.
+Choose an exploration row on the [Adventure Board](/termyra/interface/board/) to set out without a task. A posting spells out what earns payment. Check `objective` in the field, especially if the client asks for several things or offers a choice. Speaking to the survey crew might be essential even if you already have their papers. When a client accepts a survey, check how many rooms you can leave unvisited and return to the entrance.
 
-| Task | What counts |
-| --- | --- |
-| Rescue | Free the named captive. Moving the obstruction and freeing the person are two ways to attempt the same job. |
-| Recovery | Take custody of the requested object. It travels separately from your equipment. |
-| Investigation | Establish the cause from physical evidence. Hearing someone’s story is only part of the work. |
-| Negotiation | Secure agreement from both parties. Reading their document alone won’t settle the dispute. |
-| Prevention or containment | Disable the specified danger. |
-| Keeper | Defeat the Keeper or meet the listed alternative. If the offer mentions sparing the Keeper, check `objective` before starting a fight. |
-
-A rescue party in the Goblin Warrens can find **two** iron grilles after a cave-in. If you force the one protecting the payroll ledger, you can take the book. You’ve spent strength and put yourself at risk, and the survey crew is still trapped. Examine what lies beyond each grille before committing to a costly approach.
+Two iron grilles can stand between you and different things. Moving one might free a crew while the other still guards a ledger. Check what lies beyond each before risking an injury. On a job with a peaceful option, read the terms before starting a fight.
 
 ## Investigation and testimony
 
-Suppose you’ve already recovered the ledger. The roof still fell for a reason. You can go home with your pay, or look for a witness and inspect what’s left of the supports.
+A witness can point out something you missed. A card or document can also suggest how to handle a difficult situation. If an approach fails, look for new information elsewhere.
 
 1. Use `look` and `examine` to identify a promising object. Check `actions` followed by its name. Different clues call for different skills.
 2. Choose a [field leader](/termyra/playing/company/) before rolling. A failed investigation can leave you with an observation and no firm conclusion.
 3. Speak to people at the site. If someone offers both **Talk** and **Ask**, use **Ask** for testimony. A greeting alone doesn’t count.
-4. Return to the evidence. A matching account lets you establish the cause even after a failed attempt. You still have to investigate the evidence itself.
+4. Return to the evidence. A matching account lets you establish the cause even after a failed attempt. If the client wants your own conclusion, you still have to investigate the evidence itself.
 
-The Journal records the conclusion after you establish it. Finding out more can help you understand the accident, even on a job where the ledger alone earns your pay. On an investigation contract, the conclusion itself is what the employer needs.
+Check your Journal and the available actions again. Reading a note may give you a way to help an animal. Showing someone what you found may win their cooperation even if persuasion failed.
 
 ## What changes between expeditions?
 

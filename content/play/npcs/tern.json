@@ -4,7 +4,7 @@
     "dialogue": "tern",
     "name": "Tern Moss",
     "description": "An older Orc with feet planted well apart. The chain has polished a band across his leather apron.",
-    "tavern": false,
+    "home": false,
     "when": {},
     "journal": [
       {

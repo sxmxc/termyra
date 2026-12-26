@@ -1,4 +1,13 @@
 {
+  "checks": [
+    ["investigate", "investigation"],
+    ["search", "perception"],
+    ["pick", "sleight_of_hand"],
+    ["disarm", "sleight_of_hand"],
+    ["force", "athletics"],
+    ["move", "athletics"],
+    ["pray", "religion"]
+  ],
   "races": {
     "human": {
       "skills": [],

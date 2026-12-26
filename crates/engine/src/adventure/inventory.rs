@@ -539,13 +539,7 @@ impl Game {
             return Ok(());
         };
         let find = if let Command::Interact(n, _) = *command {
-            if r.quest_route() == Some(Route::Assignment)
-                && !old.quest_complete()
-                && !old.forced_objective()
-                && !r.forced_objective()
-            {
-                Some(Find::Assignment)
-            } else if r.rooms[r.position]
+            let fresh = r.rooms[r.position]
                 .objects
                 .get(n as usize)
                 .is_some_and(|o| {
@@ -560,9 +554,19 @@ impl Game {
                                     && matches!(d.kind, Kind::Chest | Kind::Rubble | Kind::Clue)
                             })
                         })
-                })
-            {
+                });
+            if fresh {
                 r.opened.push((r.position, n));
+            }
+            if !r.prize_claimed
+                && r.quest_complete()
+                && !old.quest_complete()
+                && !old.forced_objective()
+                && !r.forced_objective()
+            {
+                r.prize_claimed = true;
+                Some(Find::Assignment)
+            } else if fresh {
                 Some(Find::Feature(n))
             } else {
                 None

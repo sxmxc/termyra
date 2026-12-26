@@ -174,6 +174,18 @@ impl Destination {
     }
 }
 impl Adventure {
+    /// On a later departure, durable outcomes may already satisfy every
+    /// requirement even though the destination still needs to be reached.
+    pub fn remaining(&self, g: &Game) -> Option<String> {
+        if self.requires.unconditional() || !self.requires.allows(g) {
+            return None;
+        }
+        let destination = self.rooms.iter().find(|r| r.id == self.destination)?;
+        Some(format!(
+            "Decision recorded. Reach {} and secure the area to finish.",
+            destination.name
+        ))
+    }
     pub fn available(&self, g: &Game, book: &Book) -> bool {
         !g.story.finished.contains(&self.id)
             && self.when.allows(g)

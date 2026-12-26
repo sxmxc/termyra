@@ -24,6 +24,29 @@ impl Stream {
         // Multiply high maps a full word to the requested range in one draw.
         ((u128::from(self.next()) * count as u128) >> 64) as usize
     }
+    /// Consume exactly one draw for a nonempty, positive weight total.
+    pub(crate) fn weighted<'a, T>(
+        &mut self,
+        pool: &'a [T],
+        weight: impl Fn(&T) -> usize,
+    ) -> Option<&'a T> {
+        let total = pool
+            .iter()
+            .try_fold(0usize, |n, t| n.checked_add(weight(t)))?;
+        if total == 0 {
+            return None;
+        }
+        let mut draw = self.index(total);
+        pool.iter().find(|t| {
+            let n = weight(t);
+            if draw < n {
+                true
+            } else {
+                draw -= n;
+                false
+            }
+        })
+    }
     pub fn roll(&mut self, die: Die) -> i16 {
         1 + self.index(die as usize) as i16
     }
@@ -229,6 +252,31 @@ impl Roll {
 #[cfg(test)]
 mod tests {
     use super::*;
+    proptest::proptest! {
+        #[test]
+        fn weighted_draws_do_not_cross_streams(
+            seed in 0..u64::MAX,
+            weights in proptest::collection::vec(0u8..=120,0..40),
+            extra in 0..100usize
+        ){
+            use proptest::prelude::*;
+            let mut root=Stream::new(seed);
+            let mut cosmetic=root.fork();
+            let mut selection=root.fork();
+            let checks=root.fork();
+            let mut replay=selection;
+            for _ in 0..extra { cosmetic.roll(Die::D20); }
+            let draw=selection.weighted(&weights,|v|usize::from(*v));
+            prop_assert_eq!(draw.is_some(),weights.iter().any(|w|*w>0));
+            prop_assert!(draw.is_none_or(|w| *w>0));
+            prop_assert_eq!(draw,replay.weighted(&weights,|v|usize::from(*v)));
+            prop_assert_eq!(selection,replay);
+            let mut original=Stream::new(seed);
+            original.fork();
+            original.fork();
+            prop_assert_eq!(checks,original.fork());
+        }
+    }
     #[test]
     fn limits_and_replay() {
         for bad in [

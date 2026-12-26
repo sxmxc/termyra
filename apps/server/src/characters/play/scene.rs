@@ -50,7 +50,7 @@ pub(super) fn history(events: &[Event], hard: bool, book: &Book) -> Vec<String> 
                     }
                     if let Some(c) = new.active(book) {
                         log.push(format!(
-                            "{name} journeys {}. Attack rolls {:+}.",
+                            "{name} has {}. Attack rolls {:+}.",
                             c.name, c.attack
                         ));
                     }
@@ -301,7 +301,7 @@ pub(super) fn project_after(
             PlayState::Memorial,
         ),
         Context::Home => {
-            let home = &book.tavern;
+            let home = &book.home;
             let mut destinations = vec![];
             let mut journeys = vec![];
             for e in game
@@ -313,19 +313,13 @@ pub(super) fn project_after(
                 .chain(&game.destinations(book))
             {
                 let quest = e.spec.quest.as_ref();
-                let guardian = quest.is_some_and(|q| q.goal == Goal::Explore);
+                let guardian = e
+                    .spec
+                    .definition(book)
+                    .is_some_and(|f| e.spec.requires_group(&f.boss));
                 let referral = quest.is_some_and(|q| q.followup);
-                let task = if quest.is_some() {
-                    let task = e.spec.task(book).ok_or(Error::Unavailable)?;
-                    let employer = e
-                        .spec
-                        .employer(book)
-                        .and_then(|e| e.npc)
-                        .and_then(|id| book.npcs.iter().find(|p| p.id == id));
-                    match employer {
-                        Some(p) => format!("{} · {task} · {}", p.name, e.spec.name),
-                        None => format!("{task} · {}", e.spec.name),
-                    }
+                let task = if let Some(q) = quest {
+                    format!("{} · {}", q.task, e.spec.name)
                 } else {
                     e.spec.name.clone()
                 };
@@ -336,7 +330,7 @@ pub(super) fn project_after(
                         family_id: Some(f.id.clone()),
                         family: f.title.clone(),
                         objective: if e.spec.has_quest() {
-                            e.spec.brief(book).ok_or(Error::Unavailable)?
+                            e.spec.brief().ok_or(Error::Unavailable)?
                         } else {
                             "Explore at will. Return through the entrance to keep your finds."
                                 .into()
@@ -393,9 +387,13 @@ pub(super) fn project_after(
                 destinations.push(wire::Destination {
                     family_id: None,
                     family: "Story".into(),
-                    objective: a.description.clone(),
+                    objective: a.remaining(game).unwrap_or_else(|| a.description.clone()),
                     boss: None,
-                    warning: a.objective.clone(),
+                    warning: if a.remaining(game).is_some() {
+                        a.name.clone()
+                    } else {
+                        a.objective.clone()
+                    },
                 });
                 journeys.push(Journey {
                     story: true,
@@ -426,7 +424,7 @@ pub(super) fn project_after(
                     },
                     |e| {
                         format!(
-                            "Ally referral to {}. No guardian. {} takes {} g off specials.",
+                            "Ally referral to {}. {} takes {} g off specials.",
                             e.spec.name, book.market.name, book.market.referral_gold
                         )
                     },
@@ -485,8 +483,12 @@ pub(super) fn project_after(
         }
         Context::Dungeon(run) => {
             let room = run.rooms.get(run.position).ok_or(Error::Unavailable)?;
-            let mut exploration =
-                known(book, run, game.route(book).is_some(), events, &run.opened)?;
+            let mut exploration = known(book, run, game.complete(book), events, &run.opened)?;
+            if !game.complete(book)
+                && let Some(remaining) = run.spec.adventure(book).and_then(|a| a.remaining(game))
+            {
+                exploration.objective = remaining;
+            }
             exploration.links.retain(|(from, to, _)| {
                 [from, to]
                     .into_iter()
@@ -809,10 +811,10 @@ pub(super) fn project_after(
                     if run.can_parley(book) {
                         offer(
                             Parley,
-                            "Parley · spare the guardian and forgo the loot".into(),
+                            "Parley · end the conflict and forgo the loot".into(),
                         )
                     }
-                    if game.route(book).is_some() {
+                    if game.complete(book) {
                         offer(Extract, format!("Return for {} gold", run.spec.bounty()))
                     } else if run.position == 0 && run.rooms.iter().skip(1).any(|r| r.visited) {
                         offer(
@@ -1149,7 +1151,13 @@ fn known(
                 detail: view.detail,
                 actions: view.actions,
                 read: o.tried.contains(&Verb::Read),
-                document: o.state.as_ref().and_then(|s| s.reference),
+                document: o.state.as_ref().and_then(|s| {
+                    let key = s.support.as_ref()?.key()?;
+                    here.objects
+                        .iter()
+                        .position(|v| v.state.as_ref().is_some_and(|t| t.key == key))
+                        .and_then(|n| n.try_into().ok())
+                }),
                 unavailable: view.unavailable,
             });
             continue;
@@ -1282,10 +1290,6 @@ fn known(
             actions: available,
         });
     }
-    let boss = book
-        .enemies
-        .iter()
-        .find(|e| Some(e.id.as_str()) == run.spec.boss(book));
     let outcome = events.iter().find_map(|e| {
         if let Event::Interaction(o) = e {
             Some(wire::ResultView {
@@ -1328,7 +1332,14 @@ fn known(
             .collect(),
         recent: vec![],
         withdrawal: !complete && !run.spec.generated().is_some_and(|s| !s.has_quest()),
-        terms: run.terms(book),
+        // Long legacy requests and progress summaries share the wire budget.
+        terms: run.terms(book).map(|line| {
+            if line.len() <= 160 {
+                line
+            } else {
+                format!("{}…", &line[..line.floor_char_boundary(157)])
+            }
+        }),
         risks: vec![],
         completion_xp,
         bonus_xp,
@@ -1337,76 +1348,11 @@ fn known(
         lead: run.lead,
         party: vec![],
         rooms,
-        dungeon: if let Some(case) = run.spec.generated().and_then(|c| c.incident(book)) {
-            format!(
-                "{} · {}",
-                run.spec.name(book).ok_or(Error::Unavailable)?,
-                case.title
-            )
-        } else {
-            run.spec.name(book).ok_or(Error::Unavailable)?.to_owned()
-        },
+        dungeon: run.spec.name(book).ok_or(Error::Unavailable)?.to_owned(),
         objective: if run.spec.generated().is_some_and(|s| !s.has_quest()) {
             "Explore freely · return at the entrance".into()
-        } else if let Some(label) = run.assignment(book, complete) {
-            label
-        } else if !run.guardian_defeated()
-            && let Some(goal) = run.alternative
-        {
-            match goal {
-                Alternative::Survey if complete => {
-                    format!("Survey ready · {} gold due", run.spec.bounty())
-                }
-                Alternative::Survey if run.rooms.iter().filter(|r| !r.visited).count() <= 1 => {
-                    format!(
-                        "Survey ready · walk back to E, then {} gold due",
-                        run.spec.bounty()
-                    )
-                }
-                Alternative::Survey if run.trail.len() + 2 == run.rooms.len() => {
-                    "One more room · unknown exits may lead to the guardian".into()
-                }
-                Alternative::Patrol if complete => {
-                    format!("Patrol cleared · {} gold due", run.spec.bounty())
-                }
-                Alternative::Survey => format!(
-                    "Map {}/{} then return or slay guardian",
-                    run.trail.len(),
-                    run.rooms.len() - 1
-                ),
-                Alternative::Patrol
-                    if run
-                        .groups
-                        .iter()
-                        .any(|g| !g.guardian && g.resolution == GroupResolution::Defeated) =>
-                {
-                    "A rival ended a patrol. Defeat the guardian instead.".into()
-                }
-                Alternative::Patrol => format!(
-                    "Patrols left {} or slay guardian",
-                    run.groups
-                        .iter()
-                        .filter(|g| !g.guardian && g.present())
-                        .count()
-                ),
-            }
-        } else if run.accord() {
-            "Accord sealed · return for bounty".into()
-        } else if complete {
-            "guardian slain · return for bounty".into()
         } else {
-            format!(
-                "{} {}{}",
-                run.spec
-                    .definition(book)
-                    .map_or("Defeat", |f| f.objective.as_str()),
-                boss.ok_or(Error::Unavailable)?.name,
-                if run.accord_hint(book).is_some() {
-                    " · type objective for terms"
-                } else {
-                    ""
-                }
-            )
+            run.assignment(book, complete).ok_or(Error::Unavailable)?
         },
         carried: run.gold,
         keys: run.keys.iter().map(|k| format!("{k} key")).collect(),
@@ -1799,7 +1745,7 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
             {
                 view.journal.push(JournalEntry::Quest {
                     title: format!("Speak with {label}"),
-                    chapter: Some((campaign.title.clone(), book.tavern.name.clone())),
+                    chapter: Some((campaign.title.clone(), book.home.name.clone())),
                     purpose: Some("Open People to hear what’s on offer.".into()),
                     resolution: None,
                     discoveries: vec![],
@@ -1849,7 +1795,7 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
             purpose: if outcome.is_some() {
                 assignment.map(|a| a.objective.clone())
             } else if let Some(label) = contact {
-                Some(format!("{} · Speak with {label}.", book.tavern.name))
+                Some(format!("{} · Speak with {label}.", book.home.name))
             } else if let Some(a) = on_board {
                 Some(format!("Adventure board · Story · {}", a.name))
             } else {
@@ -1989,9 +1935,9 @@ mod tests {
             let spec = run.spec.generated().unwrap();
             assert!(entry.name.contains(&spec.name) && exploration.dungeon.contains(&spec.name));
             let place = &tavern.board.destinations[usize::from(entry.destination)];
-            if let Some(case) = spec.incident(&book) {
+            if let Some(case) = &spec.quest {
                 quest = true;
-                assert!(exploration.dungeon.contains(&case.title));
+                assert!(exploration.objective.contains(&case.task));
             } else {
                 assert!(entry.explore && exploration.explore && !exploration.withdrawal);
                 assert_eq!(
@@ -2378,7 +2324,10 @@ mod tests {
             b.foes.push(echo);
             b.foes[0].delayed = Some(b.round + 1);
             b.retired.push((7, "moth".into()));
-            b.effects.0 = vec![(Condition::Burn, 2), (Condition::Weaken, 1)];
+            b.effects.0 = vec![
+                (protocol::play::Condition::Burn, 2),
+                (protocol::play::Condition::Weaken, 1),
+            ];
             for f in &b.foes {
                 run.knowledge
                     .push((f.kind.clone(), Element::Radiant, Affinity::Weak));
@@ -2541,20 +2490,26 @@ mod tests {
         let build = data.recommend("human", &class.id, None).unwrap();
         let (actor, grants) = data.resolve(&build).unwrap();
         let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
-        let mut game = (0..128)
+        let mut game = (0..2048)
             .find_map(|seed| {
                 let mut game = Game::new(hero.clone(), seed, &book);
                 let id = game
                     .board()?
                     .iter()
-                    .find(|o| {
-                        o.spec
-                            .quest
-                            .as_ref()
-                            .is_some_and(|q| q.goal == Goal::Investigate)
-                    })?
+                    .find(|o| !o.spec.mobile && o.spec.featured.is_none() && o.spec.has_quest())?
                     .id;
                 game.apply(&book, Command::Depart(id)).unwrap();
+                let Context::Dungeon(r) = &game.context else {
+                    return None;
+                };
+                if !r
+                    .rooms
+                    .iter()
+                    .flat_map(|r| &r.objects)
+                    .any(|o| o.state.as_ref().is_some_and(|s| s.knows.is_some()))
+                {
+                    return None;
+                }
                 Some(game)
             })
             .unwrap();
@@ -2568,7 +2523,7 @@ mod tests {
             .find_map(|(i, r)| {
                 r.objects
                     .iter()
-                    .position(|o| o.state.as_ref().is_some_and(|s| s.knows))
+                    .position(|o| o.state.as_ref().is_some_and(|s| s.knows.is_some()))
                     .map(|slot| (i, slot))
             })
             .unwrap();
@@ -2702,7 +2657,7 @@ mod tests {
             let n = run.rooms.len();
             if seed == 0 {
                 let mut survey = run.clone();
-                survey.alternative = Some(Alternative::Survey);
+
                 survey.position = 1;
                 survey.rooms[n - 1].visited = false;
                 survey.rooms[n - 2].visited = false;
@@ -2722,7 +2677,9 @@ mod tests {
                 let engine::adventure::Destination::Generated(c) = &mut survey.spec else {
                     panic!()
                 };
-                c.quest.as_mut().unwrap().goal = Goal::Explore;
+                let q = c.quest.as_mut().unwrap();
+                q.all = vec![engine::adventure::Condition::Survey(1)];
+                q.any.clear();
                 assert!(survey.quest_complete());
                 assert!(objective(&survey).contains(&format!("{} gold due", survey.spec.bounty())));
             }

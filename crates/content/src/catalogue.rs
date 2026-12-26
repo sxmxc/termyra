@@ -2,8 +2,8 @@
 use serde_json::Value;
 use std::collections::BTreeSet;
 
-/// Reviewed target for the play 29 to 30 transition.
-pub const PLAY_30_PIN: &str = "bebc1c0e57c5b2a409ffa296e53b6742880620bc8b1f33bc9d5ec11a7dfde499";
+/// Target mechanics for the populated play 30 to 31 transition.
+pub const PLAY_31_PIN: &str = "8a7c55fb025c56279818d7e0a5b839a2158f671d8114d6180131f0ae0f21000f";
 
 /// Normalize the published mechanical pin. Preserve the exact historical
 /// fingerprint for verifying the input to a one-time database transition.
@@ -46,26 +46,19 @@ pub fn mechanical(mut book: Value) -> Option<Value> {
             }
         }
     }
-    for incident in book["incidents"].as_array_mut()? {
-        incident.as_object_mut()?.remove("title");
-        for c in incident["causes"].as_array_mut()? {
-            c.as_object_mut()?.remove("conclusion");
-        }
-        incident.as_object_mut()?.remove("report");
-    }
-    for site in book["sites"].as_array_mut()? {
-        site["proposal"] = Value::Bool(site["proposal"].is_string());
-        for e in site["employers"].as_array_mut()? {
-            e.as_object_mut()?.remove("request");
+    for request in book["requests"].as_array_mut()? {
+        for field in ["request", "task", "ending"] {
+            request.as_object_mut()?.remove(field);
         }
     }
     for family in book["families"].as_array_mut()? {
-        for field in ["title", "passage", "objective"] {
+        for field in ["title", "passage"] {
             family.as_object_mut()?.remove(field);
         }
-        // The negotiation option and floor layout are independent.
-        if family["accord"].is_string() {
-            family["accord"] = Value::Bool(true);
+        if let Some(parley) = family.get_mut("parley").and_then(Value::as_object_mut) {
+            for field in ["hint", "ready", "result"] {
+                parley.remove(field);
+            }
         }
         for room in family["rooms"].as_array_mut()? {
             room.as_object_mut()?.remove("description");
@@ -86,10 +79,10 @@ pub fn mechanical(mut book: Value) -> Option<Value> {
     for item in book["goods"].as_array_mut()? {
         item.as_object_mut()?.remove("description");
     }
-    let tavern = book["tavern"].as_object_mut()?;
-    tavern.remove("name");
-    tavern.remove("description");
-    tavern.remove("descriptions");
+    let home = book["home"].as_object_mut()?;
+    home.remove("name");
+    home.remove("description");
+    home.remove("descriptions");
     for class in book["classes"].as_array_mut()? {
         class.as_object_mut()?.remove("menu");
         class.as_object_mut()?.remove("ability");
@@ -143,21 +136,12 @@ pub fn compatible_play(old: Value, new: Value) -> Option<bool> {
         }
     }
     let mut repin = extend_narrative(&old, &mut new)?;
-    // Independent postings never participate in the ordinary employer draw.
-    // Keep the original owner and every existing posting intact.
-    for (prior, site) in old["sites"]
-        .as_array()?
-        .iter()
-        .zip(new["sites"].as_array_mut()?)
-    {
-        let existing = prior["employers"].as_array()?;
-        let rows = site["employers"].as_array_mut()?;
-        let count = rows.len();
-        rows.retain(|e| {
-            !e["source"].is_u64() || existing.iter().any(|v| v["source"] == e["source"])
-        });
-        repin |= count != rows.len();
-    }
+    // Independently issued requests do not participate in ordinary draws.
+    let existing = old["requests"].as_array()?;
+    let rows = new["requests"].as_array_mut()?;
+    let count = rows.len();
+    rows.retain(|e| !e["source"].is_u64() || existing.iter().any(|v| v["source"] == e["source"]));
+    repin |= count != rows.len();
     for group in ["enemies", "goods", "gear", "entities"] {
         let mut ids = BTreeSet::new();
         for row in old[group].as_array()? {
@@ -323,7 +307,7 @@ mod tests {
         let original = serde_json::to_value(book).unwrap();
         assert_eq!(
             fingerprint(&mechanical(original.clone()).unwrap()).unwrap(),
-            super::PLAY_30_PIN,
+            super::PLAY_31_PIN,
             "review the populated upgrade before changing the shipped mechanics"
         );
         assert_eq!(
@@ -333,7 +317,7 @@ mod tests {
         let mut edited = original.clone();
         edited["guide"]["trait_text"]["restless"][0] = "New wording.".into();
         edited["guide"]["conditions"][0]["description"] = "New wording.".into();
-        edited["tavern"]["name"] = "The quiet hearth".into();
+        edited["home"]["name"] = "The quiet hearth".into();
         edited["entities"][0]["name"] = "New name".into();
         for field in [
             "blocked",
@@ -367,6 +351,8 @@ mod tests {
             assert_eq!(compatible_play(changed, original.clone()), None, "{field}");
         }
         edited["families"][0]["rooms"][0]["description"] = "Rain falls.".into();
+        edited["requests"][0]["task"] = "Reworded task.".into();
+        edited["requests"][0]["ending"] = "Another conclusion.".into();
         edited["families"][0]["exploration"]["traps"][0]["name"] = "New warning".into();
         edited["classes"][0]["resource"] = "Resolve".into();
         edited["recruitment"]["policy"]["fee"] = 123.into();
@@ -392,7 +378,8 @@ mod tests {
             "/guide/conditions/0/attack",
             "/entities/0/portable",
             "/sites/0/members/0/choose",
-            "/tavern/id",
+            "/requests/0/skill",
+            "/home/id",
             "/release/version",
         ] {
             let mut invalid = edited.clone();

@@ -468,10 +468,10 @@ impl Forge {
         rng: &mut Stream,
     ) -> Option<Box<Workmanship>> {
         let slot = d.slot?;
-        // Only an assignment prize can favor the incident's skill. A cache,
+        // Only an assignment prize can favor the requested skill. A cache,
         // defeated group or merchant uses the same roll with or without a job.
         let assignment = match find {
-            Some((Find::Assignment, _)) => spec.incident(book),
+            Some((Find::Assignment, _)) => spec.quest.as_ref(),
             _ => None,
         };
         let weight = |a: &Affix| {
@@ -589,20 +589,9 @@ impl Forge {
                             }
                     })
                     .collect();
-                let total = pool.iter().map(|a| weight(a)).sum();
-                if total == 0 {
+                let Some(&a) = rng.weighted(&pool, |a| weight(a)) else {
                     break;
-                }
-                let mut pick = rng.index(total);
-                let a = pool.into_iter().find(|a| {
-                    let w = weight(a);
-                    if pick < w {
-                        true
-                    } else {
-                        pick -= w;
-                        false
-                    }
-                })?;
+                };
                 let tier = match a.effect {
                     Effect::Skill(_) if spec.threat >= 2 => 1 + rng.index(2) as u8,
                     Effect::Skill(_) => 1,

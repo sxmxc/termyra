@@ -36,12 +36,12 @@ nodes:
         go: contest
       - id: recruit
         say: Who’s looking for a company?
-        when: tavern
+        when: home
         then: [{service: recruit}]
         go: end
       - id: retrain
         say: Can you take us through the guild drills for retraining?
-        when: tavern
+        when: home
         then: [{service: retrain}]
         go: end
       - id: pick

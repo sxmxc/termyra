@@ -335,7 +335,7 @@ fn night_book_reread_preserves_objective_but_only_first_read_refreshes_the_inn()
     for _ in 0..2 {
         play(&mut g, &b, &visit);
         assert!(quest::Fact::Read("indentures".into()).holds(&g));
-        assert!(g.route(&b).is_none());
+        assert!(!g.complete(&b));
         play(&mut g, &b, &[Walk(West), Extract]);
         assert_eq!(g.xp, first.xp);
         assert_eq!(g.record.receipt.as_ref().unwrap().xp, 0);
@@ -1926,6 +1926,27 @@ fn relief_and_custody_open_distinct_approaches() {
         journey(&mut g, &b, 432, route);
         assert_eq!(g.story.quests[&43], Some(i));
     }
+}
+
+#[test]
+fn waiting_bearers_can_be_helped_once_in_the_kitchens() {
+    let registry = termyra_content::load(ROOT).unwrap();
+    let b = termyra_content::load_play(ROOT, registry.data()).unwrap();
+    let mut g = founder("warrior", &b);
+    g.story.finished.insert(441);
+    play(&mut g, &b, &[Story(442)]);
+    work(&mut g, &b, "beds");
+    play(&mut g, &b, &[Walk(North)]);
+    let Context::Dungeon(run) = &g.context else {
+        panic!()
+    };
+    let room = &run.rooms[run.position];
+    assert_eq!(room.archetype, "kitchens");
+    let index = g.field_actions(&b).position(|w| w.id == "second").unwrap();
+    let help = Interact((room.objects.len() + index) as u8, Verb::Help);
+    play(&mut g, &b, std::slice::from_ref(&help));
+    assert!(g.story.decisions.contains("second"));
+    reject(&mut g, &b, help);
 }
 
 #[test]

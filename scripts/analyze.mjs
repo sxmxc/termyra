@@ -15,7 +15,7 @@ if (mode === "--help") {
 const integer = (s) => /^(0|[1-9]\d*)$/.test(s);
 const count = args.length === 2 && integer(input) && +input >= 1 && +input <= 10000;
 const replay = args.length === 3 && integer(input) && +input < 10000 &&
-  integer(offer) && +offer < 4;
+  integer(offer) && +offer <= 4294967295;
 const valid = mode === "combat"
   ? args.length === 1
   : mode === "adventures" && (args.length === 1 || count || replay);
@@ -48,7 +48,7 @@ const manifest = {
   client: readFileSync("apps/client/Cargo.toml", "utf8").match(/^version = "([^"]+)"/m)[1],
   realm: readFileSync("apps/server/Cargo.toml", "utf8").match(/^version = "([^"]+)"/m)[1],
   revision: git("rev-parse", "HEAD"),
-  baseline: "54dbc331b92000b3c50fedade6f43ef10e6c848f",
+  baseline: "1f767c47426478273a71f2c6203bdf2d84e4d4fd",
   play: JSON.parse(readFileSync("content/play/release.json")).version,
   save: Number(readFileSync("crates/engine/src/adventure/mod.rs", "utf8").match(/SAVE_VERSION: u32 = (\d+)/)[1]),
   content: digest(["content"]),
@@ -60,7 +60,7 @@ const manifest = {
   count: mode === "combat" ? 32 : offer === undefined ? +(input ?? 10000) : 1,
   offer: offer === undefined ? null : +offer,
   plan: mode === "combat" ? "Mage seeds 0..31, other classes 0..3. Last offer, patrol, Keeper and surviving patrol to Keeper. Levels 1/10/20, sizes 1/2/4 plus 3/5/7/11/14/15/17. Path by seed modulo three, path mastery by party size and second direction on odd seeds and paired opposite builds at 20. Focused/area/tactical with starting or arranged triggers, 200 decisions" :
-    "SHA256(v19/SEED) rank r, level 1+r%20, size 1+floor(r/20)%4. Trace ranks <1000 or explicit replay, 200 commands each. Contract, force and extended exploration share initial state. Full boards also check five ward profiles and the Warlock substitute, tracing ranks below 100.",
+    "SHA256(v19/SEED) rank r, level 1+r%20, size 1+floor(r/20)%4. Trace ranks <1000 or explicit replay, 200 commands each. Compare posted work, force and continued exploration. Independently sample every destination with short, interactive and scavenging visits. Full boards also check five ward profiles and the Warlock substitute, tracing ranks below 100.",
   ranks: mode === "combat" ? [] : ranks,
 };
 writeFileSync(dir + "/manifest.json", JSON.stringify(manifest));

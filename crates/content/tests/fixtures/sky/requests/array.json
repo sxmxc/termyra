@@ -1,0 +1,25 @@
+[
+  {
+    "id": "compare",
+    "task": "Read the high kite. Read the low kite or bring it back.",
+    "request": "The frost line is falling. Check both heights before we launch.",
+    "ending": "The launch crew lowers the moorings.",
+    "skill": "engineering",
+    "all": [
+      {
+        "Read": "zenith"
+      }
+    ],
+    "any": [
+      {
+        "Read": "nadir"
+      },
+      {
+        "Collected": "nadir"
+      }
+    ],
+    "sites": [
+      "soundings"
+    ]
+  }
+]

@@ -290,20 +290,35 @@ impl Expedition {
         if heard > 2 && g.attention.is_none() && !following && here == g.home {
             return Response::default();
         }
+        // Nearby opponents take precedence. A cautious group reacts to its
+        // greatest threat, while an aggressive group pursues the weakest.
+        let level = self.spec.level();
         let rival = self
             .occupants()
             .filter(|(j, r)| *j != i && self.visible(here, r.location) && self.rivals(book, i, *j))
-            .min_by_key(|(j, r)| (r.location != here, *j));
+            .min_by_key(|(j, r)| {
+                let strength = r.strength(book, level);
+                (
+                    r.location != here,
+                    if p.cautious {
+                        u32::MAX - strength
+                    } else {
+                        strength
+                    },
+                    *j,
+                )
+            });
         let mut next = Response::default();
         let exits = self.travel_exits(g, p);
         let dest = if let Some((j, r)) = rival {
-            let level = self.spec.level();
             if p.cautious && 2 * r.strength(book, level) >= 3 * g.strength(book, level) {
                 let away = self.distances_from(r.location, false);
                 next.travel = exits
                     .clone()
                     .filter(|&x| {
-                        away[x] > away[here] && x != self.position && self.enemy(x).is_none()
+                        away[x] > away[here]
+                            && (!self.visible(here, x)
+                                || x != self.position && self.enemy(x).is_none())
                     })
                     .max_by_key(|&x| away[x]);
                 if next.travel.is_some() {
@@ -510,26 +525,31 @@ impl Game {
             return Ok(());
         }
         let mut reveal = false;
+        let mut signal = false;
         let noise = match command {
             Command::Walk(_) => 1,
             Command::Engage(_) => 0,
             Command::Interact(slot, v) => {
-                reveal = !before.handler_help() && run.handler_help();
-                let def = run.rooms[run.position]
-                    .objects
-                    .get(*slot as usize)
-                    .and_then(|o| {
-                        run.spec
-                            .definition(book)?
-                            .objects
-                            .iter()
-                            .find(|d| d.id == o.id)
-                    });
+                let obj = run.rooms[run.position].objects.get(usize::from(*slot));
+                if matches!(v, Verb::Help | Verb::Calm)
+                    && let Some(obj) = obj
+                {
+                    reveal = obj.state.as_ref().is_some_and(|s| s.helped == Some(true))
+                        && book.entity(&obj.id).is_some_and(|d| d.reveals_on_help);
+                }
+                let def = obj.and_then(|o| {
+                    run.spec
+                        .definition(book)?
+                        .objects
+                        .iter()
+                        .find(|d| d.id == o.id)
+                });
                 if let Some(d) = def.filter(|d| {
                     d.technique.as_ref().is_some_and(|t| t.verb == *v)
                         && matches!(event,Event::Interaction(out) if out.discovery)
                 }) {
                     reveal |= d.reveal;
+                    signal = d.noise > 0;
                     d.noise
                 } else if matches!(v, Verb::Force | Verb::Threaten)
                     || matches!(event,Event::Interaction(o) if o.trap_save.is_some())
@@ -600,6 +620,11 @@ impl Game {
             run.encounter = Some(b);
         }
         run.react(book, noise, before.position, reveal)?;
+        // A signal can be heard beyond the company's sight. Report only
+        // what the company perceived, even when someone reacted farther away.
+        if signal && run.activity.is_empty() {
+            run.activity.push(Activity::NoMovement);
+        }
         Ok(())
     }
 }

@@ -10,11 +10,11 @@ title: The station inspection
   </dl>
 </aside>
 
-A later request to inspect service stations uses [investigation rules](/termyra/quests/postings/). Read the event named in the objective before choosing a lead.
+The families want the company to inspect a damaged support. Check [field interactions](/termyra/playing/exploration/#field-interactions) for ways to question a witness.
 
 <details data-pagefind-ignore>
 <summary>Spoilers — Chapter V employer</summary>
 
-After individual hearings under the Last Service, family witnesses pay ten gold above the base bounty. Look for the trace that explains the incident. Examine it, compare the relevant skill and investigate. If necessary gather an account and return to the trace. The families want a supported conclusion. Visiting each station or simply talking to workers won’t settle the job.
+After individual hearings under the Last Service, family witnesses pay ten gold above the base bounty. Examine the split post. Ask the miner about it or investigate the post to establish what split it. Even if you’ve already heard the miner’s account, you still need to examine the post.
 
 </details>

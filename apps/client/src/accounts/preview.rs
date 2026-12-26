@@ -1689,7 +1689,7 @@ mod tests {
         for (width, height) in [(80, 24), (112, 30), (35, 38)] {
             let view = render(&fixture("explore-map"), width, height);
             assert!(view.contains("DUNGEON MAP") && view.contains("Secret"));
-            assert!(view.contains("Guardian"), "{view}");
+            assert!(view.contains("Boss"), "{view}");
             assert!(!view.contains("Rusted chest") && !view.contains("DUNGEON MASTER"));
         }
     }
@@ -2170,6 +2170,33 @@ mod exploration_tests {
                 matches!(enter(p,line),Some(CharacterCommand::Play{action:Some(Move::Interact(k,a)),..}) if n==k && a==v)
             );
         }
+        let PlayState::Expedition { exploration: e, .. } = &mut p.scene.state else {
+            panic!()
+        };
+        e.objects[2].name = "badge".into();
+        e.objects[2].read = false;
+        e.objects[2].unavailable.clear();
+        assert!(matches!(
+            enter(p, "show badge to Millers"),
+            Some(CharacterCommand::Play {
+                action: Some(Move::Interact(3, Verb::Present)),
+                ..
+            })
+        ));
+    }
+    #[test]
+    fn identical_local_retries_show_one_warning_and_keep_new_feedback() {
+        let mut f = fixture("explore-ambiguous");
+        let p = f.play_mut().unwrap();
+        for _ in 0..3 {
+            assert!(enter(p, "open chest").is_none());
+            assert!(p.prompt.feedback.as_ref().unwrap().contains("Which chest"));
+            assert!(p.prompt.replies.is_empty());
+        }
+        assert!(enter(p, "look").is_none());
+        assert_eq!(p.prompt.replies.len(), 1);
+        assert!(p.prompt.replies[0].contains("Which chest"));
+        assert!(!p.prompt.feedback.as_ref().unwrap().contains("Which chest"));
     }
     #[test]
     fn returning_to_exploration_keeps_the_last_action_and_restores_context() {
@@ -2320,6 +2347,12 @@ mod exploration_tests {
         ));
         bag.resolve_in(&std::mem::take(&mut p.query), Some(&p.scene));
         assert!(bag.matches.contains(&0));
+        bag.typing = true;
+        bag.dialog = None;
+        bag.matches.clear();
+        p.pack = Some(bag);
+        assert!(enter(p, "get the sword").is_none());
+        assert!(p.pack.take().unwrap().matches.contains(&0));
         let PlayState::Expedition { exploration: e, .. } = &mut p.scene.state else {
             panic!()
         };

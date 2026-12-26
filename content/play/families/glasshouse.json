@@ -229,7 +229,6 @@
     "entry": "seed_vault",
     "lair": "pruning_court",
     "passage": "A rack swings back on iron rollers.",
-    "objective": "Stop or spare",
     "exploration": {
       "loops": 37,
       "secret": 63,
@@ -261,7 +260,6 @@
       ]
     },
     "lower_floor": true,
-    "accord": "The Grafter accepts the appeal and lifts the ban on leaving the garden.",
     "relief": {
       "feature": "exhaust_wheel",
       "group": "Gardeners",
@@ -330,6 +328,17 @@
         "radius": 0,
         "cautious": false
       }
-    ]
+    ],
+    "parley": {
+      "lead": "grafter",
+      "place": "thorn_altar",
+      "accepts": [
+        "royal_writ",
+        "exhaust_wheel"
+      ],
+      "hint": "Read the royal writ or help the Gardeners at the exhaust wheel.",
+      "ready": "Parley at the Thorn altar outside combat. The Grafter keeps the treasure.",
+      "result": "The Grafter accepts the appeal and lifts the ban on leaving the garden."
+    }
   }
 ]

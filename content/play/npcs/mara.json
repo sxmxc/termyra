@@ -13,7 +13,7 @@
       { "when": { "all": [{ "resolved": 11 }, { "decided": "mara_read_letter" }], "none": [{ "outcome": [11, 1] }] }, "source": { "text": "Mara saw Sella’s letter. I didn’t ask her to file it with the mine." } },
       { "source": { "discovery": 102 } }
     ],
-    "tavern": true,
+    "home": true,
     "dialogue": "mara"
   }
 ]

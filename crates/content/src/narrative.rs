@@ -79,8 +79,8 @@ fn text(t: &str, n: usize) -> bool {
 fn conflicts(a: &Fact, b: &Fact) -> bool {
     use Fact::*;
     match (a, b) {
-        (Tavern(x), Tavern(y)) => x != y,
-        (Tavern(true), Adventure(_)) | (Adventure(_), Tavern(true)) => true,
+        (Home(x), Home(y)) => x != y,
+        (Home(true), Adventure(_)) | (Adventure(_), Home(true)) => true,
         (Adventure(x), Adventure(y)) => x != y,
         (Discovered(x), Undiscovered(y)) | (Undiscovered(x), Discovered(y)) => x == y,
         (Class(x), Class(y))
@@ -149,7 +149,7 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
     };
     let skill = |k: &String| d.skills.iter().any(|v| v.id == *k);
     let fact = |f: &Fact| match f {
-        Fact::Tavern(_) => true,
+        Fact::Home(_) => true,
         Fact::Possession(id) => b
             .adventures
             .iter()
@@ -212,8 +212,8 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
                 .iter()
                 .all(|l| valid(&l.when) && engine::combat::prose(&l.text, limit))
     };
-    if !passages(&b.tavern.descriptions, 120, &ok) {
-        return Err("invalid tavern descriptions".into());
+    if !passages(&b.home.descriptions, 120, &ok) {
+        return Err("invalid home descriptions".into());
     }
     for (id, e) in b.postings() {
         if !ok(&e.when)
@@ -230,12 +230,14 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
                         | Fact::Read(_)
                         | Fact::Disabled(_)
                         | Fact::Moved(_)
-                        | Fact::Tavern(false)
+                        | Fact::Home(false)
                 )
             })
-            || e.when.none.contains(&Fact::Tavern(true))
+            || e.when.none.contains(&Fact::Home(true))
         {
-            return Err(format!("play/sites: invalid posting requirements for {id}"));
+            return Err(format!(
+                "play/requests: invalid posting requirements for {id}"
+            ));
         }
     }
     let mut possessions = BTreeSet::new();
@@ -331,7 +333,7 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
             || !ok(&a.when)
             || !local(&a.requires)
             || a.requires.all.contains(&Fact::Completed(a.id))
-            || a.requires.all.contains(&Fact::Tavern(true))
+            || a.requires.all.contains(&Fact::Home(true))
             || a.rooms.iter().any(|r| {
                 r.unique.is_some_and(|id| {
                     id == 0
@@ -428,7 +430,7 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
             || !engine::combat::prose(&p.description, 2048)
             || p.title.as_ref().is_some_and(|v| !text(v, 48))
             || p.introduction.as_ref().is_some_and(|v| !text(v, 48))
-            || !p.tavern && !placed(p)
+            || !p.home && !placed(p)
             || p.entity
                 .as_ref()
                 .is_some_and(|k| !b.entities.iter().any(|e| e.id == *k))

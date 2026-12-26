@@ -3,7 +3,7 @@
     "id": 20,
     "name": "Your patron",
     "description": "Your reflection in the dark window is a breath behind you.",
-    "tavern": true,
+    "home": true,
     "when": {
       "all": [
         {

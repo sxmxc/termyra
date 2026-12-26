@@ -90,7 +90,7 @@
     "observation": ["A courier holds out a handful of oats."],
     "after": ["The courier gathers up the reins."],
     "dialogue": ["Can you calm the {subject}? A whistle set her off.", "Easy now. Will you help me settle the {subject}?"],
-    "reply": ["Thanks. I’ll lend a hand with the heavy work.", "She’ll stand now. You can count on an extra pair of hands."]
+    "reply": ["Thanks. Quiet a moment. Can you hear anything coming?", "She’ll stand now. Listen. You can hear a boot scrape from here."]
   },
   {
     "id": "driver",
@@ -99,7 +99,7 @@
     "observation": ["A carter tries to untangle a lead rope."],
     "after": ["The carter coils the rope."],
     "dialogue": ["The {subject} nearly pulled my arm off. Can you settle her?"],
-    "reply": ["I owe you one. Let me help."]
+    "reply": ["I owe you one. Keep still a moment and listen with me."]
   },
   {
     "id": "mule",
@@ -107,6 +107,7 @@
     "aliases": ["animal"],
     "observation": ["A frightened mule tugs at her halter."],
     "after": ["The mule noses a handful of oats.", "The mule stands quietly on a slack rein."],
+    "reveals_on_help": true,
     "calm": {
       "skill": "animal_handling",
       "dc": 11,
@@ -120,6 +121,7 @@
     "aliases": ["horse", "animal"],
     "observation": ["A grey mare rolls her eyes and stamps."],
     "after": ["The mare rests her chin against your shoulder."],
+    "reveals_on_help": true,
     "calm": {
       "skill": "animal_handling",
       "dc": 13,
@@ -141,6 +143,7 @@
     "name": "miner",
     "aliases": [],
     "observation": ["A miner wrings water from a woollen cap."],
+    "dialogue": ["Look what’s still coming out of my cap."],
     "accounts": {
       "post": ["The posts were dry at noon. By dusk I was ankle deep."]
     }
@@ -159,6 +162,7 @@
     "name": "clerk",
     "aliases": [],
     "observation": ["A clerk counts and recounts a handful of coppers."],
+    "dialogue": ["I’ve checked my figures twice."],
     "accounts": {
       "filings": ["I weighed a full bag yesterday. This morning it came up light."]
     }
@@ -177,6 +181,7 @@
     "name": "gardener",
     "aliases": [],
     "observation": ["A gardener has tied damp linen over her mouth."],
+    "dialogue": ["Cover your nose and mouth."],
     "accounts": {
       "compost": ["Every bed I spread that new compost on went red overnight."]
     }

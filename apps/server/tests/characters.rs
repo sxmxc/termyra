@@ -379,7 +379,7 @@ async fn expedition_resume(pool: PgPool) {
     assert_eq!(home.location, "The Tin Bell");
     assert_eq!(home.revision, "0");
     let mut renamed = game_content::load_play("../../content", s.catalog()).unwrap();
-    renamed.tavern.name = "Edited sign".into();
+    renamed.home.name = "Edited sign".into();
     let text = "Channel your class through this tool.";
     for good in &mut renamed.goods {
         good.description = text.into();
@@ -718,9 +718,8 @@ async fn expedition_settlement(pool: PgPool) {
             *run = (0..200)
                 .find_map(|seed| {
                     let mut sample = Game::new(game.hero.clone(), seed, &book);
-                    if sample.board()?[0].spec.quest.as_ref()?.goal
-                        != engine::adventure::Goal::Explore
-                    {
+                    let spec = &sample.board()?[0].spec;
+                    if !spec.requires_group(&spec.definition(&book)?.boss) {
                         return None;
                     }
                     sample.apply(&book, Command::Depart(0)).ok()?;
@@ -968,8 +967,8 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
         book.entities[0]
             .observation
             .push("A different view.".into());
-        book.tavern.name = "Renamed inn".into();
-        book.incidents[0].report = "The village needs help.".into();
+        book.home.name = "Renamed inn".into();
+        book.requests.first_mut().unwrap().request = "The village needs help.".into();
         for family in &mut book.families {
             for room in &mut family.rooms {
                 room.description = "A new inscription catches the light.".into();
@@ -1359,7 +1358,14 @@ async fn expedition_incompatible_release_preserves_active_and_settled_states(poo
     // Exercise catalogue rejection independently of the save-format constraint.
     for (release, active) in [(12, true), (12, false), (13, true), (13, false)] {
         let mut prior = serde_json::to_value(&game).unwrap();
-        prior["release"] = release.into();
+        // Schema 21 rejects an inconsistent save identity even before
+        // the catalogue check. Keep that independent guard in the test.
+        let rejected=sqlx::query("UPDATE play_states SET state=jsonb_set(state,'{release}',to_jsonb($1::int)) WHERE realm='west'")
+            .bind(release).execute(&pool).await.unwrap_err();
+        assert_eq!(
+            rejected.as_database_error().and_then(|e| e.constraint()),
+            Some("play_states_state_check")
+        );
         if release == 12 {
             for row in prior["board"]["entries"].as_array_mut().unwrap() {
                 row["spec"].as_object_mut().unwrap().remove("level");
@@ -1414,9 +1420,7 @@ async fn story_recovery_and_duplicate_settlement(pool: PgPool) {
                 .unwrap()
             };
         }
-        for site in &mut book.sites {
-            site.employers.retain(|e| e.source.is_none());
-        }
+        book.requests.retain(|e| e.source.is_none());
         book.npcs = fixture!("npcs/ada");
         let rigger: Vec<_> = fixture!("npcs/rigger");
         book.npcs.extend(rigger);
@@ -1518,8 +1522,8 @@ async fn additive_dialogue_preserves_two_companies(pool: PgPool) {
     let before = snapshot().await.unwrap();
     let extend = |destination: &str| {
         let mut b = load();
-        b.sites.iter_mut().find(|s|s.id=="survey").unwrap().employers.push(
-            serde_json::from_str(r#"{"source":88,"npc":6,"when":{"all":[{"met":6}]},"request":"The carriers ask for a survey.","goals":[{"change":"Investigate","targets":["trace"]}]}"#).unwrap()
+        b.requests.push(
+            serde_json::from_str(r#"{"sites":["survey"],"source":88,"npc":6,"when":{"all":[{"met":6}]},"request":"The carriers ask for a survey.","id":"sample","skill":"investigation","task":"Inspect the work.","ending":"Survey complete.","all":[{"Examined":"workers"}]}"#).unwrap()
         );
         let yaml = include_str!("../../../content/play/dialogue/edric.yaml").replace(
             "  below:\n",
@@ -1706,8 +1710,8 @@ async fn promised_contract_survives_concurrent_departure_and_catalogue_addition(
     assert_eq!(saved.story.quests[&31], None);
     drop(world);
     let mut expanded = load();
-    expanded.sites.iter_mut().find(|s|s.id=="drugs").unwrap().employers.push(
-        serde_json::from_str(r#"{"source":77,"request":"The dispensary needs supplies.","goals":[{"change":"Recover","targets":["shipment"]}]}"#).unwrap()
+    expanded.requests.push(
+        serde_json::from_str(r#"{"sites":["drugs"],"source":77,"request":"The dispensary needs supplies.","id":"supplies","skill":"investigation","task":"Collect the supplies.","ending":"Delivered.","all":[{"Collected":"shipment"}]}"#).unwrap()
     );
     let world = World::load(&pool, "west", expanded).await.unwrap();
     let resumed = roster.enter(id).await.unwrap();
@@ -1822,7 +1826,7 @@ async fn harvest_gate_and_additive_upgrade_preserve_saved_decisions(pool: PgPool
         let yaml = include_str!("../../../content/play/dialogue/tern.yaml")
             .replace("outcome_69_1", requirement);
         if expanded {
-            b.sites.iter_mut().find(|s|s.id=="survey").unwrap().employers.push(serde_json::from_str(r#"{"source":88,"npc":6,"when":{"all":[{"met":6}]},"request":"The carriers ask for a survey.","goals":[{"change":"Investigate","targets":["trace"]}]}"#).unwrap());
+            b.requests.push(serde_json::from_str(r#"{"sites":["survey"],"source":88,"npc":6,"when":{"all":[{"met":6}]},"request":"The carriers ask for a survey.","id":"sample","skill":"investigation","task":"Inspect the work.","ending":"Survey complete.","all":[{"Examined":"workers"}]}"#).unwrap());
         }
         *b.dialogue.iter_mut().find(|d| d.id == "tern").unwrap() =
             game_content::load_dialogue(&yaml).unwrap();

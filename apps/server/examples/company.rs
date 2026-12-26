@@ -268,7 +268,11 @@ fn main() {
     let engine::adventure::Destination::Generated(offer) = &mut r.spec else {
         unreachable!()
     };
-    offer.quest.as_mut().unwrap().goal = Goal::Explore;
+    let id = offer.boss(&b).unwrap().to_owned();
+    let q = offer.quest.as_mut().unwrap();
+    q.all = vec![engine::adventure::Condition::Defeated(id)];
+    q.any.clear();
+    q.task = "Defeat the guardian.".into();
     let boss = r.spec.boss(&b).unwrap().to_string();
     r.place_group(&b, r.rooms.iter().position(|v| v.at == at).unwrap(), &boss)
         .unwrap();
@@ -428,17 +432,19 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
                     room.objects.iter().enumerate().find_map(|(slot, o)| {
                         let state = o.state.as_ref()?;
                         match state {
-                            _ if state.knows && !found[0] => {}
+                            _ if state.knows.is_some() && !found[0] => {}
                             _ if state.disabled.is_some()
                                 && !found[1]
-                                && offer.targets.contains(&state.key)
+                                && offer.conditions().any(|c| c.key() == Some(&state.key))
                                 && b.entity(&o.id)?.treats.is_some() => {}
                             _ if state.cleared.is_some()
                                 && !found[2]
-                                && offer.goal == Goal::Rescue
+                                && offer.conditions().any(|c| {
+                                    matches!(c, engine::adventure::Condition::Accessible(_))
+                                })
                                 && room.objects.iter().filter_map(|o| o.state.as_ref()).any(
                                     |s| {
-                                        offer.targets.contains(&s.key)
+                                        offer.conditions().any(|c| c.key() == Some(&s.key))
                                             && s.source == Some(slot as u8)
                                     },
                                 ) => {}
@@ -457,7 +463,7 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
                 b,
                 Command::Interact(
                     n,
-                    if state.knows {
+                    if state.knows.is_some() {
                         Verb::Talk
                     } else {
                         Verb::Examine
@@ -466,7 +472,7 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
             )
             .unwrap();
         let discovery = scene(&g, b, &e, false);
-        if state.knows {
+        if state.knows.is_some() {
             out["witness"] = discovery;
             found[0] = true;
             continue;
@@ -476,11 +482,26 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
             found[1] = true;
             continue;
         }
+        // Talk to the people behind this obstacle before clearing the route.
+        let Some(subject) = run(&mut g).rooms[i]
+            .objects
+            .iter()
+            .position(|o| o.state.as_ref().is_some_and(|s| s.source == Some(n)))
+        else {
+            continue;
+        };
+        if g.apply(b, Command::Interact(subject as u8, Verb::Talk))
+            .is_err()
+        {
+            continue;
+        }
         let e = g.apply(b, Command::Interact(n, Verb::Move)).unwrap();
         if !run(&mut g).quest_complete() {
             continue;
         }
-        g.apply(b, Command::Take).unwrap();
+        if g.apply(b, Command::Take).is_err() {
+            continue;
+        }
         let Some(s) = g.inventory.stacks.iter().rev().find(|s| {
             s.roll.as_ref().is_some_and(|r| r.quality != "Common")
                 && s.room.is_none()
@@ -503,5 +524,5 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
             return;
         }
     }
-    panic!("missing field gallery examples")
+    panic!("missing field gallery examples {found:?}")
 }

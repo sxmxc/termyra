@@ -31,7 +31,7 @@ nodes:
         go: dispute
       - id: board
         say: Can I see the work on the board?
-        when: tavern
+        when: home
         then: [{service: board}]
         go: end
       - id: register

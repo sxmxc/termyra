@@ -34,17 +34,22 @@ Follow Elian’s request for medicine across three files. The excerpts below sho
   go: need
 ```
 
-3. Supply an employer in the `drugs` group in [sites/locations.json](https://github.com/sxmxc/termyra/blob/main/content/play/sites/locations.json). The site calls the medicine `shipment`. The board can offer this independent source while the quest is active. NPC 10 is Elian. The bonus adds six gold to the bounty.
+3. Add a [request](https://github.com/sxmxc/termyra/blob/main/content/play/requests/locations.json) for the `drugs` site. That site calls the medicine `shipment`. The board can offer this independent source while the quest is active. NPC 10 is Elian. The bonus adds six gold to the bounty.
 
 ```json
 {
+  "id": "sella",
+  "sites": ["drugs"],
   "source": 5,
   "request": "Harrowden · These medicines are for Sella’s beds.",
   "bonus": 6,
   "when": {"all": [{"active": 31}]},
-  "goals": [{"change": "Recover", "targets": ["shipment"]}],
   "npc": 10,
-  "finish": [31, 1]
+  "finish": [31, 1],
+  "task": "Bring Sella the medicine.",
+  "ending": "The bottle goes straight to Sella’s ward.",
+  "skill": "medicine",
+  "all": [{"Collected": "shipment"}]
 }
 ```
 
@@ -68,7 +73,7 @@ Outside YAML, a `when` object takes optional `all`, `any` and `none` arrays, up 
 | --- | --- |
 | class, race, background, trait, path | Existing founder class, race, background, selected trait or specialization key |
 | level, trained, member_class, companion_class | Minimum level 1–20, trained skill ID, hired or deployed companion class ID |
-| tavern, adventure | Boolean (false means in the field) or current explicit adventure ID |
+| home, adventure | Boolean (false means in the field) or current explicit adventure ID |
 | visited, cleared | Current expedition room ID, visited or visited with no enemy remaining |
 | examined, read, moved, disabled | Placed entity ID or, for examination and reading, feature ID. Test examination, reading, cleared obstruction or neutralized danger in this expedition |
 | item, possession | Founder’s carried good ID or unique placement number, including equipped items. Storage, loans and loose items do not qualify |
@@ -83,6 +88,6 @@ Declare a decision where the action occurs, with `decide` in dialogue or a field
 
 List up to eight ordered effects as single-key objects. Use `accept` with a quest ID, `finish` with a quest and outcome pair, `discover` with a discovery ID or `decide` with a stable key. A single choice can update a given quest once. Use separate choices for acceptance and completion.
 
-Payment and exchanges require a tavern contact. If they can appear in the field too, require `tavern` in the option’s `when`. `gold` and `xp` grant positive amounts up to 65535 to the founder. `take` and `give` use one ordinary non-tonic good by ID. Take requires an unworn, unrolled, secured, non-favorite item from the pack. Put it before give to free capacity. A failed exchange leaves the whole choice unchanged.
+Payment and exchanges require a tavern contact. If they can appear in the field too, require `home` in the option’s `when`. `gold` and `xp` grant positive amounts up to 65535 to the founder. `take` and `give` use one ordinary non-tonic good by ID. Take requires an unworn, unrolled, secured, non-favorite item from the pack. Put it before give to free capacity. A failed exchange leaves the whole choice unchanged.
 
 Test both orders of related acceptances, a failed check and an interrupted exchange. Validation catches direct contradictions and cycles, but it cannot prove that a player can reach every ending. See [creating an NPC](/termyra/authoring/dialogue/) and [designing a procedural contract](/termyra/authoring/contracts/).

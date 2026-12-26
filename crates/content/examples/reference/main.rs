@@ -456,22 +456,10 @@ impl Catalogue<'_> {
     }
     fn field_hazards(&self, family: &str) -> String {
         let b = self.b;
-        let sites = b
-            .settings
-            .iter()
-            .filter(|x| x.families.iter().any(|id| id == family))
-            .flat_map(|x| &x.sites)
-            .chain(
-                b.incidents
-                    .iter()
-                    .filter(|x| x.families.iter().any(|id| id == family))
-                    .flat_map(|x| &x.add),
-            )
-            .collect::<BTreeSet<_>>();
         let ids = b
             .sites
             .iter()
-            .filter(|s| sites.contains(&s.id))
+            .filter(|s| s.families.iter().any(|id| id == family))
             .flat_map(|s| &s.members)
             .flat_map(|m| &m.choose)
             .collect::<BTreeSet<_>>();

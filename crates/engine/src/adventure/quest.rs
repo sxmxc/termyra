@@ -10,7 +10,7 @@ pub struct Requirements {
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Fact {
-    Tavern(bool),
+    Home(bool),
     Adventure(u32),
     Visited(String),
     Cleared(String),
@@ -123,7 +123,7 @@ impl Fact {
                 .find(|o| o.id == *key)
         };
         match self {
-            Fact::Tavern(home) => matches!(
+            Fact::Home(home) => matches!(
                 (&g.context, home),
                 (Context::Home, true) | (Context::Dungeon(_), false)
             ),

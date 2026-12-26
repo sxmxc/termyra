@@ -4,7 +4,7 @@
     "dialogue": "eska",
     "name": "Eska Lye",
     "description": "A surveyor holds two halves of a glass needle in separate envelopes.",
-    "tavern": true,
+    "home": true,
     "when": {
       "all": [
         {

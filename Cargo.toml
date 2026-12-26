@@ -10,6 +10,7 @@ publish = false
 repository = "https://github.com/sxmxc/termyra"
 
 [workspace.dependencies]
+proptest = { version = "1.10", default-features = false, features = ["std"] }
 dramaturge = "=0.3.1"
 dramaturge-authoring = "=0.3.1"
 credentials = { package = "termyra-credentials", path = "crates/credentials" }

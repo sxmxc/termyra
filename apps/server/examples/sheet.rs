@@ -71,7 +71,7 @@ fn main() {
                 &mut engine::resolution::Stream::new(4),
             )
             .unwrap();
-            b.effects.0 = vec![(Condition::Burn, 2)];
+            b.effects.0 = vec![(engine::combat::Condition::Burn, 2)];
             r.encounter = Some(Box::new(b));
             game.hero.hp = 3;
             game.hero.points = 0;

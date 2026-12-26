@@ -135,7 +135,7 @@ Make [current social play](product/requirements.md#optional-social-play) safe to
 
 ### P8-04 — Alpha, beta and stable release
 
-P8-04 remains open through stable release. Major feature scope is frozen. Preserve the accepted, setting-independent v36 engine and [Dungeon Master architecture](decisions/002-content.md#current-construction-boundary) at `de3d774` and [existing player data](#player-data-throughout-p8). Local preparation grants no publication or deployment authority.
+P8-04 remains open through stable release. Major feature scope is frozen. Preserve [existing player data](#player-data-throughout-p8) throughout the [engine and Dungeon Master changes](decisions/002-content.md#current-construction-boundary). Local preparation grants no publication or deployment authority.
 
 #### 1.0.0-alpha.1 — Complete
 
@@ -147,19 +147,21 @@ All three readers lost the active lead after The First Cart. Misleading instruct
 
 Generated jobs often repeated the same decisions. Returning past an avoided patrol or exploiting a rivalry stood out. Solo attrition mattered, yet developed companies could repeat cheap attacks with little risk. Hired companions proved useful but drew little emotional investment. Training could outpace use of new abilities. Despite buying upgrades, the two playtesters finished with 434 and 510 gold. See the separate [diagnostic baseline](#evaluation-baseline).
 
-#### 1.0.0-alpha.2 — Correctness, continuity and player trust
+#### 1.0.0-alpha.2 — Correctness, continuity and recovery
 
-Correct misleading actions, controls, displayed character levels, clipping and feedback on both clients. Keep campaign leads, visible changes and the costs of decisions clear across expeditions, conversations and returns to saved play. Check the principal and all nine personal campaigns. Respect what the character knows and leave choices and puzzles to the player.
+The owner accepted Alpha.2 as the implementation baseline. It covers control and feedback fixes, campaign leads, saved play and session recovery. Keep the independent [evidence](../TODO.md#p8-04--alpha-beta-and-stable-release) and investigate any recurrence of interruptions under sustained use.
 
-Distinguish active play from idleness, expiry, revocation and network loss. Preserve authorization limits. Rejoin at the last committed state with enough context to check an interrupted command. Require focused regression checks, independent review and connected native and browser play. Reserve balance changes and the comprehensive visual pass for later alphas.
+#### 1.0.0-alpha.3 — RPG engine and Dungeon Master
 
-#### 1.0.0-alpha.3 — Gameplay refinement
+Separate reusable rules and generation from Termyra’s catalogue. Convert the existing content, preserve authored stories and character progress, and verify populated upgrades and replay. Demonstrate another setting using the same mechanics.
 
-Judge procedural variety by changes in available information, decisions, risk, consequences and viable strategies. Changing names, prose, layouts or enemy combinations alone is insufficient. Compare repeated negotiations, rescues, auctions and investigations across all five families. Make alternate resolutions discoverable. Examine how inhabitants, sound, pursuit and rivalries create opportunities on the way in and back. Include independent departures in diagnostics and check why players explore without a posting or return after the ending.
+Compare repeated jobs and independent departures with the [evaluation baseline](#evaluation-baseline). Judge variety by the information available, decisions, risks and consequences. Check what inhabitants, sound, pursuit and rivalries let players do on the way in and back. Compare diagnostic traces with independent play.
+
+#### 1.0.0-alpha.4 — Combat, economy and sustained play
 
 Compare solo and developed companies across consecutive encounters, especially at levels 14–20. Examine action economy, resource efficiency and dominant rotations. Preserve viable solo play and avoid blanket health increases. Check whether equipment, rewards and purchases give players competing uses for gold throughout progression. Keep costs meaningful. Give companions room to express personality through participation and contextual reactions. Assess whether advancement leaves time for new abilities and build choices to matter.
 
-#### 1.0.0-alpha.4 — Professional client visual and UX refinement
+#### 1.0.0-alpha.5 — Professional desktop-first visual and interaction design
 
 The `client_developer` leads design, implementation and visual assessment. Preserve the terminal-first dark fantasy identity in both production clients. Review composition, alignment, hierarchy, spacing, density, empty space and stretched panels. Use grouping, borders, separators, terminal emphasis, restrained semantic color, contrast and ASCII art deliberately. Judge narrative readability, dialogue, focus, selection, input feedback, terminology, controls and navigation. Give important decisions and outcomes visual weight. Legibility and unclipped rendering are minimum requirements.
 
@@ -201,4 +203,4 @@ Close against agreed behavior, demonstrated functionality and concrete release c
 
 The Tin Bell remains the only playable hub. Exclude other towns, open-world travel, multiplayer expeditions, guilds, expanded community features, daily challenges and public leaderboards. Keep [deferred work](../TODO.md#deferred-work) separate. No additional classes, levels above 20, prestige progression, full crafting, durability, mandatory upkeep, arbitrary fees, extra currencies, companion relationship simulation, independent player summons or persistent alternate forms. Endless content, progression and engagement are outside the 1.0 goal.
 
-Retain versioned content, authoritative deterministic rules, shared client presentation and transactional persistence. Exclude another procedural Dungeon Master replacement, general documentation overhaul and unrelated redesigns. Avoid hardcoded story, character, equipment or encounter cases and speculative frameworks. Leave new creative ideas outside P8.
+Retain versioned content, authoritative deterministic rules, shared client presentation and transactional persistence. Keep refinements within the agreed alpha scope. Avoid hardcoded story, character, equipment or encounter cases and speculative frameworks. Leave new creative ideas outside P8.

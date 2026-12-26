@@ -1,6 +1,8 @@
 use super::*;
 use engine::creation::Draft;
 use protocol::Ruleset;
+use protocol::play::Move;
+use serde_json::json;
 use termyra_server::characters::{Store, play::World};
 
 const ROOT: &str = "../../content";
@@ -17,7 +19,7 @@ fn realm() -> Realm {
 #[sqlx::test(migrations = false)]
 async fn unrecognized_prior_release_never_rewrites_database(pool: PgPool) {
     sqlx::migrate!("../../migrations")
-        .run_to(18, &pool)
+        .run_to(20, &pool)
         .await
         .unwrap();
     sqlx::query("INSERT INTO realms(id,ruleset) VALUES ('west','normal_v1')")
@@ -41,7 +43,7 @@ async fn unrecognized_prior_release_never_rewrites_database(pool: PgPool) {
             .fetch_one(&pool)
             .await
             .unwrap(),
-        18
+        20
     );
 }
 
@@ -53,7 +55,7 @@ async fn prior_release_upgrade(pool: PgPool) {
         serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap();
     assert_eq!(cases.len(), 9);
     sqlx::migrate!("../../migrations")
-        .run_to(18, &pool)
+        .run_to(20, &pool)
         .await
         .unwrap();
     let cfg = realm();
@@ -124,6 +126,20 @@ async fn prior_release_upgrade(pool: PgPool) {
     assert!(error.to_string().contains("Unsupported catalogue"));
     tx.rollback().await.unwrap();
 
+    // Even locally valid references cannot replace an accepted population.
+    sqlx::query("UPDATE play_history SET initial_state=jsonb_set(initial_state,'{context,Dungeon,groups}','[]') WHERE character_id=3")
+        .execute(&pool).await.unwrap();
+    let mismatch = migrate(&pool, &cfg, Path::new(ROOT)).await.unwrap_err();
+    assert!(
+        mismatch.to_string().contains("differs from checkpoint"),
+        "{mismatch:#}"
+    );
+    sqlx::query("UPDATE play_history SET initial_state=$1 WHERE character_id=3")
+        .bind(&cases[2].3)
+        .execute(&pool)
+        .await
+        .unwrap();
+
     // Force a failure after converting the earlier characters.
     sqlx::query(
         "ALTER TABLE play_history ADD CONSTRAINT fail_upgrade CHECK (character_id<3 OR revision=1)",
@@ -131,9 +147,17 @@ async fn prior_release_upgrade(pool: PgPool) {
     .execute(&pool)
     .await
     .unwrap();
-    assert!(migrate(&pool, &cfg, Path::new(ROOT)).await.is_err());
+    let error = migrate(&pool, &cfg, Path::new(ROOT)).await.unwrap_err();
+    assert!(error.to_string().contains("fail_upgrade"), "{error:#}");
+    assert_eq!(
+        sqlx::query_scalar::<_, i64>("SELECT max(version) FROM _sqlx_migrations")
+            .fetch_one(&pool)
+            .await
+            .unwrap(),
+        20
+    );
     let unchanged: bool = sqlx::query_scalar(
-        "SELECT bool_and(revision=1 AND state->>'version'='14') FROM play_states",
+        "SELECT bool_and(revision=1 AND state->>'version'='16') FROM play_states",
     )
     .fetch_one(&pool)
     .await
@@ -162,13 +186,11 @@ async fn prior_release_upgrade(pool: PgPool) {
         .await
         .unwrap();
         assert_eq!(after["version"], Game::SAVE_VERSION);
-        let old_shape = v15(&serde_json::from_value(after.clone()).unwrap());
-        assert_eq!(after["release"], 30);
+        assert_eq!(after["release"], 31);
         for k in [
             "hero",
             "company",
             "inventory",
-            "board",
             "record",
             "gold",
             "xp",
@@ -177,7 +199,21 @@ async fn prior_release_upgrade(pool: PgPool) {
             "seconds",
             "story",
         ] {
-            assert_eq!(before[k], old_shape[k], "changed {k}");
+            assert_eq!(before[k], after[k], "changed {k} in fixture {id}");
+        }
+        assert_eq!(before["board"]["next"], after["board"]["next"]);
+        for (i, entry) in before["board"]["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .enumerate()
+        {
+            let current = &after["board"]["entries"][i];
+            assert_eq!(entry["id"], current["id"]);
+            assert_eq!(entry["spec"]["seed"], current["spec"]["seed"]);
+            for k in ["bounty", "followup"] {
+                assert_eq!(entry["spec"]["quest"][k], current["spec"]["quest"][k]);
+            }
         }
         let prior = &before["context"]["Dungeon"];
         let current = &after["context"]["Dungeon"];
@@ -191,89 +227,75 @@ async fn prior_release_upgrade(pool: PgPool) {
             "credited",
             "opened",
             "knowledge",
+            "paths",
+            "groups",
+            "reactions",
+            "encounter",
+            "activity",
+            "battles",
+            "engaged",
+            "findings",
         ] {
-            assert_eq!(prior[k], current[k], "changed {k}");
+            assert_eq!(prior[k], current[k], "changed {k} in fixture {id}");
         }
         if let Some(rooms) = prior["rooms"].as_array() {
             assert_eq!(rooms.len(), current["rooms"].as_array().unwrap().len());
-            for (i, r) in rooms.iter().enumerate() {
-                for key in [
-                    "at",
-                    "archetype",
-                    "visited",
-                    "tonic",
-                    "gold",
-                    "lower",
-                    "clue",
-                ] {
-                    assert_eq!(r[key], current["rooms"][i][key]);
-                }
-            }
-            let mut active = prior["encounter"].clone();
-            if !active.is_null() {
-                upgrade_battle(&mut active).unwrap();
-            }
-            assert_eq!(active, current["encounter"]);
-            for old in prior["escaped"].as_array().unwrap() {
-                let mut paused = old.clone();
-                upgrade_battle(&mut paused).unwrap();
-                assert!(
-                    current["groups"]
-                        .as_array()
-                        .unwrap()
-                        .iter()
-                        .any(|g| g["suspended"] == paused)
-                );
-            }
-        }
-        if matches!(*id, 4 | 7 | 8) {
-            use engine::adventure::{Activity, Command, Context, Verb};
-            let mut game: Game = serde_json::from_value(after.clone()).unwrap();
-            let Context::Dungeon(run) = &game.context else {
-                panic!()
-            };
-            match *id {
-                4 => {
-                    let [Activity::Escaped(group)] = run.activity.as_slice() else {
-                        panic!()
-                    };
-                    assert!(run.groups[*group].suspended.is_some());
-                }
-                7 => {
-                    assert_eq!(prior["accord"], true);
-                    assert!(run.accord() && !run.guardian_defeated());
-                }
-                _ => {
-                    let i = run.position;
-                    let old: Vec<PreviousRoom> =
-                        serde_json::from_value(start["context"]["Dungeon"]["rooms"].clone())
-                            .unwrap();
-                    let passage = old[i]
-                        .links
-                        .iter()
-                        .find(|l| l.barrier == Barrier::Locked)
-                        .unwrap();
-                    let target = run
-                        .rooms
-                        .iter()
-                        .position(|r| r.at == run.rooms[i].at.step(passage.dir))
-                        .unwrap();
-                    let slot = run.rooms[i]
-                        .objects
-                        .iter()
-                        .position(|o| o.passage_to == Some(target) && !o.locked && o.open)
-                        .unwrap() as u8;
-                    assert!(run.can_walk(passage.dir));
-                    for verb in [Verb::Close, Verb::Open] {
-                        game.apply(&book, Command::Interact(slot, verb)).unwrap();
-                        let Context::Dungeon(run) = &game.context else {
-                            panic!()
+            for (i, room) in rooms.iter().enumerate() {
+                let mut converted = current["rooms"][i].clone();
+                for (slot, o) in converted["objects"]
+                    .as_array_mut()
+                    .unwrap()
+                    .iter_mut()
+                    .enumerate()
+                {
+                    if let Some(s) = o.get_mut("state") {
+                        s["knows"] = s["knows"].is_string().into();
+                        let reference = &room["objects"][slot]["state"]["reference"];
+                        let expected = if let Some(n) = reference.as_u64() {
+                            json!({"Read":room["objects"][n as usize]["state"]["key"]})
+                        } else {
+                            Value::Null
                         };
-                        assert_eq!(run.can_walk(passage.dir), verb == Verb::Open);
-                        assert!(game.valid_world(&book));
+                        let contacted = room["objects"][slot]["tried"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .any(|a| a == "talk");
+                        assert_eq!(s["contacted"].as_bool().unwrap_or(false), contacted);
+                        s.as_object_mut().unwrap().remove("contacted");
+                        assert_eq!(s["support"], expected);
+                        s.as_object_mut().unwrap().remove("support");
+                        s["reference"] = reference.clone();
                     }
                 }
+                assert_eq!(*room, converted, "changed placement in fixture {id}");
             }
+        }
+        let restored: Game = serde_json::from_value(after.clone()).unwrap();
+        assert!(restored.valid_world(&book));
+        match *id {
+            1 => assert!(restored.conversation(&book).is_some()),
+            2 => assert_eq!(
+                current["spec"]["quest"]["all"],
+                json!([{"Friendly":"first"},{"Friendly":"second"}])
+            ),
+            3 => assert!(current["encounter"].is_object()),
+            4 => assert!(
+                current["groups"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|g| g["suspended"].is_object())
+            ),
+            5 => assert_eq!(prior["spec"], current["spec"]),
+            6 => assert_eq!(current["spec"]["quest"]["finish"], json!([31, 1])),
+            7 => assert_eq!(
+                current["spec"]["quest"]["all"],
+                json!([{"Learned":"trace"}])
+            ),
+            8 => assert!(after["record"]["receipt"].is_object()),
+            9 => assert!(current["spec"].get("quest").is_none()),
+            _ => unreachable!(),
         }
         let snapshots: Vec<Value> = sqlx::query_scalar(
             "SELECT initial_state FROM play_history WHERE character_id=$1 ORDER BY revision",
@@ -286,198 +308,37 @@ async fn prior_release_upgrade(pool: PgPool) {
         let character = engine::CharacterId((*id).try_into().unwrap());
         let account = store.for_account(1).unwrap();
         let session = account.enter(character).await.unwrap();
-        let (scene, _) = session.play(&world, character, None, 1).await.unwrap();
+        let (scene, _) = session
+            .play(&world, character, None, 1)
+            .await
+            .unwrap_or_else(|e| panic!("Could not resume fixture {id}: {e:?}"));
         assert_eq!(scene.revision, "2");
-    }
-}
-
-pub(super) fn v15(game: &Game) -> Value {
-    fn terms(spec: &mut Value) {
-        let offer = spec.as_object_mut().unwrap();
-        let fields = offer.remove("quest").unwrap_or_else(|| {
-            json!({"incident":"","setting":"","goal":"Explore","targets":[],"followup":false,"bounty":0})
-        });
-        offer.extend(fields.as_object().unwrap().clone());
-    }
-    let mut value = json!(game);
-    value["version"] = 15.into();
-    value["story"].as_object_mut().unwrap().remove("credits");
-    for e in value["board"]["entries"].as_array_mut().unwrap() {
-        terms(&mut e["spec"]);
-    }
-    if value["context"]["Dungeon"]["spec"]["source"] == "Generated" {
-        terms(&mut value["context"]["Dungeon"]["spec"]);
-    }
-    value
-}
-
-#[sqlx::test(migrations = false)]
-async fn populated_quest_terms_upgrade(pool: PgPool) {
-    use engine::{
-        adventure::{Command, Context},
-        combat::Hero,
-    };
-    sqlx::migrate!("../../migrations")
-        .run_to(19, &pool)
-        .await
-        .unwrap();
-    let cfg = realm();
-    cfg.register(&pool).await.unwrap();
-    let store = Store::load(
-        pool.clone(),
-        cfg.realm.clone(),
-        cfg.slots,
-        game_content::load(ROOT).unwrap(),
-    )
-    .await
-    .unwrap();
-    let book = game_content::load_play(ROOT, store.catalog()).unwrap();
-    World::load(
-        &pool,
-        "west",
-        game_content::load_play(ROOT, store.catalog()).unwrap(),
-    )
-    .await
-    .unwrap();
-    let owner = store.for_account(1).unwrap();
-    let data = store.catalog();
-    let mut cases = vec![];
-    for (request, name) in [(1_u128, "Alder"), (2, "Bran")] {
-        let draft = Draft {
-            name: name.into(),
-            pronouns: None,
-            build: data.recommend("human", "warrior", None).unwrap(),
-        };
-        let id = owner
-            .create(request.try_into().unwrap(), &draft)
-            .await
-            .unwrap();
-        let (actor, grants) = data.resolve(&draft.build).unwrap();
-        let class = book
-            .classes
-            .iter()
-            .find(|c| c.id == draft.build.class)
-            .unwrap();
-        let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
-        let game = (0..100)
-            .find_map(|seed| {
-                let mut game = Game::new(hero.clone(), seed, &book);
-                game.initialize_company(&book, id).unwrap();
-                let offer = if request == 1 {
-                    game.destinations(&book)[0].id
-                } else {
-                    game.board()?[0].id
-                };
-                game.apply(&book, Command::Depart(offer)).ok()?;
-                let Context::Dungeon(run) = &game.context else {
-                    return None;
-                };
-                (!run.groups.is_empty()).then_some(game)
-            })
-            .unwrap();
-        let k = id.0.get() as i64;
-        sqlx::query(
-            "UPDATE characters SET adventure_id=1 WHERE realm='west' AND owner=1 AND id=$1",
-        )
-        .bind(k)
-        .execute(&pool)
-        .await
-        .unwrap();
-        sqlx::query("INSERT INTO play_states SELECT realm,1,$1,digest,1,$2,$3 FROM play_releases")
-            .bind(k)
-            .bind(v15(&game))
-            .bind(json!([Event::Departed]))
-            .execute(&pool)
-            .await
-            .unwrap();
-        sqlx::query("INSERT INTO play_history SELECT realm,owner,character_id,revision,'null',events,state FROM play_states WHERE character_id=$1")
-            .bind(k).execute(&pool).await.unwrap();
-        cases.push((id, game));
-    }
-    discoveries::tests::prepare(&pool, &store, &book).await;
-    // Reject a missing group even when local indices are valid. The first
-    // character's conversion and the schema must both roll back.
-    sqlx::query("UPDATE play_states SET state=jsonb_set(state,'{context,Dungeon,groups}','[]') WHERE character_id=2")
-        .execute(&pool).await.unwrap();
-    assert!(migrate(&pool, &cfg, Path::new(ROOT)).await.is_err());
-    assert!(
-        sqlx::query_scalar::<_, bool>("SELECT bool_and(state->>'version'='15') FROM play_states")
+        if matches!(*id, 7 | 9) {
+            for request in [2, 3] {
+                let (scene, _) = session
+                    .play(&world, character, Some((2, Move::Extract)), request)
+                    .await
+                    .unwrap();
+                assert_eq!(scene.revision, "3");
+            }
+            let settled: Value = sqlx::query_scalar(
+                "SELECT state FROM play_states WHERE character_id=$1 AND revision=3",
+            )
+            .bind(*id as i64)
             .fetch_one(&pool)
             .await
-            .unwrap()
-    );
-    // A counter finished the resumed battle before the next decision.
-    // Recreate its persisted end state while keeping the original checkpoint.
-    let mut pending = cases[1].1.clone();
-    let Context::Dungeon(run) = &mut pending.context else {
-        panic!()
-    };
-    run.groups[0].location = 0;
-    run.groups[0].attitude = Attitude::Hostile;
-    pending.apply(&book, Command::Engage(0)).unwrap();
-    let Context::Dungeon(run) = &mut pending.context else {
-        panic!()
-    };
-    let battle = run.encounter.as_mut().unwrap();
-    assert!(!battle.wiped());
-    for enemy in &mut battle.foes {
-        enemy.hp = 0;
-    }
-    battle.pending.clear();
-    sqlx::query("UPDATE play_states SET state=$1,events=$2 WHERE character_id=2")
-        .bind(v15(&pending))
-        .bind(json!([Event::Waited]))
-        .execute(&pool)
-        .await
-        .unwrap();
-    migrate(&pool, &cfg, Path::new(ROOT)).await.unwrap();
-    migrate(&pool, &cfg, Path::new(ROOT)).await.unwrap();
-    discoveries::tests::verify(&pool, &store, &book).await;
-    let world = World::load(
-        &pool,
-        "west",
-        game_content::load_play(ROOT, store.catalog()).unwrap(),
-    )
-    .await
-    .unwrap();
-    for (id, game) in cases {
-        let saved: Value = sqlx::query_scalar(
-            "SELECT state FROM play_states WHERE character_id=$1 AND revision=2",
-        )
-        .bind(id.0.get() as i64)
-        .fetch_one(&pool)
-        .await
-        .unwrap();
-        if id.0.get() == 2 {
-            let mut restored: Game = serde_json::from_value(saved.clone()).unwrap();
-            assert!(restored.resolve_pending_victory(&book).unwrap().is_none());
-            let Context::Dungeon(run) = &restored.context else {
-                panic!()
-            };
-            assert!(run.encounter.is_none() && run.engaged.is_none());
-            assert_eq!(run.groups[0].resolution, GroupResolution::Victory);
-            assert_eq!(run.battles, 1);
-            assert_eq!(run.earned, u32::from(book.progression.encounter));
-            assert_eq!(restored.seconds, pending.seconds);
-            assert_eq!(restored.xp, pending.xp);
-            assert_eq!(restored.gold, pending.gold);
-            assert!(restored.inventory.stacks.iter().any(|s| s.room == Some(0)));
-        } else {
-            assert_eq!(saved, json!(game));
+            .unwrap();
+            assert_eq!(settled["context"], "Home");
+            assert_eq!(
+                settled["record"]["receipt"]["bounty"].as_u64().unwrap(),
+                prior["spec"]["quest"]["bounty"].as_u64().unwrap_or(0)
+            );
+            assert_eq!(
+                settled["gold"].as_u64().unwrap(),
+                before["gold"].as_u64().unwrap()
+                    + prior["gold"].as_u64().unwrap()
+                    + prior["spec"]["quest"]["bounty"].as_u64().unwrap_or(0)
+            );
         }
-        let history: Vec<Value> = sqlx::query_scalar(
-            "SELECT initial_state FROM play_history WHERE character_id=$1 ORDER BY revision",
-        )
-        .bind(id.0.get() as i64)
-        .fetch_all(&pool)
-        .await
-        .unwrap();
-        assert_eq!(history, [v15(&game), saved]);
-        let session = owner.enter(id).await.unwrap();
-        let (scene, _) = session.play(&world, id, None, 1).await.unwrap();
-        if id.0.get() == 2 {
-            assert!(scene.log.iter().any(|line| line == "Victory."));
-        }
-        assert_eq!(scene.revision, "2");
     }
 }

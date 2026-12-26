@@ -1,0 +1,25 @@
+[
+  {
+    "id": "kite",
+    "name": "sounding kite",
+    "aliases": ["kite"],
+    "portable": true,
+    "observation": ["A bead slides up the string with each gust."],
+    "reading": "The bead is above the frost line."
+  },
+  {
+    "id": "governor",
+    "name": "tension governor",
+    "aliases": ["governor"],
+    "observation": ["The cord hums under tension."],
+    "after": ["The line hangs slack."],
+    "shift": {
+      "skill": "engineering",
+      "dc": 12,
+      "success": "The spindle winds down.",
+      "failure": "The ratchet catches."
+    },
+    "force": {"damage": 1, "drain": 0},
+    "forced": "The cord snaps."
+  }
+]

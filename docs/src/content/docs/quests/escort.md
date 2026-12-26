@@ -15,6 +15,6 @@ A missing escort can bring the company back into the field after [the final hear
 <details data-pagefind-ignore>
 <summary>Spoilers — Chapter V employer</summary>
 
-With the Crown Below, the royal convoy adds ten gold to the bounty. Look for the blocked crew in the selected dungeon. The order to recover an escort means freeing people in place. Clear their obstruction using [Move or Free](/termyra/quests/postings/). Forcing the barrier forfeits the extra prize. Look for help before accepting that loss. Return once the crew are safe.
+With the Crown Below, the royal convoy adds ten gold to the bounty. Speak to the escorts. If their route is blocked, clear it with [Move or Free](/termyra/quests/postings/). Forcing the barrier forfeits the extra prize.
 
 </details>

@@ -1,6 +1,6 @@
 //! Load one deterministic release before accepting connections. No runtime file reads.
 mod catalogue;
-pub use catalogue::{PLAY_30_PIN, compatible_play, mechanical};
+pub use catalogue::{PLAY_31_PIN, compatible_play, mechanical};
 mod dialogue;
 mod narrative;
 pub use dialogue::load_dialogue;

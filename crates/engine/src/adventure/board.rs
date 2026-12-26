@@ -48,6 +48,9 @@ impl Board {
                 let (size, threat) = book.release.scale_visit(rng, band, base, level);
                 Offer {
                     quest: None,
+                    sites: vec![],
+                    featured: None,
+                    mobile: false,
                     level: level
                         .saturating_add_signed(book.director.level_offsets[usize::from(base)])
                         .clamp(1, 20),
@@ -60,6 +63,9 @@ impl Board {
             }),
             start,
         );
+        for entry in &mut board.entries {
+            entry.spec.select_group(book);
+        }
         Director::new(book).offer_quests(&mut board, recent);
         board
     }
@@ -78,17 +84,14 @@ impl Game {
             .iter()
             .enumerate()
             .filter_map(|(i, f)| {
-                // Key each visit by family, independently of catalogue order
-                // and the terms or position of any posting.
-                let mut rng = f.id.bytes().fold(visit, |stream, byte| {
-                    Stream::new(stream.seed() ^ u64::from(byte)).fork()
-                });
+                // Stable within the pinned family order, independent of spelling.
+                let mut rng = Stream::new(visit.seed() ^ i as u64).fork();
                 let band = rng.index(book.release.sizes.len());
                 let base = rng.index(book.director.level_offsets.len()) as u8;
                 let (size, threat) =
                     book.release
                         .scale_visit(&mut rng, band, base, self.hero.level);
-                Some(Opportunity {
+                let mut entry = Opportunity {
                     id: self
                         .board
                         .next
@@ -101,8 +104,14 @@ impl Game {
                         size,
                         seed: rng.fork().seed(),
                         quest: None,
+                        sites: vec![],
+                        featured: None,
+                        mobile: false,
                     },
-                })
+                };
+                entry.spec.select_group(book);
+                entry.spec.populate_sites(book);
+                Some(entry)
             })
             .collect()
     }
@@ -149,6 +158,30 @@ impl Release {
 }
 
 impl Offer {
+    /// Resolve population independently of the optional work it can support.
+    pub(in crate::adventure) fn select_group(&mut self, book: &Book) {
+        let mut rng = Stream::new(self.seed ^ 0xe14c);
+        let Some(f) = self.definition(book) else {
+            return;
+        };
+        let mobile = !f.inhabitants.is_empty() && rng.index(6) != 0;
+        self.featured = if !f.boss.is_empty() && rng.index(3) == 0 {
+            Some(f.boss.clone())
+        } else if mobile && rng.index(4) == 0 {
+            Director::new(book)
+                .inhabitant(self, f, &mut rng, |_| 0, |_| false)
+                .ok()
+        } else {
+            None
+        };
+        self.mobile = mobile;
+    }
+    pub fn requires_group(&self, lead: &str) -> bool {
+        self.quest.as_ref().is_some_and(|q| {
+            q.conditions()
+                .any(|c| matches!(c,Condition::Defeated(id)|Condition::Peace(id) if id==lead))
+        })
+    }
     pub fn has_quest(&self) -> bool {
         self.quest.is_some()
     }

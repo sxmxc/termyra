@@ -495,7 +495,7 @@ fn project_page(
         }
     }
     let more = index > offset + PAGE;
-    let complete = g.route(b).is_some();
+    let complete = g.complete(b);
     let mut journal = vec![];
     if let Some(r) = history {
         journal.extend(r.story.iter().cloned());
@@ -512,26 +512,16 @@ fn project_page(
             ));
             if r.spec.generated().is_some_and(|s| !s.has_quest()) {
                 journal.push("Explore freely. Return at the entrance to secure your finds.".into());
-            } else if let Some(assignment) = r.assignment(b, complete) {
-                journal.push(assignment);
-            } else if let Some(hint) = r.accord_hint(b) {
-                journal.push(hint);
-            } else if let Some(f) = r.spec.definition(b) {
-                journal.push(match r.alternative {
-                    _ if complete => "Objective complete. Return to secure carried loot.".into(),
-                    Some(Alternative::Survey) => format!(
-                        "Map {} of {} rooms and return to the entrance, or defeat the guardian.",
-                        r.rooms.len() - 1,
-                        r.rooms.len()
-                    ),
-                    Some(Alternative::Patrol) => {
-                        "Clear every patrol or defeat the guardian. Escaped enemies still count."
-                            .into()
-                    }
-                    None => format!("Defeat the guardian of {}.", f.title),
-                });
+            } else {
+                let goal = r
+                    .spec
+                    .adventure(b)
+                    .filter(|_| !complete)
+                    .and_then(|a| a.remaining(g))
+                    .or_else(|| r.assignment(b, complete));
+                journal.extend(goal);
+                journal.extend(r.terms(b));
             }
-
             journal.extend(r.note(b));
             let risk = founder
                 .stacks

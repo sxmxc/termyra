@@ -31,7 +31,7 @@ nodes:
         go: greywake
       - id: merchant
         say: Show me your stock and storage.
-        when: tavern
+        when: home
         then: [{service: merchant}]
         go: end
       - id: pursuit
