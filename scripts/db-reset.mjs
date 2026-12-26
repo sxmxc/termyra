@@ -260,7 +260,13 @@ async function reset(target) {
     );
     throw error;
   }
-  console.log("Reset complete. Run just setup then just up when ready.");
+  console.log(
+    group
+      ? "Reset complete. Run just setup then just up when ready."
+      : `Reset complete. Run just realm upgrade ${target} then just realm status ${target}.`,
+  );
+  if (!full)
+    console.log("Re-enable previously enabled realms after checking health.");
 }
 
 try {
