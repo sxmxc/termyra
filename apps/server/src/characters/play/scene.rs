@@ -948,8 +948,11 @@ pub(super) fn project_after(
                 }
             }
         }
+        // Only a continuing exploration feed has already shown the player
+        // these warnings. A combat snapshot must stand alone on every read.
+        let continuing = matches!(state, PlayState::Expedition { .. }) && arrival.is_none();
         for observation in sightings(book, game) {
-            if arrival.is_some() || !previous.contains(&observation) {
+            if !continuing || !previous.contains(&observation) {
                 log.push(observation.1);
             }
         }
