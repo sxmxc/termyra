@@ -12,6 +12,9 @@ nodes:
       - when: outcome_12_5
         replaces: true
         text: Sella sent her fitters. Good. One hard pull left.
+      - when: outcome_12_3
+        replaces: true
+        text: Your courier got the fitters past the mine men. Good. One hard pull left.
     lines:
       - speaker: action
         say: Hal tightens his knees against the drum. A split in the wood closes a little.
@@ -19,10 +22,22 @@ nodes:
         say: Haul the cradle, we can get them up. Ward stays on hand bellows. Reverse the fan, we get air into the bedrooms. Anybody left down there has to climb.
       - speaker: hal
         say:
-          - Read the fan plate and look for tracks in the duct before we pull.
+          - Read the fan plate at the spindle. Then walk into the duct just north of it. See how many sets of prints there are.
+          - when: read_fan_plate and not visited_duct
+            replaces: true
+            text: Good. Now walk into the duct north of the spindle. See how many sets of prints there are.
+          - when: visited_duct and not read_fan_plate
+            replaces: true
+            text: Drag marks, you say? Read the fan plate at the spindle. I need to know which way to wind.
           - when: read_fan_plate and visited_duct
             replaces: true
             text: Handprints and drag marks together? Then we’d better allow for the weight of two.
+      - speaker: hal
+        say:
+          - when: moved_beam and (outcome_12_5 or outcome_12_3 or companion_warrior or trained_engineering)
+            text: With that ladder clear we could send the fitters down on foot. Leaves the rope free to turn the fan.
+          - when: moved_beam and not (outcome_12_5 or outcome_12_3 or companion_warrior or trained_engineering)
+            text: Good work clearing the ladder. Trouble is, I can’t spare the fitters to climb it.
     next: pull
   pull:
     say: ''
@@ -60,7 +75,7 @@ nodes:
         go: rope
   ladder:
     say:
-      - I need fitters on that ladder. Sella’s search party or a quiet way in. Failing that, someone who knows engines or a Warrior on your crew to steady it.
+      - We’ve no search party and no quiet way to bring one in. I can spare my own fitters if you’ve trained in Engineering or brought a Warrior to hold the ladder.
       - when: outcome_12_5
         replaces: true
         text: Yes. Sella’s fitters can go down while I turn the drum.
@@ -72,9 +87,9 @@ nodes:
         text: Get your Warrior to hold it steady. Share the load and I can spare the fitters to climb.
       - when: trained_engineering
         replaces: true
-        text: You know how to lash the feet to the frame? Good. I can spare the fitters to climb.
+        text: You’ve trained in Engineering. Lash the feet to the frame and I can spare the fitters to climb.
       - when: not moved_beam
-        text: First get the beam off the ladder at the platform west of here.
+        text: We’d still have to move the beam off the ladder. It’s on the platform just west of here.
     next: pull
   rope:
     say: Here. Palms up. If I say let go, let go.

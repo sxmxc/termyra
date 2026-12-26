@@ -3,6 +3,7 @@ start:
   - supper_news
   - greet_waiting
   - greet_drawer
+  - settled
   - return
   - ticket
   - hearing
@@ -230,12 +231,20 @@ nodes:
         replaces: true
         text: Bring bread. When I used to break the crust by the wheel Mother could smell it. I’d save the heel till she asked.
     next: end
+  settled:
+    when: resolved_22
+    say:
+      - I keep a copy of our agreement by the window now. One look and I know whether I have to get out of bed.
+      - when: completed_201
+        replaces: true
+        text: All those windows. How far back do you suppose we’d have to go to find the first man who signed?
+    next: end
   return:
     when: resolved_21
     say: I’ve written everything down. If they change another line, we’ll know.
     options:
       - id: again
-        say: What did they change when the next levy came?
+        say: Show me the next levy. I’ll take it up with my patron.
         then:
           - accept: 22
         go: again

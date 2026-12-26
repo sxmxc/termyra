@@ -233,7 +233,7 @@ nodes:
         say: That means letting two more people know who’s down there. Shall I send for them?
     options:
       - id: sisters
-        say: Draw a map for the sisters. They can keep the list.
+        say: Send them. Ask Elian to draw the map. They can keep the list.
         then: [{finish: [11, 2]}, {accept: 12}, {discover: 103}]
         go: sisters
       - id: whole_street
@@ -261,7 +261,7 @@ nodes:
       - speaker: cael
         say: I’ll fill my good flask for Una. Last time nobody thought to send drinking water to Briarholt.
       - speaker: narration
-        say: The sisters leave on the flour wagon with a kettle and two rolls of instruments.
+        say: The sisters leave on the flour wagon with Elian’s map, a kettle and two rolls of instruments.
     next: end
   whole_street:
     say: Here you are. I’ll pray for the whole street. Saves a deal of breath.

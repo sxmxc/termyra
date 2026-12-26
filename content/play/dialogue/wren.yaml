@@ -1,12 +1,21 @@
 with: wren
 start:
   - supper_news
+  - loft
   - greet_close1
   - greet_close2
   - return
   - greet_brief
   - offer
 nodes:
+  loft:
+    when: completed_721
+    say:
+      - Gant’s got his men weighing the empty sacks now. They’ll search the return load at the yard gate.
+      - when: decided_noisy
+        replaces: true
+        text: Your description’s up at the gate. Best let me drive the return load.
+    next: end
   greet_close1:
     when: outcome_73_1
     say: ''

@@ -806,7 +806,7 @@
       {
         "id": "bench",
         "name": "Test bench",
-        "description": "Brake north, discharge bath south, cutting face east. Three needles point straight up.",
+        "description": "Three needles point straight up. The brake lies north, the discharge bath south.",
         "at": [
           1,
           0
@@ -816,7 +816,7 @@
             "id": "sample",
             "verb": "take",
             "name": "water sample",
-            "hint": "Isolate a sample. The cutters stay at the face.",
+            "hint": "Isolate a sample. There’ll be no time to brace the gallery or clear the face.",
             "result": "A single drop hangs like a plum.",
             "when": {
               "none": [
@@ -892,6 +892,42 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "free_men"
+                }
+              ]
+            },
+            "text": "A cutter is sitting on the bench, holding a cold chisel against a swelling on his cheek. The rest have gone up with Bryn."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "pulse"
+                },
+                {
+                  "outcome": [
+                    74,
+                    2
+                  ]
+                }
+              ],
+              "none": [
+                {
+                  "decided": "face"
+                },
+                {
+                  "decided": "bleed"
+                }
+              ]
+            },
+            "text": "Someone’s hammering on the pipe from the cutting face east of here. The brake lies north, the discharge bath south."
+          }
         ]
       },
       {
@@ -965,6 +1001,18 @@
             "name": "trapped cutters",
             "hint": "Lift the last beam clear.",
             "result": "Bryn leads the men back along the pipe."
+          }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "free_men"
+                }
+              ]
+            },
+            "text": "The beam lies clear. Muddy footprints go west towards the bench."
           }
         ]
       },
@@ -1204,7 +1252,7 @@
       ]
     },
     "description": "Eska wants to isolate the river drive. Bryn wants the mine to keep working.",
-    "objective": "Load one gallery at a time. Set both brakes and choose who works the mine wheel.",
+    "objective": "Shift the load to the river gallery once the mine side is secure. Settle who controls the works with the fitters.",
     "destination": "west_weight",
     "requires": {
       "any": [

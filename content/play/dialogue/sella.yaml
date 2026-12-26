@@ -16,10 +16,10 @@ nodes:
       - speaker: action
         say: She lays the woman’s hand back on the coverlet.
       - speaker: sella
-        say: My fitters are carrying water while their children cough blood. If we get somebody else to tend these beds I can spare them for one job.
+        say: My fitters are carrying water while their children cough blood. I can change the watch once tonight. If we let the families sleep, the fitters keep the buckets going. If I send them after Brin and my boy, the rest of us have to stay on our feet.
     next: resources
   beds:
-    say: We can spare the fitters for one job. What shall we ask of them?
+    say: Once I give the word, that’s where my people stay till morning. Who’s to do what?
     next: resources
   resources:
     say: ''
@@ -31,13 +31,13 @@ nodes:
           - discover: 108
         go: lift
       - id: rest
-        say: Give the sisters the watch. Send the families home to rest.
+        say: Give the sisters the watch. Let the families sleep. Keep the fitters on water.
         when: decided_sisters_engaged
         then:
           - discover: 109
         go: rest
       - id: rope
-        say: Keep the fitters carrying water. Give Nett a rope tender.
+        say: Keep the fitters on the water run. Give Nett a rope tender for a quiet way in.
         when: decided_courier_engaged
         then:
           - discover: 110
@@ -88,7 +88,7 @@ nodes:
         text: The driver can bring us water on the lift. His clerk wants the names of everyone who rides it. I know whose door they’ll knock on first.
       - when: decided_sisters_engaged
         replaces: true
-        text: The sisters can spell the families at the beds. Let them sleep and we’ll have a fresh watch for the water.
+        text: The sisters can spell the families at the beds. My fitters would have to carry water all night. They could sleep in the morning.
       - when: decided_courier_engaged
         replaces: true
         text: Set a rope down the drain and your courier can get small things through unseen. Salts, clean dressings. We’ll still have to carry the water.
@@ -110,7 +110,7 @@ nodes:
       - speaker: action
         say: A man in the next bed starts to sit up. Sella shakes her head. He lies back down.
       - speaker: sella
-        say: I need something to show the fitters. A light across the break, an answer on the pipe. I can’t send them in there on a mother’s bad feeling.
+        say: I need something to show the fitters. A light across the break, an answer on the pipe. I can’t send them past the fan to look for my boy on a mother’s bad feeling.
     options:
       - id: ward
         say: Back to the ward.
@@ -134,13 +134,13 @@ nodes:
           - discover: 112
         go: fitters
       - id: keep_fitters
-        say: Let the fitters stay.
+        say: Hold on. Let’s go over the other choices.
         go: beds
   lift:
     say: I’ll be first in his book. He can spell my name right or we’ll sit there till he does.
     next: end
   rest:
-    say: Send me to bed too. If I try to come back, tell the sisters to sit on me.
+    say: The first man out of here hasn’t slept in two days. Tell Elian we’ve the beds and the water seen to. We still need help at the fan house.
     next: topics_rest
   topics_rest:
     say: ''
@@ -170,7 +170,22 @@ nodes:
     next: end
   settled:
     when: (discovered_108 or discovered_109 or discovered_110 or discovered_111 or discovered_112)
-    say: Go on up. Tell Elian what we’ve done. I need that stool back.
+    say:
+      - Tell Elian the lift’s ours as long as that clerk rides with us.
+      - when: discovered_109
+        replaces: true
+        text: The families are asleep. My fitters are carrying the water. Tell Elian we still need a party for the fan house.
+      - when: discovered_110
+        replaces: true
+        text: Tell Elian my youngest has the rope. Nett can get through now.
+      - when: discovered_111
+        replaces: true
+        text: We’ve got enough water for tonight. Tell Elian the fitters are working on the fan.
+      - when: discovered_112
+        replaces: true
+        text: The fitters have gone looking. Tell Elian all we heard was an answer on the pipe.
+      - when: decided_stool
+        text: And I need that stool back.
     next: topics_rest
   witnesses:
     say: Two of the mothers here stood beside her. One winter, it said. With the sisters on watch

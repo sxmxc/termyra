@@ -23,6 +23,22 @@ fn reject(g: &mut Game, b: &Book, cmd: Command) {
     assert!(g.apply(b, cmd).is_err());
     assert_eq!(&before, g);
 }
+fn business(g: &Game, b: &Book, person: u32) -> Vec<u32> {
+    g.campaign_business(b, b.npcs.iter().find(|p| p.id == person).unwrap())
+}
+
+fn says(g: &Game, b: &Book, phrase: &str) {
+    let exchange = g.conversation(b).unwrap();
+    assert!(
+        exchange
+            .lines
+            .iter()
+            .any(|line| line.text().contains(phrase)),
+        "expected {phrase:?} in {:?}",
+        exchange.lines
+    );
+}
+
 fn finish(book: &Book, quest: u32, outcome: u32) -> Command {
     let (script, option) = book
         .options()
@@ -184,12 +200,27 @@ fn every_founder_can_reach_the_ward_and_only_the_warlock_hears_the_levy() {
                 play(&mut run, &b, &[Talk(guide), Reply(request.into()), Leave]);
             }
             play(&mut run, &b, &[Walk(East), Talk(12)]);
+            if route == 2 {
+                let exchange = run.conversation(&b).unwrap();
+                assert!(
+                    exchange
+                        .choices
+                        .iter()
+                        .any(|(id, label, _)| id == "rest" && label.contains("fitters on water"))
+                );
+            }
             for other in ["lift", "rest", "rope"] {
                 if other != choice {
                     reject(&mut run, &b, Reply(other.into()));
                 }
             }
             play(&mut run, &b, &[Reply(choice.into())]);
+            if route == 2 {
+                says(&run, &b, "still need help");
+                play(&mut run, &b, &[Leave, Talk(12)]);
+                says(&run, &b, "fitters are carrying the water");
+                reject(&mut run, &b, Reply("ration".into()));
+            }
             if route == 4 {
                 play(&mut run, &b, &[Reply("copper".into())]);
             }
@@ -935,6 +966,8 @@ fn quiet_delivery_and_a_clear_ladder_rescue_both_without_the_signal() {
         ],
     );
     reject(&mut g, &b, Reply("send_fitters".into()));
+    discuss(&mut g, &b, "ladder");
+    says(&g, &b, "move the beam");
     play(
         &mut g,
         &b,
@@ -944,11 +977,13 @@ fn quiet_delivery_and_a_clear_ladder_rescue_both_without_the_signal() {
             Interact(0, Verb::Move),
             Walk(East),
             Talk(41),
-            Reply("send_fitters".into()),
-            Leave,
-            Extract,
-            Talk(11),
         ],
+    );
+    says(&g, &b, "ladder clear");
+    play(
+        &mut g,
+        &b,
+        &[Reply("send_fitters".into()), Leave, Extract, Talk(11)],
     );
     assert_eq!(g.story.quests[&40], Some(3));
     assert!(!g.story.discoveries.contains(&107));
@@ -1112,7 +1147,11 @@ fn every_class_can_resolve_the_road_alone_and_return_to_work() {
                 if q == 40 || q == 45 {
                     eprintln!("before quest {q} {} {}", g.xp, b.progression.earned(g.xp));
                 }
+                if q != 40 {
+                    assert!(business(&g, &b, 40).is_empty());
+                }
                 between(&mut g, &b, q);
+                assert_eq!(business(&g, &b, 40), [q]);
                 if q == 41 {
                     play(&mut g, &b, &[Talk(40)]);
                     discuss(&mut g, &b, "life ovens kingdom life rain sound life");
@@ -1161,6 +1200,10 @@ fn every_class_can_resolve_the_road_alone_and_return_to_work() {
                     );
                 }
                 play(&mut g, &b, &[Talk(q + 1)]);
+                if q == 44 && ending == 7 {
+                    discuss(&mut g, &b, "drain");
+                    says(&g, &b, "charge is safe");
+                }
                 if route == "direct" {
                     discuss(
                         &mut g,
@@ -1268,6 +1311,7 @@ fn every_class_can_resolve_the_road_alone_and_return_to_work() {
                     );
                 }
             }
+            assert_eq!(business(&g, &b, 40), [46]);
             play(
                 &mut g,
                 &b,
@@ -1361,6 +1405,18 @@ fn every_class_can_resolve_the_road_alone_and_return_to_work() {
             assert!(g.homecoming(&b).is_some());
             play(&mut g, &b, &[Arrive]);
             reject(&mut g, &b, Story(461));
+            assert!(business(&g, &b, 40).is_empty());
+            play(&mut g, &b, &[Talk(10)]);
+            says(
+                &g,
+                &b,
+                if ending == 1 {
+                    "brass heels"
+                } else {
+                    "beside Brin"
+                },
+            );
+            play(&mut g, &b, &[Leave]);
             play(&mut g, &b, &[Talk(40)]);
             discuss(&mut g, &b, "orin sick lanterns home");
             let letters = [
@@ -1435,12 +1491,27 @@ fn founders_revisit_their_own_witnesses() {
     for (q, class, path) in commissions() {
         let mut g = founder(class, &b);
         opening(&mut g, &b);
+        assert_eq!(business(&g, &b, q), [q]);
         play(
             &mut g,
             &b,
             &[Talk(q), Reply("brief".into()), Leave, Story(q * 10)],
         );
         play(&mut g, &b, &path);
+        if q == 70 {
+            play(&mut g, &b, &[Talk(71)]);
+            says(&g, &b, "Leave our name out");
+            let stage = g.conversation(&b).unwrap();
+            assert_eq!(stage.choices.len(), 3);
+            assert!(
+                stage
+                    .choices
+                    .iter()
+                    .all(|(_, label, _)| !label.contains('?'))
+            );
+            play(&mut g, &b, &[Leave]);
+            assert_eq!(g.story.quests[&70], None);
+        }
         if matches!(q, 60 | 62 | 72) {
             let check = Reply("detail".into());
             play(&mut g, &b, &[Talk(q + 1), check.clone()]);
@@ -1451,11 +1522,18 @@ fn founders_revisit_their_own_witnesses() {
         }
         for choice in 1..=if q == 70 { 3 } else { 2 } {
             let mut branch = g.clone();
-            play(
-                &mut branch,
-                &b,
-                &[Talk(q + 1), finish(&b, q, choice), Leave, Extract, Talk(q)],
-            );
+            play(&mut branch, &b, &[Talk(q + 1), finish(&b, q, choice)]);
+            if matches!((q, choice), (64 | 66, 2) | (70, _) | (74, 1)) {
+                let first = branch.conversation(&b).unwrap().lines;
+                play(&mut branch, &b, &[Leave, Talk(q + 1)]);
+                let revisit = branch.conversation(&b).unwrap();
+                assert_ne!(revisit.lines, first);
+                assert!(revisit.choices.is_empty());
+                assert_eq!(branch.story.quests[&q], Some(choice));
+            }
+            play(&mut branch, &b, &[Leave, Extract]);
+            assert_eq!(business(&branch, &b, q), [q + 1]);
+            play(&mut branch, &b, &[Talk(q)]);
             if (q == 68 && choice == 1) || q == 70 {
                 let mut alternate = branch.clone();
                 play(&mut alternate, &b, &[finish(&b, q + 1, 2)]);
@@ -1472,6 +1550,7 @@ fn founders_revisit_their_own_witnesses() {
             }
             let choice = choice.min(2);
             play(&mut branch, &b, &[finish(&b, q + 1, choice), Leave]);
+            assert!(business(&branch, &b, q).is_empty());
             assert_eq!(branch.story.quests[&(q + 1)], Some(choice));
             reject(&mut branch, &b, Story(q * 10));
         }
@@ -1562,6 +1641,7 @@ fn commissions() -> [(u32, &'static str, Vec<Command>); 8] {
 }
 fn start_personal(g: &mut Game, b: &Book) {
     if g.hero.class == "warlock" {
+        assert_eq!(business(g, b, 20), [20]);
         play(
             g,
             b,
@@ -1583,30 +1663,21 @@ fn start_personal(g: &mut Game, b: &Book) {
         } else {
             "feel_mark"
         };
-        play(
-            g,
-            b,
-            &[
-                Reply(reply.into()),
-                Leave,
-                Extract,
-                Talk(20),
-                Reply("substitute".into()),
-                Leave,
-                Talk(21),
-                Reply("dawn".into()),
-                Leave,
-                Talk(21),
-                Reply("again".into()),
-                Leave,
-                Talk(20),
-                Reply("bond_crew".into()),
-                Leave,
-                Talk(21),
-                Reply("crew".into()),
-                Leave,
-            ],
-        );
+        play(g, b, &[Reply(reply.into()), Leave, Extract]);
+        assert_eq!(business(g, b, 20), [20]);
+        play(g, b, &[Talk(20), Reply("substitute".into()), Leave]);
+        assert_eq!(business(g, b, 21), [21]);
+        play(g, b, &[Talk(21), Reply("dawn".into()), Leave]);
+        assert_eq!(business(g, b, 21), [22]);
+        play(g, b, &[Talk(21), Reply("again".into()), Leave]);
+        assert!(business(g, b, 21).is_empty());
+        play(g, b, &[Talk(20), Reply("bond_crew".into()), Leave]);
+        assert_eq!(business(g, b, 21), [22]);
+        play(g, b, &[Talk(21), Reply("crew".into()), Leave]);
+        assert!(business(g, b, 21).is_empty());
+        play(g, b, &[Talk(20)]);
+        says(g, b, "watch house");
+        play(g, b, &[Leave]);
         return;
     }
     let (q, _, path) = commissions()
@@ -1731,6 +1802,57 @@ fn relief_column_only_reveals_the_chosen_approach() {
     }
 }
 
+fn room_text<'a>(g: &Game, b: &'a Book) -> &'a str {
+    let Context::Dungeon(run) = &g.context else {
+        panic!()
+    };
+    let chamber = run
+        .spec
+        .adventure(b)
+        .unwrap()
+        .rooms
+        .iter()
+        .find(|r| r.id == run.rooms[run.position].archetype)
+        .unwrap();
+    ConditionalText::select(&chamber.descriptions, g).unwrap_or(&chamber.description)
+}
+
+#[test]
+fn miners_reunite_on_the_steps_and_stay_out_of_the_store() {
+    let registry = termyra_content::load(ROOT).unwrap();
+    let b = termyra_content::load_play(ROOT, registry.data()).unwrap();
+    let mut g = founder("warrior", &b);
+    g.story.quests.insert(11, Some(1));
+    play(&mut g, &b, &[Story(102)]);
+    work(&mut g, &b, "brass");
+    play(&mut g, &b, &[Walk(East)]);
+    work(&mut g, &b, "prop_cart");
+    play(&mut g, &b, &[Walk(East)]);
+    assert!(room_text(&g, &b).contains("My mate"));
+    play(&mut g, &b, &[Walk(North), Walk(South)]);
+    assert!(room_text(&g, &b).contains("two miners"));
+    play(&mut g, &b, &[Walk(North)]);
+    assert!(room_text(&g, &b).contains("south to the steps"));
+}
+
+#[test]
+fn the_painted_landings_count_up_from_the_river() {
+    let registry = termyra_content::load(ROOT).unwrap();
+    let b = termyra_content::load_play(ROOT, registry.data()).unwrap();
+    let mut g = founder("ranger", &b);
+    g.story.finished.insert(402);
+    play(&mut g, &b, &[Story(403)]);
+    assert!(room_text(&g, &b).contains("Across the shaft they counted up"));
+    play(&mut g, &b, &[Walk(East)]);
+    work(&mut g, &b, "rope");
+    play(&mut g, &b, &[Walk(North), Walk(East)]);
+    assert!(room_text(&g, &b).contains("climbs east"));
+    play(&mut g, &b, &[Walk(East)]);
+    assert!(room_text(&g, &b).contains("painted 18"));
+    play(&mut g, &b, &[Walk(South)]);
+    assert!(room_text(&g, &b).contains("painted 17"));
+}
+
 #[test]
 fn relief_and_custody_open_distinct_approaches() {
     let registry = termyra_content::load(ROOT).unwrap();
@@ -1753,6 +1875,23 @@ fn relief_and_custody_open_distinct_approaches() {
                 reject(&mut probe, &b, Walk(d));
             }
         }
+        if i == 3 {
+            play(&mut probe, &b, &[Walk(West)]);
+            work(&mut probe, &b, "unload_open");
+            let to_hatch = [Walk(South), Walk(South), Walk(East), Walk(East)];
+            play(&mut probe, &b, &to_hatch);
+            reject(&mut probe, &b, Walk(North));
+            assert!(room_text(&probe, &b).contains("back to Nett"));
+            play(
+                &mut probe,
+                &b,
+                &[Walk(West), Walk(West), Walk(North), Walk(North)],
+            );
+            work(&mut probe, &b, "false_drop");
+            play(&mut probe, &b, &to_hatch);
+            assert!(room_text(&probe, &b).contains("points north"));
+            play(&mut probe, &b, &[Walk(North)]);
+        }
         journey(&mut g, &b, 404, route);
     }
     for (i, route) in [
@@ -1763,6 +1902,13 @@ fn relief_and_custody_open_distinct_approaches() {
         let mut g = base.clone();
         g.story.finished.insert(431);
         g.story.quests.insert(43, Some(i));
+        if i == 3 {
+            let mut probe = g.clone();
+            play(&mut probe, &b, &[Story(432), Walk(South)]);
+            let depth = probe.field_actions(&b).find(|w| w.id == "sound").unwrap();
+            assert_eq!(depth.verb, Verb::Investigate);
+            assert!(depth.hint.starts_with("Investigate"));
+        }
         journey(&mut g, &b, 432, route);
         assert_eq!(g.story.quests[&43], Some(i));
     }

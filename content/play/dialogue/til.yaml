@@ -31,6 +31,11 @@ nodes:
       - when: outcome_46_5 or outcome_46_6
         replaces: true
         text: Since the dead left we’ve been going out with forks after supper. Last night I fell asleep with mine between my knees. Get rain down the channel and we can grow barley. Cut the roots without it and we lose a harvest.
+    lines:
+      - speaker: til
+        say:
+          - when: not visited_heat
+            text: Walk the hot beds before you decide. You’ll see what goes into the school baskets.
     options:
       - id: redirect
         say: Redirect the roots into the cleared rain channel.

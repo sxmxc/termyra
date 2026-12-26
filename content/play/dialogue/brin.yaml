@@ -80,7 +80,7 @@ nodes:
     say: ''
     options:
       - id: tapping
-        say: How do you find somebody buried in a fall?
+        say: If a roof comes down, how do you know where to start digging?
         then:
           - discover: 107
         go: tapping
@@ -254,7 +254,7 @@ nodes:
         say: When it’s running properly. Water’s coming over the road now. The next loaded coach could go straight through.
     options:
       - id: twice
-        say: What happened to last week’s shovelling?
+        say: What could have blocked it?
         go: twice
       - id: duty
         say: What would you need me to do?
@@ -266,7 +266,7 @@ nodes:
         say: I’ll pass.
         go: refuse
   twice:
-    say: I’d like to know that myself. We cleared it right through. I walked the whole length bent double to make sure.
+    say: I’d like to know that myself. We cleared it right through last week. I walked the whole length bent double to make sure.
     next: duty
   pay_today:
     say: Six gold from Mara, when the job’s done.
@@ -579,6 +579,8 @@ nodes:
         say: Give us a hand. And tell Edric to save our seats.
       - speaker: narration
         say: You hold the sleeve open. Across the yard the driver shouts for the last two. Brin runs, catches the rail and hauls Elian up beside her. The coach rattles away uphill.
+      - speaker: narration
+        say: Three nights later, long after the last coach has gone, Elian limps in alone. Edric has kept both seats.
     next: end
   after_return:
     when: outcome_40_1 or outcome_40_3

@@ -6,8 +6,8 @@ start:
 nodes:
   greet_word1:
     when: outcome_74_1
-    say: ''
-    next: word1
+    say: Eighty men off shift. I’ll want a copy of those figures when Eska’s done with them.
+    next: end
   greet_word2:
     when: outcome_74_2
     say: ''

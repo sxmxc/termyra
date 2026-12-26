@@ -1,5 +1,6 @@
 with: patron
 start:
+  - settled
   - due
   - levy
   - greet_terms
@@ -19,8 +20,7 @@ nodes:
     say: You close your mouth. The one in the window stays open.
     lines:
       - speaker: patron
-        say: The shock at Harrowden has opened a pay office I thought lost. Fetch me the agreements.
-          A family has missed its watch.
+        say: About that favour you owe me. The shock at Harrowden has opened a pay office I thought lost. They’ve called a dead woman’s son to keep watch at her pump. Fetch me the family book. I want to see what she signed.
       - speaker: action
         say: Your reflection turns up a palm. A small, familiar seal puckers the skin.
       - speaker: patron
@@ -37,10 +37,10 @@ nodes:
         go: commission
   marr:
     say:
-      - Marr. One member of the house attends the pumps at night. The dead do the turning. The living grease the bearings. You may have drunk the water yourself.
+      - Iven Marr’s. One member of the house attends the pumps at night. The dead do the turning. The living grease the bearings. You may have drunk the water yourself.
       - when: outcome_46_5 or outcome_46_6
         replaces: true
-        text: Marr. You freed the dead. Have the living given up drinking water? Somebody must still grease the bearings.
+        text: Iven Marr’s. You freed the dead. Have the living given up drinking water? Somebody must still grease the bearings.
     options:
       - id: find_agreements
         say: I’ll find the agreements.
@@ -49,8 +49,7 @@ nodes:
           - discover: 200
         go: commission
   commission:
-    say: Look under the pay desk for the family book. Read the index before you put your hand to anything.
-      You have a habit of signing in haste.
+    say: Read the brass index on the pay desk. The book lies underneath. Ask her son, Iven Marr, about the signatures before you bring the agreements back to this window.
     next: end
   terms:
     say: Give me the book and I’ll strike the surety from your pact. Iven will keep the watch. You’ll
@@ -177,6 +176,17 @@ nodes:
   levy:
     when: active_21
     say: The shift starts at dusk. Settle it with Iven.
+    next: end
+  settled:
+    when: resolved_22
+    say:
+      - Our agreement stands. If you’re looking for paid work, there’s trouble with the windows at the watch house. You’ll find the offer on the board.
+      - when: completed_201
+        replaces: true
+        text: You’ve seen the receiving end. The first pay desk is still sending out calls. Ask for the First Signatory on the board.
+      - when: completed_202
+        replaces: true
+        text: You know who’ll answer the next call as well as I do.
     next: end
   due:
     when: resolved_21

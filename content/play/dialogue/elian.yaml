@@ -1,5 +1,6 @@
 with: elian
 start:
+  - homecoming
   - report
   - waiting
   - medicine_news
@@ -195,7 +196,7 @@ nodes:
   coin:
     when: discovered_100
     speaker: narration
-    say: Three nights after the coach left, Elian came back alone. Edric reached for a second cup and left it on the shelf.
+    say: Edric sets out a cup for Elian, reaches for a second and leaves it on the shelf.
     lines:
       - speaker: action
         say: Elian sits in Brin’s chair. Both heels of her boots are worn through. A split in the leather shows blood on her stocking.
@@ -303,7 +304,7 @@ nodes:
     say: She unfolds a letter. A thumb has blurred the ink beside the names.
     lines:
       - speaker: elian
-        say: “To any physician. Send salts, clean linen and another pair of hands. We have thirty beds and forty-six sick.”
+        say: To any physician. Send salts, clean linen and another pair of hands. We have thirty beds and forty-six sick.
       - speaker: elian
         say:
           - Sella wrote it. She runs the sick ward. Her eldest boy’s nineteen. He went through the fan house with Brin to see why the air was so bad. They’ve both been missing since the shaft fell in.
@@ -344,7 +345,7 @@ nodes:
     say: Mara can put two carts on the road if she registers the letter with the mine. Brother Cael can find two healers. They’ll ask for the patients’ names. Nett can slip a parcel through, just what he can carry.
     lines:
       - speaker: elian
-        say: Go and ask what they’d need. You can hear them all out before you choose.
+        say: Ask them before you choose. Mind you, if you show Mara the letter or let Cael read the names, you can’t take that back.
       - speaker: elian
         say: Or you can go ahead of the supplies. I won’t have to give out directions, but Sella has to make do till I can get more linen.
     next: routes
@@ -409,7 +410,7 @@ nodes:
               - 1
         go: clerk
       - id: sisters
-        say: Your healers are on watch.
+        say: The sisters took the watch. The fitters stayed on the water run.
         when: discovered_109
         then:
           - finish:
@@ -425,7 +426,7 @@ nodes:
               - 3
         go: parcel
       - id: rations
-        say: They’re rationing water for the sick.
+        say: The neighbours gave up a jug apiece to put the fitters on the fan.
         when: discovered_111
         then:
           - finish:
@@ -440,6 +441,19 @@ nodes:
               - 12
               - 5
         go: rescue
+  homecoming:
+    when: completed_402
+    say:
+      - I know the sound of every pair of brass heels on that coach by now. Still get up and go to the door, though.
+      - when: outcome_40_1 or outcome_40_3
+        replaces: true
+        text: Pull up a stool beside Brin. I’m telling her how a man got a fishhook up his nose. You’ll want to see her face.
+    lines:
+      - speaker: elian
+        say:
+          - when: active_31
+            text: Before I forget, the infirmary’s still offering pay for that lost medicine. Look for my name on the board.
+    next: medicine_offer
   waiting:
     when: resolved_12 and not (active_31 or resolved_31)
     say:
@@ -452,15 +466,19 @@ nodes:
         replaces: true
         text: She’s asleep upstairs between meals. I put a chair across the door to stop her taking
           another job. She climbed over it.
+    next: medicine_offer
+  medicine_offer:
+    say: ''
     options:
       - id: stores
         say: How are you fixed for medicine?
+        when: not (active_31 or resolved_31)
         go: stores
   clerk:
     say: Then I’ll go down on the next cart. Sella deserves to hear from me why I broke my word.
     next: baker
   sisters:
-    say: Good. One of them snores like a sawmill. It’ll do Sella good to hear somebody asleep.
+    say: Then the families can sleep. We’ll need somebody else to go looking for Brin.
     next: baker
   parcel:
     say: That little bag of his. I once saw him get three live hens out of it. I’ll cut the sheets

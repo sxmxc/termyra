@@ -18,7 +18,7 @@ nodes:
       - speaker: action
         say: Penn turns out the lining and works a speck of tarnish off an inside button.
       - speaker: penn
-        say: They read it to us again. Same stair, same order to hold it. Some of us turned our swords round. Read the hem before you name us.
+        say: They read it to us again. Same stair, same order to hold it. Some of us turned our swords round. If you want me to testify, read the hem and walk the drill floor. You’ll see where I stood.
     next: topics_talk
   topics_talk:
     say: ''

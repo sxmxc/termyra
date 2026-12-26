@@ -17,7 +17,7 @@ nodes:
       - speaker: olt
         say:
           - when: read_gate_tally and read_clear_list and read_close_order
-            text: All six hundred and twelve still on the stair at noon. And here’s the order, sealed across the examiner’s mark. They knew.
+            text: All six hundred and twelve still on the stair at noon. That’s the royal seal of Avarren pressed right over the examiner’s mark. The surface council knew they were fit to travel.
       - speaker: narration
         say:
           - when: read_gate_tally and read_clear_list and read_close_order
@@ -96,7 +96,7 @@ nodes:
       - speaker: action
         say: He turns the seal over on his palm.
       - speaker: olt
-        say: In Veyr we still salute those guards every year. My brother teaches the children the words.
+        say: Here in Veyr we still salute the men who shut that gate every year. My brother teaches the children the words.
     next: topics_start
   sight:
     speaker: narration

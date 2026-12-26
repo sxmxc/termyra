@@ -17,7 +17,7 @@
       ]
     },
     "description": "Above Harrowden, the new corporal wants one clean success. Her advance party has crawled under an overturned wagon.",
-    "objective": "Post the section. Reach the wounded and get them over the parapet.",
+    "objective": "Post the section. Reach the wounded under the wagon and decide what the soldiers can carry home.",
     "destination": "wounded",
     "requires": {
       "any": [

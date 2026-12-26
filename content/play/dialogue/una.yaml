@@ -1,7 +1,21 @@
 with: una
 start:
+  - watch
+  - waiting
   - bags
 nodes:
+  watch:
+    when: discovered_109
+    say: My sister’s taking the far end. We’ll have the whole ward asleep before she starts snoring.
+    next: end
+  waiting:
+    when: decided_sisters_engaged or discovered_111 or discovered_112
+    say:
+      - The offer stands. Tell Sella we can take the beds if she wants to let the families sleep.
+      - when: discovered_111 or discovered_112
+        replaces: true
+        text: The families are staying by the beds. My sister and I will see to the ones who have to sleep sitting up.
+    next: end
   bags:
     say: My sister’s gone to fetch our bags. Where do they put the ones who can’t breathe lying down?
     options:
@@ -11,6 +25,5 @@ nodes:
           - decide: sisters_engaged
         go: night
   night:
-    say: Good. We’ll take the night between us. Ask whoever’s in charge to get the families out for
-      a sleep.
+    say: Good. Ask Sella if she wants us on watch. We could give the families a whole night in their own beds.
     next: end

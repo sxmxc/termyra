@@ -7,24 +7,35 @@ start:
 nodes:
   greet_word1:
     when: outcome_70_1
-    say: ''
-    next: word1
+    say: Three voices came in with you. I knew one of them. You kept us out of it, though. Thank you.
+    next: end
   greet_word2:
     when: outcome_70_2
-    say: ''
-    next: word2
+    say: Three of them want to know where the ferry lands. I think I’ll walk home.
+    next: end
   greet_word3:
     when: outcome_70_3
-    say: ''
-    next: word3
+    say: Seven verses. That’s the last of your work here. Go and see what Keel made of it.
+    next: end
   talk:
     say:
       - Mother sang those words for one boat at a time. You sing them here and people will ask whose
-        mother, which boat, where she landed. Have you heard the answer?
+        mother, which boat, where she landed.
       - when: background_sailor
         replaces: true
         text: You’ve worked a deck. You know how far a voice will carry over water. Sing that answer
           here and somebody will tell them which boat it came from.
+    lines:
+      - speaker: linnet
+        say: I’d like them to hear the reply. Sing it behind the curtain if you will. Leave our name out of it. Mother could always take the boat on to the next landing. I’ve got to live here.
+      - speaker: action
+        say:
+          - when: not read_drum and not visited_answer
+            text: The diners are still finding seats. There’s time to hear the ferry reply in the vault and read the drummer’s stave in the gallery.
+          - when: read_drum and not visited_answer
+            text: Through the floorboards you can hear the ferry coming in. There’s time to go down to the vault and hear the reply.
+          - when: visited_answer and not read_drum
+            text: The veterans are still passing the salt. There’s time to read the drummer’s stave in the gallery.
     options:
       - id: hide_singer
         say: Sing the reply from behind the curtain. Leave the singer unnamed.
@@ -35,7 +46,7 @@ nodes:
               - 1
         go: word1
       - id: credit_family
-        say: Give the family credit on stage.
+        say: Sing the reply and name the Shores on stage.
         when: visited_answer
         then:
           - finish:
@@ -43,7 +54,7 @@ nodes:
               - 2
         go: word2
       - id: seven_verses
-        say: Play the seven verses Keel paid for.
+        say: Play the seven verses Keel paid for and stop there.
         when: read_drum
         then:
           - finish:
@@ -65,5 +76,5 @@ nodes:
         say: I suppose they’ll be waiting for me when I go home.
     next: end
   word3:
-    say: The veterans know when to clap. I’ll be down at the water when you want the rest.
+    say: The veterans know when to clap. If you want the rest, you’ll have to hear it on the water.
     next: end

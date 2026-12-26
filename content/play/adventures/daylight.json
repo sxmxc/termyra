@@ -3,7 +3,7 @@
     "id": 401,
     "name": "The return duct",
     "description": "Bad air from the broken fan is reaching the bedrooms of Aven. Brin and Sella’s eldest are missing on the far side. Hal Pike has a rescue line down the shaft.",
-    "objective": "Read the fan plate, search the duct north of it and give Hal a plan at the windlass to the east.",
+    "objective": "Read the fan plate at the spindle. Walk into the duct north of it to check the tracks. Talk to Hal at the windlass east of the platform.",
     "level": 4,
     "threat": 1,
     "bounty": 12,
@@ -117,7 +117,7 @@
       {
         "id": "brace",
         "name": "Hoist platform",
-        "description": "A ladder hangs crooked over the drop. With the bottom pinned against the wall, anyone trying to climb down would have to hang by their fingers. Hal’s windlass stands east.",
+        "description": "A fallen beam pins the foot of the rescue ladder against the wall. To climb down you’d have to hang by your fingers. Hal’s windlass stands east.",
         "at": [
           2,
           0
@@ -134,7 +134,7 @@
                 }
               ]
             },
-            "text": "The ladder swings out over the drop. There’s room for boots on the rungs now. Hal works the windlass to the east."
+            "text": "The ladder swings out over the drop. There’s room for boots on the rungs now. Hal’s windlass stands east."
           }
         ]
       },
@@ -420,7 +420,7 @@
     "id": 421,
     "name": "The lifting house",
     "description": "Orin, a dead pump hand, has asked to leave the wheel that supplies Aven. The fitters can try another line if someone can hold the joint under pressure.",
-    "objective": "Hear Orin at the wheel. For a changeover, read the pressure gauge and inspect the header tank. Look west of the tank for a spare sleeve.",
+    "objective": "Hear Orin at the wheel. For a changeover, read the pressure gauge and visit the header tank. If the fitters need a sleeve, move the grille west of the tank.",
     "level": 9,
     "threat": 2,
     "bounty": 18,
@@ -567,7 +567,7 @@
       {
         "id": "splice",
         "name": "Sleeve rack",
-        "description": "A heavy grille has fallen across a rack of iron collars. One sleeve has the same red band as the joint at the tank.",
+        "description": "A heavy grille has fallen across a rack of iron collars. One sleeve has the same red band as the joint at the tank. A fitter waits with a barrow.",
         "at": [
           -2,
           1
@@ -584,7 +584,7 @@
                 }
               ]
             },
-            "text": "The grille lies clear of the rack. The red-banded sleeve will fit the leaking joint."
+            "text": "The grille lies clear. The fitter has the red-banded sleeve on his barrow, ready for the changeover."
           }
         ]
       },
@@ -1157,13 +1157,25 @@
       {
         "id": "pins",
         "name": "Pin store",
-        "description": "A chalked outline marks the missing pin on the wall.",
+        "description": "An iron grille has fallen across the rack of spare pins. On the far side two fitters are trying to work one loose through the bars.",
         "at": [
           2,
           -1
         ],
         "entities": [
           "grille"
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "moved": "grille"
+                }
+              ]
+            },
+            "text": "The fitters have a clear run through the store. One shoulders a bundle of spare pins for the brake cabin."
+          }
         ]
       },
       {

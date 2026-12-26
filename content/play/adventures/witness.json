@@ -738,7 +738,7 @@
             "verb": "free",
             "name": "intake valve",
             "hint": "Dig out the buried inlet.",
-            "result": "A plug of mud as thick as a bolster comes away in your hands. Water rises in the pipe to the bath. A rung of the east ladder emerges as the level falls."
+            "result": "A plug of mud as thick as a bolster comes away in your hands. Water rises in the pipe to the bath. As the level falls you can see the bottom rung of the ladder back north to the bath."
           }
         ],
         "victory": "defeated_pit_water",
@@ -1318,7 +1318,7 @@
       ]
     },
     "description": "The ferry below Lime Gate is the fastest way out for people who spoke at the hearing. The toll guard is already on the stairs.",
-    "objective": "Get the family to shelter, break the flour blockade or take the delegates past the search. Return to the wharf.",
+    "objective": "Get the family to shelter if the names are public. Otherwise follow the convoy or escort the delegates, as agreed at the hearing. Return to the wharf.",
     "destination": "wharf",
     "requires": {
       "any": [
@@ -1842,7 +1842,7 @@
             "id": "sound",
             "verb": "investigate",
             "name": "lock depth",
-            "hint": "Sound the lock with a pole.",
+            "hint": "Investigate the lock depth with the pole.",
             "result": "The baggage will ground you halfway through."
           },
           {

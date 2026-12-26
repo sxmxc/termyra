@@ -36,8 +36,7 @@ nodes:
     say: Fair. The hall pays the players. The woman at the ferry has never had a penny.
     next: end
   brief:
-    say: Read the drummer’s stave. Hear the reply in the ferry vault and ask Linnet which words she
-      can bear to hear in public.
+    say: Read the drummer’s stave and hear the reply in the ferry vault. Listen to Linnet before you take the stage. You’ll decide what to sing.
     next: end
   return:
     when: completed_700

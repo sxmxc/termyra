@@ -1,9 +1,21 @@
 with: lia
 start:
+  - second_household
   - greet_word1
   - greet_word2
   - talk
 nodes:
+  second_household:
+    when: adventure_621
+    say:
+      - It’s the second family I’m worried about. Where do we put them while the sheets dry?
+      - when: decided_nurses
+        replaces: true
+        text: Two nurses for Nell. I’ll take this watch myself.
+      - when: decided_exposed
+        replaces: true
+        text: I’ll sit with the little one. I’d better send Nell both families’ names. They’ve been sharing blankets.
+    next: end
   greet_word1:
     when: outcome_62_1
     say: ''

@@ -430,7 +430,7 @@
       ]
     },
     "description": "A child is called to fill a released worker’s post. The summons runs on chains all the way to Sen’s desk.",
-    "objective": "Catch the counterweight. Staff the shift, withdraw the seals or cut the call line.",
+    "objective": "Catch the counterweight by repairing its stop. At Sen’s desk arrange relief, withdraw the seals or cut the call line.",
     "destination": "desk",
     "requires": {
       "any": [
@@ -449,7 +449,7 @@
       {
         "id": "chain",
         "name": "Dispatch chains",
-        "description": "A clerk calls out a woman’s release. Beside her, a boy holds up his sleeve for his mother to do up the button. The clerk calls the boy’s name. A loop of chain skims along the brass board towards him. A lead weight drops at your elbow.",
+        "description": "A clerk calls out a woman’s release. Beside her, a boy holds up his sleeve for his mother to do up the button. The clerk calls the boy’s name. A loop of chain skims along the brass board towards him. At your elbow the counterweight drops towards a bent iron stop.",
         "at": [
           0,
           0
@@ -459,8 +459,8 @@
             "id": "caught",
             "verb": "brace",
             "name": "counterweight",
-            "hint": "Catch the weight and divert the call to a vacant station.",
-            "result": "The chain stops an inch from the child’s wrist."
+            "hint": "Repair the counterweight before the chain reaches the boy.",
+            "result": "You knock the iron stop back into place. The counterweight strikes it so hard your fingers go numb. The chain stops an inch from the child’s wrist."
           }
         ],
         "descriptions": [
@@ -522,7 +522,7 @@
             "verb": "take",
             "name": "appointment seals",
             "hint": "Withdraw the seals with Siv. Find local dispatchers.",
-            "result": "The volunteers appoint a runner for each flight.",
+            "result": "Sen takes the seals off her belt and puts them into your hand, one at a time. The volunteers appoint a runner for each flight. At the first tap of a hammer all of them turn to look at Sen.",
             "when": {
               "none": [
                 {
@@ -575,6 +575,16 @@
           }
         ],
         "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "local"
+                }
+              ]
+            },
+            "text": "A runner climbs onto the edge of Sen’s desk to read the brass board. Below him the volunteers sort the seals by district."
+          },
           {
             "when": {
               "all": [
@@ -777,7 +787,7 @@
       ]
     },
     "description": "Tern holds half the brake pin. Take the other half through the engine galleries and carry out the promise you made at the Bell.",
-    "objective": "Carry out the mandate from the staging floor to the outer gate. Get the bearers under cover, fit the pin and signal Tern when the work is done.",
+    "objective": "Carry out the mandate from the staging floor to the outer gate. Get the bearers under cover, read the half pin at the freight bend and signal Tern when the work is done.",
     "destination": "outer",
     "requires": {
       "all": [
@@ -967,7 +977,7 @@
       {
         "id": "lane_gate",
         "name": "Freight bend",
-        "description": "One half of an iron pin sticks out of the brake housing. The teeth along the broken edge are a match for yours. The junction lies east. From there you can reach the outer gate to the north.",
+        "description": "One half of an iron pin sticks out of the brake housing. Fine numerals run along the teeth. Tern has stamped the other half with the same figures. The junction lies east. From there you can reach the outer gate to the north.",
         "at": [
           2,
           0
@@ -998,8 +1008,8 @@
             "id": "orders",
             "verb": "read",
             "name": "half pin",
-            "hint": "Match your half to the cut on Tern’s pin.",
-            "result": "The teeth mesh. Find your station south of the gallery or walks. Return to the junction."
+            "hint": "Read the half pin to line up the numbered teeth with yours.",
+            "result": "You set one against one and slide your half home. The teeth mesh. Find your station south of the gallery or the walks. Then return to the junction."
           }
         ],
         "descriptions": [

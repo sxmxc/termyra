@@ -10,11 +10,16 @@ nodes:
     next: word1
   greet_word2:
     when: outcome_64_2
-    say: ''
-    next: word2
+    say: Two down. The rest are clear of the grain. Tell Joss I’ll pay for salt when I’ve got these dressed.
+    next: end
   talk:
     say: You’ve seen them? My children can live on barley or meat. They can’t live on tracks. Find
       where the herd came from before you ask me to put this down.
+    lines:
+      - speaker: bel
+        say:
+          - when: visited_tracks and visited_beds and not (moved_beam or trained_survival or path_hunter)
+            text: There’s a track round the back of the farms. I’d want that timber out of the pass before I tried to drive them that way.
     options:
       - id: divert
         say: Clear a corridor past the farms. I’ll walk the first herd.

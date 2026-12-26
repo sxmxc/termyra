@@ -10,8 +10,9 @@ nodes:
     next: word1
   greet_word2:
     when: outcome_66_2
-    say: ''
-    next: word2
+    speaker: narration
+    say: The winding sheet lies still. Fen’s last request was for somebody to visit her husband tonight. Elset is waiting at the Tin Bell.
+    next: end
   talk:
     say:
       - Stop. I stitched the first mark myself. I know what that prayer does. I want to stay till

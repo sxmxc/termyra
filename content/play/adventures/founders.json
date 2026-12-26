@@ -557,8 +557,8 @@
   {
     "id": 700,
     "name": "The echo vault",
-    "description": "Read the drummer’s stave. Hear the reply in the ferry vault and ask Linnet which words she can bear to hear in public.",
-    "objective": "Compare the funeral answer and the march. Choose the public verse.",
+    "description": "Read the drummer’s stave and hear the reply in the ferry vault. Linnet wants a word at the supper stage before you decide what to sing.",
+    "objective": "Hear Linnet out at the stage. Choose what to perform for the veterans.",
     "level": 10,
     "threat": 2,
     "bounty": 18,

@@ -1,7 +1,19 @@
 with: perrin
 start:
+  - agreed
   - clearance
 nodes:
+  agreed:
+    when: decided_driver_engaged or discovered_108 or discovered_111 or discovered_112
+    say:
+      - Tell Sella the clerk wants names both ways. I’ll wait here for her answer.
+      - when: discovered_108
+        replaces: true
+        text: There goes the first load. Clerk’s hanging on with his teeth.
+      - when: discovered_111 or discovered_112
+        replaces: true
+        text: No fitters for the lift, then. I’ll tell the clerk he can walk back up.
+    next: end
   clearance:
     say: There’s a mine clerk up top counting the barrels. I could bring both carts down on the lift,
       but he’s got orders to ride with me.

@@ -1,5 +1,5 @@
 with: nett
-start: [drain, bard, greet_goblin, return, welcome]
+start: [rope_watch, drain, bard, greet_goblin, return, welcome]
 nodes:
   welcome:
     say: Nett. I carry letters. Would you mind lifting your sleeve? I’m one king short.
@@ -225,6 +225,17 @@ nodes:
   both_sides:
     say: Both sides? In order? You’d save me a fortune in paper. Mind you, I’d still want the moves signed.
     next: topics_welcome
+  rope_watch:
+    when: adventure_100 and (decided_courier_engaged or discovered_110 or discovered_111 or discovered_112)
+    say:
+      - I need somebody on this end of the rope. Ask Sella for me, will you?
+      - when: discovered_110
+        replaces: true
+        text: Sella’s youngest can tie a bowline with one hand. I’m getting him to show me before I go.
+      - when: discovered_111 or discovered_112
+        replaces: true
+        text: Looks like I’ll have to carry my own weight. Better leave a bit of room in the bag.
+    next: end
   drain:
     when: adventure_100
     say: The salts got here dry. More than I can say for the courier. Found a drain that runs right under the weighbridge.

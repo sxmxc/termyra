@@ -122,8 +122,11 @@ nodes:
         text: Orin looks up between steps. “Before the crossing, you said. I’ll be here.”
     next: end
   means:
-    say: There’s a sleeve behind the grille west of the header. A hammer would let the fitters peen
-      the old joint shut. If you know engines you could pack it yourself.
+    say:
+      - Move the grille west of the header and the fitters can fetch a sleeve. A warhammer would let them peen the old joint shut. If you know engines you could pack it yourself.
+      - when: moved_grille
+        replaces: true
+        text: The grille’s clear. The fitters can get at that sleeve now.
     lines:
       - speaker: orin
         say:
