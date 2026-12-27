@@ -53,7 +53,7 @@ Return to Services and press <kbd>B</kbd>. Compare level, room count, threat and
 
 *This earlier board shows the quest choices. The current board also has exploration rows.*
 
-Press <kbd>Enter</kbd> to [prepare](/termyra/interface/board/). Check HP, class points, tonics and load. Neris travels alone. You can go back with <kbd>Esc</kbd> to [recruit a companion](/termyra/playing/company/) or press <kbd>C</kbd> to check the sheet. Only <kbd>D</kbd> departs.
+Press <kbd>Enter</kbd> to [prepare](/termyra/interface/board/). Check HP, class points, supplies and load. Neris travels alone. You can go back with <kbd>Esc</kbd> to [recruit a companion](/termyra/playing/company/) or press <kbd>C</kbd> to check the sheet. Only <kbd>D</kbd> departs.
 
 [![Prepare Expedition shows Neris travelling solo with full Inspiration](/termyra/screens/solo.webp)](/termyra/screens/solo.webp)
 

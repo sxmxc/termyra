@@ -16,15 +16,16 @@ Use [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html) for application versions
 
 The owner accepted the independent AI evaluation of Alpha.1. The [release roadmap](https://github.com/sxmxc/termyra/blob/main/docs/roadmap.md#p8-04--alpha-beta-and-stable-release) records the findings. [P8-04](https://github.com/sxmxc/termyra/blob/main/TODO.md#p8-04--alpha-beta-and-stable-release) remains open.
 
-The coordinated local target for both clients, the realm server and Accounts is `1.0.0-alpha.3`. Gameplay protocol 36 is unchanged. The realm uses play release 32, save format 18 and a fresh schema starting at migration 0022. Earlier development saves require matching software or an explicit decision to start fresh. Check [service updates and saved games](/termyra/updates/#independent-updates) before replacing a component.
+The coordinated local target for both clients, the realm server and Accounts is `1.0.0-alpha.4`. Pair gameplay 37, inventory 26 and inspection 22 across clients and realms. The realm uses play release 33, save format 19 and a fresh schema starting at migration 0023. Earlier development saves require matching software or an explicit decision to start fresh. Check [service updates and saved games](/termyra/updates/#independent-updates) before replacing a component.
 
 | Stage | Release policy |
 | --- | --- |
 | 1.0.0-alpha.1 | Integrated baseline and independent evaluation complete. Major feature scope is frozen. |
 | 1.0.0-alpha.2 | Accepted implementation baseline for correctness, continuity and recovery. |
-| 1.0.0-alpha.3 | Complete the setting-independent [RPG engine](/termyra/development/rpg-engine/) and [Dungeon Master](/termyra/authoring/dungeon-master/), convert content and verify procedural gameplay. |
-| 1.0.0-alpha.4 | Refine combat balance, the economy, equipment, progression, companions and sustained play. |
-| 1.0.0-alpha.5 | Deliver professional desktop-first design on both clients. Preserve compact layouts, keyboard access and accessibility. Review rendered comparisons and verify the alpha changes in independent play before beta. |
+| 1.0.0-alpha.3 | Released with independent exploration, weighted composition and responsive inhabitants. |
+| 1.0.0-alpha.4 | Separate the [RPG engine](/termyra/development/rpg-engine/) and [Dungeon Master](/termyra/authoring/dungeon-master/) libraries from Termyra’s game rules. Coordinate the incompatible realm and client update. |
+| Remaining alpha | Refine combat balance, the economy, equipment, progression, companions and sustained play. |
+| Remaining alpha | Deliver professional desktop-first design on both clients. Preserve compact layouts, keyboard access and accessibility. Review rendered comparisons and verify the alpha changes in independent play before beta. |
 | 1.0.0-beta.x | Freeze features and content. Verify security, reliability, operations, fresh initialization, compatible updates, recovery and distribution on supported platforms. |
 | Stable 1.0.0 | Complete release prerequisites, publish compatibility and upgrade commitments and preserve supported player progress. Stable publication needs explicit owner approval. |
 
@@ -39,7 +40,7 @@ Each row shows an independent preview. Use the actual version reported for your 
 | Current server | Command | Proposed server |
 | --- | --- | --- |
 | 0.31.0 | `just bump all 1.0.0-alpha.1 --dry-run` | 1.0.0-alpha.1 |
-| 1.0.0-alpha.2 | `just bump all prerelease --dry-run` | 1.0.0-alpha.3 |
+| 1.0.0-alpha.3 | `just bump all 1.0.0-alpha.4 --dry-run` | 1.0.0-alpha.4 |
 | 1.0.0-alpha.5 | `just bump server beta --dry-run` | 1.0.0-beta.1 |
 | 1.0.0-beta.1 | `just bump server stable --dry-run` | 1.0.0 |
 | 1.0.0 | `just bump server patch --dry-run` | 1.0.1 |

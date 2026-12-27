@@ -82,13 +82,13 @@ Extract over the existing operator files, keeping the directory and Docker proje
 
 ## Independent updates
 
-Pair the realm and both clients on character 5, roster 10, gameplay 36, inspection 21 and inventory 25. Upgrade the browser bundle and native client with the realm. Clients using earlier gameplay protocols cannot read the board, movement or retreat choices. The public account API is unchanged. The separate [Gateway transition](#gateway-transition) requires updated Accounts.
+Pair the realm and both clients on character 5, roster 10, gameplay 37, inspection 22 and inventory 26. Upgrade the browser bundle and native client with the realm. Earlier clients cannot exchange the new item actions and character projections. The public account API is unchanged. The separate [Gateway transition](#gateway-transition) requires updated Accounts.
 
 When updating from Alpha.1, update both Accounts and the realm server so accepted player requests count toward account activity at lease renewal. Leaving a connection open or receiving messages does not count as activity. The 12-hour session limit and revocation still apply.
 
 ### Check an existing realm
 
-Alpha.3 uses gameplay protocol 36, play release 32, save format 18 and a fresh realm schema starting at SQLx migration 0022. The application version alone cannot identify compatible development builds. In particular, previous Alpha.3 snapshots with earlier migrations or saves are incompatible.
+Alpha.4 uses play release 33, save format 19 and a fresh realm schema starting at SQLx migration 0023. **Alpha.3 realm databases are incompatible.** Keep those databases with Alpha.3 if players need their existing characters. For Alpha.4, initialize fresh realm databases. This change does not require an Accounts reset.
 
 Before stable 1.0.0, a development build may require fresh realm data. Startup checks the applied migration history and the catalogue. On each load the realm validates the character and current save, including any expedition in progress. It never automatically resets a database or converts historical gameplay saves. Do not change version numbers, edit migration records or delete a volume to bypass rejection.
 
@@ -96,7 +96,7 @@ Keep the matching builds, content, configuration, identities and [backup](/termy
 
 ### Compatible catalogue changes
 
-Within play 32 an edited menu can resume at a retained exchange. A removed or unusable exchange closes on load. Retired personal memories and obsolete text variation can fall away. Accepted decisions, checks and rewards persist. Replacing an existing gameplay operation or its direct gate fails registration. Verify changes on a restored copy before applying a compatible update.
+Within play 33 an edited menu can resume at a retained exchange. A removed or unusable exchange closes on load. Retired personal memories and obsolete text variation can fall away. Accepted decisions, checks and rewards persist. Replacing an existing gameplay operation or its direct gate fails registration. Verify changes on a restored copy before applying a compatible update.
 
 ### Choose what to replace in a source checkout
 

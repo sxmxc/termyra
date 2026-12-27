@@ -153,15 +153,19 @@ The owner accepted Alpha.2 as the implementation baseline. It covers control and
 
 #### 1.0.0-alpha.3 — RPG engine and Dungeon Master
 
-Separate reusable rules and generation from Termyra’s catalogue. Demonstrate seeded construction and interaction from an independent Rust consumer with its own content. Preserve campaign consequences and verify current-format restart, rejection of incompatible data and deliberate realm reset.
+Alpha.3 shipped at `7298ea3` and introduced independent exploration, connected layouts, weighted composition and encounters between inhabitants. Its Rust interfaces still required parts of Termyra’s game design.
+
+#### 1.0.0-alpha.4 — RPG engine and Dungeon Master
+
+Separate [mechanics and generation](src/content/docs/development/rpg-engine.md) from Termyra’s rules and catalogue. Exercise both libraries from an independent Rust consumer with its own content. Preserve campaign consequences and verify current-format restart, rejection of incompatible data and deliberate realm reset.
 
 Compare repeated jobs and independent departures with the [evaluation baseline](#evaluation-baseline). Judge variety by the information available, decisions, risks and consequences. Check what inhabitants, sound, pursuit and rivalries let players do on the way in and back. Compare diagnostic traces with independent play.
 
-#### 1.0.0-alpha.4 — Combat, economy and sustained play
+#### Remaining alpha work — Combat, economy and sustained play
 
 Compare solo and developed companies across consecutive encounters, especially at levels 14–20. Examine action economy, resource efficiency and dominant rotations. Preserve viable solo play and avoid blanket health increases. Check whether equipment, rewards and purchases give players competing uses for gold throughout progression. Keep costs meaningful. Give companions room to express personality through participation and contextual reactions. Assess whether advancement leaves time for new abilities and build choices to matter.
 
-#### 1.0.0-alpha.5 — Professional desktop-first visual and interaction design
+#### Remaining alpha work — Professional desktop-first visual and interaction design
 
 The `client_developer` leads design, implementation and visual assessment. Preserve the terminal-first dark fantasy identity in both production clients. Review composition, alignment, hierarchy, spacing, density, empty space and stretched panels. Use grouping, borders, separators, terminal emphasis, restrained semantic color, contrast and ASCII art deliberately. Judge narrative readability, dialogue, focus, selection, input feedback, terminology, controls and navigation. Give important decisions and outcomes visual weight. Legibility and unclipped rendering are minimum requirements.
 
@@ -187,7 +191,7 @@ At `f74382e27ed0`, `just analyze adventures 10000` sampled 40,000 postings. All 
 
 ### Player data throughout P8
 
-Development builds guarantee persistence and recovery within the supported format. Keep [current-version additions](decisions/002-content.md) compatible where possible. Reject incompatible development data without changing it. Alpha.3 permits a deliberate [realm database reset](src/content/docs/hosting/updates.md#fresh-initialization-for-incompatible-development-builds). Do not require historical gameplay converters before stable 1.0.0.
+Development builds guarantee persistence and recovery within the supported format. Keep [current-version additions](decisions/002-content.md) compatible where possible. Reject incompatible development data without changing it. Alpha.4 permits a deliberate [realm database reset](src/content/docs/hosting/updates.md#fresh-initialization-for-incompatible-development-builds). Do not require historical gameplay converters before stable 1.0.0.
 
 Use disposable installations to verify fresh initialization, explicit reset, backup restoration and [rollback](src/content/docs/hosting/updates.md#independent-updates). Replay current saves across restart and reconnect. Check trust state, account isolation, issued adventures, saved choices and rewards. Publish the supported migration and compatibility commitments at stable 1.0.0.
 

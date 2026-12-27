@@ -46,7 +46,9 @@ Update the owning decision when superseded. In documentation-only work, identify
 | [Server](apps/server/AGENTS.md) | Tokio/Axum HTTP and WebSockets, realm startup, SQLx and tracing. Unit tests in src and PostgreSQL integration in apps/server/tests. |
 | [Shared client](apps/client/AGENTS.md) | Rust controllers, Ratatui views and inline tests for both targets, Crossterm and native lifecycle, WASM bindings. |
 | [Web](apps/web/AGENTS.md) | Ratzilla platform integration and independent static image. Shared player code lives in apps/client. |
-| [Engine](crates/engine/AGENTS.md) | Reusable mechanics, deterministic execution and authoritative transitions. |
+| [RPG](crates/rpg/AGENTS.md) | Independent mechanical resolution, combat, inventory and parties. |
+| [Dungeon Master](crates/dungeon-master/AGENTS.md) | World composition, spatial generation, interactions, population and responses. Depends on RPG. |
+| [Termyra game](crates/game/AGENTS.md) | Authoritative commands and policy, characters, campaigns, progression, equipment, economy, dialogue and settlement. Uses both libraries. |
 | [Content loader](crates/content/AGENTS.md) | Rust discovery, validation, compatibility and integration tests in crates/content/tests. |
 | [Authored content](content/AGENTS.md) | Identities, narrative, relationships and configurable gameplay data. |
 | [Game types](crates/game-types/AGENTS.md) | Shared semantic inputs and facts. |
@@ -59,7 +61,7 @@ Update the owning decision when superseded. In documentation-only work, identify
 - **Authority.** Clients capture input, manage preferences and connections, and render events. Never calculate authoritative combat, rewards or permissions in a client. Keep presentation out of domain logic.
 - **Accounts and realms.** Global account code owns authentication, directory and realm authorization. Realm code owns characters, adventures, rules and social state. Keep these responsibilities separate in separate account and realm databases. Never send account passwords to realms. Derive owner from the authenticated session and realm from trusted server configuration.
 - **Persistence.** Map records explicitly to domain and public types. Never expose database rows directly or use wire types as default database models. Keep SQL at the server boundary.
-- **Engine.** Use a headless Rust library accepting validated commands and returning state and structured events. No SQLx, Axum, sockets, files, authentication, rendering, system clock or mutable globals. Keep chat and presence outside simulation.
+- **Simulation.** Keep the headless game responsible for accepting commands and returning state and structured events. Neither reusable crate depends on game types, content or services. RPG never depends on the Dungeon Master. No SQLx, Axum, sockets, files, authentication, rendering, system clock or mutable globals. Keep chat and presence outside simulation.
 - **Content.** Keep authored definitions and validation separate from generation and rules. Load and version content outside the engine. Pass validated data into simulation. Never branch gameplay logic on rendered English, narrative wording or individual authored IDs.
 
 Start with cohesive modules. Split when responsibilities change independently or a dependency boundary needs enforcement. Add a crate only with meaningful behavior and tests. Give substantial new components scoped instructions when introduced.

@@ -38,7 +38,7 @@ Press <kbd>I</kbd> at the inn or type `inventory` between fights. A worn item st
 
 Leave room before dismissing someone. A companion’s personal kit goes with them.
 
-In the field type `company` to reach a deployed borrower. Wait until the fight ends to change gear. In combat <kbd>B</kbd> lets you inspect the pack and <kbd>3</kbd> lets the acting member [drink a tonic](/termyra/playing/recovery/#treat-a-member).
+In the field type `company` to reach a deployed borrower. Wait until the fight ends to change gear. In combat <kbd>B</kbd> lets you inspect the pack and <kbd>3</kbd> lets the acting member [use an item](/termyra/playing/recovery/#treat-a-member).
 
 ## Inventory and loot
 
@@ -53,7 +53,7 @@ Type `loot` to see what’s in the room. Press <kbd>:</kbd> in the cache to ente
 
 Capacity is 20 plus twice your Strength score. Each tonic weighs one. Keys weigh nothing and expire on return. **Take all** collects eligible loot in room order, including gold and partial stacks. Use a [targeted command](/termyra/playing/exploration/#field-interactions) for story choices. Make space and try again for the rest.
 
-Only unworn items can be dropped in a dungeon. Return to that room to retrieve them before leaving. Drinking or dropping from a mixed stack uses finds first. [Check settlement](/termyra/playing/exploration/#journal-and-withdrawal) before giving up a trip. Rescue or Normal revival loses expedition gold and finds, leaving empty slots where those finds were worn.
+Only unworn items can be dropped in a dungeon. Return to that room to retrieve them before leaving. Finds and supplies brought from home occupy separate stacks. Choose which stack to use or drop. [Check settlement](/termyra/playing/exploration/#journal-and-withdrawal) before giving up a trip. Rescue or Normal revival loses expedition gold and finds, leaving empty slots where those finds were worn.
 
 ## Tools and generated properties
 

@@ -3,17 +3,19 @@ title: Dungeon Master
 description: Build a destination from weighted sites, encounters and relationships, then test how the inhabitants and available actions change during play.
 ---
 
-The Dungeon Master uses the [RPG engine](/termyra/development/rpg-engine/) to construct a place and respond to the company’s actions. A family supplies the local possibilities. A seed makes the choices reproducible. A request can offer payment for an outcome in that place. Players can also [set out on their own](/termyra/playing/dungeon-master/) or follow an [authored route](/termyra/authoring/expeditions/).
+The `dungeon-master` library uses the [RPG engine](/termyra/development/rpg-engine/) to compose sites, connect rooms, choose encounters and respond to movement. Termyra supplies the eligible definitions and decides how to apply the results. A family supplies the local possibilities. A seed makes the choices reproducible. A request can offer payment for an outcome in that place. Players can also [set out on their own](/termyra/playing/dungeon-master/) or follow an [authored route](/termyra/authoring/expeditions/).
 
 ## What the seed determines
 
 With the same company state, compatible rules and catalogue, opening the board again shows the same opportunities. Each offer carries its own seed. Geography, encounters, site selection and treasure use separate streams. Each site draws its members and their access together. Changing the wording of an observation won’t reroll a fight.
 
 1. **Choose the destination and groups.** A visit has a family, size, level and threat. Draw the leads from the family’s eligible [inhabitants](#inhabitants). This can yield an empty list.
-2. **Find sites that fit.** [Composition](https://github.com/sxmxc/termyra/blob/main/crates/engine/src/adventure/world/compose.rs) considers family, space and other sites already selected. Weight six gives twice the chance of weight three when both compete in the same draw. Dependencies come along once. Sites that reuse a placement key cannot appear together.
-3. **Match work on the board.** A [request](/termyra/authoring/contracts/) must fit the sites and groups present. The board favors requests the company hasn’t seen recently. If none fit, it can try once more with a compatible site included. Direct visits skip this step.
-4. **Build the map.** On departure, [generation](https://github.com/sxmxc/termyra/blob/main/crates/engine/src/adventure/generation.rs) grows a connected route with branches and possible loops. A second floor has a single crossing. Locks and secrets can protect side routes. A key must be reachable before the company needs it.
+2. **Find sites that fit.** [Composition](https://github.com/sxmxc/termyra/blob/main/crates/game/src/adventure/world/compose.rs) considers family, space and other sites already selected. Weight six gives twice the chance of weight three when both compete in the same draw. Dependencies come along once. Sites that reuse a placement key cannot appear together.
+3. **Match work on the board.** A [request](/termyra/authoring/contracts/) must fit the sites and groups present. If none fit, the board can try once more with a compatible site included. Direct visits skip this step.
+4. **Build the map.** On departure, [generation](https://github.com/sxmxc/termyra/blob/main/crates/game/src/adventure/generation.rs) grows a connected route with branches and possible loops. A second floor has a single crossing. Locks and secrets can protect side routes. A key must be reachable before the company needs it.
 5. **Place the inhabitants and discoveries.** Junctions and rooms marked `shelter` attract groups. Mark rooms `obscured` to break sight. Local `features` are preferences, so write room descriptions that still work if an object appears elsewhere. The [patrol rules](#patrols) determine who accompanies each lead.
+
+When several requests fit, the board first avoids recent IDs, then recent combinations of mandatory and alternative conditions, whenever another choice exists. Earlier selections on this board also count. When all matches repeat, generation tries one more compatible site that can support different work. It compares the kinds of conditions in order. Changing just the target still repeats the pattern. A remaining request with one required condition and two alternatives has weight three against a single condition’s weight one. The board can also [combine two local requests](/termyra/authoring/contracts/#configure-the-board) that fit the sites already selected.
 
 ## Define what players can interact with
 
@@ -92,7 +94,7 @@ A family’s `inhabitants` list names the possible leads. Attach behavior to tho
 
 ## Patrols
 
-A family can leave `inhabitants` empty. Even with eligible leads, a visit can have no patrols. The [Director](https://github.com/sxmxc/termyra/blob/main/crates/engine/src/adventure/director.rs) favors less-used eligible leads and considers rank and authored weights. Threat sets the elite chance and a budget scaled by the [deployed company](/termyra/playing/rules/).
+A family can leave `inhabitants` empty. Even with eligible leads, a visit can have no patrols. The [Director](https://github.com/sxmxc/termyra/blob/main/crates/game/src/adventure/director.rs) favors less-used eligible leads and considers rank and authored weights. Threat sets the elite chance and a budget scaled by the [deployed company](/termyra/playing/rules/).
 
 - The lead is guaranteed. In [Termyra’s tuning](https://github.com/sxmxc/termyra/blob/main/content/play/director.json), minions, standard enemies and elites cost 3, 5 and 10 points. Add one for Alarm, Mend or Cover and adjust by level difference from the expedition, with a minimum cost of two.
 - Remaining points buy allies from the lead’s list. A repeated ID permits another copy. Ordinary groups below level 4 through Hard start with at most two opponents. Otherwise the cap is four.

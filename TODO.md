@@ -10,15 +10,13 @@ See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 
 The owner accepted Alpha.2 as the baseline for correctness, continuity and recovery. The [release handoff](docs/src/content/docs/development/releases.md) covers coordinated updates. Preserve the saved-character and independent reading evidence under `artifacts/playtest/termyra-playtest-alpha-2/`. The original interruption reports have no single confirmed cause. Retain the sustained-session checks below.
 
-#### 1.0.0-alpha.3 — RPG engine and Dungeon Master
+Alpha.3 shipped. The [Alpha.4 handoff](docs/src/content/docs/development/releases.md) covers the engine and Dungeon Master correction and the incompatible realm data format.
 
-- [ ] Review the Alpha.3 builds, public Rust reuse, procedural comparisons, connected evaluation and current-format recovery with the owner.
-
-#### 1.0.0-alpha.4 — Combat, economy and sustained play
+#### Remaining alpha work — Combat, economy and sustained play
 
 - [ ] Compare consecutive encounters solo and in a company, resource use and repeated tactics. Check equipment progression, legendary finds, consignment purchases, spending pressure, companion participation and the impact of training through level 20 and after settlement.
 
-#### 1.0.0-alpha.5 — Professional desktop-first visual and interaction design
+#### Remaining alpha work — Professional desktop-first visual and interaction design
 
 - [ ] Have `client_developer` lead the [visual review](docs/roadmap.md#p8-04--alpha-beta-and-stable-release) and implementation. Compare both production clients from startup, authentication and realm choice through roster management, creation, opening, tavern, conversations, services, recruitment, company, board and preparation.
 - [ ] Review exploration, navigation, maps, combat, targets, abilities, history, Journal, People, Bestiary, equipment, inventory, storage, trade, advancement, rewards, settlement and homecoming. Include social features, settings, connection recovery, moderator and administrator screens.

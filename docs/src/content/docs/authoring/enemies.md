@@ -9,6 +9,7 @@ A Goblin Scout can lead a group in the Warrens or answer another scout’s alarm
   "id": "scout", "name": "Goblin Scout",
   "hp": 4, "ac": 12, "dexterity": 13,
   "attack": 2, "damage": "d4-2", "weight": 3,
+  "reactions": [{"when": "Outnumbered", "intent": "Alarm"}],
   "pattern": ["Attack", "Alarm", "Attack", "Attack"],
   "allies": ["cook", "scout"], "summon": "scout",
   "weak": "Nature", "resist": null,
@@ -20,10 +21,22 @@ A Goblin Scout can lead a group in the Warrens or answer another scout’s alarm
 ## Design a patrol
 
 1. Copy the entry with a fresh ID and name. Choose base health, armor class, Dexterity, attack bonus and damage dice. The scout is weak to Nature and has no resistance.
-2. Set the ordered intentions in `pattern`. The scout attacks before sounding the alarm. `allies` lists possible companions at placement and `summon` supplies the reinforcement. Check the level ranges of both.
+2. Set the ordered intentions in `pattern`. The scout normally attacks before sounding the alarm. When outnumbered it can call for help immediately. `allies` lists possible companions at placement and `summon` supplies the reinforcement. Check the level ranges of both.
 3. Choose a role and rank. Rank affects the patrol budget. A possible variant such as Armored changes a particular encounter. Check the [patrol rules](/termyra/authoring/dungeon-master/#patrols) before setting a positive selection weight.
 4. Add the ID to `inhabitants` in the [family](https://github.com/sxmxc/termyra/blob/main/content/play/families/warren.json) to allow it to lead, or include it in other enemies’ ally lists for support. For movement and rivalries put the lead in a [population](/termyra/authoring/dungeon-master/#inhabitants).
 5. Check coverage across levels 1–20. With the scout’s range, test levels 1 and 7 and verify that level 8 excludes it from ordinary selection. Inspect the intention before and after an alarm and compare the result with the [enemy reference](/termyra/reference/enemies/scout/).
+
+## Change an intention
+
+Give an enemy one to eight entries in `pattern` including `Attack`, `Crush` or `Surface`. Reserve `Interrupted` for combat results. Optional `reactions` can replace an `Attack` once per foe. The first matching rule wins. A role such as Scout doesn’t grant a reaction on its own.
+
+| `when` | Test when planning the attack |
+| --- | --- |
+| `Outnumbered` | The deployed company outnumbers living foes. |
+| `AllyWounded` | Another living foe has half its HP or less. |
+| `Vulnerable` | This foe has at most a third of its HP and no Armor effect. |
+
+Include `Attack` in the pattern if using reactions. Use each condition once. Choose a replacement intent other than `Attack`, `Prepare` or `Interrupted`. Supply a `summon` only when `Alarm` or `Toll` occurs in the pattern or a reaction. Test both sides of the trigger by changing the company or the state of the fight.
 
 ## Tune difficulty
 

@@ -7,7 +7,7 @@ Start in a source checkout. The quickest way to check a rule or try a screen is 
 | Task | Tools to install | First command |
 | --- | --- | --- |
 | Edit the [documentation](/termyra/website/) | Rust, linker, Node 24 LTS or 26, npm and just | `npm --prefix docs ci` |
-| Test a game rule | Rust, linker, Node 24+ and just | `just test engine` |
+| Test mechanics, generation or Termyra rules | Rust, linker, Node 24+ and just | `just test rpg`, `just test dungeon-master` or `just test game` |
 | Try a terminal screen | Rust, linker, Python 3 and just | `just preview tavern` |
 | Run the game in containers | Node 24+, just, OpenSSL 3 and Docker Compose with Linux containers and `!reset` support | [Check installation identity](#container-workflow) before setup |
 | Run services in the foreground | Container tools, Rust, linker and Caddy 2.11 | [Prepare the local dependencies](#iterative-workflow) |
@@ -82,7 +82,7 @@ Use the column for the way you run Termyra. “Iterative” means you run the af
 | Account Rust | restart dev-accounts | rebuild accounts | test accounts FILTER, test-integration accounts FILTER for storage |
 | Realm Rust | restart dev-realm normal | rebuild realms | test-integration server FILTER, or cargo test --locked -p termyra-server closed_configuration |
 | Shared model or protocol | test protocol for wire edits, restart consumers | rebuild affected apps, realms before clients | check, test protocol FILTER, affected decoders and compatibility |
-| Engine Rust | test engine then restart realms | rebuild realms | deterministic and rejected commands |
+| Termyra rules | test game then restart realms | rebuild realms | deterministic and rejected commands |
 | Character JSON | test content then restart realms | rebuild realms | validate tree and pinned releases per [authoring](/termyra/authoring/) |
 | New realm | provision a binding, then restart the native proxy | realm create SLUG RULESET | check registry, verified upgrade and both clients |
 | Existing identity | restore the original binding or plan an explicit migration | drain and back up before changes | verify account registry, database ownership and saved ruleset |

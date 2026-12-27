@@ -11,7 +11,7 @@ When a fight begins, the command line gives way to an action menu. [Combat tacti
 *Here a Mage faces three enemies. The selected Acolyte intends to heal the Sentinel for up to four HP.*
 
 1. **Enemies.** Read level, HP, AC and the next intention. Use <kbd>I</kbd> for details.
-2. **Hero.** Check who acts, their HP, class resource, quick action, main action and tonics. Solo means no companions are fighting alongside you.
+2. **Hero.** Check who acts, their HP, class resource, quick action, main action and supplies. Solo means no companions are fighting alongside you.
 3. **Order.** Brackets show the current actor. Here the current round is 2. R3 introduces the next round.
 4. **Combat log.** Read the last roll and its result before choosing. <kbd>L</kbd> opens history.
 5. **Actions.** Use <kbd>1</kbd> for Attack, <kbd>2</kbd> for abilities, <kbd>3</kbd> for items, <kbd>4</kbd> for Defend and <kbd>5</kbd> for More. Review the target line above the menu.

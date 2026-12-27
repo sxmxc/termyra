@@ -22,7 +22,7 @@ cargo test --locked -p termyra-content
 | --- | --- |
 | Missing dialogue | Compare the NPC’s `dialogue` key with the YAML `with` value. Check the file extension and ensure a single owner. |
 | Invalid adventure or disconnected layout | Check the ID in the message, coordinates, connections and room references. Check text lengths too. |
-| Invalid pattern, summon, allies or traits | Check the role’s required intent. A Scout needs Alarm, and Alarm or Toll requires a summon. Keep elemental traits distinct. |
+| Invalid pattern, summon, allies or traits | Roles do not require specific actions. Include a summon for Alarm or Toll, including reactions. Keep elemental traits distinct. |
 | Invalid site or relationship | Check dependencies, family eligibility and unique member keys. A site and its dependencies must fit within four sites and six slots, including extra controllers. |
 | Unsupported request | Check each alternative site and each entity in its pools. Ensure a failed roll leaves a way to meet the terms. |
 | Invalid quest | Check for a requirement that depends on that same quest, duplicate outcome IDs or an empty outcome list. |
@@ -35,14 +35,14 @@ Plain prose supports paragraph breaks with two escaped line feeds. UTF-8 byte ce
 
 The realm registers the creation catalogue by digest. Changing a starting grant or preset changes that identity. A character already owns separate item instances and keeps earlier choices. The realm refuses an incompatible catalogue. It will never rebuild the character with new defaults. Opening paragraphs are editorial and excluded from that digest.
 
-Application versions identify independently released binaries. Protocol numbers decide which operations clients and realms can exchange. Play release 32 defines how rules and references are interpreted. Save format 18 defines the stored game structure. The realm checks the complete digest of the definitions registered in PostgreSQL. Startup validates the entire incoming book and compares its mechanics with that baseline.
+Application versions identify independently released binaries. Protocol numbers decide which operations clients and realms can exchange. Play release 33 defines how rules and references are interpreted. Save format 19 defines the stored game structure. The realm checks the complete digest of the definitions registered in PostgreSQL. Startup validates the entire incoming book and compares its mechanics with that baseline.
 
 | Change | Operator action |
 | --- | --- |
 | Reworded dialogue, tavern or entity names, field action target names, request wording, room descriptions, equipment flavor, technique messages, ability display labels or Rust narration | Rebuild the affected application. New interactions use the new wording. Saved journal text can retain the original. |
 | Market prices, resale, hiring and storage upgrade fees | Rebuild realms. New quotes use current prices. Buyback keeps the recorded price. Use the original build for exact historical trade replay. |
 | Fresh independent NPCs with dialogue, independent postings, standalone quests, campaigns or appended chapters and chapter entries using only new quests, adventures, new gameplay options, or previously unused enemy or equipment IDs outside existing pools | Rebuild realms. Startup registers the added IDs and updates save references atomically. Removing them later is incompatible. |
-| Added or removed entity reading, entity dialogue, blocked interactions, support conditions, inscriptions or parley rules, new adventure pools, changed weights, enemy stats, ability costs, rewards or existing item effects | Change the play release and coordinate rules and content. Ordered draws, issued offers, active encounters and replay depend on these definitions. Check the required unlock slots on each class. |
+| Added or removed entity reading, entity dialogue, blocked interactions, support conditions, inscriptions or parley rules, new adventure pools, changed weights, enemy stats or reactions, ability costs, rewards, existing item effects or combat timing | Change the play release and coordinate rules and content. Ordered draws, issued offers, active encounters and replay depend on these definitions. Check the required unlock slots on each class. |
 | Renamed or removed persistent references, changed ID meanings or incompatible save structures | Change the play release or save format as appropriate. Use matching software and data or [fresh initialization](/termyra/updates/#fresh-initialization-for-incompatible-development-builds) for incompatible realms. |
 
 The [compatibility comparison](https://github.com/sxmxc/termyra/blob/main/crates/content/src/catalogue.rs) checks whether removing additions would reproduce the registered mechanics and ordered selections. Moving a standalone quest into a campaign can restrict acceptance. Adding an otherwise new enemy to an existing pool can change a seeded draw. Neither is a safe independent addition.

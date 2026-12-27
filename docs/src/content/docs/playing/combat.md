@@ -4,7 +4,7 @@ sidebar:
   order: 8
 ---
 
-Check whose turn comes next. A foe with only a few hit points left can still bring down an ally before your healer gets to act. Its announced **intention** tells you what to prepare for.
+Check whose turn comes next. A foe with only a few hit points left can still bring down an ally before your healer gets to act. Its announced **intention** tells you what to prepare for. Watch for changes as the fight develops. For example, an outnumbered Goblin Scout can sound the alarm instead of attacking.
 
 Compare level (LV) and hit points (HP). Inspect a foe to see armor, rank, role, visible variants and discoveries. A defender can cover an ally and a healer can restore one. Watch for changes in protection before committing a limited resource. Weapon accuracy, damage, armor and wards still matter against higher levels.
 
@@ -32,7 +32,7 @@ Decide on a quick action **before** your main action. If an enemy is about to ch
 | --- | --- |
 | <kbd>1</kbd> | Attack with a weapon |
 | <kbd>2</kbd> | Browse class actions. Each member remembers their last selection in this fight. |
-| <kbd>3</kbd> | Drink a tonic |
+| <kbd>3</kbd> | Items |
 | <kbd>4</kbd> | Defend |
 | <kbd>5</kbd> | More actions, including Flee |
 | <kbd>H</kbd> | Rescue a fallen ally |
@@ -41,7 +41,7 @@ Use <kbd>Left</kbd> / <kbd>Right</kbd> for categories and <kbd>Up</kbd> / <kbd>D
 
 For a pair attack you need two living foes. If only two qualify, both are selected. Otherwise mark them with <kbd>Space</kbd> and confirm with <kbd>Enter</kbd>. An all-foe ability such as Finale targets every living foe.
 
-Use a quick action to [drink a tonic](/termyra/playing/recovery/#treat-a-member). Healing needs missing HP. A resource tonic can restore missing points at full HP. Check stock separately from the gain. History keeps the tonic name across actor changes.
+Press <kbd>3</kbd> for **Items**. Check the acting member and the gain before [using a supply](/termyra/playing/recovery/#treat-a-member). When you have the same item from home and from this trip, the menu spends a find first. **Quick** leaves your main action available. **Main** ends the action for that member. Healing needs missing HP. Ember tea can restore missing class points at full HP.
 
 <kbd>I</kbd> inspects the selected foe, <kbd>C</kbd> explains conditions and <kbd>L</kbd> opens recent history. Press <kbd>L</kbd> even over an outcome to review the finishing action. Use arrows, <kbd>Page Up</kbd> and <kbd>Page Down</kbd>, <kbd>Home</kbd> and <kbd>End</kbd> or the browser wheel. <kbd>Esc</kbd> restores your prior selection. The last 48 events can be retained. Rejoining may show fewer when the scene is large.
 

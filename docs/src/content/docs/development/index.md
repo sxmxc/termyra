@@ -2,7 +2,7 @@
 title: Developing Termyra
 ---
 
-A change to a combat rule belongs in the engine. A change to the way players choose an attack belongs in the shared client. If you’re unsure which parts of the game a change will affect, [follow a session through the system](/termyra/development/architecture/) from login to the realm database and back.
+Shared combat arithmetic lives in `rpg`. Termyra’s turn rules live in `termyra-game`. A change to the way players choose an attack belongs in the shared client. If you’re unsure which parts of the game a change will affect, [follow a session through the system](/termyra/development/architecture/) from login to the realm database and back.
 
 ## Make your first change
 

@@ -10,7 +10,7 @@ Press <kbd>B</kbd> in the Tavern. Highlight a destination to explore it without 
 2. **Difficulty.** Compare level, estimated rooms and threat. The threat describes how much opposition can appear together.
 3. **Bounty.** This is the promised gold for completing the terms.
 4. **Details.** Read the location, warnings and any objective. If two jobs sound alike, compare the destination and any named employer. On compact boards, **E** beside a level means exploration and **S** means story. Check for extra terms or rewards here.
-5. **Readiness.** Compare HP, resource points, tonics, AC, load, level and rest status with the selected expedition.
+5. **Readiness.** Compare HP, resource points, supplies, AC, load, level and rest status with the selected expedition.
 6. **Prepare.** <kbd>Enter</kbd> opens the review below. <kbd>C</kbd> opens your sheet. <kbd>Esc</kbd> returns to the inn.
 
 ## Prepare Expedition
@@ -20,6 +20,6 @@ Press <kbd>B</kbd> in the Tavern. Highlight a destination to explore it without 
 *A native confirmation with a recruited companion.*
 
 1. **Terms.** Check the selected expedition, expected opposition, payment and hazards again.
-2. **Supplies.** Check HP, class points, tonics and weight. Use <kbd>C</kbd> to review [equipment](/termyra/interface/inventory/).
+2. **Supplies.** Check HP, class points, supplies and weight. Use <kbd>C</kbd> to review [equipment](/termyra/interface/inventory/).
 3. **Deployment.** Read each name, rank and HP. Both adventurers here are in front. Go back to [Company](/termyra/interface/company/) to change the lineup.
 4. **Departure.** Press <kbd>D</kbd> to leave or <kbd>Esc</kbd> to return to the same offer.

@@ -16,7 +16,7 @@ During exploration type `effects`, `conditions` or `effects Nim` with a deployed
 
 | Condition | Consequence | What to do |
 | --- | --- | --- |
-| Fever | −1 to weapon and ability attack rolls | Rest upstairs at the tavern. Drink Pearl brine, even at full HP. In combat the acting member drinks. Outside combat select yourself or a conscious deployed companion. |
+| Fever | −1 to weapon and ability attack rolls | Rest upstairs at the tavern. Drink Pearl brine, even at full HP. In combat only the acting member can use it. Outside combat select yourself or a conscious deployed companion. |
 | Exhaustion | −1 on skill checks after escape | Rest upstairs at the tavern. |
 | Wounds | −1 to saves per wound, up to −2 | Rescue fallen allies with <kbd>H</kbd> before victory or escape. Anyone still down rallies with 1 HP and a wound. Rest before leaving again. |
 | Downed | Cannot act | Rescue while allies stand. When nobody can act, roll death saves with <kbd>Enter</kbd>. Three successes stabilize the party. Three failures mean defeat. |
@@ -36,13 +36,13 @@ Rest upstairs to treat the entire roster, including reserves.
 
 ## Treat a member
 
-[Pearl brine](/termyra/reference/equipment/brine/) restores up to 3 HP and cures Fever even at full HP. Type `drink pearl brine` or `use pearl brine on Nim` with your companion’s name. In the pack choose Drink, use <kbd>Left</kbd> / <kbd>Right</kbd> to select a conscious deployed recipient, review the changes and press <kbd>Enter</kbd> to consume or <kbd>Esc</kbd> to cancel. In combat only the acting member can drink.
+[Pearl brine](/termyra/reference/equipment/brine/) restores up to 3 HP and cures Fever even at full HP. Type `use pearl brine` or `use pearl brine on Nim` with your companion’s name. In the pack select the stack and choose **Use**. Press <kbd>Left</kbd> / <kbd>Right</kbd> to select a conscious deployed recipient, review the changes and press <kbd>Enter</kbd> to consume or <kbd>Esc</kbd> to cancel. In combat press <kbd>3</kbd> to use an item on the acting member.
 
 [![Rowan cordial confirmation showing a gain of one HP](/termyra/screens/tonic.webp)](/termyra/screens/tonic.webp)
 
 *Neris is missing only one HP. Check the actual gain beside Quick before using the dose.*
 
-Compare [tonics](/termyra/reference/equipment/#consumables) before spending gold. Some restore class points as well as HP. A completed expedition replenishes special stock. A drink consumes your quick action in combat. Check the acting member and their meters before confirming.
+Compare [tonics](/termyra/reference/equipment/#consumables) before spending gold. Some restore class points as well as HP. A completed expedition replenishes special stock. The current remedies take a quick action in combat. Check the acting member and their meters before confirming.
 
 ## Death and Hardcore
 

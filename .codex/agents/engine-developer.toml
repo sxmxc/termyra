@@ -16,7 +16,7 @@ Priorities:
 - Consider interruption, recovery, retries and alternative routes.
 - Evaluate behavior across the complete affected gameplay lifecycle.
 
-Distinguish genuine game rules from configurable authored content.
+Keep reusable mechanics in crates/rpg and reusable world generation and reactions in crates/dungeon-master. The latter depends on RPG. Both stay independent of Termyra. Own game-specific actions, policies, settlement and campaign behavior in crates/game and authored content.
 
 Do not attempt to make every algorithm configurable.
 

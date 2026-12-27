@@ -20,6 +20,8 @@ The Dungeon Master builds your private expedition and tells you what your compan
 
 Choose an exploration row on the [Adventure Board](/termyra/interface/board/) to set out without a task. A posting spells out what earns payment. Check `objective` in the field, especially if the client asks for several things or offers a choice. Speaking to the survey crew might be essential even if you already have their papers. When a client accepts a survey, check how many rooms you can leave unvisited and return to the entrance.
 
+One posting can cover two local needs. Check both before leaving. You must meet all required terms and at least one of the listed alternatives. The displayed bounty already includes the extra half of the base payment for the second job.
+
 Two iron grilles can stand between you and different things. Moving one might free a crew while the other still guards a ledger. Check what lies beyond each before risking an injury. On a job with a peaceful option, read the terms before starting a fight.
 
 ## Investigation and testimony
@@ -41,7 +43,7 @@ On a fresh visit the same kind of dungeon can have different branches, patrols, 
 
 ## When to turn back
 
-Check the warning before using force. You risk injury and lose bonus gold and the gear prize if your only qualifying route depends on force. If you’ve already met the terms another way, forcing an obstacle to help someone else preserves those benefits and any eligibility for a referral. You still pay the cost of the action. Check the room for loot before leaving. The employer pays on extraction.
+Check the warning before using force. You risk injury and lose bonus gold and the gear prize if your only qualifying route depends on force. You can still meet the terms another way before returning. Forcing an unrelated obstacle to help someone else preserves those benefits and any eligibility for a referral. You still pay the cost of the action. Check the room for loot before leaving. The employer pays on extraction.
 
 Completing a quest or returning with a victory or [new discovery credit](/termyra/playing/rules/#what-earns-experience) refreshes the board, recruits and merchant stock. Simply abandoning a trip won’t produce new offers. Resting at the inn or reconnecting leaves your offers alone. To pause a trip, release control and resume with the same character. To end one, compare [returning and abandoning](/termyra/playing/exploration/#journal-and-withdrawal).
 

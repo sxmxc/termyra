@@ -75,7 +75,7 @@ A save is a reaction to danger. Add the indicated attribute modifier and your pr
 
 Expedition level sets the usual enemy level. Threat affects the size and composition of patrols. Higher threats favor assignments farther from the entrance or behind more patrols. Short routes and peaceful solutions remain possible. New boards keep easier work available as harder offers appear. Experienced companions increase opposition when deployed. Reserve members, wounds and equipment do not change the budget.
 
-Compare LV, HP and the announced intention. Inspect an opponent for armor, conditions, rank, visible variants and what you have discovered. Minions are less durable than standard enemies and elites. A defender can protect an ally, a controller can disrupt actions and a support enemy can heal or rally others. Roles describe behavior. Rank affects group size. Each enemy has its own rate of HP growth.
+Compare LV, HP and the announced intention. Inspect an opponent for armor, conditions, rank, visible variants and what you have discovered. Minions are less durable than standard enemies and elites. A defender can protect an ally, a controller can disrupt actions and a support enemy can heal or rally others. Roles describe a foe’s place in the group. Each foe has its own pattern and can have a reaction such as calling for help when outnumbered. Rank affects group size. Each enemy has its own rate of HP growth.
 
 ## Attacks and healing
 
@@ -83,7 +83,7 @@ Initiative is a d20 plus your Dexterity modifier. Restless adds one and Deep Sle
 
 **Armor class (AC)** is the number an attack needs to hit. Without armor, start with 10 plus your Dexterity modifier. Light armor replaces the base 10. Medium armor caps the Dexterity bonus at +2 and heavy armor ignores Dexterity. Add your shield and any other armor bonuses.
 
-Meet armor class with a d20 plus proficiency and the weapon or class modifier, adjusted by gear, training and conditions. A natural 1 misses. A natural 20 hits and doubles the damage dice.
+Meet armor class with a d20 plus proficiency and the weapon or class modifier, adjusted by gear, training and conditions. Equipment magic affects accuracy and damage for nonphysical techniques. Piercing, Slashing and Bludgeoning techniques still use the class modifier. A natural 1 misses. A natural 20 hits and doubles the damage dice.
 
 Weakness adds half the damage rounded down. Resistance halves it with a minimum of 1. Immunity cancels it. Wards absorb damage last.
 
@@ -93,7 +93,7 @@ Single-target hits gain 2 damage against Crush, Surface, Mend, Alarm, Toll and S
 
 ## Contracts and settlement
 
-Each of the five dungeon families allows exploration without a quest. A request can offer a reward for one or more outcomes. [Nearby groups](/termyra/playing/dungeon-master/) can move, withdraw or fight each other. Only your own victories count towards combat rewards. The board lists what earns payment. Actions on people and objects count as soon as the world meets those terms. Extraction pays once. During exploration use `company` for ranks and equipment. A loan remains at risk if it was found on this trip. You forfeit the extra prize and bonus gold if meeting the terms required force. An optional use of force after a peaceful solution leaves the reward intact.
+Each of the five dungeon families allows exploration without a quest. A request can offer a reward for one or more outcomes. [Nearby groups](/termyra/playing/dungeon-master/) can move, withdraw or fight each other. Only your own victories count towards combat rewards. The board lists what earns payment. Actions on people and objects count as soon as the world meets those terms. You earn the extra prize once when the terms are met without relying on force. Extraction pays the bounty. During exploration use `company` for ranks and equipment. A loan remains at risk if it was found on this trip. You lose the extra prize and bonus gold only if every way you met the terms depended on successful force. Trying to break a lock, failing and then using a key preserves the reward. So does satisfying an independent alternative before you return.
 
 Return from the entrance after exploring to keep field spoils. Completion XP, a bounty and community favors require a completed assignment. Abandoning sacrifices those spoils. Rescue preserves earned encounter and discovery XP. Check the receipt at the inn before choosing your next expedition.
 

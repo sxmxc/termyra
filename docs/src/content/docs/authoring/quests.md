@@ -88,6 +88,6 @@ Declare a decision where the action occurs, with `decide` in dialogue or a field
 
 List up to eight ordered effects as single-key objects. Use `accept` with a quest ID, `finish` with a quest and outcome pair, `discover` with a discovery ID or `decide` with a stable key. A single choice can update a given quest once. Use separate choices for acceptance and completion.
 
-Payment and exchanges require a tavern contact. If they can appear in the field too, require `home` in the option’s `when`. `gold` and `xp` grant positive amounts up to 65535 to the founder. `take` and `give` use one ordinary non-tonic good by ID. Take requires an unworn, unrolled, secured, non-favorite item from the pack. Put it before give to free capacity. A failed exchange leaves the whole choice unchanged.
+Payment and exchanges require a tavern contact. If they can appear in the field too, require `home` in the option’s `when`. `gold` and `xp` grant positive amounts up to 65535 to the founder. `take` and `give` use one good by ID. Take requires an unworn, unrolled, secured, non-favorite item from the pack. Put it before give to free capacity. A failed exchange leaves the whole choice unchanged.
 
 Test both orders of related acceptances, a failed check and an interrupted exchange. Validation catches direct contradictions and cycles, but it cannot prove that a player can reach every ending. See [creating an NPC](/termyra/authoring/dialogue/) and [designing a procedural contract](/termyra/authoring/contracts/).

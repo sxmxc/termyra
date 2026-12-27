@@ -6,7 +6,9 @@ Start with `just check` in the repository root. Before submitting, inspect `just
 
 | Change | First check | What to inspect next |
 | --- | --- | --- |
-| Gameplay rule | `just test engine` | Replay and rejected commands. For a change to saved state, add [transaction tests](#secure-stack-and-test-ownership). |
+| RPG mechanic | `just test rpg` | Check deterministic replay, resource limits and inventory transfers. |
+| World simulation | `just test dungeon-master` | Verify graph connectivity, repetition and encounter budgets. |
+| Termyra rule | `just test game`, `just test content` | Check character constraints, then replay and rejected commands against the catalogue. For a change to saved state, add [transaction tests](#secure-stack-and-test-ownership). |
 | Adventure or dialogue | `just test content` | [Campaign tests](#campaign-and-recovery-tests) and a connected journey if the player interaction changed |
 | Shared screen | `just test cli` | [Preview both targets](/termyra/development/setup/#scene-previews), then check the real controls with the [Linux harness](#linux-client-lifecycle). |
 | Documentation | `just docs-build` | Check links, search and the [rendered pages](/termyra/website/). Run `git diff --check` and `git diff --cached --check`. |
@@ -73,11 +75,11 @@ Keep raw transcripts and screenshots private. Redact player identifiers, message
 
 `just verify people` captures timed opening and advancement frames, runs the shipped conversations on disposable clients and writes the connected gallery and transcripts to artifacts/review/people/index.html. Use **Replay timed frames** for native arrival, settlement, class training, specialization, mastery and capstone pacing. Browser samples record changes to the accessible frame with elapsed times. For late levels, the isolated realm supplies XP and gold while the connected client makes the decisions. Review the first meetings, browser handoff, dialogue after returning from a service or restarting, and contrasting campaign choices. Run `cargo test --locked -p termyra-content --test campaigns` for all nine founders and the companion exclusion. Use `just test-integration server` for catalogue repinning and replay.
 
-Run `cargo test --locked -p termyra-content --test sources` for YAML validation, speaker attribution, memory, reload, checks and expansion. Check an active play 32 exchange before and after removing its node and verify rollback on a rejected operation change.
+Run `cargo test --locked -p termyra-content --test sources` for YAML validation, speaker attribution, memory, reload, checks and expansion. Check an active play 33 exchange before and after removing its node and verify rollback on a rejected operation change.
 
 `just verify story` uses only the noncanonical conversation and crossing fixtures in temporary category directories. It exercises recruitment, the Company tab, an interrupted conversation, a withdrawal with a unique find, return, restart and dialogue access to the merchant. Inspect the arrival before conversation and the other native and browser frames in artifacts/review/story/index.html. Run `just capture foundation` for compact, desktop, narrow and scrolling comparisons in artifacts/review/index.html.
 
-`just verify gameplay` uses a disposable account and seeded contracts across all five families. After a completion, the fixture adds the price of a forged piece to isolate purchase and comparison from recruitment expenses. Check the same piece after restarting and withdrawing. It checks starting equipment, map focus, browser zoom, loot, drop and retrieval, comparison against sheet armor, native handoff, combat tonic use and equipment after settlement. Use `just verify characters` for roster and creation, `just verify auth` for account services, session lifecycle and the nine-realm directory at 320px, and `just verify social` for three players. `just verify e2e` includes account, character and expedition coverage. Use `just test-deployment` for the isolated Compose rehearsal. Use `just review` for the canonical service-free gallery.
+`just verify gameplay` uses a disposable account and seeded contracts across all five families. After a completion, the fixture adds the price of a forged piece to isolate purchase and comparison from recruitment expenses. Check the same piece after restarting and withdrawing. It checks starting equipment, map focus, browser zoom, loot, drop and retrieval, comparison against sheet armor, native handoff, combat item use and equipment after settlement. Use `just verify characters` for roster and creation, `just verify auth` for account services, session lifecycle and the nine-realm directory at 320px, and `just verify social` for three players. `just verify e2e` includes account, character and expedition coverage. Use `just test-deployment` for the isolated Compose rehearsal. Use `just review` for the canonical service-free gallery.
 
 Run `just capture title` to compare the static opening menu, or `just capture title 132 37` for the full grid. The client test `approved_frames_and_wraparound` pins the supplied asset and compares all scenery cells including both colors through one complete cycle and the next first frame. Use `just verify e2e` for live controls and account transitions. Check focus and transcript stability, resize at 80×24 and 100×26, and compare Reduced motion On with the first frame.
 
@@ -89,7 +91,7 @@ For quest sources, run `just analyze adventures 10000` and `just analyze combat`
 
 For smaller board or settlement changes compare fixed-seed records from `just analyze adventures 1000` before and after. Exercise editorial collisions, capability changes, replay and locked retries with content and server tests. Check Tavern departure, return, replacement and revocation separately from Realm broadcasts.
 
-For tactical changes run `cargo test --locked -p termyra-content --test expedition`, `cargo test --locked -p termyra-server combat_wire_budget` and `just test-integration server expedition_resume` as applicable. The last checks rollback, concurrent tonic use and handoff within a turn. See [preview commands](/termyra/development/commands/#combat-previews).
+For tactical changes run `cargo test --locked -p termyra-content --test expedition`, `cargo test --locked -p termyra-server combat_wire_budget` and `just test-integration server expedition_resume` as applicable. The last checks rollback, concurrent item use and handoff within a turn. See [preview commands](/termyra/development/commands/#combat-previews).
 
 ## Campaign and recovery tests
 
@@ -99,7 +101,7 @@ Run `just test content night_book_reread` to check fixed discovery credit across
 
 Run `just test-integration server current_` for fresh schema initialization, repeated startup, incompatible migration history and current-save validation for each actor. Test [explicit reset](/termyra/updates/#reset-disposable-development-data) only on a disposable source installation. Populate two realms, reset one, then verify the other realm, Accounts, both authorities and the private backup. Rehearse [restoration](/termyra/backups/#restore-in-isolation) with matching software.
 
-For recovery checks use a disposable play 32 realm. Advance a Warlock, rest and leave with full charges. Compare roster, inspection and play after a fresh join on each client. Check 3/3 at levels 10 and 13 and 4/4 at 19. Compare saved state across server replacement. The server test `roster_tracks_applied_growth_across_pages` checks growth and pagination.
+For recovery checks use a disposable play 33 realm. Advance a Warlock, rest and leave with full charges. Compare roster, inspection and play after a fresh join on each client. Check 3/3 at levels 10 and 13 and 4/4 at 19. Compare saved state across server replacement. The server test `roster_tracks_applied_growth_across_pages` checks growth and pagination.
 
 ## Linux client lifecycle
 
@@ -167,7 +169,7 @@ The `keeper_campaign` test holds the goal constant over consecutive boards and r
 
 The people journey follows a fresh founder through the main crossing and checks later work. Its separate level twenty setup exercises training and retraining. Campaign command tests replay alternate endings and founder investigations across serialized saves.
 
-Use `just test content` for definitions, compatibility, combinations and equipment, and `just test engine` for point buy, names and party constraints. The [SQLx tests](https://github.com/sxmxc/termyra/blob/main/apps/server/tests/characters.rs) initialize current schemas, resume saved expeditions, reject mismatched definitions, inject a constraint failure and race requests, slots, names and session replacement.
+Use `just test content` for definitions, compatibility, combinations and equipment, and `just test game` for point buy, names and party constraints. The [SQLx tests](https://github.com/sxmxc/termyra/blob/main/apps/server/tests/characters.rs) initialize current schemas, resume saved expeditions, reject mismatched definitions, inject a constraint failure and race requests, slots, names and session replacement.
 
 ### Private expeditions
 

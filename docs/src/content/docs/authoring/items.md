@@ -36,9 +36,24 @@ Test with a proficient wearer and one without the training. Inspect the weapon c
 
 ## Other effects
 
-Main-hand power adds to attack and damage. A bane list grants two extra weapon damage against the named enemy IDs only. Magic modifies class attacks and damage. Defense adds armor class. Skill equipment adds one to that check. Personal goods have no active effects. Materials stack to 20 per provenance and location.
+Main-hand power adds to attack and damage. A bane list grants two extra weapon damage against the named enemy IDs only. Magic modifies accuracy and damage for nonphysical techniques. It leaves Piercing, Bludgeoning and Slashing unchanged. Defense adds armor class. Skill equipment adds one to that check. Personal goods have no active effects. Materials stack to 20 per provenance and location.
 
-A good with `"skill": "arcana"` adds one while worn. Without a slot it works while carried, once per skill. Omit skill for ordinary possessions. In [tonics](https://github.com/sxmxc/termyra/blob/main/content/play/loot/tonics.json), `"treats": 1` clears condition 1. Set healing to zero for a pure treatment. Each drink must heal, restore points or treat a known condition. A family trap’s `save` names an attribute such as `"constitution"`.
+A good with `"skill": "arcana"` adds one while worn. Without a slot it works while carried, once per skill. Omit skill for ordinary possessions.
+
+## Consumable goods
+
+Add `usage` to a good to make it consumable. For example, [Pearl brine](https://github.com/sxmxc/termyra/blob/main/content/play/goods/supplies.json) heals three HP and treats Fever. A conscious member with Fever can use it even at full HP.
+
+```json
+{
+  "id": "brine", "name": "Pearl brine", "weight": 1, "stack": 54,
+  "usage": {"combat": "Quick", "healing": 3, "treats": 1}
+}
+```
+
+Supply at least one effect. `healing` restores HP, `restore` gives up to eight class points and `treats` names a condition by ID from [field.json](https://github.com/sxmxc/termyra/blob/main/content/play/field.json). Omit `slot`, `skill` and `description`. The loader derives the description from the effects.
+
+Omit `combat` for use outside fights only. Choose `Quick` or `Main` to allow the acting member to spend that action on the item. The catalogue allows up to eight combat-usable goods. Reference the same good ID in shop listings and [family stock](/termyra/authoring/contracts/).
 
 ## Treasure and trade
 

@@ -50,7 +50,7 @@ Use <kbd>Left</kbd> / <kbd>Right</kbd> for tabs and <kbd>Up</kbd> / <kbd>Down</k
 - **Overview** explains defenses, attacks and conditions. On narrow screens use <kbd>End</kbd> to reach Status for identity, supplies and location. Carried gold remains at risk until settlement.
 - **Attributes** separates chosen bonuses from base scores and shows save training. **Skills** starts with trained skills. <kbd>F</kbd> includes all skills or restores the trained list. Try inspecting Investigation before examining a chest.
 - **Abilities** shows combat costs, actions, target requirements and ordinary damage before enemy modifiers. Affordable means you have the resource. You still need a legal combat decision and targets.
-- **Equipment** distinguishes applied gear, carried possessions and packed supplies. In Inventory, choose Drink and use <kbd>Left</kbd> / <kbd>Right</kbd> to review eligible recipients. In combat only the acting member can drink. **Traits** shows knowledge, class features and field effects.
+- **Equipment** distinguishes applied gear, carried possessions and packed supplies. In Inventory, select the stack, choose **Use** and press <kbd>Left</kbd> / <kbd>Right</kbd> to review eligible recipients. In combat only the acting member can use a supply. **Traits** shows knowledge, class features and field effects.
 
 [See the illustrated sheet](/termyra/interface/sheet/).
 
