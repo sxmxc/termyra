@@ -457,16 +457,29 @@ async fn expedition_resume(pool: PgPool) {
     .execute(&pool)
     .await
     .unwrap();
-    // Changing only threat must fail closed. Pair the arranged tier with
-    // its ordinary bounty before verifying the accepted concurrent request.
+    // Changing only threat must fail closed. Generate a whole matching
+    // offer, since the bounty also depends on the work and any second job.
     assert!(matches!(
         play(&first, &world, id, None).await,
         Err(Error::Content(_))
     ));
+    let book = game_content::load_play("../../content", s.catalog()).unwrap();
+    let actor = load_expedition(&pool).await.hero;
+    let offer = (0..100)
+        .find_map(|seed| {
+            let fixture = game_rules::adventure::Game::new(actor.clone(), seed, &book);
+            fixture
+                .board()?
+                .iter()
+                .find(|o| o.spec.threat == 2 && o.spec.has_quest() && o.spec.inhabitants.is_empty())
+                .map(|o| o.spec.clone())
+        })
+        .unwrap();
     sqlx::query(
-        "UPDATE play_states SET state=jsonb_set(state, '{board,entries,0,spec,quest,bounty}', '26')
+        "UPDATE play_states SET state=jsonb_set(state, '{board,entries,0,spec}', $1)
          WHERE realm='west' AND owner=1",
     )
+    .bind(serde_json::to_value(offer).unwrap())
     .execute(&pool)
     .await
     .unwrap();
@@ -514,24 +527,23 @@ async fn expedition_resume(pool: PgPool) {
         _ => panic!(),
     };
     let dest = run.rooms[0].at.step(dir);
-    let book = game_content::load_play("../../content", s.catalog()).unwrap();
     game.hero.hp = game.hero.max_hp - 1;
     game.inventory.grant(&book, "rowan", 1, false).unwrap();
-    // A family may list high-level specialists before its opening patrol.
-    let guard = run
-        .spec
-        .definition(&book)
-        .unwrap()
-        .inhabitants
-        .iter()
-        .find(|id| {
-            book.enemies
-                .iter()
-                .any(|e| e.id == **id && e.eligible(run.spec.level()))
-        })
-        .unwrap();
+    // Select a two-foe formation using the real budget and eligible leads.
     let room = run.rooms.iter().position(|r| r.at == dest).unwrap();
-    run.place_group(&book, room, guard).unwrap();
+    let level = run.spec.level();
+    let guards = run.spec.definition(&book).unwrap().inhabitants.clone();
+    assert!(guards.iter().any(|id| {
+        if !book
+            .enemies
+            .iter()
+            .any(|e| e.id == *id && e.eligible(level))
+        {
+            return false;
+        }
+        run.place_group(&book, room, id).unwrap();
+        run.groups.last().unwrap().roster().len() == 2
+    }));
     let group = run.groups.last_mut().unwrap();
     group.population = None;
     group.attitude = game_rules::adventure::Attitude::Hostile;
@@ -724,9 +736,6 @@ async fn expedition_settlement(pool: PgPool) {
         .await
         .unwrap();
         play(&session, &world, id, None).await.unwrap();
-        play(&session, &world, id, Some((0, Move::Depart(0))))
-            .await
-            .unwrap();
         let encoded: String =
             sqlx::query_scalar("SELECT state::text FROM play_states WHERE realm=$1 AND owner=1")
                 .bind(realm)
@@ -734,16 +743,19 @@ async fn expedition_settlement(pool: PgPool) {
                 .await
                 .unwrap();
         let mut game: Game = serde_json::from_str(&encoded).unwrap();
+        // Take the kit before departure. Floor stacks belong to one map.
+        play(&session, &world, id, Some((0, Move::Depart(0))))
+            .await
+            .unwrap();
         // Arrange the final decision in the isolated database. The actual
         // resolution, receipt, slot release and archival use the realm transaction.
         let action = if realm == "west" {
-            let Context::Dungeon(run) = &mut game.context else {
-                panic!()
-            };
             let book = game_content::load_play("../../content", s.catalog()).unwrap();
-            *run = (0..200)
+            game = (0..200)
                 .find_map(|seed| {
                     let mut sample = Game::new(game.hero.clone(), seed, &book);
+                    sample.company = game.company.clone();
+                    sample.inventory = game.inventory.clone();
                     let id = sample
                         .board()?
                         .iter()
@@ -755,12 +767,12 @@ async fn expedition_settlement(pool: PgPool) {
                         })?
                         .id;
                     sample.apply(&book, Command::Depart(id)).ok()?;
-                    let Context::Dungeon(r) = sample.context else {
-                        return None;
-                    };
-                    Some(r)
+                    Some(sample)
                 })
                 .unwrap();
+            let Context::Dungeon(run) = &mut game.context else {
+                panic!()
+            };
             let defeated = run
                 .groups
                 .iter_mut()
@@ -924,17 +936,17 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
     .await
     .unwrap();
     play(&session, &world, id, None).await.unwrap();
+    let home = load_expedition(&pool).await;
     play(&session, &world, id, Some((0, Move::Depart(0))))
         .await
         .unwrap();
-    let mut game = load_expedition(&pool).await;
     let book = game_content::load_play("../../content", s.catalog()).unwrap();
     // Pick a generated site deterministically. Never replace an existing room's objects.
-    let (context, i, n) = (0..512)
+    let (mut game, i, n) = (0..512)
         .find_map(|seed| {
-            let mut fixture = game_rules::adventure::Game::new(game.hero.clone(), seed, &book);
-            fixture.company = game.company.clone();
-            fixture.inventory = game.inventory.clone();
+            let mut fixture = game_rules::adventure::Game::new(home.hero.clone(), seed, &book);
+            fixture.company = home.company.clone();
+            fixture.inventory = home.inventory.clone();
             fixture
                 .apply(&book, game_rules::adventure::Command::Depart(0))
                 .unwrap();
@@ -957,15 +969,17 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
                     })
                     .map(|n| (i, n as u8))
             })?;
-            Some((fixture.context, i, n))
+            Some((fixture, i, n))
         })
         .unwrap();
-    game.context = context;
     let game_rules::adventure::Context::Dungeon(run) = &mut game.context else {
         panic!()
     };
     run.position = i;
     run.rooms[i].visited = true;
+    assert!(run.matches_checkpoint(run));
+    assert!(game.valid_loadouts(&book));
+    assert!(game.valid_world(&book));
     save_expedition(&pool, &game).await;
     let state = "SELECT state::text FROM play_states WHERE realm='west' AND owner=1";
     let before: String = sqlx::query_scalar(state).fetch_one(&pool).await.unwrap();

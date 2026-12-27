@@ -1251,10 +1251,24 @@ def focused(stack, journey, restart):
         assert sql(query,normal=True)==before
         assert state()["inventory"]["account"]["consignments"]==consignment
         print("Secured mine, merchant stock and committed patrol survived realm restart",flush=True)
-        # Arrange the resolved Rescue equipment bonus for any possible healer.
-        assert sql("""UPDATE play_states SET state=jsonb_set(jsonb_set(jsonb_set(state,
-            '{hero,triggers}','[["Rescue",3]]'),'{company,members,0,hero,triggers}','[["Rescue",3]]'),
-            '{company,members,1,hero,triggers}','[["Rescue",3]]') RETURNING 1""",normal=True)=="1"
+        # Pin the Merciful roll and its derived bonus together. Resume checks
+        # each actor against the gear they actually wear.
+        snapshot=state()
+        weapons=json.loads(Path("content/play/goods/weapons.json").read_text())
+        weights={weapon["id"]:weapon["weight"] for weapon in weapons}
+        patch="state"
+        for index,actor in enumerate([snapshot,*snapshot["company"]["members"]]):
+            prefix="" if not index else f"company,members,{index-1},"
+            kit="inventory" if not index else "kit"
+            stacks=actor[kit]["stacks"]
+            main=next(i for i,s in enumerate(stacks) if s["worn"]=="Main")
+            weapon=stacks[main]
+            assert "roll" not in weapon and not actor["hero"].get("triggers")
+            roll=json.dumps(dict(quality="Uncommon",name="Merciful",origin="Mine",
+                                 weight=weights[weapon["item"]],premium=1,effects=[[{"On":["Rescue",3]},1]]))
+            patch=f"jsonb_set({patch},'{{{prefix}{kit},stacks,{main},roll}}','{roll}')"
+            patch=f"""jsonb_set({patch},'{{{prefix}hero,triggers}}','[["Rescue",3]]')"""
+        assert sql(f"UPDATE play_states SET state={patch} RETURNING 1",normal=True)=="1"
         seen=set()
         rescued=False
         for _ in range(100):
