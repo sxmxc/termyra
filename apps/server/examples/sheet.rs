@@ -18,7 +18,7 @@ fn main() {
             build.traits.push("iron_memory".into());
         }
         let (actor, grants) = d.resolve(&build).unwrap();
-        let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+        let hero = Hero::initialize(&actor, &grants, 1, class, &book).unwrap();
         let draft = Draft {
             name: if id == "warlock" {
                 "Azra Oathscar"
@@ -42,7 +42,7 @@ fn main() {
         let mut game = Game::new(hero, 13, &book);
         game.initialize_inventory(&book, &s.inventory).unwrap();
         game.gold = 24;
-        game.pack.push("rowan".into());
+        game.inventory.grant(&book, "rowan", 1, false).unwrap();
         if id == "warlock" {
             let mut sick = game.clone();
             sick.hero.health.condition = Some((1, -1));
@@ -71,7 +71,8 @@ fn main() {
                 &mut game_rules::resolution::Stream::new(4),
             )
             .unwrap();
-            b.effects.0 = vec![(game_rules::combat::Condition::Burn, 2)];
+            b.effects = Default::default();
+            b.effects.set(game_rules::combat::Condition::Burn, 2);
             r.encounter = Some(Box::new(b));
             game.hero.hp = 3;
             game.hero.points = 0;

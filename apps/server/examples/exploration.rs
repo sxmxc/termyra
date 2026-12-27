@@ -23,7 +23,7 @@ fn main() {
             build: data.recommend("human", &class.id, None).unwrap(),
         })
         .unwrap();
-    let hero = Hero::initialize(player.actor(), player.grants(), 1, class, &book.gear).unwrap();
+    let hero = Hero::initialize(player.actor(), player.grants(), 1, class, &book).unwrap();
     let mut scenes = BTreeMap::new();
     'seeds: for seed in 0..256 {
         let home = Game::new(hero.clone(), seed, &book);
@@ -44,7 +44,6 @@ fn main() {
                 d.rooms[i].visited = true;
                 d.groups.retain(|g| g.location != i);
                 d.rooms[i].gold = 0;
-                d.rooms[i].tonic = None;
                 for p in d.passages(i) {
                     if p.barrier != Barrier::Open {
                         continue;

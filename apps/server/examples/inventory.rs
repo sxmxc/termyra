@@ -11,15 +11,17 @@ fn main() {
     let build = d.recommend("human", "warrior", None).unwrap();
     let (actor, grants) = d.resolve(&build).unwrap();
     let class = b.classes.iter().find(|c| c.id == "warrior").unwrap();
-    let h = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+    let h = Hero::initialize(&actor, &grants, 1, class, &b).unwrap();
     let mut g = Game::new(h, 13, &b);
     g.gold = 24;
     g.hero.hp = 8;
     let ids = ["sword", "round_shield"].map(str::to_string);
     g.initialize_inventory(&b, &ids).unwrap();
-    g.pack = vec!["rowan".into(), "brine".into()];
+    for id in ["rowan", "brine"] {
+        g.inventory.grant(&b, id, 1, false).unwrap();
+    }
     g.apply(&b, Command::Depart(0)).unwrap();
-    g.pack.push("rowan".into());
+    g.inventory.grant(&b, "rowan", 1, true).unwrap();
     if let Context::Dungeon(r) = &mut g.context {
         r.gold = 14;
         r.rooms[1].visited = true;
@@ -143,7 +145,6 @@ fn main() {
     let result = (base, equipped, export(&g), export(&loss), sheet);
     // Fill every available weight unit with independent accessories.
     let mut crowded = g.clone();
-    crowded.pack.clear();
     let limit = crowded.capacity();
     let inv = &mut crowded.inventory;
     let receipts = crowded.record.receipt.as_ref().unwrap().finds.len();

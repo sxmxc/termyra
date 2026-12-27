@@ -1,5 +1,7 @@
 //! Export arranged positions through the production projection for preview builds.
-use game_rules::{adventure::*, combat::*, creation::Draft, encounter::Encounter, resolution::Stream};
+use game_rules::{
+    adventure::*, combat::*, creation::Draft, encounter::Encounter, resolution::Stream,
+};
 use std::collections::BTreeMap;
 use termyra_server::characters::play::project;
 fn main() {
@@ -23,7 +25,7 @@ fn main() {
                 build: data.recommend("human", id, None).unwrap(),
             })
             .unwrap();
-        let hero = Hero::initialize(p.actor(), p.grants(), 1, class, &book.gear).unwrap();
+        let hero = Hero::initialize(p.actor(), p.grants(), 1, class, &book).unwrap();
         let (mut g, offer) = (0..100)
             .find_map(|seed| {
                 let g = Game::new(hero.clone(), seed, &book);
@@ -35,7 +37,9 @@ fn main() {
                 Some((g, n))
             })
             .unwrap();
-        g.pack = vec!["rowan".into(), "brine".into()];
+        for id in ["rowan", "brine"] {
+            g.inventory.grant(&book, id, 1, false).unwrap();
+        }
         g.apply(&book, Command::Depart(offer)).unwrap();
         let Context::Dungeon(r) = &mut g.context else {
             panic!()
@@ -122,7 +126,7 @@ fn main() {
         let (actor, grants) = data
             .resolve(&data.recommend("human", "mage", None).unwrap())
             .unwrap();
-        let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+        let hero = Hero::initialize(&actor, &grants, 1, class, &book).unwrap();
         let scene = (1..=1000)
             .find_map(|seed| {
                 let mut g = Game::new(hero.clone(), seed, &book);

@@ -49,7 +49,7 @@ fn main() {
     let class = b.classes.iter().find(|c| c.id == "warrior").unwrap();
     let build = d.recommend("human", &class.id, None).unwrap();
     let (actor, grants) = d.resolve(&build).unwrap();
-    let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+    let hero = Hero::initialize(&actor, &grants, 1, class, &b).unwrap();
     let mut g = (1..1000)
         .find_map(|seed| {
             let mut g = Game::new(hero.clone(), seed, &b);
@@ -96,7 +96,6 @@ fn main() {
         let mut copy = g.clone();
         copy.hero = m.hero.clone();
         copy.inventory = m.kit.clone();
-        copy.pack.clear();
         let build = m.build.clone();
         let (actor, grants) = d.resolve(&build).unwrap();
         let s = Inspection {
@@ -216,7 +215,7 @@ fn main() {
     g.apply(&b, Command::Depart(0)).unwrap();
     out["entry"] = scene(&g, &b, &[], false);
     let mut treatment = g.clone();
-    treatment.pack.push("brine".into());
+    treatment.inventory.grant(&b, "brine", 1, false).unwrap();
     let team = treatment.company.as_mut().unwrap();
     let id = team.company.active()[0];
     let ally = team.members.iter_mut().find(|m| m.id == id).unwrap();
@@ -355,10 +354,16 @@ fn main() {
     out["settled"] = scene(&g, &b, &events, false);
     out["paid"] = pack(&g, &b, false, None);
     out["growth"] = directory(&g, &b);
-    let tonic = TONIC_KEY + b.tonics.iter().position(|t| t.id == "rowan").unwrap() as u32;
+    let key = g
+        .inventory
+        .usable(&b)
+        .find(|(s, _, _)| s.item == "rowan")
+        .unwrap()
+        .0
+        .key;
     g.apply(
         &b,
-        Command::Inventory(InventoryAction::Trade(Trade::Deposit, tonic, 1, 0)),
+        Command::Inventory(InventoryAction::Trade(Trade::Deposit, key, 1, 0)),
     )
     .unwrap();
     out["trade"] = scene(&g, &b, &[], false);
