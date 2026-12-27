@@ -1,5 +1,6 @@
 //! Compose a population once, then attach optional rewards to its existing instances.
 use super::*;
+use dungeon_master::composition::Reachable;
 
 fn draw<'a, T>(rng: &mut Stream, pool: &'a [T]) -> Option<&'a T> {
     if pool.is_empty() {
@@ -11,43 +12,28 @@ fn draw<'a, T>(rng: &mut Stream, pool: &'a [T]) -> Option<&'a T> {
 
 const MAX_SITES: usize = 4;
 
-impl Site {
-    /// Resolve dependencies in declaration order. A dependency shared by two
-    /// groups contributes a single instance. Reject cycles before recursing.
-    pub(super) fn include<'a>(
-        &'a self,
-        definitions: &'a [Site],
-        sites: &mut Vec<&'a Site>,
-        stack: &mut Vec<&'a str>,
-    ) -> bool {
-        if sites.iter().any(|site| site.id == self.id) {
-            return true;
-        }
-        if sites.len() + stack.len() >= MAX_SITES || stack.contains(&self.id.as_str()) {
-            return false;
-        }
-        stack.push(&self.id);
-        for id in &self.requires {
-            if !definitions
-                .iter()
-                .find(|s| &s.id == id)
-                .is_some_and(|dep| dep.include(definitions, sites, stack))
-            {
-                return false;
-            }
-        }
-        stack.pop();
-        if sites
-            .iter()
-            .flat_map(|site| &site.members)
-            .any(|m| self.members.iter().any(|p| p.key == m.key))
-        {
-            return false;
-        }
-        sites.push(self);
-        true
+impl dungeon_master::composition::Module for Site {
+    type Key = String;
+    fn key(&self) -> &String {
+        &self.id
     }
-
+    fn requires(&self) -> &[String] {
+        &self.requires
+    }
+    fn compatible(&self, other: &Self) -> bool {
+        !self
+            .members
+            .iter()
+            .any(|m| other.members.iter().any(|n| m.key == n.key))
+    }
+    fn weight(&self) -> usize {
+        usize::from(self.weight)
+    }
+}
+impl Site {
+    pub(super) fn dependencies<'a>(&'a self, definitions: &'a [Site]) -> Option<Vec<&'a Site>> {
+        dungeon_master::composition::include(definitions, &[], self, MAX_SITES)
+    }
     pub(super) fn slots(&self) -> usize {
         self.members
             .iter()
@@ -69,6 +55,35 @@ impl Book {
 }
 
 impl Request {
+    // Two independent local needs can share one trip. Keep campaign work,
+    // combat contracts and mutually exclusive choices out of this pool.
+    pub(super) fn pairs_with(&self, other: &Self) -> bool {
+        self.source.is_none()
+            && other.source.is_none()
+            && self.id != other.id
+            && self.any.is_empty()
+            && !self.same_work(other)
+            && self.all.len() + other.all.len() + other.any.len() <= 4
+            && self.all.iter().all(|c| c.key().is_some())
+            && other
+                .all
+                .iter()
+                .chain(&other.any)
+                .all(|c| c.key().is_some() && !self.all.iter().any(|a| a.key() == c.key()))
+    }
+    pub(super) fn payment(&self, threat: u8, paired: bool) -> u16 {
+        let base = Offer::base_bounty(threat);
+        base + self.bonus + if paired { base / 2 } else { 0 }
+    }
+
+    fn same_work(&self, other: &Self) -> bool {
+        let same = |a: &[super::Condition], b: &[super::Condition]| {
+            a.iter()
+                .map(std::mem::discriminant)
+                .eq(b.iter().map(std::mem::discriminant))
+        };
+        same(&self.all, &other.all) && same(&self.any, &other.any)
+    }
     pub(super) fn covers(&self, family: &str) -> bool {
         self.families.is_empty() || self.families.iter().any(|id| id == family)
     }
@@ -101,32 +116,19 @@ impl Offer {
     fn draw_sites<'a>(&self, definitions: &'a [Site], pinned: Option<&'a Site>) -> Vec<&'a Site> {
         let mut rng = Stream::new(self.seed ^ 0x3a4c);
         let count = 1 + rng.index(MAX_SITES);
-        let mut chosen = Vec::new();
-        if let Some(site) = pinned
-            && !site.include(definitions, &mut chosen, &mut Vec::new())
-        {
-            return Vec::new();
-        }
-        while chosen.len() < count {
-            let mut choices = Vec::new();
-            for site in definitions {
-                if !site.families.contains(&self.family) || chosen.iter().any(|s| s.id == site.id) {
-                    continue;
-                }
-                let mut next = chosen.clone();
-                if site.include(definitions, &mut next, &mut Vec::new())
+        dungeon_master::composition::compose(
+            definitions,
+            pinned,
+            count,
+            MAX_SITES,
+            |next| {
+                next.iter().all(|s| s.families.contains(&self.family))
                     && (next.len() <= usize::from(self.size.saturating_sub(4))
                         || next.iter().map(|s| s.slots()).sum::<usize>() <= 6)
-                {
-                    choices.push((site.weight, next));
-                }
-            }
-            let Some((_, next)) = rng.weighted(&choices, |(w, _)| usize::from(*w)) else {
-                break;
-            };
-            chosen.clone_from(next);
-        }
-        chosen
+            },
+            &mut rng,
+        )
+        .unwrap_or_default()
     }
 
     pub fn populate_sites(&mut self, sites: &[Site]) {
@@ -148,45 +150,64 @@ impl Offer {
             .filter(eligible)
             .filter(|r| r.matches_sites(&sites))
             .collect();
-        // Retry once with a compatible site if no request can bind to this
-        // population. Reward selection never changes member or access draws.
-        if requests.is_empty() {
+        // A ubiquitous site can support several postings with the same play.
+        // Rotate the actual predicates as well as the individual posting IDs.
+        let repeated = |r: &&Request| {
+            recent.iter().any(|id| {
+                b.requests
+                    .iter()
+                    .find(|old| &old.id == id)
+                    .is_some_and(|old| old.same_work(r))
+            })
+        };
+        // A population with no new work gets one weighted redraw anchored
+        // on a compatible site. Keep the first population if this cannot help.
+        if requests.iter().all(repeated) {
             let pool: Vec<_> = b
                 .sites
                 .iter()
                 .filter(|s| {
                     s.families.contains(&self.family)
-                        && b.requests
-                            .iter()
-                            .filter(eligible)
-                            .any(|r| r.sites.contains(&s.id))
+                        && b.requests.iter().filter(eligible).any(|r| {
+                            (requests.is_empty() || !repeated(&r)) && r.sites.contains(&s.id)
+                        })
                 })
                 .collect();
             if let Some(site) = rng.weighted(&pool, |s| usize::from(s.weight)) {
-                sites = self.draw_sites(&b.sites, Some(site));
-                requests.extend(
-                    b.requests
-                        .iter()
-                        .filter(eligible)
-                        .filter(|r| r.matches_sites(&sites)),
-                );
+                let next = self.draw_sites(&b.sites, Some(site));
+                let choices: Vec<_> = b
+                    .requests
+                    .iter()
+                    .filter(eligible)
+                    .filter(|r| r.matches_sites(&next))
+                    .collect();
+                if requests.is_empty() || choices.iter().any(|r| !repeated(r)) {
+                    sites = next;
+                    requests = choices;
+                }
             }
         }
         self.sites = sites.iter().map(|site| site.id.clone()).collect();
         if requests.iter().any(|r| !recent.contains(&r.id)) {
             requests.retain(|r| !recent.contains(&r.id));
         }
-        if let Some(r) = draw(&mut rng, &requests) {
+        if requests.iter().any(|r| !repeated(r)) {
+            requests.retain(|r| !repeated(r));
+        }
+        // Multiple routes and several independent obligations compete against
+        // simple jobs that bind even in the smallest populations.
+        if let Some(r) = rng.weighted(&requests, |r| r.all.len() + r.any.len()) {
             let request = if let Some(npc) = r.npc.and_then(|id| b.npcs.iter().find(|p| p.id == id))
             {
                 format!("{} · {}", npc.name, r.request)
             } else {
                 r.request.clone()
             };
-            self.quest = Some(Box::new(Reward {
+            let mut reward = Reward {
+                additional: None,
                 id: r.id.clone(),
                 source,
-                bounty: Self::base_bounty(self.threat) + r.bonus,
+                bounty: r.payment(self.threat, false),
                 followup,
                 all: r.all.clone(),
                 any: r.any.clone(),
@@ -195,7 +216,33 @@ impl Offer {
                 ending: r.ending.clone(),
                 skill: r.skill.clone(),
                 finish: r.finish,
-            }));
+            };
+            // Select complementary terms only from instances already placed.
+            if source.is_none() && rng.index(2) == 0 {
+                let partners: Vec<_> = b
+                    .requests
+                    .iter()
+                    .filter(|other| {
+                        r.pairs_with(other)
+                            && other.available(self)
+                            && other.matches_sites(&sites)
+                            && !recent.contains(&other.id)
+                    })
+                    .collect();
+                if let Some(other) = draw(&mut rng, &partners) {
+                    reward.additional = Some(other.id.clone());
+                    reward.bounty = r.payment(self.threat, true);
+                    reward.all.extend_from_slice(&other.all);
+                    reward.any.clone_from(&other.any);
+                    reward.task.push(' ');
+                    reward.task.push_str(&other.task);
+                    reward.request.push(' ');
+                    reward.request.push_str(&other.request);
+                    reward.ending.push(' ');
+                    reward.ending.push_str(&other.ending);
+                }
+            }
+            self.quest = Some(Box::new(reward));
         }
     }
 
@@ -261,6 +308,17 @@ impl Board {
             .iter()
             .position(|e| e.spec.family == family)
             .unwrap_or(0);
+        let mut recent = vec![previous.to_owned()];
+        for q in self
+            .entries
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| *i != index)
+            .filter_map(|(_, e)| e.spec.quest.as_ref())
+        {
+            recent.push(q.id.clone());
+            recent.extend(q.additional.iter().cloned());
+        }
         let entry = self
             .entries
             .get_mut(index)
@@ -276,7 +334,7 @@ impl Board {
             s.name = f.names[Stream::new(s.seed ^ 0xa11).index(f.names.len())].clone();
         }
         s.select_group(b);
-        s.issue(b, &[previous.into()], None, true);
+        s.issue(b, &recent, None, true);
         if s.has_quest() {
             if !s.valid_offer(b) {
                 return Err(Error::InvalidDefinition);
@@ -294,6 +352,7 @@ impl Director<'_> {
             entry.spec.issue(self.0, &seen, None, false);
             if let Some(reward) = &entry.spec.quest {
                 seen.push(reward.id.clone());
+                seen.extend(reward.additional.iter().cloned());
             }
         }
     }
@@ -317,35 +376,25 @@ impl Region<'_> {
                 .ok_or(Error::InvalidDefinition)?
         };
         let mut rng = Stream::new(s.seed ^ 0x34ab);
-        let mut path = vec![0];
-        let mut distance = vec![usize::MAX; rooms.len()];
-        let mut exposure = vec![usize::MAX; rooms.len()];
-        distance[0] = 0;
-        exposure[0] = 0;
-        let mut cursor = 0;
-        while let Some(&i) = path.get(cursor) {
-            cursor += 1;
-            for edge in rooms[i]
-                .links
-                .iter()
-                .flatten()
-                .filter(|e| e.barrier == Barrier::Open)
-            {
-                let at = rooms[i].at.step(edge.dir);
-                if let Some(j) = rooms.iter().position(|r| r.at == at)
-                    && j != far
-                    && distance[j] > distance[i]
-                {
-                    if distance[j] == usize::MAX {
-                        path.push(j)
-                    }
-                    distance[j] = distance[i] + 1;
-                    exposure[j] =
-                        exposure[j].min(exposure[i] + usize::from(rooms[j].enemy.is_some()));
-                }
-            }
-        }
-        if path.len() < 2 {
+        let path = Reachable::survey(
+            rooms.len(),
+            0,
+            |i| {
+                let rooms = &*rooms;
+                rooms[i]
+                    .links
+                    .iter()
+                    .flatten()
+                    .filter(|e| e.barrier.passable())
+                    .filter_map(move |edge| {
+                        let at = rooms[i].at.step(edge.dir);
+                        rooms.iter().position(|r| r.at == at).filter(|&j| j != far)
+                    })
+            },
+            |i| usize::from(rooms[i].enemy.is_some()),
+        )
+        .ok_or(Error::InvalidDefinition)?;
+        if path.rooms().nth(1).is_none() {
             return Err(Error::InvalidDefinition);
         }
         let window = b
@@ -353,11 +402,6 @@ impl Region<'_> {
             .map_or(rooms.len(), |v| usize::from(v.settings.placement));
         let mut sites = Sites {
             rooms,
-            pressure: distance
-                .iter()
-                .zip(exposure)
-                .map(|(d, e)| d.saturating_add(e))
-                .collect(),
             path,
             rng: &mut rng,
             window,
@@ -390,7 +434,7 @@ impl Region<'_> {
                 })
                 .sum();
             let approach = if matches!(group.location, LocationRule::Approach) {
-                sites.path.iter().copied().skip(1).find(|&i| {
+                sites.path.rooms().skip(1).find(|&i| {
                     sites.rooms[i].enemy.is_none() && sites.rooms[i].objects.len() + need <= 8
                 })
             } else {
@@ -481,15 +525,14 @@ impl Region<'_> {
 
 struct Sites<'a> {
     rooms: &'a mut [RoomPlan],
-    path: Vec<usize>,
-    pressure: Vec<usize>,
+    path: Reachable,
     rng: &'a mut Stream,
     window: usize,
 }
 impl Sites<'_> {
     fn supply_key(&mut self, f: &Family) -> Result<(), Error> {
         let key = &f.exploration.key;
-        if !self.path.iter().any(|&j| {
+        if !self.path.rooms().any(|j| {
             self.rooms[j]
                 .objects
                 .iter()
@@ -523,7 +566,7 @@ impl Sites<'_> {
             |d| d.cache == Some(Verb::Open) && Some(d.id.as_str()) != avoid,
             self.rng,
         )?;
-        chest.locked = true;
+
         chest.requires = Some(key.clone());
         let slot = self.rooms[i].objects.len();
         if slot >= 8 {
@@ -533,41 +576,17 @@ impl Sites<'_> {
         Ok(slot as u8)
     }
     fn room(&mut self, need: usize, entry: bool, threat: u8) -> Result<usize, Error> {
-        let mut eligible: Vec<_> = self
-            .path
-            .iter()
-            .copied()
-            .skip(usize::from(!entry))
-            .filter(|&i| self.rooms[i].objects.len() + need <= 8)
-            .take(self.window)
-            .collect();
-        if eligible.is_empty() {
-            return Err(Error::InvalidDefinition);
-        }
-        let shift = self.rng.index(eligible.len());
-        eligible.rotate_left(shift);
-        // Sample several reachable sites at higher threat. Cap the benefit
-        // of distance so bypasses and side branches still compete.
-        if threat > 0 {
-            let sample = usize::from(threat) + 1;
-            let score = |i: usize| self.pressure[i].min(sample);
-            let best = eligible
-                .iter()
-                .take(sample)
-                .map(|&i| score(i))
-                .max()
-                .unwrap_or_default();
-            eligible.retain(|&i| score(i) >= best);
-        }
-        eligible
-            .into_iter()
-            .min_by_key(|&i| {
-                self.rooms[i]
-                    .objects
-                    .iter()
-                    .filter(|o| o.state.is_some())
-                    .count()
-            })
+        self.path
+            .place(
+                self.window,
+                threat,
+                |i| {
+                    let room = &self.rooms[i];
+                    ((entry || i != 0) && room.objects.len() + need <= 8)
+                        .then(|| room.objects.iter().filter(|o| o.state.is_some()).count())
+                },
+                self.rng,
+            )
             .ok_or(Error::InvalidDefinition)
     }
 }

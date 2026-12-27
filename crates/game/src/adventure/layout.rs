@@ -1,26 +1,6 @@
 use super::*;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, PartialOrd, Ord)]
-pub struct Place(pub i16, pub i16);
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Direction {
-    North,
-    South,
-    East,
-    West,
-}
-impl Place {
-    pub fn step(self, dir: Direction) -> Self {
-        use Direction::*;
-        let (x, y) = match dir {
-            North => (0, -1),
-            South => (0, 1),
-            East => (1, 0),
-            West => (-1, 0),
-        };
-        Self(self.0 + x, self.1 + y)
-    }
-}
+pub use dungeon_master::space::{Barrier, Connection, DIRECTIONS, Direction, Passage, Place};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Room {
     #[serde(default)]
@@ -35,16 +15,9 @@ pub struct Room {
     pub archetype: String,
 
     pub gold: u16,
-    pub tonic: Option<String>,
     pub visited: bool,
 }
 
-pub(super) const DIRECTIONS: [Direction; 4] = [
-    Direction::North,
-    Direction::South,
-    Direction::East,
-    Direction::West,
-];
 pub fn construct(book: &Book, spec: &Offer, places: &[Place]) -> Result<Vec<RoomPlan>, Error> {
     generation::populate(book.region(spec)?, spec, places, spec.seed)
 }
@@ -62,29 +35,11 @@ fn plan(book: Region<'_>, spec: &Offer, seed: u64) -> Result<Vec<RoomPlan>, Erro
     generation::populate(
         book,
         spec,
-        &generation::grow(usize::from(spec.size), &mut rng)?,
+        &dungeon_master::space::grow(usize::from(spec.size), &mut rng)
+            .map_err(|_| Error::InvalidDefinition)?,
         seed,
     )
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Barrier {
-    Open,
-    Locked,
-    Closed,
-    Hidden,
-    Secret,
-}
-impl Barrier {
-    pub fn passable(self) -> bool {
-        matches!(self, Self::Open | Self::Secret)
-    }
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Passage {
-    pub dir: Direction,
-    pub barrier: Barrier,
-}
-
 /// Construction only. Commit consumes both directed descriptions of an edge.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RoomPlan {
@@ -101,29 +56,6 @@ impl std::ops::Deref for RoomPlan {
 impl std::ops::DerefMut for RoomPlan {
     fn deref_mut(&mut self) -> &mut Room {
         &mut self.room
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Connection {
-    pub ends: [usize; 2],
-    pub barrier: Barrier,
-    pub visible: bool,
-    pub audible: bool,
-}
-impl Connection {
-    pub fn other(&self, i: usize) -> Option<usize> {
-        let [a, b] = self.ends;
-        if a == i {
-            Some(b)
-        } else if b == i {
-            Some(a)
-        } else {
-            None
-        }
-    }
-    pub fn open(&self) -> bool {
-        self.barrier.passable()
     }
 }
 
@@ -217,7 +149,6 @@ pub struct Region<'a> {
     pub family: &'a Family,
     pub sites: &'a [Site],
     pub entities: &'a [Entity],
-    pub tonics: &'a [Tonic],
     pub forces: Option<Forces<'a>>,
 }
 
@@ -227,7 +158,6 @@ impl Book {
             family: spec.definition(self).ok_or(Error::InvalidDefinition)?,
             sites: &self.sites,
             entities: &self.entities,
-            tonics: &self.tonics,
             forces: Some(self.forces()),
         })
     }
@@ -276,7 +206,6 @@ impl<'a> Region<'a> {
             Some(f),
             self.forces,
             100,
-            0,
             &[],
         )
     }
@@ -291,7 +220,8 @@ impl Expedition {
         perception: i16,
         family: Option<&Family>,
     ) -> Result<bool, Error> {
-        if self.encounter.is_some() {
+        if self.encounter.is_some() || self.environment.as_deref() != family.map(|f| f.id.as_str())
+        {
             return Err(Error::Unavailable);
         }
         if !self.can_walk(dir) {

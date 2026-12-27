@@ -11,7 +11,7 @@ fn setup() -> (Book, Hero) {
     let (actor, grants) = data
         .resolve(&data.recommend(&data.races[0].id, &class.id, None).unwrap())
         .unwrap();
-    let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+    let hero = Hero::initialize(&actor, &grants, 1, class, &b).unwrap();
     (b, hero)
 }
 
@@ -21,7 +21,12 @@ fn visits<'a>(book: &'a Book, hero: &'a Hero, job: &'a str) -> impl Iterator<Ite
         let id = game
             .board()?
             .iter()
-            .find(|o| o.spec.quest.as_ref().is_some_and(|q| q.id == job))?
+            .find(|o| {
+                o.spec
+                    .quest
+                    .as_ref()
+                    .is_some_and(|q| q.id == job && q.additional.is_none())
+            })?
             .id;
         game.apply(book, Command::Depart(id)).unwrap();
         let Context::Dungeon(r) = &mut game.context else {
@@ -98,6 +103,11 @@ fn forced_alternative_does_not_cancel_an_independent_success() {
         );
         assert_eq!(interact(&mut forced, &book, block, Force).gold, 0);
         assert!(run(&forced).quest_complete());
+        let mut recovered = forced.clone();
+        let goods = focus(&mut recovered, "shipment");
+        assert_eq!(interact(&mut recovered, &book, goods, Take).gold, 2);
+        assert_eq!(interact(&mut recovered, &book, goods, Examine).gold, 0);
+        assert_eq!(run(&recovered).possessions(&book).count(), 1);
 
         let papers = focus(&mut game, "shipment");
         assert!(interact(&mut game, &book, papers, Take).gold > 0);
@@ -293,15 +303,17 @@ fn inhabited_regions_can_omit_currency_and_supplies() {
         forces: Some(book.forces()),
         sites: &[],
         entities: &[],
-        tonics: &[],
     };
     let mut occupied = false;
     for seed in 0..32 {
         let visit = region.generate(seed, 12, 1, 2).unwrap();
         occupied |= !visit.groups.is_empty();
-        assert!(visit.rooms.iter().all(|room| room.gold == 0
-            && room.tonic.is_none()
-            && room.objects.iter().all(|o| o.reward == 0)));
+        assert!(
+            visit
+                .rooms
+                .iter()
+                .all(|room| room.gold == 0 && room.objects.iter().all(|o| o.reward == 0))
+        );
     }
     assert!(occupied);
 }
@@ -336,4 +348,183 @@ fn a_saved_posting_keeps_issued_prose_but_cannot_change_terms() {
         changed["board"]["entries"][index]["spec"]["quest"][field] = value;
         assert!(!valid(&changed), "{field}");
     }
+}
+
+#[test]
+fn bonus_tracks_the_successful_method_on_the_linked_lock() {
+    let (book, hero) = setup();
+    let mut outcomes = [false; 2];
+    for mut game in visits(&book, &hero, "infirmary") {
+        let Some(lock) = source(&mut game, "shipment") else {
+            continue;
+        };
+        let item = focus(&mut game, "shipment");
+        let Context::Dungeon(r) = &mut game.context else {
+            unreachable!()
+        };
+        let chest = &mut r.rooms[r.position].objects[usize::from(lock)];
+        if !chest.locked() {
+            continue;
+        }
+        chest.hazard = None;
+        let key = chest.requires.clone().unwrap();
+        let copy = chest.clone();
+        // Keep the original slots fixed when introducing a repeated definition.
+        r.rooms[r.position].objects.push(copy);
+        interact(&mut game, &book, lock, Force);
+        let r = run(&game);
+        let failed = r.rooms[r.position].objects[usize::from(lock)].locked();
+        if failed {
+            let Context::Dungeon(r) = &mut game.context else {
+                unreachable!()
+            };
+            r.keys.push(key);
+            interact(&mut game, &book, lock, Unlock);
+        }
+        interact(&mut game, &book, lock, Open);
+        let mut game: Game = serde_json::from_slice(&serde_json::to_vec(&game).unwrap()).unwrap();
+        let before = game.inventory.clone();
+        let result = interact(&mut game, &book, item, Take);
+        assert!(run(&game).quest_complete());
+        assert_eq!(result.gold > 0, failed);
+        assert_eq!(game.inventory != before, failed);
+        let r = run(&game);
+        assert!(r.rooms[r.position].objects.last().unwrap().locked());
+        outcomes[usize::from(failed)] = true;
+        if outcomes == [true, true] {
+            return;
+        }
+    }
+    panic!("missing successful or failed lock attempt");
+}
+
+#[test]
+fn mismatched_movement_cannot_spend_a_first_observation() {
+    let (book, hero) = setup();
+    let game = visits(&book, &hero, "infirmary").next().unwrap();
+    let mut run = run(&game).clone();
+    let dir = run
+        .passages(0)
+        .into_iter()
+        .find(|p| p.barrier.passable())
+        .unwrap()
+        .dir;
+    let before = run.clone();
+    let f = run.spec.definition(&book).unwrap();
+    let other = book.families.iter().find(|a| a.id != f.id).unwrap();
+    for context in [None, Some(other)] {
+        assert!(run.walk(dir, 100, context).is_err());
+        assert_eq!(run, before);
+    }
+    assert!(!run.walk(dir, 100, Some(f)).unwrap());
+}
+
+#[test]
+fn only_the_route_that_uses_forced_evidence_loses_the_prize() {
+    let (mut book, hero) = setup();
+    let request = book.requests.iter_mut().find(|r| r.id == "rota").unwrap();
+    request.all = vec![Condition::Friendly("first".into())];
+    request.any.clear();
+    for mut game in visits(&book, &hero, "rota") {
+        let Some(lock) = source(&mut game, "contract") else {
+            continue;
+        };
+        let deed = focus(&mut game, "contract");
+        let Context::Dungeon(r) = &mut game.context else {
+            unreachable!()
+        };
+        let chest = &mut r.rooms[r.position].objects[usize::from(lock)];
+        if !chest.locked() {
+            continue;
+        }
+        chest.hazard = None;
+        interact(&mut game, &book, lock, Force);
+        let r = run(&game);
+        if r.rooms[r.position].objects[usize::from(lock)].locked() {
+            continue;
+        }
+        interact(&mut game, &book, lock, Open);
+        interact(&mut game, &book, deed, Read);
+        let first = focus(&mut game, "first");
+        interact(&mut game, &book, first, Talk);
+        let mut independent = game.clone();
+        assert_eq!(interact(&mut game, &book, first, Present).gold, 0);
+        let restored: Game = serde_json::from_slice(&serde_json::to_vec(&game).unwrap()).unwrap();
+        assert!(run(&restored).quest_complete());
+        let result = interact(&mut independent, &book, first, Persuade);
+        if run(&independent).quest_complete() {
+            assert_eq!(result.gold, 2);
+            return;
+        }
+    }
+    panic!("no successful paired persuasion roll");
+}
+
+#[test]
+fn empty_equipment_pool_still_pays_the_earned_bonus() {
+    let (mut book, hero) = setup();
+    let mut game = visits(&book, &hero, "infirmary")
+        .find_map(|mut g| source(&mut g, "shipment").is_none().then_some(g))
+        .unwrap();
+    for table in &mut book.treasures {
+        table.common.clear();
+        table.uncommon.clear();
+        table.rare.clear();
+    }
+    let item = focus(&mut game, "shipment");
+    let before = game.inventory.clone();
+    assert_eq!(interact(&mut game, &book, item, Take).gold, 2);
+    assert_eq!(game.inventory, before);
+    assert!(run(&game).quest_complete());
+}
+
+#[test]
+fn a_combined_posting_needs_both_results_across_reload() {
+    let (book, hero) = setup();
+    for seed in 0..2048 {
+        let mut g = Game::new(hero.clone(), seed, &book);
+        let Some(id) =
+            g.board()
+                .unwrap()
+                .iter()
+                .find(|o| {
+                    o.spec.quest.as_ref().is_some_and(|q| {
+                        q.id == "auction" && q.additional.as_deref() == Some("bells")
+                    })
+                })
+                .map(|o| o.id)
+        else {
+            continue;
+        };
+        assert!(g.valid_world(&book));
+        let mut tampered = serde_json::to_value(&g).unwrap();
+        let entries = tampered["board"]["entries"].as_array_mut().unwrap();
+        let entry = entries.iter_mut().find(|entry| entry["id"] == id).unwrap();
+        entry["spec"]["quest"]["additional"] = serde_json::Value::Null;
+        assert!(
+            !serde_json::from_value::<Game>(tampered)
+                .unwrap()
+                .valid_world(&book)
+        );
+        g.apply(&book, Command::Depart(id)).unwrap();
+        if source(&mut g, "shipment").is_some() {
+            continue;
+        }
+        let Context::Dungeon(d) = &mut g.context else {
+            unreachable!()
+        };
+        d.groups.clear();
+        let article = focus(&mut g, "shipment");
+        assert_eq!(interact(&mut g, &book, article, Take).gold, 0);
+        assert!(!g.complete(&book));
+        let mut g: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
+        let hazard = focus(&mut g, "risk");
+        interact(&mut g, &book, hazard, Force);
+        assert!(g.complete(&book));
+        let due = run(&g).spec.bounty();
+        g.apply(&book, Command::Extract).unwrap();
+        assert_eq!(g.record.receipt.as_ref().unwrap().bounty, due);
+        return;
+    }
+    panic!("missing combined posting");
 }

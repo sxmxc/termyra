@@ -42,32 +42,69 @@ impl Condition {
         })
     }
 
-    /// Talk and examination work through an obstruction. Other interactions
-    /// require access. Only disabling a hazard can force the target directly.
+    /// Follow only links that actually supplied a successful action. Learning
+    /// about another route later cannot change how an earlier check succeeded.
     fn forced(&self, run: &Expedition) -> bool {
-        let Some((room, object, state)) = self.entity(run) else {
-            return false;
-        };
-        if matches!(self, Self::Examined(_) | Self::Contacted(_)) {
-            return false;
+        let mut pending = vec![self];
+        let mut seen = vec![];
+        while let Some(term) = pending.pop() {
+            if seen.contains(&term) {
+                continue;
+            }
+            seen.push(term);
+            let Some((room, _, state)) = term.entity(run) else {
+                continue;
+            };
+            let mark = match term {
+                Self::Examined(_) | Self::Contacted(_) => continue,
+                Self::Friendly(_) => Some(Verb::Present),
+                Self::Learned(_) => Some(Verb::Investigate),
+                Self::Helped(_) => Some(Verb::Calm),
+                Self::Disabled(_) => {
+                    if state.disabled == Some(Gate::Resolved(Verb::Force)) {
+                        return true;
+                    }
+                    Some(Verb::Disarm)
+                }
+                _ => None,
+            };
+            if let Some(v) = mark
+                && let Some(link) = state.used_support(v)
+            {
+                pending.push(link);
+            }
+            if let Some(source) = state.source.and_then(|n| room.objects.get(usize::from(n))) {
+                if source.lock == Gate::Resolved(Verb::Force) {
+                    return true;
+                }
+                if let Some(gate) = &source.state {
+                    if gate.cleared == Some(Gate::Resolved(Verb::Force)) {
+                        return true;
+                    }
+                    if let Some(link) = gate
+                        .used_support(Verb::Move)
+                        .or_else(|| gate.used_support(Verb::Present))
+                    {
+                        pending.push(link);
+                    }
+                }
+            }
         }
-        matches!(self, Self::Disabled(_)) && object.tried.contains(&Verb::Force)
-            || state
-                .source
-                .and_then(|n| room.objects.get(usize::from(n)))
-                .is_some_and(|o| o.state.is_some() && o.tried.contains(&Verb::Force))
+        false
     }
 
     pub fn holds(&self, run: &Expedition) -> bool {
         use self::Condition::*;
         let entity = || self.entity(run);
         match self {
-            Collected(_) => entity().is_some_and(|(_, o, _)| o.collected),
+            Collected(_) => entity().is_some_and(|(_, o, _)| o.collected()),
             Accessible(_) => {
                 entity().is_some_and(|(r, _, s)| s.source.is_none_or(|n| !r.obstructed(n)))
             }
             Examined(_) => entity().is_some_and(|(_, o, _)| o.examined),
-            Disabled(_) => entity().is_some_and(|(_, _, s)| s.disabled == Some(true)),
+            Disabled(_) => {
+                entity().is_some_and(|(_, _, s)| s.disabled.is_some_and(|gate| gate.resolved()))
+            }
             Friendly(_) => {
                 entity().is_some_and(|(_, _, s)| s.disposition == Some(Disposition::Friendly))
             }
@@ -221,6 +258,9 @@ pub enum Disposition {
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct State {
+    pub custody: Custody<()>,
+    /// Successful action marks that relied on the linked support condition.
+    pub assisted: Vec<Verb>,
     pub key: String,
     pub owner: Option<String>,
     pub source: Option<u8>,
@@ -230,16 +270,22 @@ pub struct State {
     pub contacted: bool,
     pub knows: Option<String>,
     pub proven: Option<bool>,
-    pub cleared: Option<bool>,
-    pub disabled: Option<bool>,
+    pub cleared: Option<Gate<Verb>>,
+    pub disabled: Option<Gate<Verb>>,
     pub helped: Option<bool>,
     pub disposition: Option<Disposition>,
 }
 impl State {
+    fn used_support(&self, mark: Verb) -> Option<&Condition> {
+        self.support
+            .as_ref()
+            .filter(|_| self.assisted.contains(&mark))
+    }
+
     pub(super) fn new(d: &Entity) -> Self {
         Self {
-            cleared: d.shift.as_ref().map(|_| false),
-            disabled: d.disarm.as_ref().map(|_| false),
+            cleared: d.shift.as_ref().map(|_| Gate::Pending),
+            disabled: d.disarm.as_ref().map(|_| Gate::Pending),
             disposition: d.persuade.as_ref().map(|_| Disposition::Unwilling),
             ..Self::default()
         }
@@ -265,6 +311,13 @@ impl Expedition {
     fn instances(&self) -> impl Iterator<Item = &Object> {
         self.rooms.iter().flat_map(|r| &r.objects)
     }
+    /// Run-only possessions keep their room and immutable source slot. There
+    /// is no second inventory entry to lose or duplicate during recovery.
+    pub fn possessions<'a>(&'a self, book: &'a Book) -> impl Iterator<Item = &'a Entity> {
+        self.instances()
+            .filter(|o| o.state.is_some() && o.collected())
+            .filter_map(|o| book.entity(&o.id))
+    }
     fn heard(&self, key: &str) -> bool {
         self.instances().any(|o| {
             o.state.as_ref().and_then(|s| s.knows.as_deref()) == Some(key)
@@ -283,12 +336,12 @@ impl Expedition {
                 .filter_map(|o| o.state.as_ref())
                 .any(test)
         };
-        if local(|s| s.disabled == Some(false)) && self.trail.len() >= alert_room
+        if local(|s| s.disabled == Some(Gate::Pending)) && self.trail.len() >= alert_room
             || local(|s| s.disposition == Some(Disposition::Intimidated))
-                && !local(|s| s.disabled == Some(true))
+                && !local(|s| s.disabled.is_some_and(|gate| gate.resolved()))
         {
             1
-        } else if local(|s| s.disabled == Some(true)) {
+        } else if local(|s| s.disabled.is_some_and(|gate| gate.resolved())) {
             -1
         } else {
             0
@@ -297,28 +350,27 @@ impl Expedition {
     fn reward(&self) -> Option<&Reward> {
         self.spec.generated()?.quest.as_deref()
     }
-    fn progress(&self) -> (usize, usize) {
-        let Some(q) = self.reward() else {
-            return (0, 0);
-        };
-        (
-            q.all.iter().filter(|c| c.holds(self)).count()
-                + usize::from(q.any.iter().any(|c| c.holds(self))),
-            q.all.len() + usize::from(!q.any.is_empty()),
-        )
+    fn progress(&self) -> dungeon_master::interaction::Progress {
+        self.reward()
+            .map(|q| {
+                dungeon_master::interaction::Progress::evaluate(
+                    &q.all,
+                    &q.any,
+                    |c| c.holds(self),
+                    |c| c.forced(self),
+                )
+            })
+            .unwrap_or_default()
     }
     pub fn quest_complete(&self) -> bool {
-        let (done, total) = self.progress();
-        total > 0 && done == total
+        self.progress().complete()
     }
-    /// A forced route matters only when a required condition depends on it
-    /// or no satisfied alternative provides an independent route.
     pub(super) fn forced_objective(&self) -> bool {
-        self.reward().is_some_and(|q| {
-            q.all.iter().any(|c| c.forced(self))
-                || q.any.iter().any(|c| c.forced(self))
-                    && !q.any.iter().any(|c| c.holds(self) && !c.forced(self))
-        })
+        self.progress().dependent
+    }
+    pub(super) fn eligible_for_bonus(&self) -> bool {
+        let progress = self.progress();
+        progress.complete() && !progress.dependent
     }
 }
 impl Room {
@@ -328,7 +380,8 @@ impl Room {
             .is_none_or(|o| match &o.state {
                 None => !o.open,
                 Some(s) => {
-                    s.cleared == Some(false) || s.disposition == Some(Disposition::Unwilling)
+                    s.cleared == Some(Gate::Pending)
+                        || s.disposition == Some(Disposition::Unwilling)
                 }
             })
     }
@@ -336,6 +389,6 @@ impl Room {
         self.objects
             .get(usize::from(slot))
             .and_then(|o| o.state.as_ref())
-            .is_some_and(|s| s.cleared == Some(true))
+            .is_some_and(|s| s.cleared.is_some_and(|gate| gate.resolved()))
     }
 }

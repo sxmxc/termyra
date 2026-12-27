@@ -10,38 +10,9 @@ pub use actions::*;
 pub use party::*;
 pub type Knowledge = Vec<(String, Element, Affinity)>;
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Effects(pub Vec<(Condition, u8)>);
-impl Effects {
-    pub fn get(&self, c: Condition) -> u8 {
-        self.0.iter().find(|x| x.0 == c).map_or(0, |x| x.1)
-    }
-    /// Return damage intercepted and whether this hit spent the last point.
-    fn absorb(&mut self, damage: i16) -> (i16, bool) {
-        let ward = self.get(Condition::Ward);
-        let absorbed = damage.clamp(0, i16::from(ward));
-        if absorbed > 0 {
-            self.set(Condition::Ward, ward - absorbed as u8)
-        }
-        (absorbed, ward > 0 && absorbed == i16::from(ward))
-    }
-    fn take(&mut self, c: Condition) -> u8 {
-        let n = self.get(c);
-        self.0.retain(|x| x.0 != c);
-        n
-    }
-    fn set(&mut self, c: Condition, n: u8) {
-        self.take(c);
-        if n > 0 {
-            self.0.push((c, n))
-        }
-    }
-}
+pub type Effects = rpg::combat::Conditions<Condition, u16>;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Foe {
-    /// At most one source per condition. Reading an attribution also checks
-    /// that the corresponding effect is still present.
-    sources: Vec<(Condition, u16)>,
     pub level: u8,
     pub variant: Option<Variant>,
     pub maximum: i16,
@@ -100,7 +71,6 @@ impl Foe {
                 / i32::from(divisor)) as i16;
         }
         Ok(Self {
-            sources: Vec::new(),
             maximum,
             level,
             variant,
@@ -169,6 +139,8 @@ pub struct Encounter {
     // A grant may cross one recipient turn if no foe has acted yet.
     fresh: Vec<(u16, Condition)>,
     pub log: VecDeque<Record>,
+    /// Resolve item names in recent records even after a stack is exhausted.
+    pub consumed: std::collections::BTreeMap<u32, String>,
     #[serde(default)]
     pub sequence: u64,
     #[serde(default)]
@@ -206,6 +178,11 @@ impl Encounter {
     pub(crate) const MAX_FOES: usize = 4;
     pub(crate) fn matches_challenge(&self, challenge: Challenge) -> bool {
         self.is_ally(self.focus)
+            && self.effects.valid()
+            && self
+                .allies
+                .iter()
+                .all(|a| self.effects_for(a.id).is_some_and(Effects::valid))
             && self.defeats.is_empty()
             && self.reclaimed.len() <= 1 + self.allies.len()
             && self
@@ -228,12 +205,13 @@ impl Encounter {
                 (1..=self.serial).contains(&f.id)
                     && self.foes[..i].iter().all(|other| other.id != f.id)
                     && (1..=20).contains(&f.level)
+                    && f.effects.valid()
                     && f.maximum > 0
                     && (0..=f.maximum).contains(&f.hp)
                     && (f.variant.is_none() || f.level >= 5)
-                    && f.sources.iter().enumerate().all(|(i, (c, source))| {
-                        self.is_ally(*source) && !f.sources[..i].iter().any(|(other, _)| other == c)
-                    })
+                    && f.effects
+                        .sources()
+                        .all(|(_, source)| source.is_none_or(|id| self.is_ally(id)))
                     && f.mends <= 5
             })
     }
@@ -329,6 +307,7 @@ impl Encounter {
             effects: Effects::default(),
             fresh: vec![],
             log: VecDeque::new(),
+            consumed: Default::default(),
             sequence: 0,
             retired: vec![],
             serial: 0,
@@ -385,7 +364,15 @@ impl Encounter {
             .chain(self.log.drain(..))
             .skip(skip)
             .collect();
+        self.consumed
+            .retain(|key, _| self.log.iter().any(|r| r.3 == Fact::Used(Skill::Use(*key))));
         self.prune_names();
+    }
+
+    /// Reusing a fallen slot increases the serial beyond the roster size.
+    /// This remains true after the combat log forgets the fallen actor.
+    pub fn has_fallen_foe(&self) -> bool {
+        usize::from(self.serial) > self.foes.len() || self.foes.iter().any(|v| v.hp == 0)
     }
 
     pub fn living(&self) -> impl Iterator<Item = &Foe> {
@@ -410,23 +397,34 @@ impl Encounter {
         self.log.push_back(Record(self.round, actor, target, fact))
     }
     pub fn order(&self, round: u32) -> VecDeque<u16> {
-        let mut keys = vec![(false, -self.initiative, 255 - self.dex, 0)];
-        if self.founder_down && !self.allies.is_empty() {
-            keys.clear()
-        }
-        keys.extend(
-            self.allies
-                .iter()
-                .filter(|a| !a.down)
-                .map(|a| (false, -a.initiative, 255 - a.dex, a.id)),
-        );
-        keys.extend(
-            self.living()
-                .filter(|f| f.ready <= round)
-                .map(|f| (f.delayed == Some(round), -f.initiative, 255 - f.dex, f.id)),
-        );
-        keys.sort_unstable();
-        keys.into_iter().map(|k| k.3).collect()
+        use rpg::combat::{Initiative, order};
+        let founder = Initiative {
+            actor: 0,
+            score: self.initiative,
+            priority: self.dex,
+            delayed: false,
+        };
+        let allies = self.allies.iter().filter(|a| !a.down).map(|a| Initiative {
+            actor: a.id,
+            score: a.initiative,
+            priority: a.dex,
+            delayed: false,
+        });
+        let foes = self
+            .living()
+            .filter(|f| f.ready <= round)
+            .map(|f| Initiative {
+                actor: f.id,
+                score: f.initiative,
+                priority: f.dex,
+                delayed: f.delayed == Some(round),
+            });
+        order(
+            std::iter::once(founder)
+                .filter(|_| !self.founder_down || self.allies.is_empty())
+                .chain(allies)
+                .chain(foes),
+        )
     }
     /// Keep identities for the bounded record window, even when a summon
     /// reuses a defeated foe's display slot.
@@ -497,12 +495,9 @@ impl Encounter {
             self.current_effects_mut().set(c, n)
         } else {
             let i = self.index(target)?;
-            let sources = &mut self.foes[i].sources;
-            sources.retain(|(condition, _)| *condition != c);
-            if actor == 0 {
-                sources.push((c, self.focus));
-            }
-            self.foes[i].effects.set(c, n)
+            self.foes[i]
+                .effects
+                .set_by(c, n, (actor == 0).then_some(self.focus))
         }
         self.record(actor, target, Fact::Applied(c, n));
         Ok(())
@@ -572,28 +567,18 @@ impl Encounter {
         self.pending
             .retain(|id| !self.foes.iter().any(|f| f.id == *id && f.hp == 0));
     }
-    fn hurt(&mut self, i: usize, n: i16, consumed: impl IntoIterator<Item = Condition>) {
+    fn hurt(
+        &mut self,
+        i: usize,
+        n: i16,
+        consumed: impl IntoIterator<Item = (Condition, Option<u16>)>,
+    ) {
         let f = &mut self.foes[i];
-        f.hp = (f.hp - n).max(0);
+        rpg::combat::harm(&mut f.hp, n);
         if f.hp == 0 {
             // Snapshot the conditions at impact, including those consumed by the blow.
             // An enemy can expose itself without a party member earning that attribution.
-            let conditions = f
-                .effects
-                .0
-                .iter()
-                .map(|&(c, _)| c)
-                .chain(consumed)
-                .map(|c| {
-                    (
-                        c,
-                        f.sources
-                            .iter()
-                            .find(|(effect, _)| *effect == c)
-                            .map(|v| v.1),
-                    )
-                })
-                .collect();
+            let conditions = f.effects.sources().chain(consumed).collect();
             self.defeats.push(Defeat {
                 killer: self.focus,
                 conditions,

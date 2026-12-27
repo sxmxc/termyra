@@ -1,6 +1,6 @@
 use super::*;
 use game_rules::{
-    adventure::{Slot, Stock, forge::Effect},
+    adventure::{Slot, Stock, Timing, forge::Effect},
     combat::{Equipment, Trigger},
 };
 
@@ -55,7 +55,7 @@ impl Catalogue<'_> {
         for g in &b.goods {
             let mut t = table();
             let listing = b.market.listings.iter().find(|l| l.item == g.id);
-            let tonic = b.tonics.iter().find(|a| a.id == g.id);
+            let usage = g.usage.as_ref();
             let mut properties = Vec::new();
             let group = match b.gear.iter().find(|v| v.id == g.id) {
                 Some(gear) => match gear.effect {
@@ -79,7 +79,7 @@ impl Catalogue<'_> {
                     Equipment::Medium(n) => armor(&mut t, &mut properties, "Medium", n),
                     Equipment::Heavy(n) => armor(&mut t, &mut properties, "Heavy", n),
                 },
-                None if tonic.is_some() => "Consumables",
+                None if usage.is_some() => "Consumables",
                 None if b.adventures.iter().any(|a| {
                     a.rooms
                         .iter()
@@ -119,7 +119,8 @@ impl Catalogue<'_> {
             )?;
             line(&mut sources, "Background", &backgrounds);
             if b.treasures.iter().any(|table| {
-                game_rules::adventure::Forge::consignment_bases(b, table).any(|base| base.id == g.id)
+                game_rules::adventure::Forge::consignment_bases(b, table)
+                    .any(|base| base.id == g.id)
             }) {
                 line(
                     &mut sources,
@@ -135,7 +136,7 @@ impl Catalogue<'_> {
                     b.treasures
                         .iter()
                         .filter(|a| {
-                            [&a.common, &a.uncommon, &a.rare, &a.advanced]
+                            [&a.common, &a.uncommon, &a.rare, &a.advanced, &a.stock]
                                 .iter()
                                 .any(|pool| pool.contains(&g.id))
                         })
@@ -206,7 +207,16 @@ impl Catalogue<'_> {
                 &format!("+{} damage against", f.bane_damage),
                 self.links("enemies", &g.bane)?,
             );
-            if let Some(a) = tonic {
+            if let Some(a) = usage {
+                line(
+                    &mut t,
+                    "In combat",
+                    match a.combat {
+                        Some(Timing::Quick) => "Quick action",
+                        Some(Timing::Main) => "Main action",
+                        None => "Unavailable",
+                    },
+                );
                 if a.healing > 0 {
                     properties.push(format!("Up to {} HP", a.healing));
                     line(&mut t, "Healing", format!("Up to {} HP", a.healing));
@@ -265,8 +275,8 @@ impl Catalogue<'_> {
                     ),
                 )
             }
-            let introduction = if tonic.is_some() {
-                "Outside combat, [give a dose](/termyra/playing/recovery/#treat-a-member) to a conscious deployed member. In battle the acting member drinks it as a quick action. At least one benefit must apply. Check the preview for the actual gain."
+            let introduction = if usage.is_some() {
+                "Outside combat, [give a dose](/termyra/playing/recovery/#treat-a-member) to a conscious deployed member. In battle the acting member can use items marked for combat. At least one benefit must apply. Check the preview for the actual gain."
             } else {
                 &g.description
             };
@@ -387,9 +397,9 @@ impl Catalogue<'_> {
         for c in &b.guide.conditions {
             let remedies = self.links(
                 "equipment",
-                b.tonics
+                b.goods
                     .iter()
-                    .filter(|v| v.treats == Some(c.id))
+                    .filter(|v| v.usage.as_ref().is_some_and(|u| u.treats == Some(c.id)))
                     .map(|v| &v.id),
             )?;
             conditions.push_str(&format!(

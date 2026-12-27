@@ -88,7 +88,7 @@ pub struct Class {
     pub trained_skills: Vec<String>,
     pub skill_options: Vec<String>,
     pub equipment_proficiencies: Vec<String>,
-    pub specializations: [String; 3],
+    pub specializations: Vec<String>,
     pub starting_packages: Vec<String>,
     pub recommended_attributes: Preset,
     pub recommended_background: String,

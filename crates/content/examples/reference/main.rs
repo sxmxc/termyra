@@ -619,12 +619,26 @@ impl Catalogue<'_> {
                 &mut t,
                 "Intentions",
                 join(
-                    e.pattern
-                        .iter()
+                    e.intents()
                         .map(|v| format!("{v:?}"))
                         .collect::<BTreeSet<_>>(),
                 ),
             );
+            if !e.reactions.is_empty() {
+                use game_rules::combat::Circumstance::*;
+                line(
+                    &mut t,
+                    "Can replace one Attack",
+                    join(e.reactions.iter().map(|r| {
+                        let when = match r.when {
+                            AllyWounded => "an ally has half HP or less",
+                            Vulnerable => "at one third HP or less without temporary armor",
+                            Outnumbered => "outnumbered",
+                        };
+                        format!("{:?} when {when}", r.intent)
+                    })),
+                );
+            }
             if let Some(v) = e.variant {
                 line(
                     &mut t,
@@ -650,7 +664,7 @@ impl Catalogue<'_> {
                 }
             }
             let rules = &b.director;
-            if e.pattern.contains(&Intent::Mend) {
+            if e.intents().any(|i| i == Intent::Mend) {
                 line(
                     &mut t,
                     "Mend",
@@ -661,7 +675,7 @@ impl Catalogue<'_> {
                     ),
                 );
             }
-            if e.pattern.contains(&Intent::Cover) {
+            if e.intents().any(|i| i == Intent::Cover) {
                 line(
                     &mut t,
                     "Cover",

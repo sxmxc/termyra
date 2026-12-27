@@ -163,9 +163,9 @@ pub struct Object {
     pub state: Option<State>,
     pub id: String,
     pub examined: bool,
-    pub locked: bool,
+    pub lock: Gate<Verb>,
     pub open: bool,
-    pub collected: bool,
+
     pub key: Option<Key>,
     pub requires: Option<Key>,
     #[serde(default)]
@@ -211,9 +211,23 @@ impl Outcome {
     }
 }
 impl Object {
+    pub fn locked(&self) -> bool {
+        self.requires.is_some() && !self.lock.resolved()
+    }
+    pub fn collected(&self) -> bool {
+        self.state.as_ref().map_or_else(
+            || {
+                self.tried
+                    .iter()
+                    .any(|v| matches!(v, Verb::Loot | Verb::Take))
+            },
+            |s| s.custody == Custody::Held(()),
+        )
+    }
+
     /// Match the current lock, including when several instances share one feature.
     pub fn detail(&self, def: &FeatureDefinition) -> String {
-        if self.locked
+        if self.locked()
             && let Some(key) = &self.requires
         {
             format!("{} The {key} key fits.", def.detail)
@@ -225,7 +239,7 @@ impl Object {
     /// Only loose keys and exposed, safe contents qualify for bulk collection.
     /// A Take action on an entity or authored decision is never sufficient.
     pub fn safe_loot(&self, def: &FeatureDefinition) -> Option<Verb> {
-        if self.state.is_some() || self.hazard.is_some() || self.locked || self.collected {
+        if self.state.is_some() || self.hazard.is_some() || self.locked() || self.collected() {
             return None;
         }
         if self.open && def.cache.is_some() && (self.reward > 0 || self.key.is_some()) {
@@ -241,7 +255,7 @@ impl Object {
     pub fn available(&self, def: &FeatureDefinition, keys: &[Key]) -> Vec<Verb> {
         use Verb::*;
         let mut actions = vec![];
-        if !self.examined && !self.open && !self.collected {
+        if !self.examined && !self.open && !self.collected() {
             actions.push(Examine)
         }
         if def.inscription.is_some() {
@@ -250,7 +264,7 @@ impl Object {
         if self.detected && self.hazard.is_some() {
             actions.push(Disarm)
         }
-        if self.locked {
+        if self.locked() {
             actions.extend([Pick, Force]);
             if self.requires.as_ref().is_some_and(|k| keys.contains(k)) {
                 actions.push(Unlock)
@@ -270,14 +284,14 @@ impl Object {
         // The presence of an undetected hazard must not change the menu.
         if !self.open
             && !self.detected
-            && !self.collected
+            && !self.collected()
             && (def.cache.is_some() || def.passage == Some(Barrier::Hidden))
         {
             actions.extend([Search, Investigate])
         }
         if let Some(t) = &def.technique
             && !self.open
-            && !self.locked
+            && !self.locked()
         {
             actions.push(t.verb)
         }
@@ -286,7 +300,7 @@ impl Object {
     }
 
     pub fn contents(&self) -> Option<String> {
-        if !self.open || self.collected {
+        if !self.open || self.collected() {
             return None;
         }
         match (self.reward, &self.key) {
@@ -515,9 +529,6 @@ impl Expedition {
             .as_ref()
             .is_none_or(|(_, _, r)| r.kept + r.bonus >= r.target);
         let obj = &mut self.rooms[self.position].objects[slot];
-        if !matches!(verb, Open | Close) {
-            obj.tried.push(verb)
-        }
         let mut neutralize = None;
         let mut reveal = None;
         out.text = if !success {
@@ -562,7 +573,6 @@ impl Expedition {
                     t.check.success.clone()
                 }
                 Take => {
-                    obj.collected = true;
                     let key = obj.key.take().ok_or(Error::InvalidDefinition)?;
                     self.keys.push(key.clone());
                     format!("You pocket the {key} key.")
@@ -592,7 +602,9 @@ impl Expedition {
                     "The trigger comes free.".into()
                 }
                 Unlock | Pick | Force => {
-                    obj.locked = false;
+                    if !obj.lock.resolve(verb) {
+                        return Err(Error::Unavailable);
+                    }
                     if obj.passage_to.is_some() {
                         obj.open = true;
                         reveal = Some(Barrier::Locked)
@@ -619,7 +631,7 @@ impl Expedition {
                 }
                 Loot => {
                     let contents = obj.contents().ok_or(Error::Unavailable)?;
-                    obj.collected = true;
+
                     out.gold = obj.reward;
                     if let Some(key) = obj.key.take() {
                         self.keys.push(key);
@@ -629,6 +641,9 @@ impl Expedition {
                 _ => return Err(Error::Unavailable),
             }
         };
+        if !matches!(verb, Open | Close) {
+            obj.tried.push(verb)
+        }
         if success
             && (matches!(verb, Open | Move) || technique.is_some())
             && let Some(contents) = obj.contents()

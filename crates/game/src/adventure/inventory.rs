@@ -25,6 +25,75 @@ pub enum Slot {
     Second,
     Back,
 }
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub enum Timing {
+    Quick,
+    Main,
+}
+
+/// Using a carried unit consumes it if at least one effect applies.
+/// Outside combat a conscious deployed member can receive the benefit.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ItemUse {
+    pub combat: Option<Timing>,
+    pub treats: Option<u8>,
+    #[serde(default)]
+    pub restore: u8,
+    #[serde(default)]
+    pub healing: u8,
+}
+impl ItemUse {
+    pub fn cures(&self, h: &Hero) -> bool {
+        h.hp > 0
+            && self
+                .treats
+                .is_some_and(|id| h.health.condition.is_some_and(|c| c.0 == id))
+    }
+    pub fn description(&self, b: &Guide) -> String {
+        let mut text = if self.healing > 0 {
+            format!("Restores up to {} HP.", self.healing)
+        } else {
+            String::new()
+        };
+        if let Some(c) = self.treats.and_then(|id| b.condition(id)) {
+            text.push_str(&format!(" Cures {} even at full HP.", c.name));
+        }
+        if self.restore > 0 {
+            text.push_str(&format!(
+                " Restores up to {} resource points.",
+                self.restore
+            ));
+        }
+        text.push_str(match self.combat {
+            Some(Timing::Quick) => " Quick action in combat.",
+            Some(Timing::Main) => " Main action in combat.",
+            None => " Outside combat only.",
+        });
+        text.trim_start().to_owned()
+    }
+    pub fn outcome(&self, h: &Hero, c: &Discipline) -> TreatmentOutcome {
+        if h.hp <= 0 {
+            return TreatmentOutcome::default();
+        }
+        TreatmentOutcome {
+            hp: self
+                .healing
+                .min(u8::try_from(h.max_hp.saturating_sub(h.hp)).unwrap_or(u8::MAX)),
+            points: self.restore.min(h.capacity(c).saturating_sub(h.points)),
+            cure: self.cures(h),
+        }
+    }
+    pub fn usable(&self, h: &Hero, c: &Discipline) -> bool {
+        self.outcome(h, c) != TreatmentOutcome::default()
+    }
+}
+#[derive(Default, PartialEq, Eq)]
+pub struct TreatmentOutcome {
+    pub hp: u8,
+    pub points: u8,
+    pub cure: bool,
+}
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Good {
@@ -33,7 +102,9 @@ pub struct Good {
     pub id: String,
     #[serde(default)]
     pub name: String,
+    #[serde(default)]
     pub description: String,
+    pub usage: Option<ItemUse>,
     pub weight: u8,
     pub slot: Option<Slot>,
     #[serde(default)]
@@ -56,6 +127,9 @@ pub struct Good {
 #[serde(deny_unknown_fields)]
 pub struct Treasure {
     pub id: String,
+    /// Goods found in populated rooms, separate from victory spoils.
+    #[serde(default)]
+    pub stock: Vec<String>,
     pub common: Vec<String>,
     pub uncommon: Vec<String>,
     pub rare: Vec<String>,
@@ -90,7 +164,114 @@ impl Book {
             .ok_or(Error::InvalidDefinition)
     }
 }
+// A recruit's personal equipment cannot alias loans in the same kit.
+const PERSONAL: u32 = 1 << 31;
+impl Stack {
+    pub fn personal(&self) -> bool {
+        self.key & PERSONAL != 0
+    }
+}
+impl rpg::inventory::Stack for Stack {
+    fn count(&self) -> u8 {
+        self.count
+    }
+    fn set_count(&mut self, count: u8) {
+        self.count = count
+    }
+    fn compatible(&self, other: &Self) -> bool {
+        self.item == other.item
+            && self.room == other.room
+            && self.found == other.found
+            && self.unique.is_none()
+            && other.unique.is_none()
+            && self.roll.is_none()
+            && other.roll.is_none()
+            && self.worn.is_none()
+            && other.worn.is_none()
+    }
+}
 impl Inventory {
+    pub(super) fn bind(&mut self) {
+        for s in &mut self.stacks {
+            s.key |= PERSONAL;
+        }
+    }
+    /// Issue one stack. Expedition finds and secured stock never share custody.
+    pub fn grant(&mut self, b: &Book, id: &str, count: u8, found: bool) -> Result<(), Error> {
+        self.insert(
+            b,
+            Stack {
+                key: 0,
+                item: id.to_owned(),
+                count,
+                found,
+                room: None,
+                unique: None,
+                roll: None,
+                worn: None,
+            },
+        )
+    }
+    /// Only carried, expendable units can be used. Reserve named deliveries.
+    pub fn usable<'a>(
+        &'a self,
+        b: &'a Book,
+    ) -> impl Iterator<Item = (&'a Stack, &'a Good, &'a ItemUse)> {
+        self.stacks
+            .iter()
+            .filter(|s| s.room.is_none() && s.unique.is_none() && s.worn.is_none() && s.count > 0)
+            .filter_map(|s| {
+                let good = b.good(&s.item).ok()?;
+                Some((s, good, good.usage.as_ref()?))
+            })
+    }
+    pub(crate) fn expend(&mut self, b: &Book, key: u32) -> Result<String, Error> {
+        if !self.usable(b).any(|(s, _, _)| s.key == key) {
+            return Err(Error::Unavailable);
+        }
+        let unit = rpg::inventory::take(&mut self.stacks, |s| s.key == key, 1, |s| s.key = 0)
+            .ok_or(Error::Unavailable)?;
+        if unit.key != 0 {
+            self.account.favorites.retain(|k| *k != key);
+        }
+        Ok(unit.item)
+    }
+
+    /// Populate guarded locations once, using the ordinary loose-item store.
+    pub(super) fn stock_rooms(
+        &mut self,
+        b: &Book,
+        offer: &Offer,
+        rooms: &[RoomPlan],
+    ) -> Result<(), Error> {
+        let Some(table) = b
+            .treasures
+            .iter()
+            .find(|t| t.id == offer.family && !t.stock.is_empty())
+        else {
+            return Ok(());
+        };
+        let mut rng = Stream::new(offer.seed ^ 0xa24f8f76);
+        for (index, room) in rooms.iter().enumerate() {
+            if room.gold > 0 && room.enemy.is_some() && rng.index(2) == 0 {
+                self.insert(
+                    b,
+                    Stack {
+                        item: table.stock[rng.index(table.stock.len())].clone(),
+                        room: Some(index),
+                        key: 0,
+                        found: true,
+                        count: 1,
+                        worn: None,
+                        unique: None,
+                        roll: None,
+                    },
+                )?;
+            }
+        }
+        Ok(())
+    }
+
     /// Bonuses from base items. Duplicate carried tools never stack.
     pub fn base_skills(&self, b: &Book) -> Result<BTreeMap<String, u8>, Error> {
         let mut bonuses = BTreeMap::new();
@@ -106,24 +287,19 @@ impl Inventory {
         Ok(bonuses)
     }
     /// Build the same starting loadout for roster inspection and first entry.
-    pub fn starting(b: &Book, owned: &[String]) -> Result<Self, Error> {
+    pub fn starting(b: &Book, owned: &[String], hero: &Hero) -> Result<Self, Error> {
         let mut inv = Self::default();
         for id in owned {
-            let d = b.good(id)?;
-            let worn = d.slot.filter(|slot| inv.worn(*slot).is_none());
-            inv.insert(
-                b,
-                Stack {
-                    unique: None,
-                    roll: None,
-                    item: id.clone(),
-                    key: 0,
-                    count: 1,
-                    worn,
-                    room: None,
-                    found: false,
-                },
-            )?;
+            inv.grant(b, id, 1, false)?;
+            if let Some(slot) = b.good(id)?.slot
+                && inv.worn(slot).is_none()
+            {
+                match inv.equip(b, hero, inv.next, false) {
+                    // An incompatible grant remains carried.
+                    Ok(()) | Err(Error::Unavailable) => (),
+                    Err(e) => return Err(e),
+                }
+            }
         }
         Ok(inv)
     }
@@ -131,24 +307,13 @@ impl Inventory {
     pub fn worn(&self, slot: Slot) -> Option<&Stack> {
         self.stacks.iter().find(|s| s.worn == Some(slot))
     }
-    pub(super) fn insert(&mut self, b: &Book, mut s: Stack) -> Result<(), Error> {
-        let limit = b.good(&s.item)?.stack.max(1);
-        if limit > 1 && s.unique.is_none() {
-            for other in self.stacks.iter_mut().filter(|x| {
-                x.unique.is_none() && x.item == s.item && x.room == s.room && x.found == s.found
-            }) {
-                let n = s.count.min(
-                    limit
-                        .checked_sub(other.count)
-                        .ok_or(Error::InvalidDefinition)?,
-                );
-                other.count += n;
-                s.count -= n;
-                if s.count == 0 {
-                    return Ok(());
-                }
-            }
-        }
+    pub(super) fn insert(&mut self, b: &Book, stack: Stack) -> Result<(), Error> {
+        let limit = b.good(&stack.item)?.stack.max(1);
+        let Some(mut s) = rpg::inventory::merge(&mut self.stacks, stack, limit)
+            .map_err(|_| Error::InvalidDefinition)?
+        else {
+            return Ok(());
+        };
         if s.key == 0 {
             s.key = self.allocate()?;
         }
@@ -156,43 +321,41 @@ impl Inventory {
         Ok(())
     }
     fn allocate(&mut self) -> Result<u32, Error> {
-        self.next = self.next.checked_add(1).ok_or(Error::Limit)?;
-        if self.next >= TONIC_KEY {
-            return Err(Error::Limit);
-        }
+        self.next = self
+            .next
+            .checked_add(1)
+            .filter(|v| *v < PERSONAL)
+            .ok_or(Error::Limit)?;
         Ok(self.next)
     }
     fn equip(&mut self, b: &Book, h: &Hero, key: u32, second: bool) -> Result<(), Error> {
-        let s = self
+        let index = self
             .stacks
             .iter()
-            .find(|s| s.key == key && s.room.is_none())
+            .position(|s| s.key == key && s.room.is_none())
             .ok_or(Error::Unavailable)?;
-        let d = b.good(&s.item)?;
-        let mut slot = d.slot.ok_or(Error::Unavailable)?;
-        if second {
-            if slot != Slot::Ring {
-                return Err(Error::Unavailable);
-            }
-            slot = Slot::Second
-        }
-        if s.worn == Some(slot) || !h.permits(&d.requires) {
-            return Err(Error::Unavailable);
-        }
-        if slot == Slot::Off
-            && let Some(main) = self.worn(Slot::Main)
-            && b.good(&main.item)?.two
-        {
-            return Err(Error::Unavailable);
-        }
-        for x in &mut self.stacks {
-            if x.key == key {
-                x.worn = Some(slot)
-            } else if x.worn == Some(slot) || (d.two && x.worn == Some(Slot::Off)) {
-                x.worn = None
-            }
-        }
-        Ok(())
+        let d = b.good(&self.stacks[index].item)?;
+        let slot = match (d.slot, second) {
+            (Some(Slot::Ring), true) => Slot::Second,
+            (Some(slot), false) => slot,
+            _ => return Err(Error::Unavailable),
+        };
+        let allowed = slot != Slot::Off
+            || !self
+                .worn(Slot::Main)
+                .map(|s| b.good(&s.item))
+                .transpose()?
+                .is_some_and(|d| d.two);
+        rpg::inventory::equip(
+            &mut self.stacks,
+            index,
+            slot,
+            |s, _| allowed && s.worn != Some(slot) && h.permits(&d.requires),
+            |s| s.worn == Some(slot) || (d.two && s.worn == Some(Slot::Off)),
+            |s| &mut s.worn,
+        )
+        .then_some(())
+        .ok_or(Error::Unavailable)
     }
     pub fn apply(&self, b: &Book, h: &mut Hero) -> Result<(), Error> {
         let c = b
@@ -207,6 +370,7 @@ impl Inventory {
                 .filter_map(|s| b.gear.iter().find(|g| g.id == s.item)),
         )?;
         h.bane.clear();
+        h.magic = 0;
         h.ability_modifier = modifier(h.attributes[c.attribute as usize]);
         let mut bonuses = Bonuses::default();
         for s in worn {
@@ -217,7 +381,7 @@ impl Inventory {
                 h.weapon_modifier += d.power;
             }
             h.ac += d.defense;
-            h.ability_modifier += d.magic;
+            h.magic += d.magic;
         }
         for (skill, n) in self.base_skills(b)? {
             *h.skills.entry(skill).or_default() += i16::from(n);
@@ -226,28 +390,98 @@ impl Inventory {
         b.progression.apply_features(h)
     }
 }
-/// Tonic stacks use a disjoint key space. Their canonical storage is the
-/// combat pack with secured units before the expedition boundary.
-pub const TONIC_KEY: u32 = 1 << 31;
 impl Game {
+    /// Durable characters have a materialized kit, including when every slot
+    /// is empty. Rebuild its effective values before trusting a saved actor.
+    pub fn valid_loadouts(&self, book: &Book) -> bool {
+        let matches = |kit: &Inventory, h: &Hero| {
+            if crate::resolution::proficiency(h.level) != Some(h.proficiency)
+                || h.dexterity != h.attributes[crate::Attribute::Dexterity as usize]
+            {
+                return false;
+            }
+            let mut rebuilt = h.clone();
+            kit.apply(book, &mut rebuilt).is_ok() && rebuilt == *h
+        };
+        matches(&self.inventory, &self.hero)
+            && self
+                .company
+                .iter()
+                .flat_map(|t| t.members.iter().chain(&t.candidates))
+                .all(|m| matches(&m.kit, &m.hero))
+    }
+    pub(super) fn valid_inventory(&self, b: &Book) -> bool {
+        let run = match &self.context {
+            Context::Dungeon(r) => Some(r),
+            _ => None,
+        };
+        let mut keys = std::collections::BTreeSet::new();
+        let valid = |s: &Stack| {
+            b.good(&s.item).is_ok_and(|d| {
+                (1..=d.stack.max(1)).contains(&s.count)
+                    && s.unique.is_none_or(|_| s.count == 1 && d.usage.is_none())
+                    && s.roll.as_ref().is_none_or(|roll| roll.valid(d))
+            })
+        };
+        let mut owned =
+            |s: &Stack| valid(s) && s.key > 0 && s.key <= self.inventory.next && keys.insert(s.key);
+        let check_worn = |inv: &Inventory, h: &Hero| {
+            inv.stacks.iter().all(|s| {
+                s.worn.is_none_or(|slot| {
+                    s.room.is_none()
+                        && inv.worn(slot).is_some_and(|v| v.key == s.key)
+                        && b.good(&s.item).is_ok_and(|d| {
+                            (d.slot == Some(slot)
+                                || slot == Slot::Second && d.slot == Some(Slot::Ring))
+                                && h.permits(&d.requires)
+                                && (!d.two || inv.worn(Slot::Off).is_none())
+                        })
+                })
+            })
+        };
+        let account = &self.inventory.account;
+        account.consignments.iter().all(|(s, _)| valid(s))
+            && check_worn(&self.inventory, &self.hero)
+            && self.inventory.stacks.iter().all(|s| {
+                owned(s)
+                    && (run.is_some() || !s.found)
+                    && s.room
+                        .is_none_or(|room| run.is_some_and(|r| room < r.rooms.len()))
+            })
+            && account
+                .storage
+                .iter()
+                .chain(account.sales.iter().map(|(s, _)| s))
+                .all(|s| owned(s) && s.room.is_none() && !s.found && s.worn.is_none())
+            && self
+                .company
+                .iter()
+                .flat_map(|t| t.members.iter().chain(&t.candidates))
+                .all(|m| {
+                    let mut personal = std::collections::BTreeSet::new();
+                    check_worn(&m.kit, &m.hero)
+                        && m.kit.stacks.iter().all(|s| {
+                            s.room.is_none()
+                                && if s.personal() {
+                                    valid(s) && !s.found && personal.insert(s.key)
+                                } else {
+                                    s.worn.is_some() && (run.is_some() || !s.found) && owned(s)
+                                }
+                        })
+                })
+    }
     pub fn initialize_inventory(&mut self, b: &Book, owned: &[String]) -> Result<(), Error> {
-        let inv = Inventory::starting(b, owned)?;
+        let inv = Inventory::starting(b, owned, &self.hero)?;
         inv.apply(b, &mut self.hero)?;
         self.inventory = inv;
         Ok(())
-    }
-    pub fn secured(&self) -> usize {
-        match &self.context {
-            Context::Dungeon(r) => r.packed_at_home,
-            _ => self.pack.len(),
-        }
     }
     pub fn load(&self, b: &Book) -> Result<u16, Error> {
         self.inventory
             .stacks
             .iter()
             .filter(|s| s.room.is_none())
-            .try_fold(self.pack.len() as u16, |n, s| {
+            .try_fold(0u16, |n, s| {
                 n.checked_add(u16::from(s.weight(b)?) * u16::from(s.count))
                     .ok_or(Error::Limit)
             })
@@ -313,7 +547,11 @@ impl Game {
         let mut items = std::collections::BTreeMap::new();
         let mut remaining = false;
         for s in loose {
-            let n = (self.capacity().saturating_sub(self.load(b)?) / u16::from(s.weight(b)?))
+            let n = self
+                .capacity()
+                .saturating_sub(self.load(b)?)
+                .checked_div(u16::from(s.weight(b)?))
+                .ok_or(Error::InvalidDefinition)?
                 .min(u16::from(s.count)) as u8;
             remaining |= n < s.count;
             if n > 0 {
@@ -323,18 +561,18 @@ impl Game {
         }
         Ok((items.into_iter().collect(), remaining))
     }
-    pub(super) fn combat_drink(&self, c: Command) -> Result<Command, Error> {
-        if let Command::Inventory(InventoryAction::Drink(n, None)) = c
+    pub(super) fn combat_use(&self, c: Command) -> Command {
+        if let Command::Inventory(InventoryAction::Use(n, None)) = c
             && let Context::Dungeon(r) = &self.context
             && let Some(e) = &r.encounter
         {
-            return Ok(Command::Decide(Decision {
+            return Command::Decide(Decision {
                 encounter: e.room,
-                skill: Skill::Drink(n),
+                skill: Skill::Use(n),
                 targets: [0, 0],
-            }));
+            });
         }
-        Ok(c)
+        c
     }
     pub(super) fn manage(&mut self, b: &Book, op: InventoryAction) -> Result<(Event, u64), Error> {
         use InventoryAction::*;
@@ -348,7 +586,7 @@ impl Game {
             Outfit(id, key, slot) => self.outfit(b, id, key, slot)?,
             Trade(kind, key, count, price) => self.trade(b, kind, key, count, price)?,
             Equip(..) | Remove(_) => Self::change(i, b, &mut self.hero, op)?,
-            Drink(n, recipient) => {
+            Use(n, recipient) => {
                 let hero = if let Some(id) = recipient {
                     let team = self.company.as_mut().ok_or(Error::Unavailable)?;
                     &mut team
@@ -360,19 +598,12 @@ impl Game {
                 } else {
                     &mut self.hero
                 };
-                let t = b.tonics.get(n as usize).ok_or(Error::Unavailable)?;
-                let p = self
-                    .pack
-                    .iter()
-                    .rposition(|id| *id == t.id)
-                    .ok_or(Error::Unavailable)?;
-
-                self.pack.remove(p);
-                if let Context::Dungeon(r) = &mut self.context
-                    && p < r.packed_at_home
-                {
-                    r.packed_at_home -= 1
-                }
+                let item = i.expend(b, n)?;
+                let t = b
+                    .good(&item)?
+                    .usage
+                    .as_ref()
+                    .ok_or(Error::InvalidDefinition)?;
                 return Ok((Self::consume(hero, b, t)?, 60));
             }
             Drop(k, n) | Collect(k, n) => {
@@ -386,87 +617,34 @@ impl Game {
                 if !take && i.account.favorites.contains(&k) {
                     return Err(Error::Unavailable);
                 }
-                if !take && k >= TONIC_KEY {
-                    let t = b
-                        .tonics
-                        .get((k - TONIC_KEY) as usize)
-                        .ok_or(Error::Unavailable)?;
-                    for _ in 0..n {
-                        let p = self
-                            .pack
-                            .iter()
-                            .rposition(|id| *id == t.id)
-                            .ok_or(Error::Unavailable)?;
-                        let found = p >= r.packed_at_home;
-                        if !found {
-                            r.packed_at_home -= 1
-                        }
-                        self.pack.remove(p);
-                        i.insert(
-                            b,
-                            Stack {
-                                unique: None,
-                                roll: None,
-                                key: 0,
-                                item: t.id.clone(),
-                                count: 1,
-                                worn: None,
-                                room: Some(r.position),
-                                found,
-                            },
-                        )?;
-                    }
-                } else {
-                    let idx = i
-                        .stacks
-                        .iter()
-                        .position(|s| {
-                            s.key == k
-                                && s.room == take.then_some(r.position)
-                                && s.worn.is_none()
-                                && s.count >= n
-                        })
-                        .ok_or(Error::Unavailable)?;
-                    if !take
-                        && i.stacks[idx]
-                            .unique
-                            .is_some_and(|id| self.story.pending_delivery(b, id))
-                    {
-                        return Err(Error::Unavailable);
-                    }
-                    let mut s = i.stacks.remove(idx);
-                    if n < s.count {
-                        let mut rest = s.clone();
-                        rest.count -= n;
-                        i.stacks.insert(idx, rest);
-                        s.key = 0;
-                        s.count = n
-                    }
-                    if take
-                        && let Some(id) = s.unique
-                        && let Some(discovery) = r
-                            .spec
-                            .adventure(b)
-                            .and_then(|a| a.rooms.iter().find(|c| c.unique == Some(id)))
-                            .and_then(|c| c.recovered)
-                        && self.story.discoveries.insert(discovery)
-                    {
-                        r.findings.push(b.discovery_text(discovery)?);
-                    }
-                    s.room = (!take).then_some(r.position);
-                    if take && b.tonics.iter().any(|t| t.id == s.item) {
-                        for _ in 0..n {
-                            if s.found {
-                                self.pack.push(s.item.clone())
-                            } else {
-                                self.pack.insert(r.packed_at_home, s.item.clone());
-                                r.packed_at_home += 1
-                            }
-                        }
-                    } else {
-                        i.insert(b, s)?
-                    }
+                let mut s = rpg::inventory::take(
+                    &mut i.stacks,
+                    |s| {
+                        s.key == k
+                            && s.room == take.then_some(r.position)
+                            && s.worn.is_none()
+                            && (take
+                                || !s
+                                    .unique
+                                    .is_some_and(|id| self.story.pending_delivery(b, id)))
+                    },
+                    n,
+                    |s| s.key = 0,
+                )
+                .ok_or(Error::Unavailable)?;
+                if take
+                    && let Some(id) = s.unique
+                    && let Some(discovery) = r
+                        .spec
+                        .adventure(b)
+                        .and_then(|a| a.rooms.iter().find(|c| c.unique == Some(id)))
+                        .and_then(|c| c.recovered)
+                    && self.story.discoveries.insert(discovery)
+                {
+                    r.findings.push(b.discovery_text(discovery)?);
                 }
+                s.room = (!take).then_some(r.position);
+                i.insert(b, s)?;
                 if take && self.load(b)? > self.capacity() {
                     return Err(Error::Limit);
                 }
@@ -477,12 +655,7 @@ impl Game {
         }
         Ok((Event::Inventory(op), 0))
     }
-    pub(super) fn settle_possessions(
-        &mut self,
-        b: &Book,
-        old: &Expedition,
-        lost: bool,
-    ) -> Result<Vec<Stack>, Error> {
+    pub(super) fn settle_possessions(&mut self, b: &Book, lost: bool) -> Result<Vec<Stack>, Error> {
         let inv = &mut self.inventory;
         let mut finds: Vec<_> = inv
             .stacks
@@ -504,18 +677,6 @@ impl Game {
                 }
             }
         }
-        for id in self.pack.iter().skip(old.packed_at_home) {
-            finds.push(Stack {
-                unique: None,
-                roll: None,
-                key: 0,
-                item: id.clone(),
-                found: true,
-                count: 1,
-                worn: None,
-                room: None,
-            })
-        }
         inv.stacks
             .retain(|s| s.room.is_none() && !(lost && s.found));
         for s in &mut inv.stacks {
@@ -523,7 +684,6 @@ impl Game {
         }
         if lost {
             inv.apply(b, &mut self.hero)?;
-            self.pack.truncate(old.packed_at_home);
         }
         Ok(finds)
     }
@@ -533,18 +693,35 @@ impl Game {
         prior: &Game,
         b: &Book,
         command: &Command,
+        event: &mut Event,
     ) -> Result<(), Error> {
         let (Context::Dungeon(old), Context::Dungeon(r)) = (&prior.context, &mut self.context)
         else {
             return Ok(());
         };
+        // One award decision for every route, including a later independent
+        // alternative after a forced completion. Reopening cannot pay twice.
+        let award = !r.prize_claimed && r.eligible_for_bonus();
+        if award {
+            r.prize_claimed = true;
+            let bonus = if matches!(command,Command::Interact(n,v) if old.assisted(*n,*v)) {
+                6u8
+            } else {
+                2
+            };
+            r.gold = r.gold.checked_add(u32::from(bonus)).ok_or(Error::Limit)?;
+            if let Event::Interaction(out) = event {
+                out.gold = out.gold.checked_add(bonus).ok_or(Error::Limit)?;
+                out.followup.push("Bounty due on return.".into());
+            }
+        }
         let find = if let Command::Interact(n, _) = *command {
             let fresh = r.rooms[r.position]
                 .objects
                 .get(n as usize)
                 .is_some_and(|o| {
                     o.open
-                        && !o.collected
+                        && !o.collected()
                         && !r.opened.contains(&(r.position, n))
                         && r.spec
                             .definition(b)
@@ -553,21 +730,13 @@ impl Game {
             if fresh {
                 r.opened.push((r.position, n));
             }
-            if !r.prize_claimed
-                && r.quest_complete()
-                && !old.quest_complete()
-                && !r.forced_objective()
-            {
-                r.prize_claimed = true;
-                Some(Find::Assignment)
-            } else if fresh {
-                Some(Find::Feature(n))
-            } else {
-                None
-            }
+            fresh.then_some(Find::Feature(n))
         } else {
             None
         };
+        if award {
+            self.place_treasure(b, Some(Find::Assignment))?;
+        }
         self.place_treasure(b, find)
     }
 
@@ -576,27 +745,6 @@ impl Game {
             return Err(Error::Unavailable);
         };
         let inv = &mut self.inventory;
-        if r.encounter.is_none()
-            && !r
-                .groups
-                .iter()
-                .any(|g| g.location == r.position && g.attitude == Attitude::Hostile && g.present())
-            && let Some(item) = r.rooms[r.position].tonic.take()
-        {
-            inv.insert(
-                b,
-                Stack {
-                    unique: None,
-                    roll: None,
-                    key: 0,
-                    item,
-                    count: 1,
-                    room: Some(r.position),
-                    worn: None,
-                    found: true,
-                },
-            )?;
-        }
         let Some(find) = find else {
             return Ok(());
         };
@@ -654,9 +802,10 @@ impl Game {
                 .chain(&table.rare)
                 .filter(|id| b.good(id).is_ok_and(|d| d.slot.is_some()))
                 .collect();
-            pool.get(rng.index(pool.len().max(1)))
-                .ok_or(Error::InvalidDefinition)?
-                .to_string()
+            let Some(&item) = rng.weighted(&pool, |_| 1) else {
+                return Ok(());
+            };
+            item.clone()
         } else {
             pool[rng.index(pool.len())].clone()
         };
@@ -698,7 +847,7 @@ impl Game {
             .and_then(|t| t.members.iter_mut().find(|v| v.key() == member))
             .ok_or(Error::Unavailable)?;
         let pack = &mut self.inventory;
-        if slot.is_some() && key < TONIC_KEY {
+        if slot.is_some() && key < PERSONAL {
             let idx = pack
                 .stacks
                 .iter()
@@ -713,7 +862,7 @@ impl Game {
         pack.stacks.extend(
             m.kit
                 .stacks
-                .extract_if(.., |s| s.key < TONIC_KEY && s.worn.is_none()),
+                .extract_if(.., |s| !s.personal() && s.worn.is_none()),
         );
         if m.load(b)? > m.capacity() || self.load(b)? > self.capacity() {
             return Err(Error::Limit);
@@ -779,7 +928,7 @@ impl Member {
 
 impl Inventory {
     pub(super) fn reclaim(&mut self, kit: Inventory) {
-        for mut item in kit.stacks.into_iter().filter(|s| s.key < TONIC_KEY) {
+        for mut item in kit.stacks.into_iter().filter(|s| !s.personal()) {
             item.worn = None;
             self.stacks.push(item);
         }

@@ -70,21 +70,13 @@ impl Market {
     }
 }
 fn split(stacks: &mut Vec<Stack>, key: u32, count: u8) -> Result<Stack, Error> {
-    let n = stacks
-        .iter()
-        .position(|s| {
-            s.key == key && s.worn.is_none() && s.room.is_none() && !s.found && count <= s.count
-        })
-        .ok_or(Error::Unavailable)?;
-    if stacks[n].count == count {
-        return Ok(stacks.remove(n));
-    }
-    stacks[n].count -= count;
-    Ok(Stack {
-        key: 0,
+    rpg::inventory::take(
+        stacks,
+        |s| s.key == key && s.worn.is_none() && s.room.is_none() && !s.found,
         count,
-        ..stacks[n].clone()
-    })
+        |s| s.key = 0,
+    )
+    .ok_or(Error::Unavailable)
 }
 impl Inventory {
     /// Ordinary exchanges cannot consume a named possession.
@@ -139,7 +131,8 @@ impl Game {
             let spec = &entry.spec;
             let mut rng = Stream::new(spec.seed ^ 0x51be_f876);
             if let Some((mut stack, price)) = b.forge.consignment(b, spec, &self.hero, &mut rng) {
-                stack.key = TONIC_KEY | inv.allocate()?;
+                stack.key = u32::try_from(b.market.listings.len() + inv.account.consignments.len())
+                    .map_err(|_| Error::Limit)?;
                 inv.account.consignments.push((stack, price));
             }
         }
@@ -195,7 +188,7 @@ impl Game {
                 inv.account.upgrades += 1;
                 return Ok(());
             }
-            Buy if key >= TONIC_KEY => {
+            Buy if key as usize >= market.listings.len() => {
                 let rows = &mut inv.account.consignments;
                 let n = rows
                     .iter()
@@ -203,7 +196,7 @@ impl Game {
                     .ok_or(Error::Unavailable)?;
                 self.gold = debit(self.gold)?;
                 let (mut stack, _) = rows.remove(n);
-                stack.key &= !TONIC_KEY;
+                stack.key = 0;
                 stack
             }
             Buy => {
@@ -227,23 +220,7 @@ impl Game {
                 fresh(l.item.clone())
             }
             Sell | Deposit => {
-                let mut s = if key >= TONIC_KEY {
-                    let t = b
-                        .tonics
-                        .get((key - TONIC_KEY) as usize)
-                        .ok_or(Error::Unavailable)?;
-                    for _ in 0..count {
-                        let n = self
-                            .pack
-                            .iter()
-                            .position(|id| id == &t.id)
-                            .ok_or(Error::Unavailable)?;
-                        self.pack.remove(n);
-                    }
-                    fresh(t.id.clone())
-                } else {
-                    inv.remove_for_exchange(key, count)?
-                };
+                let mut s = inv.remove_for_exchange(key, count)?;
                 if kind == Deposit {
                     if price != 0 {
                         return Err(Error::Unavailable);
@@ -283,12 +260,7 @@ impl Game {
                 split(&mut inv.account.storage, key, count)?
             }
         };
-        if b.tonics.iter().any(|t| t.id == incoming.item) {
-            self.pack
-                .extend(std::iter::repeat_n(incoming.item, usize::from(count)));
-        } else {
-            inv.insert(b, incoming)?;
-        }
+        inv.insert(b, incoming)?;
         if self.load(b)? > self.capacity() {
             return Err(Error::Limit);
         }

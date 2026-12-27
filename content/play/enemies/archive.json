@@ -176,6 +176,7 @@
     ],
     "role": "Support",
     "rank": "Standard",
+    "reactions": [{"when": "AllyWounded", "intent": "Mend"}],
     "pattern": [
       "Rally",
       "Mend",

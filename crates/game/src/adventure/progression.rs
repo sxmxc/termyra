@@ -44,7 +44,7 @@ pub struct Progression {
 pub struct School {
     pub id: String,
     pub feature: Feature,
-    pub paths: [Specialization; 3],
+    pub paths: Vec<Specialization>,
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -79,7 +79,7 @@ impl Feature {
             Self::Strike => "+1 weapon attack and damage",
             Self::Guard => "+1 AC",
             Self::Spell => "+1 ability attack/damage",
-            Self::Vitality => "+4 HP",
+            Self::Vitality => "Vitality · +4 bonus HP",
         }
     }
 }
@@ -144,6 +144,11 @@ impl Progression {
         }
         for c in &d.classes {
             let school = self.school(&c.id)?;
+            if !(1..=tactics::MAX_OPTIONS).contains(&school.paths.len())
+                || school.paths.len() != c.specializations.len()
+            {
+                return Err(Error::InvalidDefinition);
+            }
             for (path, key) in school.paths.iter().zip(&c.specializations) {
                 if path.description.trim().is_empty()
                     || path.description.len() > 180
@@ -209,7 +214,7 @@ impl Progression {
         Ok(())
     }
     pub fn earned(&self, xp: u64) -> u8 {
-        self.thresholds.partition_point(|n| u64::from(*n) <= xp) as u8
+        rpg::attained(&self.thresholds, xp) as u8
     }
     pub(super) fn floor(&self, xp: u64) -> u64 {
         u64::from(self.thresholds[usize::from(self.earned(xp).saturating_sub(3))])
@@ -707,8 +712,10 @@ impl Progression {
                 }
             }
             for technique in &mut step.techniques {
-                technique.damage_modifier =
-                    crate::encounter::damage_power(technique.aim, next.ability_modifier);
+                technique.damage_modifier = crate::encounter::damage_power(
+                    technique.aim,
+                    next.technique_modifier(technique.damage.as_ref().map(|d| d.1)),
+                );
             }
         }
         Ok((next, Advancement { plan, fee, steps }))

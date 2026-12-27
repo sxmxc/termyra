@@ -38,6 +38,7 @@
     "attack": 1,
     "damage": "d4-2",
     "weight": 2,
+    "reactions": [{"when": "Vulnerable", "intent": "Brace"}],
     "pattern": [
       "Brace",
       "Crush",
@@ -107,6 +108,7 @@
     "attack": 2,
     "damage": "d4-2",
     "weight": 3,
+    "reactions": [{"when": "AllyWounded", "intent": "Mend"}],
     "pattern": [
       "Mend",
       "Attack"
@@ -241,6 +243,7 @@
     ],
     "role": "Caster",
     "rank": "Elite",
+    "reactions": [{"when": "AllyWounded", "intent": "Mend"}],
     "pattern": [
       "Sing",
       "Crush",
@@ -275,6 +278,7 @@
     "attack": 3,
     "damage": "d6",
     "weight": 2,
+    "reactions": [{"when": "AllyWounded", "intent": "Mend"}],
     "pattern": [
       "Mend",
       "Sing",
@@ -300,6 +304,7 @@
     "attack": 1,
     "damage": "d4-2",
     "weight": 2,
+    "reactions": [{"when": "AllyWounded", "intent": "Mend"}],
     "pattern": [
       "Attack",
       "Mend",

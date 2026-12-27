@@ -38,6 +38,7 @@
     "attack": 1,
     "damage": "d4-2",
     "weight": 2,
+    "reactions": [{"when": "Vulnerable", "intent": "Brace"}],
     "pattern": [
       "Brace",
       "Attack",
@@ -296,6 +297,7 @@
     "attack": 1,
     "damage": "d4-2",
     "weight": 2,
+    "reactions": [{"when": "Outnumbered", "intent": "Alarm"}],
     "pattern": [
       "Attack",
       "Alarm",

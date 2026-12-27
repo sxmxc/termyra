@@ -276,15 +276,17 @@ fn optional(g: &Game, b: &Book) -> Option<Command> {
     use Verb::*;
     let d = run(g);
     let here = &d.rooms[d.position];
-    if g.hero.hp * 2 < g.hero.max_hp && g.available_tonic(b).is_some() {
-        return Some(Command::Drink);
+    if g.hero.hp * 2 < g.hero.max_hp
+        && let Some((s, _, _)) = g.inventory.usable(b).find(|(_, _, u)| u.healing > 0)
+    {
+        return Some(Command::Inventory(InventoryAction::Use(s.key, None)));
     }
     if g.hero.hp * 3 < g.hero.max_hp || g.load(b).ok()? >= g.capacity() {
         return None;
     }
     let f = d.spec.definition(b)?;
     for (i, o) in here.objects.iter().enumerate() {
-        if o.state.is_some() || o.collected {
+        if o.state.is_some() || o.collected() {
             continue;
         }
         let def = f.objects.iter().find(|def| def.id == o.id)?;
@@ -322,7 +324,7 @@ fn remote_key(d: &Expedition, b: &Book, key: &Key) -> Option<Command> {
     }
     for (i, room) in d.rooms.iter().enumerate() {
         for (n, o) in room.objects.iter().enumerate() {
-            if o.key.as_ref() == Some(key) && !o.collected {
+            if o.key.as_ref() == Some(key) && !o.collected() {
                 if i != d.position {
                     return walk(d, i);
                 }
@@ -394,7 +396,7 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
             || room
                 .objects
                 .iter()
-                .any(|o| o.open && !o.collected && o.state.is_none())
+                .any(|o| o.open && !o.collected() && o.state.is_none())
             || g.inventory.stacks.iter().any(|s| s.room == Some(at)))
             && g.clone().apply(b, Command::Take).is_ok()
         {
@@ -426,12 +428,12 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
                 && room
                     .objects
                     .iter()
-                    .any(|o| o.locked && o.tried.contains(&Verb::Pick))
+                    .any(|o| o.locked() && o.tried.contains(&Verb::Pick))
             {
                 key_trip = room.objects.iter().find_map(|o| {
                     o.requires
                         .clone()
-                        .filter(|k| o.locked && !d.keys.contains(k))
+                        .filter(|k| o.locked() && !d.keys.contains(k))
                 });
             }
             key_trip = key_trip.filter(|k| !d.keys.contains(k));

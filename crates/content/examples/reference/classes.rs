@@ -113,8 +113,7 @@ impl Catalogue<'_> {
                 .recommend(&d.races[0].id, id, None)
                 .map_err(|e| format!("{e:?}"))?;
             let (actor, grants) = d.resolve(&build).map_err(|e| format!("{e:?}"))?;
-            let h =
-                Hero::initialize(&actor, &grants, 1, a, &b.gear).map_err(|e| format!("{e:?}"))?;
+            let h = Hero::initialize(&actor, &grants, 1, a, b).map_err(|e| format!("{e:?}"))?;
             let resource = &a.resource;
             let cost = |n: u8| format!("{resource} × {n}");
             let class = self.reference("classes", id)?;
@@ -219,35 +218,10 @@ impl Catalogue<'_> {
                     self.links("equipment", &kit.items)?,
                 );
             }
-            let signature = format!("abilities/{id}/signature");
-            let mut starting = vec![format!("{} ({})", link(&signature, &a.ability), a.cost)];
-            let mut basic = table();
-            line(&mut basic, "Class", &class);
-            line(
-                &mut basic,
-                "Main action",
-                format!("One foe · {}", cost(a.cost)),
-            );
-            line(
-                &mut basic,
-                "Damage",
-                format!("{} {:?}", a.damage, a.element.ok_or("missing element")?),
-            );
-            if a.healing > 0 {
-                line(&mut basic, "Healing", format!("Up to {} HP", a.healing))
-            }
-            p.indexed_entry(
-                &signature,
-                &a.ability,
-                &c.display_name,
-                basic,
-                format!("1 | {} | Main · one foe", cost(a.cost)),
-            )?;
+            let mut starting = Vec::new();
             t.push_str(&format!(
-                "\n## {}\n\n| Level | Technique | {resource} |\n|---:|---|---:|\n| 1 | {} | {} |\n",
-                a.menu,
-                link(&signature, &a.ability),
-                a.cost
+                "\n## {}\n\n| Level | Technique | {resource} |\n|---:|---|---:|\n",
+                a.menu
             ));
             let mut skills = a.skills.iter().collect::<Vec<_>>();
             skills.sort_by_key(|s| s.unlock.unwrap_or(1));

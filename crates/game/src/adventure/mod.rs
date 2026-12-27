@@ -1,4 +1,5 @@
-//! Private Dungeon Master state. Never serialize a save directly to a client.
+//! Private Termyra game state. Never serialize a save directly to a client.
+pub use dungeon_master::interaction::{Custody, Gate};
 mod authored;
 pub use authored::*;
 mod board;
@@ -66,16 +67,6 @@ pub struct Release {
     pub sizes: Vec<[u8; 2]>,
     pub board_tiers: Vec<u8>,
 }
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Tonic {
-    pub treats: Option<u8>,
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub restore: u8,
-    pub id: String,
-    pub name: String,
-    pub healing: u8,
-}
 #[derive(Debug, Serialize)]
 pub struct Book {
     pub npcs: Vec<dialogue::Person>,
@@ -95,7 +86,6 @@ pub struct Book {
     pub goods: Vec<Good>,
     pub treasures: Vec<Treasure>,
     pub families: Vec<Family>,
-    pub tonics: Vec<Tonic>,
     pub home: Location,
     pub release: Release,
     pub classes: Vec<Discipline>,
@@ -105,6 +95,7 @@ pub struct Book {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Reward {
+    pub additional: Option<String>,
     pub id: String,
     pub source: Option<u32>,
     pub followup: bool,
@@ -141,6 +132,7 @@ pub struct Offer {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Expedition {
+    environment: Option<String>,
     findings: Vec<String>,
     pub opened: Vec<(usize, u8)>,
     // Completion can lapse when a passage closes or the party moves.
@@ -167,7 +159,6 @@ pub struct Expedition {
     pub knowledge: Knowledge,
     pub gold: u32,
     pub saves: [u8; 2],
-    packed_at_home: usize,
     combat: Stream,
     checks: Stream,
 }
@@ -178,7 +169,6 @@ impl Expedition {
         family: Option<&Family>,
         forces: Option<Forces<'_>>,
         company_percent: u16,
-        packed_at_home: usize,
         cleared: &[usize],
     ) -> Result<Self, Error> {
         let paths = connections(&rooms, family)?;
@@ -189,6 +179,7 @@ impl Expedition {
             .filter_map(|(i, r)| Some((i, r.enemy.take()?)))
             .collect();
         let mut run = Expedition {
+            environment: family.map(|f| f.id.clone()),
             findings: vec![],
             opened: vec![],
             prize_claimed: false,
@@ -215,7 +206,6 @@ impl Expedition {
             knowledge: vec![],
             gold: 0,
             saves: [0; 2],
-            packed_at_home,
             combat: root.fork(),
             checks: root.fork(),
         };
@@ -257,7 +247,6 @@ pub struct Game {
     pub release: u32,
     pub hero: Hero,
     pub context: Context,
-    pub pack: Vec<String>,
     pub gold: u64,
     pub xp: u64,
     pub seconds: u64,
@@ -284,7 +273,6 @@ pub enum Command {
     Decide(Decision),
     Take,
     TakeGold,
-    Drink,
     Extract,
     Abandon,
     Rest,
@@ -314,7 +302,7 @@ pub enum Event {
     Combat(Option<BattleResult>, Vec<Record>),
     Victory(Box<Encounter>),
     Pocketed(Key),
-    Taken(u16, Option<String>),
+    Taken(u16),
     Packed {
         gold: u16,
         #[serde(default)]
@@ -322,7 +310,6 @@ pub enum Event {
         units: u16,
         remaining: bool,
     },
-    Drank(i16),
     Restored(i16, u8),
     Rested,
     Returned {
@@ -345,57 +332,8 @@ pub enum Fate {
     Stabilized,
     Died,
 }
-fn is_zero(n: &u8) -> bool {
-    *n == 0
-}
-impl Tonic {
-    pub fn cures(&self, h: &Hero) -> bool {
-        h.hp > 0
-            && self
-                .treats
-                .is_some_and(|id| h.health.condition.is_some_and(|c| c.0 == id))
-    }
-    pub fn description(&self, b: &Guide) -> String {
-        let mut text = if self.healing > 0 {
-            format!("Restores up to {} HP.", self.healing)
-        } else {
-            String::new()
-        };
-        if let Some(c) = self.treats.and_then(|id| b.condition(id)) {
-            text.push_str(&format!(" Cures {} even at full HP.", c.name));
-        }
-        if self.restore > 0 {
-            text.push_str(&format!(
-                " Restores up to {} resource points.",
-                self.restore
-            ));
-        }
-        text.trim_start().to_owned()
-    }
-    pub fn outcome(&self, h: &Hero, c: &Discipline) -> TreatmentOutcome {
-        if h.hp <= 0 {
-            return TreatmentOutcome::default();
-        }
-        TreatmentOutcome {
-            hp: self
-                .healing
-                .min(u8::try_from(h.max_hp.saturating_sub(h.hp)).unwrap_or(u8::MAX)),
-            points: self.restore.min(h.capacity(c).saturating_sub(h.points)),
-            cure: self.cures(h),
-        }
-    }
-    pub fn usable(&self, h: &Hero, c: &Discipline) -> bool {
-        self.outcome(h, c) != TreatmentOutcome::default()
-    }
-}
-#[derive(Default, PartialEq, Eq)]
-pub struct TreatmentOutcome {
-    pub hp: u8,
-    pub points: u8,
-    pub cure: bool,
-}
 impl Game {
-    pub const SAVE_VERSION: u32 = 18;
+    pub const SAVE_VERSION: u32 = 19;
     pub fn acting_companion(&self) -> Option<&Member> {
         let Context::Dungeon(r) = &self.context else {
             return None;
@@ -407,7 +345,7 @@ impl Game {
         let index = battle.actor().checked_sub(crate::encounter::FIRST_ALLY)?;
         self.company.as_ref()?.active().nth(usize::from(index))
     }
-    fn consume(hero: &mut Hero, b: &Book, t: &Tonic) -> Result<Event, Error> {
+    fn consume(hero: &mut Hero, b: &Book, t: &ItemUse) -> Result<Event, Error> {
         let c = b
             .classes
             .iter()
@@ -423,11 +361,7 @@ impl Game {
         let points = result.points;
         hero.recover(c, points);
         let hp = hero.heal(result.hp);
-        Ok(if points == 0 {
-            Event::Drank(hp)
-        } else {
-            Event::Restored(hp, points)
-        })
+        Ok(Event::Restored(hp, points))
     }
     pub const REST_SECONDS: u32 = 28_800;
     pub fn new(hero: Hero, seed: u64, book: &Book) -> Self {
@@ -444,23 +378,9 @@ impl Game {
             context: Context::Home,
             gold: 0,
             xp: 0,
-            pack: vec![],
             seconds: 0,
             opportunities,
         }
-    }
-    pub fn available_tonic<'a>(&self, book: &'a Book) -> Option<&'a Tonic> {
-        let Context::Dungeon(run) = &self.context else {
-            return None;
-        };
-        if self.hero.hp <= 0 || run.encounter.is_some() {
-            return None;
-        }
-        let id = self.pack.last()?;
-        let class = book.classes.iter().find(|c| c.id == self.hero.class)?;
-        book.tonics
-            .iter()
-            .find(|t| t.id == *id && t.usable(&self.hero, class))
     }
     /// Project known costs without forecasting a check or revealing a hidden trap.
     pub fn preview_force(&self, b: &Book, slot: usize) -> Option<(i16, String)> {
@@ -586,7 +506,7 @@ impl Game {
                         run.keys.push(key.clone());
                         events.push(Event::Pocketed(key))
                     }
-                    o.collected = true;
+
                     o.tried.push(verb);
                 }
             }
@@ -611,27 +531,23 @@ impl Game {
                 targets: [0, 0],
             })
         } else {
-            candidate.combat_drink(command)?
+            candidate.combat_use(command)
         };
-        let drinking = matches!(
+        let using_item = matches!(
             command,
             Command::Decide(Decision {
-                skill: Skill::Drink(_),
+                skill: Skill::Use(_),
                 ..
-            }) | Command::Drink
-                | Command::Inventory(InventoryAction::Drink(..))
+            }) | Command::Inventory(InventoryAction::Use(..))
         );
-        let (event, elapsed) = candidate.resolve(book, command.clone(), !events.is_empty())?;
+        let (mut event, elapsed) = candidate.resolve(book, command.clone(), !events.is_empty())?;
         if let Context::Dungeon(r) = &mut candidate.context
-            && candidate.pack.len() < self.pack.len()
-            && drinking
+            && using_item
         {
             r.used = r.used.checked_add(1).ok_or(Error::Limit)?;
         }
-        if !matches!(event, Event::Victory(_)) {
-            candidate.after_inventory(self, book, &command)?;
-        }
         candidate.field_response(self, book, &command, &event, &mut events)?;
+        candidate.after_inventory(self, book, &command, &mut event)?;
         // Observe only opponents shown in an encounter. The expedition still owns
         // combat previews, so memories cannot change later attack calculations.
         for state in [&self.context, &candidate.context] {
@@ -644,7 +560,7 @@ impl Game {
             }
         }
         candidate.seconds = candidate.seconds.checked_add(elapsed).ok_or(Error::Limit)?;
-        if events.is_empty() || !matches!(event, Event::Taken(0, None)) {
+        if events.is_empty() || !matches!(event, Event::Taken(0)) {
             events.push(event)
         }
         if (self.hero.hp > 0
@@ -750,16 +666,6 @@ impl Game {
             };
             return Ok((event, 6));
         }
-        if matches!(command, Command::Drink) {
-            let tonic = self.available_tonic(book).ok_or(Error::Unavailable)?;
-            let Context::Dungeon(run) = &mut self.context else {
-                return Err(Error::Unavailable);
-            };
-            self.pack.pop();
-            run.packed_at_home = run.packed_at_home.min(self.pack.len());
-            let elapsed = 60;
-            return Ok((Self::consume(&mut self.hero, book, tonic)?, elapsed));
-        }
         if let Command::Company(action) = command {
             self.manage_company(book, action)?;
             return Ok((Event::Company(action), 0));
@@ -767,13 +673,12 @@ impl Game {
         if let Command::Inventory(op) = command {
             return self.manage(book, op);
         }
-        let (mut items, remaining) = if matches!(command, Command::Take) {
+        let (items, remaining) = if matches!(command, Command::Take) {
             self.collect_all(book)?
         } else {
             (vec![], false)
         };
         let units = items.iter().map(|(_, n)| *n).sum::<u16>();
-        let fits = self.load(book)? < self.capacity();
         let story = if let Command::Story(id) = command {
             let a = book
                 .adventures
@@ -901,6 +806,9 @@ impl Game {
                         }
                     }
                 }
+                if let Some(offer) = spec.generated() {
+                    self.inventory.stock_rooms(book, offer, &rooms)?;
+                }
                 let family = spec.definition(book);
                 let run = Expedition::start(
                     spec,
@@ -908,7 +816,6 @@ impl Game {
                     family,
                     Some(book.forces()),
                     Director::new(book).company_percent(self.hero.level, self.company.as_ref()),
-                    self.pack.len(),
                     &cleared,
                 )?;
                 self.context = Context::Dungeon(Box::new(run));
@@ -958,8 +865,7 @@ impl Game {
                             book,
                             rng: &mut run.combat,
                             knowledge: &mut run.knowledge,
-                            pack: &mut self.pack,
-                            packed: &mut run.packed_at_home,
+                            inventory: &mut self.inventory,
                         },
                     )?
                 };
@@ -1214,55 +1120,30 @@ impl Game {
                     },
                 ))
             }
-            (Context::Dungeon(run), command @ (Command::Take | Command::TakeGold))
+            (Context::Dungeon(run), Command::Take | Command::TakeGold)
                 if run.encounter.is_none() =>
             {
                 let room = run
                     .rooms
                     .get_mut(run.position)
                     .ok_or(Error::InvalidDefinition)?;
-                if !pocketed
-                    && units == 0
-                    && room.gold == 0
-                    && (matches!(command, Command::TakeGold) || room.tonic.is_none() || !fits)
-                {
+                if !pocketed && units == 0 && room.gold == 0 {
                     return Err(Error::Unavailable);
                 }
                 let gold = std::mem::take(&mut room.gold);
                 run.gold = run.gold.checked_add(u32::from(gold)).ok_or(Error::Limit)?;
-                let tonic = if matches!(command, Command::Take) && fits {
-                    room.tonic.take()
-                } else {
-                    None
-                };
-                if let Some(id) = &tonic {
-                    self.pack.push(id.clone())
-                }
-                let remaining =
-                    remaining || room.tonic.is_some() && matches!(command, Command::Take);
-                if let Some(id) = &tonic {
-                    items.push((
-                        book.tonics
-                            .iter()
-                            .find(|t| &t.id == id)
-                            .ok_or(Error::InvalidDefinition)?
-                            .name
-                            .clone(),
-                        1,
-                    ));
-                }
                 if !items.is_empty() || remaining {
                     return Ok((
                         Event::Packed {
                             items,
                             gold,
-                            units: units + u16::from(tonic.is_some()),
+                            units,
                             remaining,
                         },
                         0,
                     ));
                 }
-                Ok((Event::Taken(gold, tonic), 0))
+                Ok((Event::Taken(gold), 0))
             }
             (Context::Dungeon(run), Command::Abandon)
                 if run.encounter.is_none() && run.rooms.iter().skip(1).any(|r| r.visited) =>

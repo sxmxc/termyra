@@ -8,6 +8,7 @@
     "attack": 2,
     "damage": "d4",
     "weight": 1,
+    "reactions": [{"when": "Vulnerable", "intent": "Brace"}],
     "pattern": [
       "Brace",
       "Crush",
@@ -53,6 +54,7 @@
     ],
     "role": "Attacker",
     "rank": "Minion",
+    "reactions": [{"when": "Vulnerable", "intent": "Brace"}],
     "pattern": [
       "Attack",
       "Brace",
@@ -146,6 +148,7 @@
     ],
     "role": "Support",
     "rank": "Standard",
+    "reactions": [{"when": "AllyWounded", "intent": "Mend"}],
     "pattern": [
       "Mend",
       "Attack",
@@ -209,6 +212,7 @@
     ],
     "role": "Caster",
     "rank": "Elite",
+    "reactions": [{"when": "AllyWounded", "intent": "Mend"}],
     "pattern": [
       "Sing",
       "Mend",

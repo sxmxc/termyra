@@ -1,5 +1,7 @@
 use super::*;
+use crate::adventure::{Inventory, Timing};
 use Condition::*;
+use rpg::combat::{Action, Attack, Rejection, Response, Targets};
 
 pub struct Choice {
     bane_damage: u8,
@@ -23,7 +25,7 @@ fn dice(s: &str) -> Result<Dice, Error> {
     s.parse().map_err(|_| Error::InvalidDefinition)
 }
 fn ordinary(dice: &Dice, bonus: i16) -> [i16; 2] {
-    dice.range().map(|n| adjust(n + bonus, None))
+    dice.range().map(|n| Response::Normal.apply(n + bonus))
 }
 impl Hero {
     /// Normal weapon damage before target-specific effects and affinities.
@@ -51,7 +53,7 @@ impl Choice {
         h: &Hero,
         c: &Discipline,
         book: &Book,
-        pack: &[String],
+        inventory: &Inventory,
     ) -> Result<Vec<Self>, Error> {
         let basic = |skill, name: &str| Self {
             bane_damage: book.forge.bane_damage,
@@ -71,24 +73,13 @@ impl Choice {
             remedy: false,
             rider: None,
         };
-        let mut list = vec![
-            Self {
-                aim: Aim::One,
-                dice: Some(Dice::single(h.weapon)),
-                element: Some(h.element.unwrap_or(Element::Bludgeoning)),
-                modifier: h.weapon_modifier,
-                ..basic(Skill::Weapon, "Attack")
-            },
-            Self {
-                aim: Aim::One,
-                dice: Some(dice(&c.damage)?),
-                element: c.element,
-                modifier: h.ability_modifier,
-                cost: c.cost,
-                healing: c.healing,
-                ..basic(Skill::Ability(0), &c.ability)
-            },
-        ];
+        let mut list = vec![Self {
+            aim: Aim::One,
+            dice: Some(Dice::single(h.weapon)),
+            element: Some(h.element.unwrap_or(Element::Bludgeoning)),
+            modifier: h.weapon_modifier,
+            ..basic(Skill::Weapon, "Attack")
+        }];
         for a in &c.skills {
             if h.level < a.unlock.unwrap_or(1) || a.path.is_some() && a.path != h.path {
                 continue;
@@ -107,23 +98,22 @@ impl Choice {
                 healing: a.healing,
                 element: a.element,
                 dice: a.damage.as_deref().map(dice).transpose()?,
-                modifier: h.ability_modifier,
+                modifier: h.technique_modifier(a.element),
                 stock: 0,
                 remedy: false,
                 rider: book.progression.rider(&a, h.level),
             })
         }
-        for (i, t) in book.tonics.iter().enumerate() {
-            let stock = pack.iter().filter(|s| **s == t.id).count() as u8;
-            if stock > 0 {
-                let result = t.outcome(h, c);
+        for (stack, good, usage) in inventory.usable(book) {
+            if let Some(timing) = usage.combat {
+                let result = usage.outcome(h, c);
                 list.push(Self {
                     restore: result.points,
                     remedy: result.cure,
                     healing: result.hp,
-                    quick: true,
-                    stock,
-                    ..basic(Skill::Drink(i as u8), &t.name)
+                    quick: matches!(timing, Timing::Quick),
+                    stock: stack.count,
+                    ..basic(Skill::Use(stack.key), &good.name)
                 })
             }
         }
@@ -145,17 +135,34 @@ impl Choice {
     pub fn reason(&self, b: &Encounter, h: &Hero) -> Option<Reason> {
         self.availability(Some(b), h)
     }
+    fn action(&self) -> Action {
+        Action {
+            cost: self.cost,
+            quick: self.quick,
+            targets: match self.aim {
+                Aim::SelfOnly => Targets::Select(0),
+                Aim::One => Targets::Select(1),
+                Aim::Pair => Targets::Select(2),
+                Aim::All => Targets::All,
+            },
+        }
+    }
     pub fn availability(&self, b: Option<&Encounter>, h: &Hero) -> Option<Reason> {
-        if self.quick && b.is_some_and(|b| b.quick_spent) {
-            Some(Reason::Spent)
-        } else if h.points < self.cost {
-            Some(Reason::Depleted)
+        if let Err(reason) = self
+            .action()
+            .available(h.points, b.is_some_and(|v| v.quick_spent))
+        {
+            Some(match reason {
+                Rejection::Spent => Reason::Spent,
+                Rejection::Depleted => Reason::Depleted,
+                Rejection::Targets => Reason::NeedPair,
+            })
         } else if self.aim == Aim::Pair && b.is_some_and(|b| b.living().count() < 2) {
             Some(Reason::NeedPair)
         } else if self.aim == Aim::SelfOnly
             && self.restore == 0
             && !self.remedy
-            && matches!(self.skill, Skill::Ability(_) | Skill::Drink(_))
+            && matches!(self.skill, Skill::Ability(_) | Skill::Use(_))
             && (self.healing == 0 || h.hp == h.max_hp)
             && !self.benefits(b.map(|b| b.current_effects()))
             && !b.is_some_and(|battle| {
@@ -181,9 +188,7 @@ impl Choice {
             Some(Ambush(n)) if b.round == 1 || wounded => i16::from(n),
             Some(Snipe(n)) if b.rear_melee() => i16::from(n),
             Some(Reap(n)) if wounded => i16::from(n),
-            Some(Remnants(n)) if !b.retired.is_empty() || b.foes.iter().any(|v| v.hp == 0) => {
-                i16::from(n)
-            }
+            Some(Remnants(n)) if b.has_fallen_foe() => i16::from(n),
             Some(Attune(n)) if affinity == Some(Affinity::Weak) => i16::from(n),
             Some(Quarry(n)) if f.effects.get(Mark) > 0 => i16::from(n),
             Some(Cadence) => h.weapon_modifier.max(0),
@@ -224,22 +229,30 @@ impl Choice {
             .iter()
             .find(|(id, el, _)| id == &f.kind && Some(*el) == self.element)
             .map(|v| v.2);
-        Some((
-            b.edge().attack_chance(h.accuracy() + self.modifier, f.ac()),
-            self.dice
-                .as_ref()?
-                .range()
-                .map(|n| adjust(n + self.flat(f, h, b, affinity), affinity)),
-        ))
+        Some(self.attack(b, h, f, affinity)?.preview(f.ac()))
+    }
+    fn attack(
+        &self,
+        b: &Encounter,
+        h: &Hero,
+        f: &Foe,
+        affinity: Option<Affinity>,
+    ) -> Option<Attack<'_>> {
+        Some(Attack {
+            edge: b.edge(),
+            accuracy: h.accuracy() + self.modifier,
+            dice: self.dice.as_ref()?,
+            power: self.flat(f, h, b, affinity),
+            response: response(affinity),
+        })
     }
 }
-fn adjust(n: i16, affinity: Option<Affinity>) -> i16 {
-    let n = n.max(1);
+fn response(affinity: Option<Affinity>) -> Response {
     match affinity {
-        Some(Affinity::Weak) => n + n / 2,
-        Some(Affinity::Resist) => (n / 2).max(1),
-        Some(Affinity::Immune) => 0,
-        None => n,
+        Some(Affinity::Weak) => Response::IncreaseHalf,
+        Some(Affinity::Resist) => Response::Half,
+        Some(Affinity::Immune) => Response::Negate,
+        None => Response::Normal,
     }
 }
 pub struct TurnContext<'a> {
@@ -248,8 +261,7 @@ pub struct TurnContext<'a> {
     pub book: &'a Book,
     pub rng: &'a mut Stream,
     pub knowledge: &'a mut Knowledge,
-    pub pack: &'a mut Vec<String>,
-    pub packed: &'a mut usize,
+    pub inventory: &'a mut Inventory,
 }
 impl Encounter {
     pub fn formation_modifier(&self, h: &Hero) -> i16 {
@@ -261,9 +273,34 @@ impl Encounter {
         h: &Hero,
         c: &Discipline,
         b: &Book,
-        pack: &[String],
+        inventory: &Inventory,
     ) -> Result<Vec<Choice>, Error> {
-        let mut actions = Choice::list(h, c, b, pack)?;
+        // Keep the menu bounded by definitions. Prefer spending unsecured units.
+        // A direct inventory request may still select any eligible stack.
+        let mut actions = self.all_choices(h, c, b, inventory)?;
+        let mut preferred = std::collections::BTreeMap::new();
+        for (s, good, usage) in inventory.usable(b) {
+            if usage.combat.is_some() {
+                let entry = preferred.entry(&good.id).or_insert(s);
+                if s.found && !entry.found {
+                    *entry = s;
+                }
+            }
+        }
+        actions.retain(|a| match a.skill {
+            Skill::Use(key) => preferred.values().any(|s| s.key == key),
+            _ => true,
+        });
+        Ok(actions)
+    }
+    fn all_choices(
+        &self,
+        h: &Hero,
+        c: &Discipline,
+        b: &Book,
+        inventory: &Inventory,
+    ) -> Result<Vec<Choice>, Error> {
+        let mut actions = Choice::list(h, c, b, inventory)?;
         actions[0].modifier += self.formation_modifier(h);
         if !self.allies.is_empty() && (self.founder_down || self.allies.iter().any(|a| a.down)) {
             actions.push(Choice {
@@ -303,20 +340,6 @@ impl Encounter {
         let dc = 10 + self.living().map(|f| modifier(f.dex)).max().unwrap_or(0);
         (bonus, dc, (21 + bonus - dc).clamp(0, 20) as u16 * 5)
     }
-    fn targets(&self, a: &Choice, [one, two]: [u16; 2]) -> Result<Vec<usize>, Error> {
-        Ok(match a.aim {
-            Aim::One if two == 0 => vec![self.index(one)?],
-            Aim::Pair if one != two => vec![self.index(one)?, self.index(two)?],
-            Aim::SelfOnly if one == 0 && two == 0 => vec![],
-            Aim::All if one == 0 && two == 0 => self
-                .foes
-                .iter()
-                .enumerate()
-                .filter_map(|(i, f)| (f.hp > 0).then_some(i))
-                .collect(),
-            _ => return Err(Error::Unavailable),
-        })
-    }
     pub(crate) fn act(
         &mut self,
         d: Decision,
@@ -327,41 +350,42 @@ impl Encounter {
         }
         let c = ctx.class;
         let a = self
-            .choices(ctx.hero, c, ctx.book, ctx.pack)?
+            .all_choices(ctx.hero, c, ctx.book, ctx.inventory)?
             .into_iter()
             .find(|a| a.skill == d.skill)
             .ok_or(Error::Unavailable)?;
         if a.reason(self, ctx.hero).is_some() {
             return Err(Error::Unavailable);
         }
-        let targets = self.targets(&a, d.targets)?;
         let old = ctx.hero.points;
-        ctx.hero.points = old.checked_sub(a.cost).ok_or(Error::Exhausted)?;
+        let eligible = self
+            .foes
+            .iter()
+            .enumerate()
+            .filter_map(|(i, f)| (f.hp > 0).then_some((i, f.id)));
+        let count = d
+            .targets
+            .iter()
+            .rposition(|id| *id != 0)
+            .map_or(0, |i| i + 1);
+        let payment = a
+            .action()
+            .authorize(old, self.quick_spent, eligible, &d.targets[..count])
+            .map_err(|_| Error::Unavailable)?;
+        ctx.hero.points = payment.remaining;
         self.record(0, d.targets[0], Fact::Used(d.skill));
         self.points(old, ctx.hero.points);
         self.heal(ctx.hero, a.healing);
         let mut escaped = false;
         match d.skill {
             Skill::Aid => return Err(Error::Unavailable),
-            Skill::Drink(i) => {
-                let tonic = ctx
-                    .book
-                    .tonics
-                    .get(usize::from(i))
-                    .ok_or(Error::Unavailable)?;
-                let slot = ctx
-                    .pack
-                    .iter()
-                    .rposition(|id| *id == tonic.id)
-                    .ok_or(Error::Unavailable)?;
-                ctx.pack.remove(slot);
+            Skill::Use(key) => {
+                let item = ctx.inventory.expend(ctx.book, key)?;
+                self.consumed.insert(key, item);
                 if a.remedy {
                     ctx.hero.health.condition = None;
                 }
                 self.recover(&mut ctx, a.restore);
-                if slot < *ctx.packed {
-                    *ctx.packed -= 1;
-                }
             }
             Skill::Flee => {
                 let (bonus, dc, _) = self.escape();
@@ -383,7 +407,7 @@ impl Encounter {
                 self.technique(&a, ctx.hero)?;
                 // One attack can roll against several foes. Keep the same
                 // disadvantage for each roll, as in the per-foe previews.
-                for i in targets {
+                for i in payment.targets {
                     self.attack(i, &a, &mut ctx)?
                 }
                 self.reinforce(ctx.book, ctx.rng)?;
@@ -392,13 +416,11 @@ impl Encounter {
                 }
             }
         }
-        if a.quick {
-            self.quick_spent = true;
-        } else {
+        self.quick_spent = payment.quick_spent;
+        if !payment.quick_spent {
             self.pending.pop_front();
             self.end_turn(ctx.hero, ctx.book);
             self.main_recovery(ctx.hero, c, &a);
-            self.quick_spent = false;
         }
         let result = if ctx.hero.hp == 0 {
             Some(BattleResult::Downed)
@@ -478,16 +500,6 @@ impl Encounter {
         }
         let e = enemy(ctx.book, &self.foes[i].kind)?;
         let ac = self.foes[i].ac();
-        let bonus = ctx.hero.accuracy() + a.modifier;
-        let roll = self.edge().check(ctx.rng, bonus, ac);
-        let exposed = self.foes[i].effects.take(Expose) > 0;
-        if exposed {
-            self.record(0, id, Fact::Expired(Expose))
-        }
-        if !roll.hits() {
-            self.record(0, id, Fact::Miss(roll.kept, bonus, ac));
-            return Ok(());
-        }
         let el = a.element.ok_or(Error::InvalidDefinition)?;
         let affinity = [
             (e.weak, Affinity::Weak),
@@ -497,6 +509,21 @@ impl Encounter {
         .into_iter()
         .find(|x| x.0 == Some(el))
         .map(|x| x.1);
+        let impact = a
+            .attack(self, ctx.hero, &self.foes[i], affinity)
+            .ok_or(Error::InvalidDefinition)?
+            .resolve(ac, ctx.rng);
+        let roll = impact.roll;
+        let bonus = roll.bonus;
+        let exposed_by = self.foes[i].effects.source(Expose);
+        let exposed = self.foes[i].effects.take(Expose) > 0;
+        if exposed {
+            self.record(0, id, Fact::Expired(Expose))
+        }
+        let Some(n) = impact.damage else {
+            self.record(0, id, Fact::Miss(roll.kept, bonus, ac));
+            return Ok(());
+        };
         if let Some(v) = affinity {
             let key = (e.id.clone(), el, v);
             if !ctx.knowledge.contains(&key) {
@@ -505,17 +532,11 @@ impl Encounter {
             self.record(0, id, Fact::Trait(el, v))
         }
         let crit = roll.kept == 20;
-        let raw = a
-            .dice
-            .as_ref()
-            .ok_or(Error::InvalidDefinition)?
-            .roll(ctx.rng, crit)
-            + a.flat(&self.foes[i], ctx.hero, self, affinity);
-        let n = adjust(raw, affinity);
         let extra = a.mark_bonus(&self.foes[i], ctx.hero);
         if extra > 0 && n > 0 {
             self.record(0, id, Fact::Gear(Trigger::BreakMark, extra));
         }
+        let marked_by = self.foes[i].effects.source(Mark);
         let marked = self.foes[i].effects.take(Mark) > 0;
         if marked {
             self.record(0, id, Fact::Expired(Mark));
@@ -539,7 +560,10 @@ impl Encounter {
                 self.gain(self.focus, ctx.hero, ctx.class, rule);
             }
         }
-        let spent = [marked.then_some(Mark), exposed.then_some(Expose)];
+        let spent = [
+            marked.then_some((Mark, marked_by)),
+            exposed.then_some((Expose, exposed_by)),
+        ];
         self.hurt(i, n, spent.into_iter().flatten());
         if self.foes[i].hp == 0 {
             return Ok(());
@@ -573,15 +597,13 @@ impl Encounter {
     pub(super) fn end_turn(&mut self, h: &mut Hero, book: &Book) {
         // Only periodic damage ticks on a main action. Other effects
         // belong to a particular attack, hit, enemy turn or round.
-        let n = self.current_effects_mut().take(Burn);
+        let (n, expired) = self.current_effects_mut().spend(Burn, 1);
         if n > 0 {
             let loss = h.hp.min(i16::from(book.progression.burn_hp));
             h.hp -= loss;
             self.record(0, 0, Fact::Damage(loss));
-            if n == 1 {
+            if expired {
                 self.record(0, 0, Fact::Expired(Burn))
-            } else {
-                self.current_effects_mut().set(Burn, n - 1)
             }
         }
     }
@@ -609,19 +631,19 @@ mod tests {
         let mut effects = Effects::default();
         effects.set(Ward, 4);
         effects.set(Guard, 1);
-        assert_eq!(effects.absorb(1), (1, false));
+        assert_eq!(effects.absorb(Ward, 1), (1, false));
         assert_eq!(effects.get(Ward), 3);
-        assert_eq!(effects.absorb(6), (3, true));
+        assert_eq!(effects.absorb(Ward, 6), (3, true));
         assert_eq!(effects.get(Ward), 0);
-        assert_eq!(effects.absorb(3), (0, false));
+        assert_eq!(effects.absorb(Ward, 3), (0, false));
         assert_eq!(effects.get(Guard), 1);
     }
     #[test]
     fn raw_floor_precedes_affinity() {
-        assert_eq!(adjust(-3, None), 1);
-        assert_eq!(adjust(-3, Some(Affinity::Resist)), 1);
-        assert_eq!(adjust(3, Some(Affinity::Weak)), 4);
-        assert_eq!(adjust(5, Some(Affinity::Resist)), 2);
-        assert_eq!(adjust(7, Some(Affinity::Immune)), 0);
+        assert_eq!(response(None).apply(-3), 1);
+        assert_eq!(response(Some(Affinity::Resist)).apply(-3), 1);
+        assert_eq!(response(Some(Affinity::Weak)).apply(3), 4);
+        assert_eq!(response(Some(Affinity::Resist)).apply(5), 2);
+        assert_eq!(response(Some(Affinity::Immune)).apply(7), 0);
     }
 }

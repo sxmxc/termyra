@@ -452,12 +452,12 @@ fn invalid_family_references_and_sizes() {
         ("play/market.json", "/resale_percent", json!(101)),
         (
             "play/disciplines/starting.json",
-            "/0/skills/2/strength",
+            "/0/skills/3/strength",
             json!(0),
         ),
         (
             "play/disciplines/starting.json",
-            "/0/skills/3/mastery",
+            "/0/skills/4/mastery",
             json!([5, 5]),
         ),
         (
@@ -475,7 +475,11 @@ fn invalid_family_references_and_sizes() {
             json!(0),
         ),
         ("play/enemies/crypt.json", "/0/levels", json!([15, 3])),
-        ("play/enemies/crypt.json", "/0/role", json!("Scout")),
+        (
+            "play/enemies/crypt.json",
+            "/0/pattern",
+            json!(["Toll", "Attack"]),
+        ),
         (
             "play/families/crypt.json",
             "/0/inhabitants",
@@ -547,7 +551,7 @@ fn site_dependencies_change_available_actions() {
         });
         let book = termyra_content::load_play(&tree.0, data).unwrap();
         let class = book.classes.iter().find(|c| c.id == "mage").unwrap();
-        let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+        let hero = Hero::initialize(&actor, &grants, 1, class, &book).unwrap();
         let (mut game, id) = (0..128)
             .find_map(|seed| {
                 let g = Game::new(hero.clone(), seed, &book);
@@ -587,14 +591,14 @@ fn authored_condition_treatment_training_and_enemy_overrides() {
             .push(json!({"id":2,"name":"Chill","attack":-2,"description":"Shivering."}));
         v["traits"]["restless"]["initiative"] = json!(3);
     });
-    tree.edit("play/loot/tonics.json", |v| {
-        v[1]["healing"] = json!(0);
-        v[1]["treats"] = json!(2);
+    tree.edit("play/goods/supplies.json", |v| {
+        v[1]["usage"]["healing"] = json!(0);
+        v[1]["usage"]["treats"] = json!(2);
     });
     tree.edit("play/disciplines/starting.json", |v| {
-        v[0]["skills"][2]["strength"] = json!(7);
-        v[0]["skills"][2]["mastery"][1] = json!({"Strength":9});
-        v[0]["skills"][3]["mastery"] = json!(["Efficient",{"Focus":"2d10"}]);
+        v[0]["skills"][3]["strength"] = json!(7);
+        v[0]["skills"][3]["mastery"][1] = json!({"Strength":9});
+        v[0]["skills"][4]["mastery"] = json!(["Efficient",{"Focus":"2d10"}]);
         v[0]["gain"]["amount"] = json!(2);
     });
     tree.edit("play/enemies/crypt.json", |v| {
@@ -617,10 +621,10 @@ fn authored_condition_treatment_training_and_enemy_overrides() {
     build.traits = vec!["restless".into()];
     assert_eq!(b.guide.background(&build).initiative(), 3);
     let c = b.classes.iter().find(|c| c.id == "warrior").unwrap();
-    let mut h = Hero::initialize(&actor, &grants, 1, c, &b.gear).unwrap();
+    let mut h = Hero::initialize(&actor, &grants, 1, c, &b).unwrap();
     h.level = 6;
     h.mastery.insert(4, 0);
-    let actions = Choice::list(&h, c, &b, &[]).unwrap();
+    let actions = Choice::list(&h, c, &b, &Default::default()).unwrap();
     assert_eq!(
         actions
             .iter()
@@ -633,7 +637,7 @@ fn authored_condition_treatment_training_and_enemy_overrides() {
         actions.iter().find(|a| a.name == "Rim Sweep").unwrap().cost,
         1
     );
-    let t = b.tonics.iter().find(|t| t.id == "brine").unwrap();
+    let t = b.good("brine").unwrap().usage.as_ref().unwrap();
     let before = h.attack_bonus();
     h.health.contract(&b.guide, 1).unwrap();
     assert!(!t.usable(&h, c));
@@ -641,11 +645,13 @@ fn authored_condition_treatment_training_and_enemy_overrides() {
     assert_eq!(h.attack_bonus(), before - 2);
     assert!(t.usable(&h, c));
     assert!(t.description(&b.guide).contains("Chill"));
-    tree.edit("play/loot/tonics.json", |v| v[1]["treats"] = json!(3));
+    tree.edit("play/goods/supplies.json", |v| {
+        v[1]["usage"]["treats"] = json!(3)
+    });
     assert!(
         termyra_content::load_play(&tree.0, d)
             .unwrap_err()
-            .contains("invalid tonic")
+            .contains("invalid item use")
     );
 }
 
@@ -832,7 +838,7 @@ fn author_without_new_dispatch() {
         &grants,
         1,
         b.classes.iter().find(|x| x.id == "mage").unwrap(),
-        &b.gear,
+        &b,
     )
     .unwrap();
     fn locate(g: &mut Game, id: &str) -> u8 {
@@ -867,7 +873,14 @@ fn author_without_new_dispatch() {
         let board = Game::new(hero.clone(), seed, &b);
         for offer in board.board().unwrap() {
             let mut g = board.clone();
-            let Some(reward) = offer.spec.quest.as_ref().map(|q| &q.id) else {
+            // Exercise the six individual agreements in isolation.
+            let Some(reward) = offer
+                .spec
+                .quest
+                .as_ref()
+                .filter(|q| q.additional.is_none())
+                .map(|q| &q.id)
+            else {
                 continue;
             };
             if !matches!(
@@ -957,7 +970,7 @@ fn author_without_new_dispatch() {
                         None => {
                             custody.insert("loose");
                         }
-                        Some(h) if h.locked => {
+                        Some(h) if h.locked() => {
                             custody.insert("locked");
                             if h.id.starts_with("locker_") {
                                 let n = holder.unwrap();
@@ -1053,7 +1066,7 @@ fn private_conversation_replay_and_editorial_limits() {
         player.grants(),
         player.level(),
         class,
-        &book.gear,
+        &book,
     )
     .unwrap();
     let mut outcomes = std::collections::BTreeSet::new();
@@ -1199,7 +1212,7 @@ fn explicit_layout_dialogue_custody_and_settlement() {
         player.grants(),
         player.level(),
         class,
-        &book.gear,
+        &book,
     )
     .unwrap();
     let mut game = Game::new(hero, 83, &book);
@@ -1596,7 +1609,7 @@ fn independent_lesson_and_rearranged_expedition() {
                 player.grants(),
                 player.level(),
                 class,
-                &book.gear,
+                &book,
             )
             .unwrap();
             let mut g = Game::new(hero, 10, &book);
@@ -1725,7 +1738,7 @@ fn tin_bell_meetings_and_new_replies() {
         let race = &data.races[i % data.races.len()].id;
         let build = data.recommend(race, &class.id, Some(background)).unwrap();
         let (actor, grants) = data.resolve(&build).unwrap();
-        let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+        let hero = Hero::initialize(&actor, &grants, 1, class, &book).unwrap();
         let mut g = Game::new(hero, 83, &book);
         g.initialize_inventory(
             &book,
@@ -1863,7 +1876,7 @@ fn exchanges_reserve_every_copy_and_check_capacity_before_rolling() {
     let class = &b.classes[0];
     let build = data.recommend("human", &class.id, None).unwrap();
     let (actor, grants) = data.resolve(&build).unwrap();
-    let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+    let hero = Hero::initialize(&actor, &grants, 1, class, &b).unwrap();
     let mut game = Game::new(hero, 83, &b);
     game.initialize_inventory(&b, &["dirk".into(), "dirk".into()])
         .unwrap();
@@ -1916,7 +1929,7 @@ fn authored_help_leaves_unrelated_failed_move_closed() {
     let class = &b.classes[0];
     let build = data.recommend("human", &class.id, None).unwrap();
     let (actor, grants) = data.resolve(&build).unwrap();
-    let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+    let hero = Hero::initialize(&actor, &grants, 1, class, &b).unwrap();
     for seed in 0..100 {
         let mut g = Game::new(hero.clone(), seed, &b);
         g.apply(&b, Story(550)).unwrap();
@@ -2041,7 +2054,7 @@ fn independent_requests_share_a_site_without_changing_prior_offers() {
     let class = &base.classes[0];
     let build = data.recommend("human", &class.id, None).unwrap();
     let (actor, grants) = data.resolve(&build).unwrap();
-    let hero = Hero::initialize(&actor, &grants, 1, class, &base.gear).unwrap();
+    let hero = Hero::initialize(&actor, &grants, 1, class, &base).unwrap();
     let company = |seed| {
         let mut g = Game::new(hero.clone(), seed, &base);
         g.hero.origin = base.guide.background(&build);
@@ -2190,7 +2203,7 @@ fn opening_is_complete_and_editorial() {
             for c in &b.classes {
                 let build = d.recommend(&race.id, &c.id, Some(&background.id)).unwrap();
                 let (actor, grants) = d.resolve(&build).unwrap();
-                let mut h = Hero::initialize(&actor, &grants, 1, c, &b.gear).unwrap();
+                let mut h = Hero::initialize(&actor, &grants, 1, c, &b).unwrap();
                 h.origin = b.guide.background(&build);
                 let lines = b.guide.opening(&h).unwrap();
                 assert_eq!(lines[0], race.opening);
@@ -2239,7 +2252,7 @@ fn author_controls_training_mastery_resources_and_guild_price() {
     });
     tree.edit("play/disciplines/starting.json", |v| {
         v[0]["growth"] = json!([[4, 2]]);
-        v[0]["skills"][0]["mastery"] = json!([{"Damage":"d10"}]);
+        v[0]["skills"][1]["mastery"] = json!([{"Damage":"d10"}]);
     });
     let creation = load(&tree.0).unwrap();
     let d = creation.data();
@@ -2247,10 +2260,11 @@ fn author_controls_training_mastery_resources_and_guild_price() {
     let build = d.recommend("human", "warrior", None).unwrap();
     let (actor, grants) = d.resolve(&build).unwrap();
     let c = b.classes.iter().find(|c| c.id == "warrior").unwrap();
-    let h = Hero::initialize(&actor, &grants, 1, c, &b.gear).unwrap();
+    let h = Hero::initialize(&actor, &grants, 1, c, &b).unwrap();
     let kit = game_rules::adventure::Inventory::starting(
         &b,
         &grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>(),
+        &h,
     )
     .unwrap();
     let (mut promoted, review) = b
@@ -2265,7 +2279,7 @@ fn author_controls_training_mastery_resources_and_guild_price() {
     );
     assert!(review.steps[13].options[0].contains("ability"));
     assert_eq!(
-        c.skills[0].effective(&promoted).unwrap().damage.as_deref(),
+        c.skills[1].effective(&promoted).unwrap().damage.as_deref(),
         Some("d10")
     );
     promoted.retrained = true;
@@ -2341,7 +2355,7 @@ nodes:
     let class = b.classes.iter().find(|c| c.id == "bard").unwrap();
     let build = data.recommend("human", &class.id, None).unwrap();
     let (actor, grants) = data.resolve(&build).unwrap();
-    let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+    let hero = Hero::initialize(&actor, &grants, 1, class, &b).unwrap();
     let mut g = Game::new(hero, 43, &b);
     let mut other = g.clone();
     g.apply(&b, Talk(990)).unwrap();
@@ -2446,3 +2460,57 @@ nodes:
 
 #[path = "fixtures/sky.rs"]
 mod sky;
+
+#[test]
+fn formation_role_does_not_select_or_require_an_action() {
+    use game_rules::combat::{Intent, Role};
+    let tree = Tree::new();
+    tree.edit("play/enemies/crypt.json", |v| {
+        v[0]["role"] = json!("Scout");
+        v[0]["pattern"] = json!(["Burrow", "Sing", "Mend", "Surface"]);
+    });
+    let data = load(&tree.0).unwrap();
+    let book = termyra_content::load_play(&tree.0, data.data()).unwrap();
+    let e = book.enemies.iter().find(|e| e.id == "moth").unwrap();
+    assert_eq!(e.role, Role::Scout);
+    assert_eq!(
+        e.pattern,
+        [Intent::Burrow, Intent::Sing, Intent::Mend, Intent::Surface]
+    );
+}
+
+#[test]
+fn combat_item_capacity_is_independent_of_techniques_and_field_items() {
+    let tree = Tree::new();
+    let creation = load(&tree.0).unwrap();
+    let read = || termyra_content::load_play(&tree.0, creation.data());
+    let original = read().unwrap();
+    let available = game_rules::combat::MAX_COMBAT_ITEMS
+        - original.goods.iter().filter(|g| g.usage.is_some()).count();
+    tree.edit("play/goods/supplies.json",|v|{
+        let items=v.as_array_mut().unwrap();
+        for i in 0..available {
+            items.push(json!({"id":format!("salt_{i}"), "name":format!("Salt {i}"), "usage":{"restore":1,"combat":"Main"},"weight":1}));
+        }
+        items.push(json!({"id":"salve","name":"Salve","usage":{"healing":2},"weight":1}));
+    });
+    let changed = read().unwrap();
+    assert!(
+        changed
+            .good("salve")
+            .unwrap()
+            .usage
+            .as_ref()
+            .unwrap()
+            .combat
+            .is_none()
+    );
+    assert_eq!(
+        serde_json::to_value(&changed.classes).unwrap(),
+        serde_json::to_value(&original.classes).unwrap()
+    );
+    tree.edit("play/goods/supplies.json", |v| {
+        v.as_array_mut().unwrap().last_mut().unwrap()["usage"]["combat"] = json!("Quick")
+    });
+    assert!(read().unwrap_err().contains("combat-usable items"));
+}

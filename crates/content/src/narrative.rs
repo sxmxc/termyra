@@ -340,7 +340,7 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
                         || !possessions.insert(id)
                         || r.item
                             .as_ref()
-                            .is_none_or(|k| b.tonics.iter().any(|t| t.id == *k))
+                            .is_none_or(|k| b.good(k).is_ok_and(|g| g.usage.is_some()))
                 })
             })
             || a.when.all.contains(&Fact::Completed(a.id))

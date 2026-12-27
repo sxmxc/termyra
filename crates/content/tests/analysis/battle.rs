@@ -7,7 +7,7 @@ fn tactical(g: &Game, b: &Book) -> Option<(Command, u8, bool)> {
     let battle = d.encounter.as_ref()?;
     let h = g.acting_companion().map_or(&g.hero, |m| &m.hero);
     let rules = b.classes.iter().find(|c| c.id == h.class)?;
-    let choices = battle.choices(h, rules, b, &[]).ok()?;
+    let choices = battle.choices(h, rules, b, &Default::default()).ok()?;
     let decide = |a: &Choice, targets| {
         (
             Command::Decide(Decision {
@@ -95,7 +95,7 @@ pub fn strike(g: &Game, b: &Book, area: bool) -> Option<(Command, u8, bool)> {
     let target = battle.living().min_by_key(|v| v.hp)?;
     let h = g.acting_companion().map_or(&g.hero, |m| &m.hero);
     let rules = b.classes.iter().find(|c| c.id == h.class)?;
-    let choices = battle.choices(h, rules, b, &[]).ok()?;
+    let choices = battle.choices(h, rules, b, &Default::default()).ok()?;
     let a = choices
         .iter()
         .filter(|a| {

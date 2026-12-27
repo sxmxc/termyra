@@ -88,7 +88,6 @@ fn mechanical(mut book: Value) -> Option<Value> {
     for class in book["classes"].as_array_mut()? {
         class.as_object_mut()?.remove("resource");
         class.as_object_mut()?.remove("menu");
-        class.as_object_mut()?.remove("ability");
         for skill in class["skills"].as_array_mut()? {
             skill.as_object_mut()?.remove("name");
         }

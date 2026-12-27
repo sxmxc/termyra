@@ -9,13 +9,19 @@
     "attribute": "strength",
     "resource": "Rage",
     "capacity": 3,
-    "cost": 1,
-    "damage": "2d8",
-    "healing": 0,
-    "ability": "Sundering Chop",
     "menu": "Techniques",
-    "element": "Slashing",
     "skills": [
+      {
+        "id": 0,
+        "name": "Sundering Chop",
+        "cost": 1,
+        "damage": "2d8",
+        "element": "Slashing",
+        "effect": "None",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      },
       {
         "id": 1,
         "name": "Pommel Strike",
@@ -277,13 +283,19 @@
     "attribute": "strength",
     "resource": "Conviction",
     "capacity": 3,
-    "cost": 1,
-    "damage": "2d6",
-    "healing": 2,
-    "ability": "Dawn Smite",
     "menu": "Oaths",
-    "element": "Radiant",
     "skills": [
+      {
+        "id": 0,
+        "name": "Dawn Smite",
+        "cost": 1,
+        "damage": "2d6",
+        "element": "Radiant",
+        "effect": "None",
+        "quick": false,
+        "aim": "One",
+        "healing": 2
+      },
       {
         "id": 1,
         "name": "Vow Strike",
@@ -564,13 +576,19 @@
     "attribute": "dexterity",
     "resource": "Focus",
     "capacity": 4,
-    "cost": 3,
-    "damage": "2d6",
-    "healing": 0,
-    "ability": "Heartseeker",
     "menu": "Hunts",
-    "element": "Piercing",
     "skills": [
+      {
+        "id": 0,
+        "name": "Heartseeker",
+        "cost": 3,
+        "damage": "2d6",
+        "element": "Piercing",
+        "effect": "None",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      },
       {
         "id": 1,
         "name": "Pinning Shot",
@@ -833,13 +851,19 @@
     "attribute": "wisdom",
     "resource": "Mana",
     "capacity": 6,
-    "cost": 2,
-    "damage": "1d8",
-    "healing": 4,
-    "ability": "Mercy Flame",
     "menu": "Prayers",
-    "element": "Radiant",
     "skills": [
+      {
+        "id": 0,
+        "name": "Mercy Flame",
+        "cost": 2,
+        "damage": "1d8",
+        "element": "Radiant",
+        "effect": "None",
+        "quick": false,
+        "aim": "One",
+        "healing": 4
+      },
       {
         "id": 1,
         "name": "Sacred Word",
@@ -1108,13 +1132,19 @@
     "attribute": "wisdom",
     "resource": "Mana",
     "capacity": 6,
-    "cost": 2,
-    "damage": "2d4",
-    "healing": 3,
-    "ability": "Briar Bloom",
     "menu": "Wildcraft",
-    "element": "Piercing",
     "skills": [
+      {
+        "id": 0,
+        "name": "Briar Bloom",
+        "cost": 2,
+        "damage": "2d4",
+        "element": "Piercing",
+        "effect": "None",
+        "quick": false,
+        "aim": "One",
+        "healing": 3
+      },
       {
         "id": 1,
         "name": "Thorn Lash",
@@ -1386,13 +1416,19 @@
     "attribute": "charisma",
     "resource": "Inspiration",
     "capacity": 3,
-    "cost": 1,
-    "damage": "2d4",
-    "healing": 2,
-    "ability": "Rallying Verse",
     "menu": "Performances",
-    "element": "Sonic",
     "skills": [
+      {
+        "id": 0,
+        "name": "Rallying Verse",
+        "cost": 1,
+        "damage": "2d4",
+        "element": "Sonic",
+        "effect": "None",
+        "quick": false,
+        "aim": "One",
+        "healing": 2
+      },
       {
         "id": 1,
         "name": "Cutting Note",
@@ -1655,13 +1691,19 @@
     "attribute": "dexterity",
     "resource": "Energy",
     "capacity": 5,
-    "cost": 4,
-    "damage": "2d8",
-    "healing": 0,
-    "ability": "Kidney Strike",
     "menu": "Tricks",
-    "element": "Bludgeoning",
     "skills": [
+      {
+        "id": 0,
+        "name": "Kidney Strike",
+        "cost": 4,
+        "damage": "2d8",
+        "element": "Bludgeoning",
+        "effect": "None",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      },
       {
         "id": 1,
         "name": "Feint",
@@ -1913,13 +1955,19 @@
     "attribute": "charisma",
     "resource": "Pact Charges",
     "capacity": 2,
-    "cost": 1,
-    "damage": "3d8",
-    "healing": 0,
-    "ability": "Hollow Star",
     "menu": "Invocations",
-    "element": "Void",
     "skills": [
+      {
+        "id": 0,
+        "name": "Hollow Star",
+        "cost": 1,
+        "damage": "3d8",
+        "element": "Void",
+        "effect": "None",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      },
       {
         "id": 1,
         "name": "Eldritch Spark",
@@ -2185,13 +2233,19 @@
     "attribute": "intelligence",
     "resource": "Mana",
     "capacity": 8,
-    "cost": 2,
-    "damage": "2d10",
-    "healing": 0,
-    "ability": "Glass Comet",
     "menu": "Spellbook",
-    "element": "Arcane",
     "skills": [
+      {
+        "id": 0,
+        "name": "Glass Comet",
+        "cost": 2,
+        "damage": "2d10",
+        "element": "Arcane",
+        "effect": "None",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      },
       {
         "id": 1,
         "name": "Arcane Bolt",

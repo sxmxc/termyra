@@ -1,6 +1,7 @@
 [
   {
     "id": "crypt",
+    "stock": ["brine", "ember", "rowan", "stillwater", "syrup"],
     "common": [
       "wax",
       "silver",
@@ -20,6 +21,7 @@
   },
   {
     "id": "warren",
+    "stock": ["brine", "ember", "rowan", "stillwater", "syrup"],
     "common": [
       "iron",
       "dirk",
@@ -41,6 +43,7 @@
   },
   {
     "id": "mine",
+    "stock": ["brine", "ember", "rowan", "stillwater", "syrup"],
     "common": [
       "ore",
       "iron",
@@ -64,6 +67,7 @@
   },
   {
     "id": "archive",
+    "stock": ["brine", "ember", "rowan", "stillwater", "syrup"],
     "common": [
       "silver",
       "dirk",
@@ -85,6 +89,7 @@
   },
   {
     "id": "glasshouse",
+    "stock": ["brine", "ember", "rowan", "stillwater", "syrup"],
     "common": [
       "iron",
       "spear",

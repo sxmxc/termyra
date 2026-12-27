@@ -18,7 +18,6 @@ pub struct RecruitmentPolicy {
 struct Template {
     build: crate::creation::Build,
     race: String,
-    names: Vec<String>,
     actor: Actor,
     grants: Vec<Grant>,
 }
@@ -26,6 +25,7 @@ struct Template {
 pub struct Recruitment {
     policy: RecruitmentPolicy,
     builds: Vec<Template>,
+    names: std::collections::BTreeMap<String, Vec<String>>,
 }
 impl Recruitment {
     pub fn build(policy: RecruitmentPolicy, data: &Definitions) -> Result<Self, Error> {
@@ -34,9 +34,11 @@ impl Recruitment {
             return Ok(Self {
                 policy,
                 builds: Vec::new(),
+                names: Default::default(),
             });
         }
         if !(1..=1000).contains(&policy.fee)
+            || policy.groups.len() > tactics::MAX_CANDIDATES
             || policy.groups.iter().any(Vec::is_empty)
             || classes.len() > data.classes.len()
             || classes.iter().enumerate().any(|(i, id)| {
@@ -51,11 +53,11 @@ impl Recruitment {
             return Err(Error::InvalidDefinition);
         }
         let mut builds = vec![];
+        let mut pools = std::collections::BTreeMap::new();
         for race in &data.races {
             let names: Vec<_> = data
                 .suggestions(&race.id, 0)
                 .map_err(|_| Error::InvalidDefinition)?
-                .take(64)
                 .collect();
             for class in data.classes.iter().filter(|c| classes.contains(&&c.id)) {
                 let build = data
@@ -65,13 +67,17 @@ impl Recruitment {
                 builds.push(Template {
                     race: race.display_name.clone(),
                     build,
-                    names: names.clone(),
                     actor,
                     grants,
                 });
             }
+            pools.insert(race.id.clone(), names);
         }
-        Ok(Self { policy, builds })
+        Ok(Self {
+            policy,
+            builds,
+            names: pools,
+        })
     }
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -94,6 +100,7 @@ impl Member {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Household {
+    pub founder: CharacterId,
     pub company: Company,
     pub candidates: Vec<Member>,
     pub members: Vec<Member>,
@@ -130,20 +137,33 @@ impl Household {
             if pool.is_empty() {
                 return Err(Error::InvalidDefinition);
             }
-            let t = pool[self.stream.index(pool.len())];
-            let start = self.stream.index(t.names.len());
-            let name = t
-                .names
+            // A race can have a small or shared name pool. Visit every eligible
+            // template before concluding there is no legal recruit.
+            let first = self.stream.index(pool.len());
+            let (t, name) = pool
                 .iter()
                 .cycle()
-                .skip(start)
-                .take(t.names.len())
-                .find(|name| {
-                    !self
-                        .members
+                .skip(first)
+                .take(pool.len())
+                .find_map(|&t| {
+                    let names = defs
+                        .names
+                        .get(&t.build.race)
+                        .filter(|names| !names.is_empty())?;
+                    let start = self.stream.index(names.len());
+                    names
                         .iter()
-                        .chain(&self.candidates)
-                        .any(|m| m.name == **name)
+                        .cycle()
+                        .skip(start)
+                        .take(names.len())
+                        .find(|name| {
+                            !self
+                                .members
+                                .iter()
+                                .chain(&self.candidates)
+                                .any(|m| m.name.eq_ignore_ascii_case(name))
+                        })
+                        .map(|name| (t, name))
                 })
                 .ok_or(Error::InvalidDefinition)?;
             let discipline = b
@@ -151,16 +171,15 @@ impl Household {
                 .iter()
                 .find(|c| &c.id == class)
                 .ok_or(Error::InvalidDefinition)?;
-            let hero = Hero::initialize(&t.actor, &t.grants, 1, discipline, &b.gear)?;
+            let hero = Hero::initialize(&t.actor, &t.grants, 1, discipline, b)?;
             let mut kit = Inventory::starting(
                 b,
                 &t.grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>(),
+                &hero,
             )?;
             // Personal keys cannot alias founder allocations. Personal gear
             // never leaves the recruit, including after dismissal.
-            for s in &mut kit.stacks {
-                s.key |= TONIC_KEY
-            }
+            kit.bind();
             let mut hero = hero;
             let xp = b.progression.floor(xp);
             // Catch up automatically until the first player decision.
@@ -207,7 +226,7 @@ impl Household {
 impl Game {
     pub fn initialize_company(&mut self, b: &Book, founder: CharacterId) -> Result<(), Error> {
         if let Some(team) = &self.company {
-            return if team.company.founder() == founder {
+            return if team.founder == founder {
                 Ok(())
             } else {
                 Err(Error::Unavailable)
@@ -219,7 +238,8 @@ impl Game {
         let mut stream = Stream::new(self.opportunities.seed() ^ founder.0.get());
         let next = 1 + (stream.fork().seed() >> 12);
         let mut team = Household {
-            company: Company::new(founder),
+            founder,
+            company: Company::new(),
             members: vec![],
             candidates: vec![],
             founder_back: false,

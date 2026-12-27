@@ -72,7 +72,7 @@ fn analyze() {
         };
         let build = data.recommend("human", &class.id, None).unwrap();
         let (actor, grants) = data.resolve(&build).unwrap();
-        let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+        let hero = Hero::initialize(&actor, &grants, 1, class, b).unwrap();
         let items: Vec<_> = grants.iter().map(|v| v.item.clone()).collect();
         let prepare = |seed, level, size, alternate| -> Result<Game, Error> {
             let mut g = Game::new(hero.clone(), seed, b);

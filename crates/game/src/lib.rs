@@ -6,8 +6,8 @@ pub mod creation;
 pub use rpg::resolution;
 use serde::{Deserialize, Serialize};
 
-pub const LEVEL_CAP: u8 = 20;
-pub const SPECIALIZATION_LEVEL: u8 = 5;
+pub use rpg::{LEVEL_CAP, PartyError, modifier};
+pub type Company = rpg::Party<CompanionId, { tactics::ROSTER }, 3>;
 pub const NATURAL_CAP: u8 = 20;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -28,10 +28,6 @@ pub const ATTRIBUTES: [Attribute; 6] = [
     Attribute::Wisdom,
     Attribute::Charisma,
 ];
-
-pub fn modifier(score: u8) -> i16 {
-    (i16::from(score) - 10).div_euclid(2)
-}
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Rank {
@@ -146,70 +142,6 @@ pub fn name_key(name: &str) -> Result<String, NameError> {
 pub struct CharacterId(pub std::num::NonZeroU64);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct CompanionId(pub std::num::NonZeroU64);
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Company {
-    founder: CharacterId,
-    roster: Vec<CompanionId>,
-    active: Vec<CompanionId>,
-}
-#[derive(Debug, PartialEq, Eq)]
-pub enum PartyError {
-    Full,
-    Duplicate,
-    Unknown,
-}
-impl Company {
-    pub fn new(founder: CharacterId) -> Self {
-        Self {
-            founder,
-            roster: vec![],
-            active: vec![],
-        }
-    }
-    pub fn founder(&self) -> CharacterId {
-        self.founder
-    }
-    pub fn roster(&self) -> &[CompanionId] {
-        &self.roster
-    }
-    pub fn active(&self) -> &[CompanionId] {
-        &self.active
-    }
-    pub fn add(&mut self, id: CompanionId) -> Result<(), PartyError> {
-        if self.roster.contains(&id) {
-            return Err(PartyError::Duplicate);
-        }
-        if self.roster.len() >= 12 {
-            return Err(PartyError::Full);
-        }
-        self.roster.push(id);
-        Ok(())
-    }
-    pub fn dismiss(&mut self, id: CompanionId) -> Result<(), PartyError> {
-        if !self.roster.contains(&id) {
-            return Err(PartyError::Unknown);
-        }
-        self.roster.retain(|v| *v != id);
-        self.active.retain(|v| *v != id);
-        Ok(())
-    }
-    pub fn deploy(&mut self, ids: &[CompanionId]) -> Result<(), PartyError> {
-        if ids.len() > 3 {
-            return Err(PartyError::Full);
-        }
-        for (i, id) in ids.iter().enumerate() {
-            if !self.roster.contains(id) {
-                return Err(PartyError::Unknown);
-            }
-            if ids[..i].contains(id) {
-                return Err(PartyError::Duplicate);
-            }
-        }
-        self.active = ids.to_vec();
-        Ok(())
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -272,7 +204,7 @@ mod tests {
     }
     #[test]
     fn company() {
-        let mut party = Company::new(CharacterId(1.try_into().unwrap()));
+        let mut party = Company::new();
         let members: Vec<_> = (1u64..=13)
             .map(|n| CompanionId(n.try_into().unwrap()))
             .collect();

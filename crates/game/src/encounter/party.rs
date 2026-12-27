@@ -223,7 +223,7 @@ impl Encounter {
             .find(|c| c.id == caster.class)
             .ok_or(Error::InvalidDefinition)?;
         let a = self
-            .choices(caster, class, b, &[])?
+            .choices(caster, class, b, &Default::default())?
             .into_iter()
             .find(|a| a.skill == d.skill)
             .ok_or(Error::Unavailable)?;

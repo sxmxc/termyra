@@ -84,7 +84,7 @@ fn every_founder_can_reach_the_ward_and_only_the_warlock_hears_the_levy() {
     for (index, class) in b.classes.iter().enumerate() {
         let build = data.recommend("human", &class.id, None).unwrap();
         let (actor, grants) = data.resolve(&build).unwrap();
-        let h = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+        let h = Hero::initialize(&actor, &grants, 1, class, &b).unwrap();
         let mut g = Game::new(h, 31 + index as u64, &b);
         g.hero.origin = b.guide.background(&build);
         g.initialize_inventory(
@@ -574,7 +574,7 @@ fn fan_walk_search_and_both_realms_use_regular_combat() {
     let class = b.classes.iter().find(|c| c.id == "warrior").unwrap();
     let build = data.recommend("human", &class.id, None).unwrap();
     let (actor, grants) = data.resolve(&build).unwrap();
-    let mut hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+    let mut hero = Hero::initialize(&actor, &grants, 1, class, &b).unwrap();
     hero.origin = b.guide.background(&build);
     let mut saw_light_only = false;
     let mut rescued = false;
@@ -689,7 +689,7 @@ fn seeded(class_id: &str, b: &Book, seed: u64) -> Game {
     let build = data.recommend("human", class_id, None).unwrap();
     let (actor, grants) = data.resolve(&build).unwrap();
     let class = b.classes.iter().find(|c| c.id == class_id).unwrap();
-    let mut h = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+    let mut h = Hero::initialize(&actor, &grants, 1, class, b).unwrap();
     h.origin = b.guide.background(&build);
     let mut g = Game::new(h, seed, b);
     g.initialize_inventory(
@@ -821,7 +821,9 @@ fn between(g: &mut Game, b: &Book, q: u32) {
                     battle.log
                 );
                 let rules = b.classes.iter().find(|c| c.id == fight.hero.class).unwrap();
-                let choices = battle.choices(&fight.hero, rules, b, &[]).unwrap();
+                let choices = battle
+                    .choices(&fight.hero, rules, b, &Default::default())
+                    .unwrap();
                 let spell = choices
                     .iter()
                     .filter(|a| {
@@ -2106,7 +2108,7 @@ fn lastbridge_visits_and_interruptions() {
         let build = data.recommend(race, class, Some(background)).unwrap();
         let (actor, grants) = data.resolve(&build).unwrap();
         let kit = b.classes.iter().find(|k| k.id == class).unwrap();
-        let mut h = Hero::initialize(&actor, &grants, 1, kit, &b.gear).unwrap();
+        let mut h = Hero::initialize(&actor, &grants, 1, kit, &b).unwrap();
         h.origin = b.guide.background(&build);
         let mut g = Game::new(h, 31, &b);
         g.initialize_inventory(

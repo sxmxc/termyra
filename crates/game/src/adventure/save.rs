@@ -12,7 +12,6 @@ pub(super) struct Saved {
     hero: Hero,
     context: Context,
     board: Board,
-    pack: Vec<String>,
     gold: u64,
     xp: u64,
     seconds: u64,
@@ -31,7 +30,6 @@ impl TryFrom<Saved> for Game {
             inventory,
             record,
             company,
-            pack,
             gold,
             xp,
             seconds,
@@ -42,7 +40,7 @@ impl TryFrom<Saved> for Game {
             return Err("incompatible adventure snapshot");
         }
         if let Some(team) = &company {
-            let mut roster = crate::Company::new(team.company.founder());
+            let mut roster = crate::Company::new();
             for member in &team.members {
                 roster
                     .add(member.id)
@@ -95,7 +93,6 @@ impl TryFrom<Saved> for Game {
             inventory,
             record,
             company,
-            pack,
             gold,
             xp,
             seconds,

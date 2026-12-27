@@ -1,143 +1,6 @@
-//! Release 3. Grow connected coordinates, choose passages, then assign
-//! gameplay roles from shortest paths. Only optional leaves can be gated.
 use super::*;
+use dungeon_master::space::{Layout, choose, distances};
 use layout::DIRECTIONS;
-use std::collections::VecDeque;
-
-fn choose<T>(pool: &mut Vec<T>, rng: &mut Stream) -> Option<T> {
-    (!pool.is_empty()).then(|| pool.swap_remove(rng.index(pool.len())))
-}
-
-pub(super) fn grow(n: usize, rng: &mut Stream) -> Result<Vec<Place>, Error> {
-    if !(5..=22).contains(&n) {
-        return Err(Error::InvalidDefinition);
-    }
-    let length = (n / 2 + 1 + rng.index(3)).min(n - 1);
-    let mut places = vec![Place(0, 0)];
-    for i in 1..=length {
-        let mut next: Vec<_> = DIRECTIONS
-            .map(|d| places[i - 1].step(d))
-            .into_iter()
-            .filter(|p| !places.contains(p) && p.0.abs() <= 4 && p.1.abs() <= 4)
-            .collect();
-        if let Some(p) = choose(&mut next, rng) {
-            places.push(p)
-        } else {
-            // A walk can curl back on itself. A folded corridor fits every
-            // supported size and still receives the usual branches and loops.
-            places = (0..=length as i16)
-                .map(|j| Place(if j / 5 % 2 == 0 { j % 5 } else { 4 - j % 5 }, j / 5))
-                .collect();
-            break;
-        }
-    }
-    while places.len() < n {
-        let frontier: Vec<_> = places
-            .iter()
-            .flat_map(|p| DIRECTIONS.map(|d| p.step(d)))
-            .filter(|p| !places.contains(p) && p.0.abs() <= 4 && p.1.abs() <= 4)
-            .collect();
-        places.push(
-            *frontier
-                .get(rng.index(frontier.len()))
-                .ok_or(Error::InvalidDefinition)?,
-        );
-    }
-    Ok(places)
-}
-
-type Graph = Vec<Vec<usize>>;
-fn distances(edges: &Graph, blocked: Option<usize>) -> Vec<usize> {
-    let mut distance = vec![usize::MAX; edges.len()];
-    distance[0] = 0;
-    let mut queue = VecDeque::from([0]);
-    while let Some(i) = queue.pop_front() {
-        for &j in &edges[i] {
-            if distance[j] == usize::MAX && Some(j) != blocked {
-                distance[j] = distance[i] + 1;
-                queue.push_back(j)
-            }
-        }
-    }
-    distance
-}
-
-fn connect(places: &[Place], rules: &Environment, rng: &mut Stream) -> Result<Graph, Error> {
-    if places.first() != Some(&Place(0, 0))
-        || places.iter().enumerate().any(|(i, p)| {
-            p.0.unsigned_abs() > 4 || p.1.unsigned_abs() > 4 || places[..i].contains(p)
-        })
-    {
-        return Err(Error::InvalidDefinition);
-    }
-    let mut graph = vec![vec![]; places.len()];
-    let mut shortcuts = vec![];
-    for (i, p) in places.iter().enumerate().skip(1) {
-        let mut near: Vec<_> = (0..i)
-            .filter(|&j| DIRECTIONS.iter().any(|&d| p.step(d) == places[j]))
-            .collect();
-        let parent = near.pop().ok_or(Error::InvalidDefinition)?;
-        graph[i].push(parent);
-        graph[parent].push(i);
-        shortcuts.extend(near.into_iter().map(|j| (i, j)));
-    }
-    let minimum = (places.len() / 2).max(3);
-    for (i, j) in shortcuts {
-        if rng.index(100) >= usize::from(rules.loops) {
-            continue;
-        }
-        graph[i].push(j);
-        graph[j].push(i);
-        if distances(&graph, None).into_iter().max().unwrap_or(0) < minimum {
-            graph[i].pop();
-            graph[j].pop();
-        }
-    }
-    Ok(graph)
-}
-
-/// Split a shortest route at a seeded stair, then attach side branches to
-/// their nearest route room. Cross-floor shortcuts cannot bypass the stair.
-fn floors(graph: &mut Graph, dist: &[usize], far: usize, seed: u64) -> Result<Vec<bool>, Error> {
-    let mut spine = vec![far];
-    let mut at = far;
-    while at != 0 {
-        at = *graph[at]
-            .iter()
-            .find(|&&j| dist[j] + 1 == dist[at])
-            .ok_or(Error::InvalidDefinition)?;
-        spine.push(at);
-    }
-    let mut rng = Stream::new(seed);
-    let stair = if spine.len() >= 4 {
-        1 + rng.index(spine.len() - 3)
-    } else {
-        0
-    };
-    let mut queue = VecDeque::new();
-    let mut lower = vec![false; graph.len()];
-    let mut seen = vec![false; graph.len()];
-    for (n, &i) in spine.iter().enumerate() {
-        queue.push_back(i);
-        lower[i] = n <= stair;
-        seen[i] = true;
-    }
-    while let Some(i) = queue.pop_front() {
-        for &j in &graph[i] {
-            if !seen[j] && dist[j] == dist[i] + 1 {
-                seen[j] = true;
-                lower[j] = lower[i];
-                queue.push_back(j);
-            }
-        }
-    }
-    let ends = [spine[stair], spine[stair + 1]];
-    for (i, links) in graph.iter_mut().enumerate() {
-        links.retain(|&j| lower[i] == lower[j] || ends.contains(&i) && ends.contains(&j));
-    }
-    Ok(lower)
-}
-
 pub(super) fn feature(
     f: &Family,
     eligible: impl Fn(&FeatureDefinition) -> bool,
@@ -181,17 +44,13 @@ pub(super) fn populate(
     let mut root = Stream::new(map_seed);
     let (mut topology, mut flavor, mut encounters, mut loot) =
         (root.fork(), root.fork(), root.fork(), root.fork());
-    let mut graph = connect(places, rules, &mut topology)?;
-    let dist = distances(&graph, None);
-    let far = (1..n)
-        .max_by_key(|&i| dist[i])
-        .ok_or(Error::InvalidDefinition)?;
-    let lower = if f.lower_floor {
-        floors(&mut graph, &dist, far, map_seed)?
-    } else {
-        vec![false; n]
-    };
-    let dist = distances(&graph, None);
+    let Layout {
+        graph,
+        dist,
+        far,
+        lower,
+    } = Layout::connect(places, rules.loops, f.lower_floor, map_seed, &mut topology)
+        .map_err(|_| Error::InvalidDefinition)?;
     let mut rooms: Vec<RoomPlan> = Vec::with_capacity(n);
     let templates: Vec<_> = f.rooms.iter().filter(|t| t.id != f.entry).collect();
     let mut pool = templates.clone();
@@ -246,7 +105,6 @@ pub(super) fn populate(
                 objects: vec![],
 
                 gold: 0,
-                tonic: None,
                 visited: i == 0,
             },
         });
@@ -323,8 +181,7 @@ pub(super) fn populate(
         }
         let mut door = feature(f, |d| d.passage == Some(barrier), &mut flavor)?;
         door.passage_to = Some(leaf);
-        door.locked = barrier == Barrier::Locked;
-        door.requires = door.locked.then_some(rules.key.clone());
+        door.requires = (barrier == Barrier::Locked).then_some(rules.key.clone());
         rooms[parent].objects.push(door);
         optional.push(leaf);
     }
@@ -403,13 +260,12 @@ pub(super) fn populate(
         let locked = d.cache == Some(Verb::Open) && locks && loot.index(4) == 0;
         room.objects.push(Object {
             id: d.id.clone(),
-            locked,
             requires: locked.then_some(rules.key.clone()),
             ..Default::default()
         });
     }
     // Add exactly one matching source on a reachable route when a lock exists.
-    if rooms.iter().any(|r| r.objects.iter().any(|o| o.locked)) {
+    if rooms.iter().any(|r| r.objects.iter().any(|o| o.locked())) {
         let source = place_key(f, &mut flavor)?;
         let mut open: Vec<_> = (1..n)
             .filter(|i| {
@@ -438,9 +294,6 @@ pub(super) fn populate(
     for (i, room) in rooms.iter_mut().enumerate() {
         if rules.stock_inhabited && room.enemy.is_some() && dist[i] > 1 {
             room.gold = 1 + loot.index(5) as u16;
-            if !book.tonics.is_empty() && loot.index(2) == 0 {
-                room.tonic = Some(book.tonics[loot.index(book.tonics.len())].id.clone())
-            }
         }
         let guarded = room.enemy.is_some();
         for obj in &mut room.objects {

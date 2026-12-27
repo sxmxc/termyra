@@ -128,8 +128,7 @@ impl Enemy {
             Rank::Elite => cfg.rank_cost[2],
         });
         let specialist = u16::from(
-            self.pattern
-                .iter()
+            self.intents()
                 .any(|i| matches!(i, Intent::Mend | Intent::Cover | Intent::Alarm)),
         );
         (base + specialist * u16::from(cfg.specialist))
@@ -256,73 +255,33 @@ impl<'a> Forces<'a> {
                 .clamp(e.levels[0], e.levels[1]);
             pool.push((e, level));
         }
-        if !ordered && !pool.is_empty() {
-            let offset = rng.index(pool.len());
-            pool.rotate_left(offset)
-        }
         let cap = if !ordered && c.level < 4 && c.threat <= 2 {
             2
         } else {
             4
         };
         if !ordered {
-            // At most eight authored escorts and three free slots. Score
-            // multisets, retaining the seeded order for ties and initiative.
-            let mut candidates = Vec::new();
-            for mask in 0..(1usize << pool.len()) {
-                if mask.count_ones() >= cap as u32 {
-                    continue;
-                }
-                let mut formation = group.clone();
-                let mut cost = 0;
-                for (i, &(enemy, level)) in pool.iter().enumerate() {
-                    if mask & (1 << i) != 0 {
-                        cost += enemy.cost(self.settings, level, c.level);
-                        formation.push((enemy, level));
-                    }
-                }
-                if cost <= points {
-                    candidates.push((cost, formation))
-                }
-            }
-            let best = candidates
-                .iter()
-                .map(|(cost, _)| *cost)
-                .max()
-                .unwrap_or_default();
-            return candidates
+            use dungeon_master::encounter::{Budget, Candidate};
+            let budget = Budget {
+                points,
+                slots: cap - 1,
+                slack: u16::from(self.settings.variety_slack) * (1 + u16::from(c.threat >= 4)),
+            };
+            let candidates: Vec<_> = pool
                 .into_iter()
-                .filter(|(cost, _)| {
-                    best - *cost
-                        <= u16::from(self.settings.variety_slack) * (1 + u16::from(c.threat >= 4))
-                        && (*cost > 0 || best == 0)
+                .map(|(enemy, level)| Candidate {
+                    kind: &enemy.id,
+                    role: enemy.role,
+                    cost: enemy.cost(self.settings, level, c.level),
+                    value: (enemy, level),
                 })
-                .min_by_key(|(cost, line)| {
-                    let mut ids: Vec<_> = line.iter().map(|(e, _)| e.id.as_str()).collect();
-                    ids.sort_unstable();
-                    let same =
-                        |old: &Vec<String>| old.iter().map(String::as_str).eq(ids.iter().copied());
-                    let recent = previous.last();
-                    let repeated = previous.iter().filter(|old| same(old)).count();
-                    let overlap = line
-                        .iter()
-                        .filter(|(e, _)| recent.is_some_and(|old| old.contains(&e.id)))
-                        .count();
-                    let duplicates = line
-                        .iter()
-                        .enumerate()
-                        .filter(|(i, (e, _))| line[..*i].iter().any(|(a, _)| a.role == e.role))
-                        .count();
-                    (
-                        recent.is_some_and(same),
-                        repeated,
-                        (best - cost) / 2,
-                        overlap,
-                        duplicates,
-                    )
-                })
-                .map(|(_, line)| line)
-                .ok_or(Error::InvalidDefinition);
+                .collect();
+            group.extend(
+                budget
+                    .compose(&[(&lead.id, lead.role)], &candidates, previous, rng)
+                    .ok_or(Error::InvalidDefinition)?,
+            );
+            return Ok(group);
         }
         while group.len() < cap {
             let Some((i, &(e, l))) = pool

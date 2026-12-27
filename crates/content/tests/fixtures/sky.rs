@@ -85,9 +85,9 @@ fn sky_isles() -> Tree {
             .unwrap();
         wind["resource"] = json!("Concentration");
         wind["rest_empty"] = json!(true);
-        wind["ability"] = json!("Whirlwind");
-        wind["skills"][0]["name"] = json!("Still air");
-        wind["skills"][0]["id"] = json!(20);
+        wind["skills"][0]["name"] = json!("Whirlwind");
+        wind["skills"][1]["name"] = json!("Still air");
+        wind["skills"][1]["id"] = json!(20);
     });
     tree
 }
@@ -140,7 +140,7 @@ fn interrupt_a_storm_spirit_and_return_without_a_quest() {
     let (actor, grants) = data.resolve(&build).unwrap();
     let class = book.classes.iter().find(|c| c.id == "windcaller").unwrap();
     assert_eq!(class.resource, "Concentration");
-    let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+    let hero = Hero::initialize(&actor, &grants, 1, class, &book).unwrap();
     assert_eq!(hero.points, 0);
     let items: Vec<_> = grants.into_iter().map(|g| g.item).collect();
     // Quiet visits are valid. Select the first occupied one before playing it.
@@ -225,7 +225,7 @@ fn separate_kites_and_content_only_resolution() {
         }
         let b = termyra_content::load_play(&tree.0, data).unwrap();
         let class = b.classes.iter().find(|c| c.id == "windcaller").unwrap();
-        let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+        let hero = Hero::initialize(&actor, &grants, 1, class, &b).unwrap();
         let mut g = (0..100)
             .map(|s| flight(&b, &hero, &items, s, true))
             .find(|g| run(g).groups.is_empty())
@@ -318,7 +318,7 @@ proptest::proptest! {
         let data=registry.data();
         let b=termyra_content::load_play(&tree.0,data).unwrap();
         let (actor,grants)=data.resolve(&data.recommend("human","windcaller",None).unwrap()).unwrap();
-        let hero=Hero::initialize(&actor,&grants,1,b.classes.iter().find(|c|c.id=="windcaller").unwrap(),&b.gear).unwrap();
+        let hero=Hero::initialize(&actor,&grants,1,b.classes.iter().find(|c|c.id=="windcaller").unwrap(),&b).unwrap();
         let items:Vec<_>=grants.iter().map(|g|g.item.clone()).collect();
         let mut game=flight(&b,&hero,&items,seed,true);
         prop_assert_eq!(&game,&flight(&b,&hero,&items,seed,true));
@@ -490,7 +490,7 @@ fn one_class_can_run_without_recruitment_or_offer_a_single_candidate() {
         }
         let b = termyra_content::load_play(&tree.0, data).unwrap();
         assert_eq!(b.classes.len(), 1);
-        let h = Hero::initialize(&actor, &grants, 1, &b.classes[0], &b.gear).unwrap();
+        let h = Hero::initialize(&actor, &grants, 1, &b.classes[0], &b).unwrap();
         let mut g = Game::new(h, 13, &b);
         g.initialize_company(&b, game_rules::CharacterId(1.try_into().unwrap()))
             .unwrap();

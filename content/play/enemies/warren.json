@@ -8,6 +8,7 @@
     "attack": 2,
     "damage": "d4-2",
     "weight": 3,
+    "reactions": [{"when": "Outnumbered", "intent": "Alarm"}],
     "pattern": [
       "Attack",
       "Alarm",
@@ -276,6 +277,7 @@
     "attack": 3,
     "damage": "d6",
     "weight": 2,
+    "reactions": [{"when": "AllyWounded", "intent": "Mend"}],
     "pattern": [
       "Rally",
       "Mend",
@@ -301,6 +303,7 @@
     "attack": 1,
     "damage": "d4-2",
     "weight": 2,
+    "reactions": [{"when": "Vulnerable", "intent": "Brace"}],
     "pattern": [
       "Brace",
       "Attack",

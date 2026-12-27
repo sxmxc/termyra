@@ -1,0 +1,55 @@
+[
+  {
+    "id": "rowan",
+    "name": "Rowan cordial",
+    "weight": 1,
+    "stack": 54,
+    "usage": {
+      "combat": "Quick",
+      "healing": 5
+    }
+  },
+  {
+    "id": "brine",
+    "name": "Pearl brine",
+    "weight": 1,
+    "stack": 54,
+    "usage": {
+      "combat": "Quick",
+      "healing": 3,
+      "treats": 1
+    }
+  },
+  {
+    "id": "ember",
+    "name": "Ember tea",
+    "weight": 1,
+    "stack": 54,
+    "usage": {
+      "combat": "Quick",
+      "healing": 2,
+      "restore": 2
+    }
+  },
+  {
+    "id": "syrup",
+    "name": "Red willow syrup",
+    "weight": 1,
+    "stack": 54,
+    "usage": {
+      "combat": "Quick",
+      "healing": 28
+    }
+  },
+  {
+    "id": "stillwater",
+    "name": "Stillwater extract",
+    "weight": 1,
+    "stack": 54,
+    "usage": {
+      "combat": "Quick",
+      "healing": 8,
+      "restore": 4
+    }
+  }
+]

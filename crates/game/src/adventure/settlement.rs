@@ -123,9 +123,9 @@ impl Game {
         if matches!(exit, Exit::Defeat(Fate::Stabilized, _)) {
             recovery::rally(&mut self.hero, self.company.as_mut(), b, false)?;
         }
-        let finds = self.settle_possessions(b, &old, lost)?;
+        let finds = self.settle_possessions(b, lost)?;
         let mut summary = format!(
-            "{} / {result} / +{xp} XP / {}{} g / rooms {}, fights {}, discoveries {}, doses {} / stacks {} {}",
+            "{} / {result} / +{xp} XP / {}{} g / rooms {}, fights {}, discoveries {}, items used {} / stacks {} {}",
             old.spec.name(b).ok_or(Error::InvalidDefinition)?,
             if lost { "lost " } else { "+" },
             gold,
@@ -168,13 +168,16 @@ impl Game {
                     self.story.finish(quest, outcome)?;
                 }
             }
-            let referral = completed && !old.forced_objective() && director.referral(c);
+            let referral = completed && old.eligible_for_bonus() && director.referral(c);
             if referral {
                 self.inventory.account.referred = true;
                 summary.push_str(" / referral");
                 story.push("An ally sends a referral.".into());
             }
             if refresh {
+                if let Some(id) = &payment.additional {
+                    self.record.recent.insert(0, id.clone());
+                }
                 self.record.recent.insert(0, payment.id.clone());
                 self.record.recent.truncate(director.memory());
             }

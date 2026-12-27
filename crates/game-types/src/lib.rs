@@ -2,6 +2,15 @@
 //! monotonically allocated IDs within a group, never recycled on defeat.
 use serde::{Deserialize, Serialize};
 
+/// Independent menu bounds for unlocked techniques and distinct usable items.
+pub const MAX_TECHNIQUES: usize = 13;
+pub const MAX_COMBAT_ITEMS: usize = 8;
+/// Keep company pagination and indexed promotion choices within wire bounds.
+pub const ROSTER: usize = 12;
+pub const MAX_CANDIDATES: usize = 20;
+pub const MAX_COMPANY_ROWS: usize = ROSTER + MAX_CANDIDATES;
+pub const MAX_OPTIONS: usize = 64;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Element {
@@ -80,7 +89,7 @@ pub enum Skill {
     Aid,
     Weapon,
     Ability(u8),
-    Drink(u8),
+    Use(u32),
     Defend,
     Flee,
 }
@@ -189,8 +198,8 @@ pub enum InventoryAction {
     Remove(u32),
     Collect(u32, u8),
     Drop(u32, u8),
-    /// Tonic index and deployed companion key, or None for the acting character.
-    Drink(u8, Option<u64>),
+    /// Stack key and deployed companion key, or None for the acting character.
+    Use(u32, Option<u64>),
 }
 
 /// The key identifies a listing within the locked revision. The realm

@@ -2,7 +2,6 @@
 //! Its home is unique within the expedition and remains its reward identity.
 use super::*;
 use crate::encounter::Foe;
-use std::collections::VecDeque;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub enum Attitude {
@@ -32,13 +31,8 @@ pub enum GroupResolution {
     Peace,
 }
 
-#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
-pub struct Attention {
-    pub room: usize,
-    pub remaining: u8,
-    pub pursuing: bool,
-}
-
+pub use dungeon_master::population::Attention;
+use dungeon_master::population::{Behavior, Occupant, Snapshot};
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Group {
     pub home: usize,
@@ -96,13 +90,6 @@ pub enum Activity {
     NoMovement,
     Alert(usize),
 }
-#[derive(Clone, Copy, Debug, Default)]
-struct Response {
-    travel: Option<usize>,
-    attention: Option<Attention>,
-    opponent: Option<usize>,
-}
-
 impl Expedition {
     pub fn enemy(&self, room: usize) -> Option<&str> {
         self.groups
@@ -194,31 +181,18 @@ impl Expedition {
         });
         Ok(())
     }
-    pub fn visible(&self, from: usize, to: usize) -> bool {
-        from == to
-            || self
-                .paths
-                .iter()
-                .any(|p| p.other(from) == Some(to) && p.visible && p.open())
-    }
-    fn distances_from(&self, start: usize, sound: bool) -> Vec<usize> {
-        let mut distance = vec![usize::MAX; self.rooms.len()];
-        distance[start] = 0;
-        let mut q = VecDeque::from([start]);
-        while let Some(i) = q.pop_front() {
-            for j in self
-                .paths
-                .iter()
-                .filter(|p| p.open() && (!sound || p.audible))
-                .filter_map(|p| p.other(i))
-            {
-                if distance[j] == usize::MAX {
-                    distance[j] = distance[i] + 1;
-                    q.push_back(j)
-                }
-            }
+    fn surroundings(&self) -> Snapshot<'_> {
+        Snapshot {
+            rooms: self.rooms.len(),
+            paths: &self.paths,
+            position: self.position,
+            groups: &[],
+            excluded: &[],
+            range: 2,
         }
-        distance
+    }
+    pub fn visible(&self, from: usize, to: usize) -> bool {
+        self.surroundings().visible(from, to)
     }
     fn rivals(&self, book: &Book, a: usize, z: usize) -> bool {
         let family = self.spec.definition(book);
@@ -252,20 +226,12 @@ impl Expedition {
             })
             .map(|(i, _)| i)
     }
-    fn travel_exits<'a>(
-        &'a self,
-        g: &Group,
-        p: &'a Population,
-    ) -> impl Iterator<Item = usize> + Clone + 'a {
-        let territory = self.distances_from(g.home, false);
-        self.neighbors(g.location).into_iter().filter(move |&room| {
-            room != 0
-                && territory[room] <= usize::from(p.radius)
-                && self
-                    .encounter
-                    .as_ref()
-                    .is_none_or(|b| room != self.position && room != b.exit)
-        })
+    fn protected_rooms(&self) -> Vec<usize> {
+        let mut rooms = vec![0];
+        if let Some(b) = &self.encounter {
+            rooms.extend([self.position, b.exit]);
+        }
+        rooms
     }
     /// Saved attention records what a group detected. Even a pursuing
     /// group can be held at the edge of its territory or a protected room.
@@ -276,96 +242,14 @@ impl Expedition {
         if p.pursuit == 0 || p.radius == 0 || a.room == g.location {
             return false;
         }
-        let toward = self.distances_from(a.room, false);
-        self.travel_exits(g, p)
+        let snapshot = Snapshot {
+            excluded: &self.protected_rooms(),
+            ..self.surroundings()
+        };
+        let toward = snapshot.distances_from(a.room, false);
+        snapshot
+            .travel_exits(g.home, g.location, p.radius)
             .any(|x| toward[x] < toward[g.location])
-    }
-    fn respond(&self, i: usize, book: &Book, noise: u8, heard: usize, previous: usize) -> Response {
-        let g = &self.groups[i];
-        let Some(p) = g.population(self.spec.definition(book)) else {
-            return Response::default();
-        };
-        let here = g.location;
-        let sees = g.attitude == Attitude::Hostile && self.visible(here, self.position);
-        let mobile = p.pursuit > 0 && p.radius > 0;
-        let following =
-            mobile && g.attention.is_some_and(|a| a.pursuing) && self.visible(here, previous);
-        let hears = heard <= usize::from(noise.min(p.hearing)) && noise > 0 && p.investigate;
-        if heard > 2 && g.attention.is_none() && !following && here == g.home {
-            return Response::default();
-        }
-        // Nearby opponents take precedence. A cautious group reacts to its
-        // greatest threat, while an aggressive group pursues the weakest.
-        let level = self.spec.level();
-        let rival = self
-            .occupants()
-            .filter(|(j, r)| *j != i && self.visible(here, r.location) && self.rivals(book, i, *j))
-            .min_by_key(|(j, r)| {
-                let strength = r.strength(book, level);
-                (
-                    r.location != here,
-                    if p.cautious {
-                        u32::MAX - strength
-                    } else {
-                        strength
-                    },
-                    *j,
-                )
-            });
-        let mut next = Response::default();
-        let exits = self.travel_exits(g, p);
-        let dest = if let Some((j, r)) = rival {
-            if p.cautious && 2 * r.strength(book, level) >= 3 * g.strength(book, level) {
-                let away = self.distances_from(r.location, false);
-                next.travel = exits
-                    .clone()
-                    .filter(|&x| {
-                        away[x] > away[here]
-                            && (!self.visible(here, x)
-                                || x != self.position && self.enemy(x).is_none())
-                    })
-                    .max_by_key(|&x| away[x]);
-                if next.travel.is_some() {
-                    return next;
-                }
-            }
-            if here == r.location {
-                next.opponent = Some(j);
-                return next;
-            }
-            r.location
-        } else if sees || following || hears {
-            let room = if sees || hears {
-                self.position
-            } else {
-                previous
-            };
-            next.attention = Some(Attention {
-                room,
-                remaining: p.pursuit,
-                pursuing: mobile && (sees || following),
-            });
-            // Detection is visible for one decision before a mobile group closes.
-            if g.attention.is_none() || p.pursuit == 0 {
-                return next;
-            }
-            room
-        } else if let Some(a) = g.attention.filter(|a| a.remaining > 0 && a.room != here) {
-            next.attention = Some(Attention {
-                remaining: a.remaining - 1,
-                ..a
-            });
-            a.room
-        } else {
-            g.home
-        };
-        if here != dest {
-            let toward = self.distances_from(dest, false);
-            next.travel = exits
-                .filter(|&x| toward[x] < toward[here])
-                .min_by_key(|&x| toward[x]);
-        }
-        next
     }
     /// Decisions read one snapshot. A movement cannot trigger another movement.
     pub(super) fn react(
@@ -378,19 +262,36 @@ impl Expedition {
         if self.spec.generated().is_none() {
             return Ok(());
         }
-        let hearing = self.distances_from(self.position, true);
-        let mut decisions: Vec<_> = self
+        let family = self.spec.definition(book);
+        let groups: Vec<_> = self
             .groups
             .iter()
             .enumerate()
-            .map(|(i, g)| {
-                if !g.present() || self.engaged == Some(i) {
-                    Response::default()
-                } else {
-                    self.respond(i, book, noise, hearing[g.location], previous)
-                }
+            .map(|(i, g)| Occupant {
+                home: g.home,
+                location: g.location,
+                hostile: g.attitude == Attitude::Hostile,
+                active: g.present() && self.engaged != Some(i),
+                attention: g.attention,
+                strength: g.strength(book, self.spec.level()),
+                behavior: g.population(family).map(|p| Behavior {
+                    hearing: p.hearing,
+                    investigate: p.investigate,
+                    pursuit: p.pursuit,
+                    radius: p.radius,
+                    cautious: p.cautious,
+                }),
             })
             .collect();
+        let snapshot = Snapshot {
+            groups: &groups,
+            excluded: &self.protected_rooms(),
+            ..self.surroundings()
+        };
+        let hearing = snapshot.distances_from(self.position, true);
+        let mut decisions = snapshot
+            .responses(previous, noise, |i, j| self.rivals(book, i, j))
+            .ok_or(Error::InvalidDefinition)?;
         let mut used = vec![false; decisions.len()];
         for i in 0..decisions.len() {
             if used[i] {
@@ -567,8 +468,7 @@ impl Game {
             | Command::Parley
             | Command::Take
             | Command::TakeGold
-            | Command::Drink
-            | Command::Inventory(InventoryAction::Drink(..) | InventoryAction::Collect(..)) => 0,
+            | Command::Inventory(InventoryAction::Use(..) | InventoryAction::Collect(..)) => 0,
             _ => return Ok(()),
         };
         let target = if let Command::Engage(i) = command {

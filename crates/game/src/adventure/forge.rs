@@ -125,6 +125,22 @@ impl Effect {
     }
 }
 impl Workmanship {
+    /// Rolled values are pinned. Check the generation envelope without
+    /// rerolling a saved item or matching editable material names.
+    pub(super) fn valid(&self, base: &Good) -> bool {
+        base.slot.is_some()
+            && (base.weight.saturating_sub(3).max(1)..=base.weight.saturating_add(3).max(1))
+                .contains(&self.weight)
+            && self.premium <= 50
+            && self.effects.len() <= 4
+            && self.effects.iter().all(|(effect, n)| {
+                (1..=5).contains(n)
+                    && effect
+                        .trigger()
+                        .is_none_or(|(_, value)| (1..=4).contains(&value))
+            })
+    }
+
     pub fn triggers(&self) -> impl Iterator<Item = (Trigger, u8)> + '_ {
         self.effects.iter().filter_map(|(e, _)| e.trigger())
     }
@@ -240,7 +256,7 @@ impl Bonuses {
         h.triggers = self.triggers;
         h.ac += i16::from(self.guard) - self.frail;
         h.weapon_modifier += i16::from(self.edge);
-        h.ability_modifier += i16::from(self.spell) - self.heavy;
+        h.magic += i16::from(self.spell) - self.heavy;
         for (k, n) in self.skills {
             *h.skills.entry(k).or_default() += i16::from(n)
         }

@@ -19,20 +19,13 @@ pub struct Discipline {
     pub gain: Option<ResourceGain>,
     #[serde(default)]
     pub menu: String,
-    #[serde(default)]
-    pub element: Option<Element>,
-    #[serde(default)]
     pub skills: Vec<CombatSkill>,
     pub id: String,
     pub hit_die: Die,
     pub saves: [Attribute; 2],
     pub resource: String,
     pub capacity: u8,
-    pub cost: u8,
-    pub ability: String,
     pub attribute: Attribute,
-    pub damage: String,
-    pub healing: u8,
 }
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub enum Weapon {
@@ -74,6 +67,20 @@ pub enum Reach {
     Front,
     Any,
 }
+/// Ordered substitutions for an ordinary attack, at most once per enemy.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Reaction {
+    pub when: Circumstance,
+    pub intent: Intent,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Circumstance {
+    AllyWounded,
+    Vulnerable,
+    Outnumbered,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Enemy {
@@ -94,6 +101,8 @@ pub struct Enemy {
     #[serde(default)]
     pub pattern: Vec<Intent>,
     #[serde(default)]
+    pub reactions: Vec<Reaction>,
+    #[serde(default)]
     pub allies: Vec<String>,
     #[serde(default)]
     pub summon: Option<String>,
@@ -111,6 +120,34 @@ pub struct Enemy {
     pub attack: i16,
     pub damage: String,
     pub weight: u8,
+}
+impl Enemy {
+    pub fn intents(&self) -> impl Iterator<Item = Intent> + '_ {
+        self.pattern
+            .iter()
+            .copied()
+            .chain(self.reactions.iter().map(|r| r.intent))
+    }
+    pub fn valid_pattern(&self) -> bool {
+        (1..=8).contains(&self.pattern.len())
+            && !self.intents().any(|i| i == Intent::Interrupted)
+            && self
+                .pattern
+                .iter()
+                .any(|i| *i == Intent::Attack || i.heavy())
+            && (self.reactions.is_empty() || self.pattern.contains(&Intent::Attack))
+            && self.reactions.iter().enumerate().all(|(i, r)| {
+                !matches!(r.intent, Intent::Attack | Intent::Prepare)
+                    && !self.reactions[..i].iter().any(|other| other.when == r.when)
+            })
+            && self
+                .mend
+                .is_none_or(|n| (1..=10).contains(&n) && self.intents().any(|i| i == Intent::Mend))
+            && self
+                .intents()
+                .any(|i| matches!(i, Intent::Alarm | Intent::Toll))
+                == self.summon.is_some()
+    }
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Hero {
@@ -145,7 +182,8 @@ pub struct Hero {
     pub dexterity: u8,
     pub weapon: Die,
     pub weapon_modifier: i16,
-    pub ability_modifier: i16,
+    pub(crate) ability_modifier: i16,
+    pub(crate) magic: i16,
     pub proficiency: i16,
     pub points: u8,
 }
@@ -244,7 +282,7 @@ impl Hero {
         grants: &[Grant],
         level: u8,
         class: &Discipline,
-        gear: &[Gear],
+        book: &crate::adventure::Book,
     ) -> Result<Self, Error> {
         let proficiency = proficiency(level).ok_or(Error::InvalidDefinition)?;
         let [strength, dexterity, constitution, ..] = actor.attributes;
@@ -280,16 +318,16 @@ impl Hero {
             element: None,
             weapon: Die::D4,
             weapon_modifier: modifier(strength),
+            magic: 0,
             ability_modifier: modifier(actor.attributes[class.attribute as usize]),
             proficiency,
             points: 0,
         };
-        hero.equip_base(
-            grants
-                .iter()
-                .filter_map(|grant| gear.iter().find(|g| g.id == grant.item)),
-        )?;
-        hero.reset_skills();
+        let owned = grants
+            .iter()
+            .map(|grant| grant.item.clone())
+            .collect::<Vec<_>>();
+        crate::adventure::Inventory::starting(book, &owned, &hero)?.apply(book, &mut hero)?;
         hero.rest(class);
         Ok(hero)
     }
@@ -336,13 +374,25 @@ impl Hero {
     pub fn attack_bonus(&self) -> i16 {
         self.accuracy() + self.weapon_modifier
     }
-    pub fn ability_bonus(&self) -> i16 {
-        self.accuracy() + self.ability_modifier
+    /// Equipment magic alters spell attacks only. Training and the class
+    /// attribute apply to every damaging technique, including physical ones.
+    pub fn technique_modifier(&self, element: Option<Element>) -> i16 {
+        match element {
+            None | Some(Element::Piercing | Element::Bludgeoning | Element::Slashing) => {
+                self.ability_modifier
+            }
+            Some(
+                Element::Radiant
+                | Element::Nature
+                | Element::Sonic
+                | Element::Void
+                | Element::Arcane
+                | Element::Cold,
+            ) => self.ability_modifier + self.magic,
+        }
     }
     pub fn heal(&mut self, amount: u8) -> i16 {
-        let restored = i16::from(amount).min(self.max_hp - self.hp);
-        self.hp += restored;
-        restored
+        rpg::combat::restore(&mut self.hp, self.max_hp, amount)
     }
     pub fn rest(&mut self, class: &Discipline) {
         self.health = Default::default();
@@ -357,7 +407,8 @@ impl Hero {
         }
     }
     pub(crate) fn recover(&mut self, class: &Discipline, amount: u8) {
-        self.points = self.points.saturating_add(amount).min(self.capacity(class));
+        let cap = self.capacity(class);
+        rpg::combat::recover(&mut self.points, cap, amount);
     }
 }
 

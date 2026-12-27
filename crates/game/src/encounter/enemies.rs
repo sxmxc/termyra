@@ -17,20 +17,15 @@ impl Encounter {
         }
         let mut intent = *e.pattern.get(f.step).ok_or(Error::InvalidDefinition)?;
         let allies = || self.living().filter(|a| a.id != f.id);
-        if intent == Intent::Attack && !f.reacted {
-            if e.pattern.contains(&Intent::Mend) && allies().any(|a| a.hp * 2 <= a.maximum) {
-                intent = Intent::Mend;
-            } else if e.pattern.contains(&Intent::Brace)
-                && f.hp * 3 <= f.maximum
-                && f.effects.get(Armor) == 0
-            {
-                intent = Intent::Brace;
-            } else if e.pattern.contains(&Intent::Alarm)
-                && self.allies.len() + 1 > self.living().count()
-                && self.serial < 4
-            {
-                intent = Intent::Alarm
-            }
+        if intent == Intent::Attack
+            && !f.reacted
+            && let Some(rule) = e.reactions.iter().find(|r| match r.when {
+                Circumstance::AllyWounded => allies().any(|a| a.hp * 2 <= a.maximum),
+                Circumstance::Vulnerable => f.hp * 3 <= f.maximum && f.effects.get(Armor) == 0,
+                Circumstance::Outnumbered => self.allies.len() + 1 > self.living().count(),
+            })
+        {
+            intent = rule.intent;
         }
         let target = match intent {
             Intent::Cover => allies().min_by_key(|a| (a.hp, a.id)).map_or(0, |a| a.id),
@@ -118,11 +113,10 @@ impl Encounter {
             let h = actor_mut(recipient, founder, team.as_deref_mut())?;
             if player {
                 self.begin_turn_protection();
-                let n = self.current_effects_mut().take(Regrowth);
+                let (n, expired) = self.current_effects_mut().spend(Regrowth, 1);
                 if n > 0 {
                     self.heal(h, book.progression.regrowth_hp);
-                    self.current_effects_mut().set(Regrowth, n - 1);
-                    if n == 1 {
+                    if expired {
                         self.record(0, 0, Fact::Expired(Regrowth))
                     }
                 }
@@ -146,10 +140,7 @@ impl Encounter {
                     self.record(id, id, Fact::Expired(Slow))
                 }
             }
-            let curse = self.foes[i].effects.take(Curse);
-            if curse > 1 {
-                self.foes[i].effects.set(Curse, curse - 1)
-            } else if curse == 1 {
+            if self.foes[i].effects.spend(Curse, 1).1 {
                 self.record(id, id, Fact::Expired(Curse))
             }
             self.foes[i].step = (self.foes[i].step + 1) % e.pattern.len();
@@ -266,7 +257,7 @@ impl Encounter {
         }
         let critical = roll.kept == 20;
         let raw = self.foes[i].damage(e, book, critical, intent.heavy(), rng)?;
-        let (absorbed, depleted) = self.current_effects_mut().absorb(raw);
+        let (absorbed, depleted) = self.current_effects_mut().absorb(Ward, raw);
         if absorbed > 0 {
             self.record(id, 0, Fact::Absorb(absorbed));
             if depleted {
@@ -274,7 +265,7 @@ impl Encounter {
             }
         }
         let damage = raw - absorbed;
-        h.hp = (h.hp - damage).max(0);
+        rpg::combat::harm(&mut h.hp, damage);
         self.record(id, 0, Fact::Hit(roll.kept, attack, h.ac, critical, damage));
         if h.hp > 0 && self.current_effects_mut().take(Counter) > 0 {
             self.record(0, 0, Fact::Expired(Counter));

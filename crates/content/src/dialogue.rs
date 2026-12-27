@@ -264,8 +264,7 @@ pub(super) fn validate(
             {
                 return Err(format!("{key}: unknown speaker {who}"));
             }
-            let prose =
-                |t: &DialogText| matches!(t,DialogText::Inline(v) if game_rules::combat::prose(v,4096));
+            let prose = |t: &DialogText| matches!(t,DialogText::Inline(v) if game_rules::combat::prose(v,4096));
             match t {
                 DialogText::Inline(v)
                     if v.is_empty() && (n.next.is_some() || !n.options.is_empty()) => {}
@@ -343,9 +342,7 @@ pub(super) fn validate(
                                     && gate(&format!("completed_{}", a.id))
                             })
                         }
-                        Take(k) | Give(k) => {
-                            home && b.good(k).is_ok() && !b.tonics.iter().any(|t| t.id == *k)
-                        }
+                        Take(k) | Give(k) => home && b.good(k).is_ok(),
                         Gold(n) | Xp(n) => home && *n > 0,
                     },
                     _ => false,

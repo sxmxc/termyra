@@ -103,10 +103,7 @@ impl Requirements {
         self.all.is_empty() && self.any.is_empty() && self.none.is_empty()
     }
     pub fn allows(&self, g: &Game) -> bool {
-        let has = |f: &Fact| f.holds(g);
-        self.all.iter().all(has)
-            && (self.any.is_empty() || self.any.iter().any(has))
-            && !self.none.iter().any(has)
+        rpg::eligible(&self.all, &self.any, &self.none, |f| f.holds(g))
     }
 }
 impl Fact {
@@ -115,12 +112,14 @@ impl Fact {
             Context::Dungeon(r) => Some(r),
             _ => None,
         };
-        let entity = |key: &String| {
-            run?.rooms
-                .iter()
-                .filter(|r| r.visited)
-                .flat_map(|r| &r.objects)
-                .find(|o| o.id == *key)
+        let entity = |key: &str, predicate: fn(&Object) -> bool| {
+            run.is_some_and(|r| {
+                r.rooms
+                    .iter()
+                    .filter(|room| room.visited)
+                    .flat_map(|room| &room.objects)
+                    .any(|o| o.id == key && predicate(o))
+            })
         };
         match self {
             Fact::Home(home) => matches!(
@@ -137,12 +136,18 @@ impl Fact {
                         && (matches!(self, Fact::Visited(_)) || r.secured(index))
                 })
             }),
-            Fact::Examined(key) => entity(key).is_some_and(|o| o.examined),
-            Fact::Read(key) => entity(key).is_some_and(|o| o.tried.contains(&Verb::Read)),
-            Fact::Disabled(key) => {
-                entity(key).and_then(|o| o.state.as_ref()?.disabled) == Some(true)
-            }
-            Fact::Moved(key) => entity(key).and_then(|o| o.state.as_ref()?.cleared) == Some(true),
+            Fact::Examined(key) => entity(key, |o| o.examined),
+            Fact::Read(key) => entity(key, |o| o.tried.contains(&Verb::Read)),
+            Fact::Disabled(key) => entity(key, |o| {
+                o.state
+                    .as_ref()
+                    .is_some_and(|s| s.disabled.is_some_and(|gate| gate.resolved()))
+            }),
+            Fact::Moved(key) => entity(key, |o| {
+                o.state
+                    .as_ref()
+                    .is_some_and(|s| s.cleared.is_some_and(|gate| gate.resolved()))
+            }),
             Fact::Possession(id) => g
                 .inventory
                 .stacks

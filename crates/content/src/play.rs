@@ -38,24 +38,19 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         }
     }
     let guide: Guide = read(&root.join("field.json"))?;
-    let tonics = list!("loot", Tonic);
-    for t in &tonics {
-        goods.push(Good {
-            bane: vec![],
-            id: t.id.clone(),
-            name: t.name.clone(),
-            description: format!("{} Quick action in combat.", t.description(&guide)),
-            weight: 1,
-            slot: None,
-            stack: 54,
-            power: 0,
-            magic: 0,
-            defense: 0,
-            two: false,
-            quality: String::new(),
-            skill: None,
-            requires: vec![],
-        })
+    for g in &mut goods {
+        if let Some(usage) = &g.usage {
+            if usage.treats.is_some_and(|id| guide.condition(id).is_none())
+                || (usage.healing == 0 && usage.restore == 0 && usage.treats.is_none())
+                || usage.restore > 8
+                || g.slot.is_some()
+                || g.skill.is_some()
+                || !g.description.is_empty()
+            {
+                return Err(format!("invalid item use for {}", g.id));
+            }
+            g.description = usage.description(&guide);
+        }
     }
     let recruitment_path = root.join("recruitment.json");
     let policy = if recruitment_path.try_exists().map_err(|e| e.to_string())? {
@@ -139,7 +134,6 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         goods,
         treasures: list!("treasures", Treasure),
         families,
-        tonics,
         home: read(&root.join("home.json"))?,
         release,
         classes: list!("disciplines", Discipline),
@@ -219,7 +213,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
     }
     if !(1..=Release::MAX_OFFERS as usize).contains(&r.board_tiers.len())
         || r.board_tiers.iter().any(|t| *t > 3)
-        || r.version != 32
+        || r.version != 33
         || r.sizes.is_empty()
         || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
         || book.families.is_empty()
@@ -400,54 +394,24 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             ));
         }
     }
-    if book.tonics.len() > 8 {
-        return Err("at most eight combat tonics".into());
-    }
-    for t in &book.tonics {
-        if !label(&t.name)
-            || t.treats
-                .is_some_and(|id| book.guide.condition(id).is_none())
-            || (t.healing == 0 && t.restore == 0 && t.treats.is_none())
-            || t.restore > 8
-        {
-            return Err(format!("invalid tonic {}", t.id));
-        }
+    if book
+        .goods
+        .iter()
+        .filter(|g| g.usage.as_ref().is_some_and(|u| u.combat.is_some()))
+        .count()
+        > MAX_COMBAT_ITEMS
+    {
+        return Err(format!("at most {MAX_COMBAT_ITEMS} combat-usable items"));
     }
     for e in &book.enemies {
         let traits = [e.weak, e.resist, e.immune];
-        if e.mend
-            .is_some_and(|n| !(1..=10).contains(&n) || !e.pattern.contains(&Intent::Mend))
-            || e.pattern.is_empty()
-            || e.pattern.len() > 8
-            || e.pattern.contains(&Intent::Interrupted)
+        if !e.valid_pattern()
             || !e.valid_formation()
-            || !e
-                .pattern
-                .iter()
-                .any(|a| matches!(a, Intent::Attack | Intent::Crush | Intent::Surface))
-            || match e.role {
-                Role::Support => !e
-                    .pattern
-                    .iter()
-                    .any(|i| matches!(i, Intent::Mend | Intent::Rally)),
-                Role::Controller => !e.pattern.contains(&Intent::Distract),
-                Role::Caster => !e.pattern.contains(&Intent::Sing),
-                Role::Scout => !e.pattern.contains(&Intent::Alarm),
-                Role::Defender => !e
-                    .pattern
-                    .iter()
-                    .any(|i| matches!(i, Intent::Brace | Intent::Cover)),
-                _ => false,
-            }
             || e.allies.iter().chain(&e.summon).any(|id| {
                 !book.enemies.iter().any(|other| {
                     other.id == *id && (other.rank != Rank::Elite || e.summon.as_ref() != Some(id))
                 })
             })
-            || e.pattern
-                .iter()
-                .any(|i| matches!(i, Intent::Alarm | Intent::Toll))
-                != e.summon.is_some()
             || traits
                 .iter()
                 .enumerate()
@@ -472,13 +436,26 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             return Err(format!("unknown class for discipline {}", c.id));
         };
         if !book.progression.validate_class(c)
-            || c.element.is_none()
+            || c.skills.first().is_none_or(|s| {
+                s.id != 0
+                    || s.unlock.is_some()
+                    || s.cost == 0
+                    || s.aim != Aim::One
+                    || s.quick
+                    || s.damage.is_none()
+            })
+            || class.specializations.iter().any(|path| {
+                c.skills
+                    .iter()
+                    .filter(|s| s.path.as_ref().is_none_or(|id| id == path))
+                    .count()
+                    > MAX_TECHNIQUES
+            })
             || !label(&c.menu)
             || c.menu.len() > 14
             || !label(&c.resource)
             || c.resource.len() > 24
             || !c.valid_resource()
-            || c.skills.iter().filter(|s| s.unlock.is_none()).count() < 3
             || !c.skills.iter().any(|s| {
                 s.unlock.is_none()
                     && s.cost == 0
@@ -488,7 +465,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             })
         {
             return Err(format!(
-                "{} requires valid resources, a menu, signature element and at least three starting skills including a free attack",
+                "{} requires valid resources, a menu, an opening attack at skill 0, a free attack and at most {MAX_TECHNIQUES} techniques per path",
                 c.id
             ));
         }
@@ -515,7 +492,6 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                         .any(|a| a.unlock == s.unlock && a.path == s.path)
                 || !label(&s.name)
                 || s.name.len() > 20
-                || s.id == 0
                 || c.skills[..i]
                     .iter()
                     .any(|a| a.id == s.id || a.name == s.name)
@@ -532,12 +508,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                 ));
             }
         }
-        if !label(&c.ability)
-            || c.saves[0] == c.saves[1]
-            || !matches!(c.hit_die, Die::D6 | Die::D8 | Die::D10 | Die::D12)
-            || c.cost == 0
-            || c.cost > c.capacity
-            || c.damage.parse::<Dice>().is_err()
+        if c.saves[0] == c.saves[1] || !matches!(c.hit_die, Die::D6 | Die::D8 | Die::D10 | Die::D12)
         {
             return Err(format!("invalid discipline {}", c.id));
         }
@@ -591,6 +562,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
         for pool in [&t.common, &t.uncommon, &t.rare]
             .into_iter()
             .chain((!t.advanced.is_empty()).then_some(&t.advanced))
+            .chain((!t.stock.is_empty()).then_some(&t.stock))
         {
             if pool.is_empty() || pool.iter().any(|id| book.good(id).is_err()) {
                 return Err(format!("invalid treasure table {}", f.id));

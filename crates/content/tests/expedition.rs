@@ -3,6 +3,14 @@ use game_rules::{adventure::*, combat::*, creation::Draft};
 use std::collections::{BTreeSet, VecDeque};
 const ROOT: &str = "../../content";
 
+fn carried<'a>(g: &'a Game, id: &str, found: bool) -> &'a Stack {
+    g.inventory
+        .stacks
+        .iter()
+        .find(|s| s.item == id && s.found == found && s.room.is_none())
+        .unwrap()
+}
+
 fn setup() -> (Book, Hero) {
     let creation = termyra_content::load(ROOT).unwrap();
     let data = creation.data();
@@ -21,7 +29,7 @@ fn setup() -> (Book, Hero) {
         player.grants(),
         player.level(),
         class,
-        &book.gear,
+        &book,
     )
     .unwrap();
     (book, hero)
@@ -282,11 +290,11 @@ fn generate_and_reconstruct() {
                     };
                     assert!(links.iter().any(|l| l.barrier == barrier))
                 }
-                if o.locked {
+                if o.locked() {
                     let fit = format!("The {} key fits.", f.exploration.key);
                     assert!(o.detail(d).ends_with(&fit));
                     let mut unlocked = o.clone();
-                    unlocked.locked = false;
+                    unlocked.lock = Gate::Resolved(Verb::Unlock);
                     assert!(!unlocked.detail(d).contains(&fit));
                     let key = run
                         .rooms
@@ -310,7 +318,7 @@ fn generate_and_reconstruct() {
             }
         }
         assert_eq!(run.rooms[0].gold, 0);
-        assert!(run.rooms[0].tonic.is_none());
+        assert!(!game.inventory.stacks.iter().any(|s| s.room == Some(0)));
         let loops = edges / 2 + 1 - places.len();
         variants.insert((
             hidden,
@@ -402,8 +410,7 @@ fn every_kit_enters_combat() {
                     build,
                 })
                 .unwrap();
-            let hero =
-                Hero::initialize(player.actor(), player.grants(), 1, class, &book.gear).unwrap();
+            let hero = Hero::initialize(player.actor(), player.grants(), 1, class, &book).unwrap();
             assert_eq!(
                 hero.hp,
                 class.hit_die as i16 + game_rules::modifier(player.actor().attributes[2])
@@ -439,7 +446,7 @@ fn every_kit_enters_combat() {
             };
             let defend = decide(Skill::Defend);
             let cast = decide(Skill::Ability(0));
-            if game.hero.points < class.cost {
+            if game.hero.points < class.skills[0].cost {
                 rejected(&mut game, &book, cast.clone());
                 game.apply(&book, defend).unwrap();
             }
@@ -666,7 +673,8 @@ fn discover_backtrack_and_unlock_once() {
                     opened.reward = 5;
                     let mut closed = opened.clone();
                     closed.open = false;
-                    closed.locked = true;
+                    closed.requires = Some("different".into());
+                    closed.lock = Gate::Pending;
                     room.objects.push(closed.clone());
                     let minimum = run.gold + u32::from(room.gold) + 5;
                     all.apply(&book, Command::Take).unwrap();
@@ -703,7 +711,7 @@ fn discover_backtrack_and_unlock_once() {
                     assert!(!damaged.matches_checkpoint(&admitted));
                     assert!(matches!(
                         taken.as_slice(),
-                        [Event::Pocketed(_), Event::Taken(7, _)]
+                        [Event::Pocketed(_), Event::Taken(7)]
                     ));
                     rejected(&mut all, &book, Command::Take);
                     rejected(&mut all, &book, act(Take));
@@ -790,7 +798,7 @@ fn a_locked_subject_stays_visible_and_reopening_never_repeats_the_reward() {
         .source
         .unwrap();
     let chest = &here.objects[usize::from(lock)];
-    assert!(chest.locked);
+    assert!(chest.locked());
     let def = run
         .spec
         .definition(&book)
@@ -816,6 +824,17 @@ fn a_locked_subject_stays_visible_and_reopening_never_repeats_the_reward() {
                     .contains("bounty")
             })
     }));
+    let mut damaged = serde_json::to_value(&game).unwrap();
+    let stack = damaged["inventory"]["stacks"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|s| !s["roll"].is_null() && !s["room"].is_null())
+        .unwrap();
+    stack["roll"]["weight"] = 0.into();
+    let mut damaged: Game = serde_json::from_value(damaged).unwrap();
+    assert!(!damaged.valid_world(&book));
+    rejected(&mut damaged, &book, Command::Take);
     let inventory = game.inventory.clone();
     game.apply(&book, act(Verb::Close)).unwrap();
     assert!(!dungeon(&game).quest_complete());
@@ -844,7 +863,7 @@ fn reading_costs_and_restoration_follow_the_feature_definition() {
                     "treats": (cure || healing == 0).then_some(1),
                     "check":{"skill":"engineering","dc":10,"success":"Fresh air.","failure":"Stale air."}}}]
         })).unwrap();
-        let mut run = Region {family:&family, forces:None, sites:&[], entities:&[], tonics:&[]}
+        let mut run = Region {family:&family, forces:None, sites:&[], entities:&[]}
             .generate(seed, 6, 1, 0).unwrap();
         let rules = FieldRules {family:Some(&family), guide:&book.guide, classes:&[], entities:&[], alert_room:0};
         let mut actor = hero.clone();
@@ -908,9 +927,10 @@ fn tactical_catalogue_replays_and_rejects_stale_targets() {
                 build: data.recommend(&data.races[0].id, &c.id, None).unwrap(),
             })
             .unwrap();
-        let hero = Hero::initialize(p.actor(), p.grants(), 1, c, &book.gear).unwrap();
+        let hero = Hero::initialize(p.actor(), p.grants(), 1, c, &book).unwrap();
         let mut g = Game::new(hero, 13, &book);
-        g.pack = vec!["brine".into(), "rowan".into()];
+        g.inventory.grant(&book, "brine", 1, false).unwrap();
+        g.inventory.grant(&book, "rowan", 1, false).unwrap();
         g.apply(&book, Command::Depart(0)).unwrap();
         if let Context::Dungeon(r) = &mut g.context {
             generated_mut(r).threat = 2;
@@ -932,7 +952,7 @@ fn tactical_catalogue_replays_and_rejects_stale_targets() {
                 encounter: room,
             })
         };
-        for a in game_rules::encounter::Choice::list(&g.hero, c, &book, &g.pack).unwrap() {
+        for a in game_rules::encounter::Choice::list(&g.hero, c, &book, &g.inventory).unwrap() {
             let mut game = g.clone();
             rejected(&mut game, &book, cmd(a.skill, [1, 1]));
             rejected(&mut game, &book, cmd(a.skill, [99, 0]));
@@ -979,8 +999,13 @@ fn tactical_catalogue_replays_and_rejects_stale_targets() {
                     serde_json::from_str(&serde_json::to_string(&game).unwrap()).unwrap();
                 assert!(dungeon(&saved).encounter.as_ref().unwrap().quick_spent);
                 rejected(&mut saved, &book, action);
-                if let Skill::Drink(n) = a.skill {
-                    assert!(!saved.pack.contains(&book.tonics[n as usize].id))
+                if let Skill::Use(n) = a.skill {
+                    assert!(!saved.inventory.stacks.iter().any(|s| s.key == n));
+                    let item = &g.inventory.stacks.iter().find(|s| s.key == n).unwrap().item;
+                    assert_eq!(
+                        dungeon(&saved).encounter.as_ref().unwrap().consumed.get(&n),
+                        Some(item)
+                    );
                 }
             }
         }
@@ -1147,6 +1172,11 @@ fn bell_echoes_wait_for_next_round_and_obey_cap() {
     let resumed: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
     let b = dungeon(&resumed).encounter.as_ref().unwrap();
     assert!(b.retired.contains(&prior));
+    let mut aged = b.clone();
+    aged.log.clear();
+    aged.retired.clear();
+    assert!(aged.foes.iter().all(|f| f.hp > 0));
+    assert!(aged.has_fallen_foe());
     assert_ne!(b.foes[1].id, prior.0);
     assert_eq!(b.foes[1].kind, "echo");
     assert!(b.log.len() <= 48);
@@ -1267,7 +1297,7 @@ fn depleted_kits_can_damage_echoes_and_face_the_widow() {
                 build: data.recommend("human", &class.id, None).unwrap(),
             })
             .unwrap();
-        let hero = Hero::initialize(player.actor(), player.grants(), 1, class, &book.gear).unwrap();
+        let hero = Hero::initialize(player.actor(), player.grants(), 1, class, &book).unwrap();
         let mut wins = [0; 3];
         for (scenario, total) in wins.iter_mut().enumerate() {
             for seed in 1..=6 {
@@ -1295,7 +1325,7 @@ fn depleted_kits_can_damage_echoes_and_face_the_widow() {
                         if g.hero.hp == 0 {
                             break;
                         }
-                        let skill = Choice::list(&g.hero, class, &book, &[])
+                        let skill = Choice::list(&g.hero, class, &book, &Default::default())
                             .unwrap()
                             .into_iter()
                             .find(|a| {
@@ -1331,7 +1361,9 @@ fn depleted_kits_can_damage_echoes_and_face_the_widow() {
                     &mut stream.clone(),
                 )
                 .unwrap();
-                let weapon = Choice::list(&g.hero, class, &book, &[]).unwrap().remove(0);
+                let weapon = Choice::list(&g.hero, class, &book, &Default::default())
+                    .unwrap()
+                    .remove(0);
                 let knowledge = vec![(echo.id.clone(), Element::Void, Affinity::Immune)];
                 let (chance, [lo, _]) = weapon
                     .preview(&test, &g.hero, &test.foes[0], &knowledge)
@@ -1349,7 +1381,7 @@ fn depleted_kits_can_damage_echoes_and_face_the_widow() {
                         break;
                     }
                     let target = b.living().min_by_key(|f| f.hp).unwrap();
-                    let choices = Choice::list(&g.hero, class, &book, &[]).unwrap();
+                    let choices = Choice::list(&g.hero, class, &book, &Default::default()).unwrap();
                     let available =
                         |a: &&Choice| a.reason(b, &g.hero).is_none() && a.aim == Aim::One;
                     let action = choices
@@ -1403,7 +1435,7 @@ fn inventory_transactions_and_extraction() {
     let build = d.recommend("human", "warrior", None).unwrap();
     let (actor, grants) = d.resolve(&build).unwrap();
     let c = b.classes.iter().find(|c| c.id == "warrior").unwrap();
-    let h = Hero::initialize(&actor, &grants, 1, c, &b.gear).unwrap();
+    let h = Hero::initialize(&actor, &grants, 1, c, &b).unwrap();
     let mut g = Game::new(h, 42, &b);
     let ids = [
         "sword",
@@ -1426,19 +1458,13 @@ fn inventory_transactions_and_extraction() {
     rejected(&mut g, &b, Command::Inventory(Equip(2, false)));
     g.apply(&b, Command::Inventory(Equip(6, true))).unwrap();
     assert_eq!(g.hero.skills["perception"], 2);
-    g.pack.push("rowan".into());
+    g.inventory.grant(&b, "rowan", 1, false).unwrap();
     g.apply(&b, Command::Depart(0)).unwrap();
-    g.pack.push("rowan".into());
+    g.inventory.grant(&b, "rowan", 1, true).unwrap();
     g.hero.hp -= 2;
-    g.apply(
-        &b,
-        Command::Inventory(Drink(
-            b.tonics.iter().position(|t| t.id == "rowan").unwrap() as u8,
-            None,
-        )),
-    )
-    .unwrap();
-    assert_eq!(g.secured(), 1);
+    let found = carried(&g, "rowan", true).key;
+    g.apply(&b, Command::Inventory(Use(found, None))).unwrap();
+    assert_eq!(carried(&g, "rowan", false).count, 1);
     g.apply(&b, Command::Inventory(Drop(7, 1))).unwrap();
     rejected(&mut g, &b, Command::Inventory(Collect(7, 2)));
     let mut resumed: Game = serde_json::from_str(&serde_json::to_string(&g).unwrap()).unwrap();
@@ -1461,8 +1487,9 @@ fn mine_cache(g: &mut Game, b: &Book, dir: Direction, seed: u64) {
         panic!()
     };
     isolate_occupants(r);
+    let before = g.inventory.clone();
     g.apply(b, Command::Walk(dir)).unwrap();
-    assert!(!g.inventory.stacks.iter().any(|s| s.found));
+    assert_eq!(g.inventory, before);
     let Context::Dungeon(r) = &mut g.context else {
         panic!()
     };
@@ -1572,7 +1599,7 @@ fn mine_blade_distinguishes_assassin_from_other_rogues() {
         &grants,
         1,
         b.classes.iter().find(|c| c.id == "rogue").unwrap(),
-        &b.gear,
+        &b,
     )
     .unwrap();
     let mut g = Game::new(h, 13, &b);
@@ -1659,7 +1686,7 @@ fn seeded_room_loot_is_stable_and_recoverable() {
         &grants,
         1,
         b.classes.iter().find(|c| c.id == "mage").unwrap(),
-        &b.gear,
+        &b,
     )
     .unwrap();
     let mut g = Game::new(h, 13, &b);
@@ -1740,26 +1767,30 @@ fn inventory_weight_partial_collection_and_mixed_stock() {
         .resolve(&d.recommend("human", "ranger", None).unwrap())
         .unwrap();
     let class = b.classes.iter().find(|c| c.id == "ranger").unwrap();
-    let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+    let hero = Hero::initialize(&actor, &grants, 1, class, &b).unwrap();
     let mut g = Game::new(hero, 17, &b);
     let ids = grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>();
     g.initialize_inventory(&b, &ids).unwrap();
-    g.pack = vec!["rowan".into(); 3];
+    g.inventory.grant(&b, "rowan", 3, false).unwrap();
     g.apply(&b, Command::Depart(0)).unwrap();
     // Isolate stack limits from loose keys placed at the entrance.
     if let Context::Dungeon(run) = &mut g.context {
         run.rooms[0].objects.clear();
     }
-    g.pack.extend(["rowan".into(), "rowan".into()]);
-    let tonic = b.tonics.iter().position(|t| t.id == "rowan").unwrap() as u32 + TONIC_KEY;
-    g.apply(&b, Command::Inventory(Drop(tonic, 3))).unwrap();
-    assert_eq!(g.secured(), 2);
+    g.inventory.grant(&b, "rowan", 2, true).unwrap();
+    let find = carried(&g, "rowan", true).key;
+    let home = carried(&g, "rowan", false).key;
+    rejected(&mut g, &b, Command::Inventory(Drop(find, 3)));
+    g.apply(&b, Command::Inventory(Drop(find, 2))).unwrap();
+    g.apply(&b, Command::Inventory(Drop(home, 1))).unwrap();
+    assert_eq!(carried(&g, "rowan", false).count, 2);
     let stacks = g.inventory.stacks.clone();
     for s in stacks.iter().filter(|s| s.room == Some(0)) {
         g.apply(&b, Command::Inventory(Collect(s.key, s.count)))
             .unwrap();
     }
-    assert_eq!((g.pack.len(), g.secured()), (5, 3));
+    assert_eq!(carried(&g, "rowan", true).count, 2);
+    assert_eq!(carried(&g, "rowan", false).count, 3);
     let space = g.capacity() - g.load(&b).unwrap();
     g.inventory.stacks.push(Stack {
         unique: None,
@@ -1815,19 +1846,19 @@ fn merchant_custody_quotes_and_replay() {
     rejected(&mut g, &book, op(Buy, cordial, 0, 6));
     g.apply(&book, buy.clone()).unwrap();
     assert_eq!(g.gold, 476);
-    let key = TONIC_KEY + book.tonics.iter().position(|t| t.id == "rowan").unwrap() as u32;
+    let key = carried(&g, "rowan", false).key;
     g.apply(&book, op(Deposit, key, 2, 0)).unwrap();
     assert_eq!(g.load(&book), Ok(2));
     let store = g.inventory.account.storage[0].key;
     g.apply(&book, op(Withdraw, store, 1, 0)).unwrap();
-    assert_eq!(g.pack.len(), 3);
+    assert_eq!(carried(&g, "rowan", false).count, 3);
     rejected(&mut g, &book, op(Withdraw, store, 2, 0));
     g.apply(&book, op(Expand, 0, 1, 20)).unwrap();
     assert_eq!(g.inventory.account.slots(), 40);
     let rare = op(Buy, listing("graveblade"), 1, 32);
     g.apply(&book, rare.clone()).unwrap();
     rejected(&mut g, &book, rare);
-    let blade = g.inventory.stacks[0].clone();
+    let blade = carried(&g, "graveblade", false).clone();
     let protect = op(Favorite, blade.key, 1, 0);
     let sell = op(Sell, blade.key, 1, 16);
     g.apply(&book, protect.clone()).unwrap();
@@ -1840,7 +1871,10 @@ fn merchant_custody_quotes_and_replay() {
     rejected(&mut restored, &book, op(Buyback, blade.key, 1, 1));
     restored.apply(&book, reclaim.clone()).unwrap();
     rejected(&mut restored, &book, reclaim);
-    assert_eq!(restored.inventory.stacks, [blade]);
+    assert_eq!(
+        restored.inventory.stacks,
+        [carried(&g, "rowan", false).clone(), blade]
+    );
     assert_eq!(restored.gold, 424);
     for _ in 0..11 {
         restored.apply(&book, op(Buy, cordial, 1, 6)).unwrap();
@@ -1966,13 +2000,21 @@ fn hard_crypt_patrols_vary_escort_and_telegraph_blockable_pressure() {
                 .filter_map(|o| o.state.as_mut())
             {
                 if state.disabled.is_some() {
-                    state.disabled = Some(safe)
+                    state.disabled = Some(if safe {
+                        Gate::Resolved(Verb::Disarm)
+                    } else {
+                        Gate::Pending
+                    })
                 }
             }
             run.rooms[usize::from(battle.room)].objects.push(Object {
                 id: "alarm_wire".into(),
                 state: Some(State {
-                    disabled: Some(safe),
+                    disabled: Some(if safe {
+                        Gate::Resolved(Verb::Disarm)
+                    } else {
+                        Gate::Pending
+                    }),
                     ..State::default()
                 }),
                 ..Default::default()
@@ -2065,7 +2107,7 @@ fn company_manual_turns_rescue_and_reconnect() {
             combat.current_effects(),
             combat.effects_for(combat.actor()).unwrap()
         );
-        inspected.effects.0.push((Condition::Burn, 1));
+        inspected.effects.set(Condition::Burn, 1);
         assert_ne!(combat.effects, inspected.effects);
         assert_eq!(combat.pending.front(), Some(&combat.actor()));
         seen.insert(combat.actor());
@@ -2091,8 +2133,7 @@ fn company_manual_turns_rescue_and_reconnect() {
                 .as_mut()
                 .unwrap()
                 .effects
-                .0
-                .push((Condition::Burn, 1));
+                .set(Condition::Burn, 1);
         }
         g.apply(
             &b,
@@ -2261,7 +2302,7 @@ fn promotion_choices_resume_and_cap_every_path() {
                 build: data.recommend(&data.races[0].id, &c.id, None).unwrap(),
             })
             .unwrap();
-        let h = Hero::initialize(player.actor(), player.grants(), 1, class, &book.gear).unwrap();
+        let h = Hero::initialize(player.actor(), player.grants(), 1, class, &book).unwrap();
         let mut game = Game::new(h, 13, &book);
         game.initialize_inventory(
             &book,
@@ -2345,7 +2386,9 @@ fn promotion_choices_resume_and_cap_every_path() {
                 )
                 .unwrap();
             assert_eq!(preview.steps.len(), 15);
-            let actions = game_rules::encounter::Choice::list(&g.hero, class, &book, &[]).unwrap();
+            let actions =
+                game_rules::encounter::Choice::list(&g.hero, class, &book, &Default::default())
+                    .unwrap();
             for step in &preview.steps {
                 for technique in step.techniques.iter().skip(usize::from(step.mastery)) {
                     let action = actions.iter().find(|a| a.name == technique.name).unwrap();
@@ -2392,11 +2435,17 @@ fn promotion_choices_resume_and_cap_every_path() {
             for (key, rank) in &batch.hero.training {
                 if matches!(rank, game_rules::Rank::Expert | game_rules::Rank::Master) {
                     let mut ordinary = batch.hero.clone();
-                    ordinary.training.insert(key.clone(), game_rules::Rank::Trained);
+                    ordinary
+                        .training
+                        .insert(key.clone(), game_rules::Rank::Trained);
                     batch.inventory.apply(&book, &mut ordinary).unwrap();
                     assert_eq!(
                         batch.hero.check_bonus(key, 12) - ordinary.check_bonus(key, 12),
-                        if *rank == game_rules::Rank::Master { 6 } else { 3 }
+                        if *rank == game_rules::Rank::Master {
+                            6
+                        } else {
+                            3
+                        }
                     );
                 }
             }
@@ -2607,7 +2656,7 @@ fn same_failed_save_revives_only_on_normal_and_forfeits_completed_work() {
 fn abandonment_forfeits_field_loot_and_keeps_private_journal() {
     let (b, h) = setup();
     let mut g = Game::new(h, 42, &b);
-    g.pack.push("rowan".into());
+    g.inventory.grant(&b, "rowan", 1, false).unwrap();
     g.apply(&b, Command::Depart(0)).unwrap();
     rejected(&mut g, &b, Command::Abandon);
     if let Context::Dungeon(r) = &mut g.context {
@@ -2617,10 +2666,11 @@ fn abandonment_forfeits_field_loot_and_keeps_private_journal() {
         r.gold = 25;
         resolve_group(r, &b, GroupResolution::Victory);
     }
-    g.pack.push("brine".into());
+    g.inventory.grant(&b, "brine", 1, true).unwrap();
     g.apply(&b, Command::Abandon).unwrap();
     rejected(&mut g, &b, Command::Abandon);
-    assert_eq!(g.pack, ["rowan"]);
+    assert_eq!(g.inventory.stacks.len(), 1);
+    assert_eq!(carried(&g, "rowan", false).count, 1);
     assert_eq!((g.gold, g.xp), (0, 18));
     let r = g.record.receipt.as_ref().unwrap();
     assert!(r.abandoned && r.lost);
@@ -2645,9 +2695,8 @@ fn resource_supply_caps_and_spends_quick_once() {
         .find(|c| c.id == g.hero.class)
         .unwrap()
         .capacity;
-    let n = b.tonics.iter().position(|t| t.id == "ember").unwrap() as u8;
-    let drink = Command::Inventory(InventoryAction::Drink(n, None));
-    g.pack = vec!["ember".into(); 3];
+    g.inventory.grant(&b, "ember", 3, false).unwrap();
+    let drink = Command::Inventory(InventoryAction::Use(carried(&g, "ember", false).key, None));
     g.hero.points = cap;
     rejected(&mut g, &b, drink.clone());
     g.hero.points = cap - 1;
@@ -2665,7 +2714,7 @@ fn resource_supply_caps_and_spends_quick_once() {
         dungeon(&before).encounter.as_ref().unwrap().round
     );
     assert_eq!(g.hero.points, 2.min(cap));
-    assert_eq!(g.pack.len(), 1);
+    assert_eq!(carried(&g, "ember", false).count, 1);
     assert_eq!(dungeon(&g).used, 1);
     assert!(dungeon(&g).encounter.as_ref().unwrap().quick_spent);
     rejected(&mut g, &b, drink);
@@ -2679,7 +2728,10 @@ fn resource_supply_caps_and_spends_quick_once() {
     let mut conserve = before;
     conserve.apply(&b, defend.clone()).unwrap();
     g.apply(&b, defend).unwrap();
-    assert_eq!(conserve.pack.len(), g.pack.len() + 1);
+    assert_eq!(
+        carried(&conserve, "ember", false).count,
+        carried(&g, "ember", false).count + 1
+    );
 }
 
 #[test]
@@ -2943,7 +2995,7 @@ fn measure_encounters(size: usize, level: u8, tier: u32, elite: bool) {
         for (index, class) in book.classes.iter().enumerate() {
             let build = data.recommend("human", &class.id, None).unwrap();
             let (actor, grants) = data.resolve(&build).unwrap();
-            let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+            let hero = Hero::initialize(&actor, &grants, 1, class, &book).unwrap();
             // Keep six real fights per class now that assignments can be quiet.
             let mut fights = 0;
             for seed in 1..=64 {
@@ -3062,7 +3114,7 @@ fn measure_encounters(size: usize, level: u8, tier: u32, elite: bool) {
                     let target = b.living().min_by_key(|v| v.hp).unwrap();
                     let h = g.acting_companion().map_or(&g.hero, |m| &m.hero);
                     let rules = book.classes.iter().find(|c| c.id == h.class).unwrap();
-                    let choices = Choice::list(h, rules, &book, &[]).unwrap();
+                    let choices = Choice::list(h, rules, &book, &Default::default()).unwrap();
                     let a = choices
                         .iter()
                         .filter(|a| {
@@ -3293,7 +3345,7 @@ fn elite_encounter_campaign() {
     let class = b.classes.iter().find(|c| c.id == "warrior").unwrap();
     let build = data.recommend("human", &class.id, None).unwrap();
     let (actor, grants) = data.resolve(&build).unwrap();
-    let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+    let hero = Hero::initialize(&actor, &grants, 1, class, &b).unwrap();
     let mut g = Game::new(hero, 37, &b);
     g.initialize_company(&b, game_rules::CharacterId(1.try_into().unwrap()))
         .unwrap();
@@ -3411,7 +3463,7 @@ fn elite_encounter_campaign() {
                 let h = g.acting_companion().map_or(&g.hero, |m| &m.hero);
                 let c = b.classes.iter().find(|c| c.id == h.class).unwrap();
                 let target = enc.living().min_by_key(|f| f.hp).unwrap();
-                let choices = enc.choices(h, c, &b, &[]).unwrap();
+                let choices = enc.choices(h, c, &b, &Default::default()).unwrap();
                 let a = choices
                     .iter()
                     .filter(|a| {
@@ -3433,8 +3485,15 @@ fn elite_encounter_campaign() {
                 .unwrap();
             }
             let _ = g.apply(&b, Command::Take);
-            if g.hero.hp < g.hero.max_hp / 2 {
-                let _ = g.apply(&b, Command::Drink);
+            let healing = g
+                .inventory
+                .usable(&b)
+                .find(|(_, _, u)| u.healing > 0)
+                .map(|(s, _, _)| s.key);
+            if g.hero.hp < g.hero.max_hp / 2
+                && let Some(key) = healing
+            {
+                let _ = g.apply(&b, Command::Inventory(InventoryAction::Use(key, None)));
             }
         }
         let run = dungeon(&g);
@@ -3508,21 +3567,6 @@ fn elite_encounter_campaign() {
         )
         .unwrap();
     }
-    for (index, tonic) in b.tonics.iter().enumerate() {
-        let count = g.pack.iter().filter(|id| **id == tonic.id).count();
-        if count > 0 {
-            g.apply(
-                &b,
-                Command::Inventory(InventoryAction::Trade(
-                    Trade::Deposit,
-                    TONIC_KEY + index as u32,
-                    count as u8,
-                    0,
-                )),
-            )
-            .unwrap();
-        }
-    }
     let mut outfitted = g.clone();
     // Earlier purchases can also land in the final level band.
     let before_loans = expenses[2];
@@ -3594,12 +3638,9 @@ fn elite_encounter_campaign() {
         shopper.apply(&b, Command::Depart(id)).unwrap();
         shopper.hero.hp = 1;
         shopper.hero.points = 0;
-        let n = b.tonics.iter().position(|t| t.id == item).unwrap();
+        let n = carried(&shopper, item, false).key;
         shopper
-            .apply(
-                &b,
-                Command::Inventory(InventoryAction::Drink(n as u8, None)),
-            )
+            .apply(&b, Command::Inventory(InventoryAction::Use(n, None)))
             .unwrap();
         assert_eq!(shopper.hero.hp, 1 + hp);
         if item == "stillwater" {
@@ -3698,7 +3739,7 @@ fn treatment_tools_and_training_are_distinct() {
     assert_eq!(origin.initiative(), 1);
     let (actor, grants) = d.resolve(&build).unwrap();
     let class = book.classes.iter().find(|c| c.id == "mage").unwrap();
-    let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+    let hero = Hero::initialize(&actor, &grants, 1, class, &book).unwrap();
     let mut g = Game::new(hero, 37, &book);
     g.initialize_inventory(
         &book,
@@ -3719,16 +3760,21 @@ fn treatment_tools_and_training_are_distinct() {
     g.apply(&book, Command::Inventory(remove)).unwrap();
     assert_eq!(g.hero, proposed);
     let attack = g.hero.attack_bonus();
-    let ability = g.hero.ability_bonus();
+    let ability = g.hero.accuracy() + g.hero.technique_modifier(Some(Element::Arcane));
     g.hero.health.condition = Some((1, -1));
     assert_eq!(
-        (g.hero.attack_bonus(), g.hero.ability_bonus()),
+        (
+            g.hero.attack_bonus(),
+            g.hero.accuracy() + g.hero.technique_modifier(Some(Element::Arcane))
+        ),
         (attack - 1, ability - 1)
     );
-    g.pack.push("brine".into());
+    g.inventory.grant(&book, "brine", 1, false).unwrap();
     g.apply(&book, Command::Depart(0)).unwrap();
-    g.apply(&book, Command::Drink).unwrap();
-    assert!(g.hero.health.clear() && g.pack.is_empty());
+    let key = carried(&g, "brine", false).key;
+    g.apply(&book, Command::Inventory(InventoryAction::Use(key, None)))
+        .unwrap();
+    assert!(g.hero.health.clear() && g.inventory.usable(&book).next().is_none());
     assert_eq!(g.hero.attack_bonus(), attack);
 }
 
@@ -3745,10 +3791,10 @@ fn companion_treatment_is_scoped_and_cannot_bypass_combat() {
         Command::Company(CompanyAction::Hire(key, team.fee(&b).unwrap())),
     )
     .unwrap();
-    g.pack = vec!["brine".into(), "brine".into()];
+    g.inventory.grant(&b, "brine", 2, false).unwrap();
     g.apply(&b, Command::Depart(0)).unwrap();
-    let n = b.tonics.iter().position(|t| t.treats.is_some()).unwrap() as u8;
-    let treat = |id| Command::Inventory(InventoryAction::Drink(n, Some(id)));
+    let n = carried(&g, "brine", false).key;
+    let treat = |id| Command::Inventory(InventoryAction::Use(n, Some(id)));
     let m = &mut g.company.as_mut().unwrap().members[0].hero;
     m.health.condition = Some((1, -1));
     m.hp = 0;
@@ -3766,7 +3812,7 @@ fn companion_treatment_is_scoped_and_cannot_bypass_combat() {
             .is_some()
     );
     assert_eq!(player, g.hero);
-    assert_eq!(g.pack.len(), 1);
+    assert_eq!(carried(&g, "brine", false).count, 1);
     rejected(&mut g, &b, treat(key));
     enter_guard(&mut g, &b);
     g.company.as_mut().unwrap().members[0].hero.health.condition = Some((1, -1));
@@ -3796,12 +3842,15 @@ fn root_waits_for_heavy_strike_across_company_actions() {
     let b = run.encounter.as_mut().unwrap();
     let other = if b.actor() == 0 { b.allies[0].id } else { 0 };
     let foe = &mut b.foes[0];
-    foe.effects.0 = vec![
-        (Condition::Root, 2),
-        (Condition::Mark, 2),
-        (Condition::Expose, 2),
-        (Condition::Weaken, 2),
-    ];
+    foe.effects = Default::default();
+    for c in [
+        Condition::Root,
+        Condition::Mark,
+        Condition::Expose,
+        Condition::Weaken,
+    ] {
+        foe.effects.set(c, 2);
+    }
     foe.intent = Intent::Crush;
     let id = foe.id;
     b.pending = [b.actor(), other, id].into();
@@ -3839,7 +3888,7 @@ fn full_health_support_has_real_targets() {
             .clone();
         h.class = c.id.clone();
         h.points = c.capacity;
-        let choice = game_rules::encounter::Choice::list(&h, c, &book, &[])
+        let choice = game_rules::encounter::Choice::list(&h, c, &book, &Default::default())
             .unwrap()
             .into_iter()
             .find(|a| a.name == name)
@@ -4120,10 +4169,16 @@ fn independent_force_costs_and_pure_treatments() {
         attack: -2,
         description: "Shivering.".into(),
     });
-    let n = b.tonics.iter().position(|t| t.id == "brine").unwrap();
-    b.tonics[n].healing = 0;
-    b.tonics[n].treats = Some(2);
-    let drink = Command::Inventory(InventoryAction::Drink(n as u8, None));
+    let usage = b
+        .goods
+        .iter_mut()
+        .find(|t| t.id == "brine")
+        .unwrap()
+        .usage
+        .as_mut()
+        .unwrap();
+    usage.healing = 0;
+    usage.treats = Some(2);
     for exposure in [
         Exposure {
             damage: 2,
@@ -4146,7 +4201,8 @@ fn independent_force_costs_and_pure_treatments() {
                 Some(g)
             })
             .unwrap();
-        g.pack = vec!["brine".into(); 2];
+        g.inventory.grant(&b, "brine", 2, false).unwrap();
+        let drink = Command::Inventory(InventoryAction::Use(carried(&g, "brine", false).key, None));
         g.hero.points = 1;
         let assignment = site(&mut g, |s| s.disabled.is_some()).unwrap();
         let r = dungeon(&g);
@@ -4170,14 +4226,15 @@ fn independent_force_costs_and_pure_treatments() {
         rejected(&mut g, &b, drink.clone());
     }
     let mut g = Game::new(h, 13, &b);
-    g.pack = vec!["brine".into()];
+    g.inventory.grant(&b, "brine", 1, false).unwrap();
+    let drink = Command::Inventory(InventoryAction::Use(carried(&g, "brine", false).key, None));
     g.apply(&b, Command::Depart(0)).unwrap();
     enter_guard(&mut g, &b);
     g.hero.hp = g.hero.max_hp;
     rejected(&mut g, &b, drink.clone());
     g.hero.health.contract(&b.guide, 2).unwrap();
     g.apply(&b, drink).unwrap();
-    assert!(g.hero.health.condition.is_none() && g.pack.is_empty());
+    assert!(g.hero.health.condition.is_none() && g.inventory.usable(&b).next().is_none());
     assert!(dungeon(&g).encounter.as_ref().unwrap().quick_spent);
 }
 
@@ -4843,7 +4900,7 @@ fn consecutive_elementalist_openings() {
     let build = data.recommend("human", "mage", None).unwrap();
     let (actor, grants) = data.resolve(&build).unwrap();
     let class = b.classes.iter().find(|c| c.id == "mage").unwrap();
-    let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+    let hero = Hero::initialize(&actor, &grants, 1, class, &b).unwrap();
     let variations = ["no slow", "attune one", "discount"].map(|change| {
         let mut book = termyra_content::load_play(ROOT, data).unwrap();
         let spell = book
@@ -5016,7 +5073,7 @@ fn consecutive_elementalist_openings() {
                         }
                         let h = g.acting_companion().map_or(&g.hero, |m| &m.hero);
                         let rules = b.classes.iter().find(|d| d.id == h.class).unwrap();
-                        let choices = Choice::list(h, rules, b, &[]).unwrap();
+                        let choices = Choice::list(h, rules, b, &Default::default()).unwrap();
                         let legal = |a: &&Choice| a.reason(battle, h).is_none();
                         let casting = if approach == "guard"
                             && battle.round == 1
@@ -5633,4 +5690,115 @@ fn unspent_xp_limits_reserve_gap_and_recruitment() {
         assert_eq!(m.hero.level, 3);
         assert!(m.hero.path.is_none() && m.hero.mastery.is_empty());
     }
+}
+
+#[test]
+fn magic_equipment_changes_spell_attacks_only() {
+    use game_rules::encounter::Choice;
+    let (mut book, hero) = setup();
+    let class = book
+        .classes
+        .iter_mut()
+        .find(|c| c.id == hero.class)
+        .unwrap();
+    class.skills[0].element = Some(Element::Slashing);
+    class.skills[1].element = Some(Element::Arcane);
+    let mut g = Game::new(hero, 12, &book);
+    g.initialize_inventory(&book, &["tidebook".into()]).unwrap();
+    let without = g.comparison(&book, InventoryAction::Remove(1)).unwrap();
+    let class = book.classes.iter().find(|c| c.id == g.hero.class).unwrap();
+    let choices = |h: &Hero| Choice::list(h, class, &book, &g.inventory).unwrap();
+    let before = choices(&without);
+    let after = choices(&g.hero);
+    for (i, expected) in [(0, 0), (1, 0), (2, 1)] {
+        assert_eq!(after[i].modifier - before[i].modifier, expected);
+        assert_eq!(
+            after[i].damage_modifier() - before[i].damage_modifier(),
+            expected
+        );
+    }
+}
+
+#[test]
+fn starting_grants_respect_proficiency_and_displacement_in_both_orders() {
+    let (book, mut hero) = setup();
+    hero.proficiencies.clear();
+    let mut game = Game::new(hero, 17, &book);
+    game.initialize_inventory(&book, &["longbow".into()])
+        .unwrap();
+    assert_eq!(game.inventory.worn(Slot::Main), None);
+    rejected(
+        &mut game,
+        &book,
+        Command::Inventory(InventoryAction::Equip(1, false)),
+    );
+    for item in ["warhammer", "round_shield"] {
+        game.hero
+            .proficiencies
+            .extend(book.good(item).unwrap().requires.clone());
+    }
+    for order in [["warhammer", "round_shield"], ["round_shield", "warhammer"]] {
+        game.initialize_inventory(&book, &order.map(str::to_owned))
+            .unwrap();
+        assert_eq!(game.inventory.worn(Slot::Main).unwrap().item, "warhammer");
+        let shield = carried(&game, "round_shield", false);
+        assert_eq!(shield.worn, None);
+        let key = shield.key;
+        rejected(
+            &mut game,
+            &book,
+            Command::Inventory(InventoryAction::Equip(key, false)),
+        );
+    }
+}
+
+#[test]
+fn combat_uses_selected_stack_and_rejects_ineligible_custody() {
+    let (mut b, h) = setup();
+    b.goods
+        .iter_mut()
+        .find(|g| g.id == "brine")
+        .unwrap()
+        .usage
+        .as_mut()
+        .unwrap()
+        .combat = None;
+    let mut g = Game::new(h, 13, &b);
+    g.inventory.grant(&b, "rowan", 1, false).unwrap();
+    g.inventory.grant(&b, "brine", 1, false).unwrap();
+    g.apply(&b, Command::Depart(0)).unwrap();
+    g.inventory.grant(&b, "rowan", 2, true).unwrap();
+    enter_guard(&mut g, &b);
+    g.hero.hp = g.hero.max_hp - 1;
+    let at_risk = carried(&g, "rowan", true).key;
+    let secured = carried(&g, "rowan", false).key;
+    let excluded = carried(&g, "brine", false).key;
+    let battle = dungeon(&g).encounter.as_ref().unwrap();
+    let class = b.classes.iter().find(|c| c.id == g.hero.class).unwrap();
+    let menu = battle.choices(&g.hero, class, &b, &g.inventory).unwrap();
+    let keys: Vec<_> = menu
+        .iter()
+        .filter_map(|a| {
+            if let Skill::Use(key) = a.skill {
+                Some(key)
+            } else {
+                None
+            }
+        })
+        .collect();
+    assert_eq!(keys, [at_risk]);
+    let use_item = |key| Command::Inventory(InventoryAction::Use(key, None));
+    rejected(&mut g, &b, use_item(excluded));
+    let mut saved = g.clone();
+    saved
+        .inventory
+        .stacks
+        .iter_mut()
+        .find(|s| s.key == secured)
+        .unwrap()
+        .room = Some(0);
+    rejected(&mut saved, &b, use_item(secured));
+    g.apply(&b, use_item(secured)).unwrap();
+    assert_eq!(carried(&g, "rowan", true).count, 2);
+    assert!(!g.inventory.stacks.iter().any(|s| s.key == secured));
 }

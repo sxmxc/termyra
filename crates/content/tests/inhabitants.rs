@@ -24,7 +24,7 @@ fn setup() -> (Book, Hero) {
         player.grants(),
         player.level(),
         class,
-        &book.gear,
+        &book,
     )
     .unwrap();
     (book, hero)
@@ -268,7 +268,7 @@ fn closing_the_link_stops_the_approach_and_reopening_does_not_pay_twice() {
                     .objects
                     .iter()
                     .enumerate()
-                    .find(|(_, o)| o.locked && o.passage_to.is_some())?;
+                    .find(|(_, o)| o.locked() && o.passage_to.is_some())?;
                 Some((i, n as u8, o.passage_to?))
             })?;
             Some((g, room, slot, to))
@@ -337,15 +337,16 @@ fn closing_the_link_stops_the_approach_and_reopening_does_not_pay_twice() {
         run(&game).activity.as_slice(),
         [Activity::Moved { group: 0, .. }]
     ));
-    game.pack.push(b.tonics[0].id.clone());
+    game.inventory.grant(&b, "rowan", 1, false).unwrap();
+    let key = game.inventory.usable(&b).next().unwrap().0.key;
     let before = game.clone();
     game = serde_json::from_slice(&serde_json::to_vec(&before).unwrap()).unwrap();
     assert!(
-        game.apply(&b, Command::Inventory(InventoryAction::Drop(TONIC_KEY, 2)))
+        game.apply(&b, Command::Inventory(InventoryAction::Drop(key, 2)))
             .is_err()
     );
     assert_eq!(game, before);
-    game.apply(&b, Command::Inventory(InventoryAction::Drop(TONIC_KEY, 1)))
+    game.apply(&b, Command::Inventory(InventoryAction::Drop(key, 1)))
         .unwrap();
     assert!(run(&game).activity.is_empty());
     assert_eq!(run(&game).groups, run(&before).groups);
@@ -429,7 +430,14 @@ fn unrelated_quests_preserve_quiet_and_occupied_destinations() {
                     assert_eq!(plan.archetype, r.rooms[i].archetype);
                     assert_eq!(plan.lower, r.rooms[i].lower);
                     assert_eq!(plan.gold, r.rooms[i].gold);
-                    assert_eq!(plan.tonic, r.rooms[i].tonic);
+                    for stack in g.inventory.stacks.iter().filter(|s| s.room == Some(i)) {
+                        assert!(stack.found && plan.enemy.is_some() && plan.gold > 0);
+                        assert!(
+                            book.treasures
+                                .iter()
+                                .any(|t| t.id == free.family && t.stock.contains(&stack.item))
+                        );
+                    }
                     for object in plan.objects.iter().filter(|o| o.reward > 0) {
                         assert!(r.rooms[i].objects.contains(object));
                     }
@@ -549,7 +557,9 @@ fn returning_to_a_suspended_patrol_can_win_before_the_next_decision() {
         escort.intent = Intent::Attack;
         escort.target = 0;
         battle.pending = [escort.id].into();
-        battle.effects.0 = vec![(Condition::Counter, 2), (Condition::Ward, 20)];
+        battle.effects = Default::default();
+        battle.effects.set(Condition::Counter, 2);
+        battle.effects.set(Condition::Ward, 20);
         let survivor = escort.kind.clone();
         assert!(r.matches_checkpoint(&admitted));
         let mut damaged = r.clone();

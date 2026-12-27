@@ -294,7 +294,6 @@ impl Adventure {
                     lower: false,
                     clue: false,
                     gold: chamber.gold,
-                    tonic: None,
                 },
             });
         }
