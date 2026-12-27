@@ -119,7 +119,7 @@ check:
 analyze mode='--help' count='' offer='':
     node scripts/analyze.mjs {{quote(mode)}} {{quote(count)}} {{quote(offer)}}
 
-# Service-free Rust tests including previews. Select engine, content, cli, protocol, accounts or transport
+# Service-free Rust tests including previews. Select rpg, dungeon-master, game, content, cli, protocol, accounts or transport
 [group('verification')]
 test package='' filter='':
     node scripts/check.mjs --unit {{if package =~ '^[a-z-]*$' { package } else { error('Invalid package') }}} {{if filter =~ '^([a-zA-Z0-9_][a-zA-Z0-9_:.-]*)?$' { filter } else { error('Invalid filter') }}}

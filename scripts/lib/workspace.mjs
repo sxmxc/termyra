@@ -60,7 +60,7 @@ function distributionIssues(root, found) {
     } else if (
       !stat(path)?.isFile() ||
       (!/^(sha256\.sum|source\.tar\.gz(\.sha256)?|termyra-client-installer\.(sh|ps1))$/.test(name) &&
-        !client.test(name.match(/^(.+)\.(?:tar\.xz|zip)(?:\.sha256)?$/)?.[1] ?? ""))
+        !client.test(name.match(/^(.+)(?:-update|\.(?:tar\.xz|zip)(?:\.sha256)?)$/)?.[1] ?? ""))
     )
       found.push(path);
   }

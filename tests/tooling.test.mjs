@@ -226,9 +226,13 @@ test("workspace checks preserve unexpected files, trust state and symlink target
     mkdirSync(join(dist, client), { recursive: true });
     for (const notice of ["LICENSE", "LICENSING.md", "LICENSE-CC-BY-SA-4.0.txt"])
       writeFileSync(join(dist, client, notice), "notice");
-    for (const name of [client + ".tar.xz.sha256", "termyra-client-installer.sh", client + "/termyra"])
+    for (const name of [client + ".tar.xz.sha256", client + "-update", "termyra-client-installer.sh", client + "/termyra"])
       writeFileSync(join(dist, name), "build");
     assert.equal(invoke("hygiene").status, 0);
+    const unknownUpdater = join(dist, "termyra-client-unknown-update");
+    writeFileSync(unknownUpdater, "keep");
+    assert.equal(invoke("hygiene").status, 1);
+    rmSync(unknownUpdater);
     const bundles = join(dir, "target/server-package");
     mkdirSync(bundles);
     const archive = join(bundles, "termyra-server-123456789abc-123456789abc.tar.gz");

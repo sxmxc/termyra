@@ -11,7 +11,7 @@ import {
 const help = `Usage: node scripts/check.mjs [MODE [package [filter]]]
 --changed [revision] [--dry-run]  verify committed and local changes
 --fast  formatting, links, recipe references, syntax and generated contracts
---unit [engine|content|protocol|cli|accounts|transport [filter]]  service-free Rust including CLI previews and termyra-accounts
+--unit [rpg|dungeon-master|game|content|protocol|cli|accounts|transport [filter]]  service-free Rust including CLI previews and termyra-accounts
 --tools  Node tooling, configuration and PKI tests
 --lint  workspace and WASM Clippy
 --wasm  platform syntax and WASM Clippy only
@@ -66,7 +66,9 @@ if (mode === "--selected" && (!Array.isArray(checks) || !checks.length ||
     checks.some(name => !supported.includes(name)))) throw Error(help);
 const packages = new Map(
   Object.entries({
-    engine: "termyra-game",
+    rpg: "rpg",
+    "dungeon-master": "dungeon-master",
+    game: "termyra-game",
     content: "termyra-content",
     cli: "termyra-client",
     protocol: "termyra-protocol",
