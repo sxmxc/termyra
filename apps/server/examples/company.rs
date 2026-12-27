@@ -1,6 +1,6 @@
 //! Arrange hard-to-reach states behind the preview feature. Production code
 //! computes every menu, roll, equipment proposal and settlement.
-use engine::{CharacterId, adventure::*, combat::*, creation::Draft, encounter::FIRST_ALLY};
+use game_rules::{CharacterId, adventure::*, combat::*, creation::Draft, encounter::FIRST_ALLY};
 use serde_json::{Value, json};
 use termyra_server::characters::{Inspection, Status, play::*};
 fn founder() -> CharacterId {
@@ -265,12 +265,12 @@ fn main() {
         .dir;
     let at = r.rooms[0].at.step(dir);
     // This settlement preview uses the family guardian alternative.
-    let engine::adventure::Destination::Generated(offer) = &mut r.spec else {
+    let game_rules::adventure::Destination::Generated(offer) = &mut r.spec else {
         unreachable!()
     };
     let id = offer.definition(&b).unwrap().inhabitants[0].clone();
     let q = offer.quest.as_mut().unwrap();
-    q.all = vec![engine::adventure::Condition::Defeated(id.clone())];
+    q.all = vec![game_rules::adventure::Condition::Defeated(id.clone())];
     q.any.clear();
     q.task = "Defeat the guardian.".into();
 
@@ -410,7 +410,7 @@ fn main() {
     println!("{out}");
 }
 
-fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creation::Build) {
+fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &game_rules::creation::Build) {
     let mut found = [false; 3];
     for seed in 0..4096 {
         if found == [true; 3] {
@@ -440,7 +440,7 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
                             _ if state.cleared.is_some()
                                 && !found[2]
                                 && offer.conditions().any(|c| {
-                                    matches!(c, engine::adventure::Condition::Accessible(_))
+                                    matches!(c, game_rules::adventure::Condition::Accessible(_))
                                 })
                                 && room.objects.iter().filter_map(|o| o.state.as_ref()).any(
                                     |s| {

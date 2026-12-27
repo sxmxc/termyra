@@ -1,5 +1,5 @@
 use super::*;
-use engine::combat::{Aim, CombatSkill, Discipline, Effect, GainOn, Hero, Rider};
+use game_rules::combat::{Aim, CombatSkill, Discipline, Effect, GainOn, Hero, Rider};
 
 fn action(s: &CombatSkill) -> String {
     use Effect::*;
@@ -90,7 +90,7 @@ impl Catalogue<'_> {
             };
             xp.push_str(&format!(
                 "| {l} | {threshold} | +{} | {improvement} |\n",
-                engine::resolution::proficiency(l).ok_or("invalid level")?
+                game_rules::resolution::proficiency(l).ok_or("invalid level")?
             ));
         }
         p.page("advancement", "Advancement", &xp)?;
@@ -124,7 +124,7 @@ impl Catalogue<'_> {
             if let Some(story) = b.campaigns.iter().find(|v| {
                 v.when
                     .all
-                    .contains(&engine::adventure::quest::Fact::Class(id.clone()))
+                    .contains(&game_rules::adventure::quest::Fact::Class(id.clone()))
             }) {
                 line(
                     &mut t,
@@ -286,7 +286,7 @@ impl Catalogue<'_> {
                     );
                 }
                 for upgrade in &s.mastery {
-                    use engine::combat::Improvement::*;
+                    use game_rules::combat::Improvement::*;
                     let u = s.improved(upgrade).ok_or("invalid mastery")?;
                     let compare = |skill: &CombatSkill| match upgrade {
                         Efficient => cost(skill.cost),

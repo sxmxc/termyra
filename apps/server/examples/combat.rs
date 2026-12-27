@@ -1,5 +1,5 @@
 //! Export arranged positions through the production projection for preview builds.
-use engine::{adventure::*, combat::*, creation::Draft, encounter::Encounter, resolution::Stream};
+use game_rules::{adventure::*, combat::*, creation::Draft, encounter::Encounter, resolution::Stream};
 use std::collections::BTreeMap;
 use termyra_server::characters::play::project;
 fn main() {
@@ -40,7 +40,7 @@ fn main() {
         let Context::Dungeon(r) = &mut g.context else {
             panic!()
         };
-        let engine::adventure::Destination::Generated(offer) = &mut r.spec else {
+        let game_rules::adventure::Destination::Generated(offer) = &mut r.spec else {
             unreachable!()
         };
         offer.threat = 3;
@@ -126,7 +126,7 @@ fn main() {
         let scene = (1..=1000)
             .find_map(|seed| {
                 let mut g = Game::new(hero.clone(), seed, &book);
-                g.initialize_company(&book, engine::CharacterId(1.try_into().unwrap()))
+                g.initialize_company(&book, game_rules::CharacterId(1.try_into().unwrap()))
                     .unwrap();
                 g.initialize_inventory(
                     &book,

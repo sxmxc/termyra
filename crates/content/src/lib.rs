@@ -7,7 +7,7 @@ pub use dialogue::load_dialogue;
 mod play;
 pub use play::load_play;
 mod validate;
-use engine::content::*;
+use game_rules::content::*;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{
     collections::{BTreeMap, BTreeSet},

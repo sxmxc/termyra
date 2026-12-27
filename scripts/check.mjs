@@ -66,7 +66,7 @@ if (mode === "--selected" && (!Array.isArray(checks) || !checks.length ||
     checks.some(name => !supported.includes(name)))) throw Error(help);
 const packages = new Map(
   Object.entries({
-    engine: "termyra-engine",
+    engine: "termyra-game",
     content: "termyra-content",
     cli: "termyra-client",
     protocol: "termyra-protocol",

@@ -209,7 +209,7 @@ fn party(game: &Game, book: &Book) -> Result<Vec<wire::PartyMember>, Error> {
     std::iter::once(member(0, "Player".into(), team.founder_back, &game.hero))
         .chain(team.active().enumerate().map(|(i, m)| {
             member(
-                engine::encounter::FIRST_ALLY + i as u16,
+                game_rules::encounter::FIRST_ALLY + i as u16,
                 m.name.clone(),
                 m.back,
                 &m.hero,
@@ -478,7 +478,7 @@ pub(super) fn project_after(
             } else {
                 let slot = run
                     .lead
-                    .checked_sub(engine::encounter::FIRST_ALLY)
+                    .checked_sub(game_rules::encounter::FIRST_ALLY)
                     .ok_or(Error::Unavailable)?;
                 &game
                     .company
@@ -930,7 +930,7 @@ pub(super) fn project_after(
             }
         }
     }
-    let ending = |b: &engine::encounter::Encounter, result, records| -> Result<_, Error> {
+    let ending = |b: &game_rules::encounter::Encounter, result, records| -> Result<_, Error> {
         let foes = b
             .foes
             .iter()
@@ -1078,7 +1078,7 @@ fn known(
                 && book
                     .enemies
                     .iter()
-                    .any(|e| e.id == g.lead && e.rank == engine::combat::Rank::Elite)
+                    .any(|e| e.id == g.lead && e.rank == game_rules::combat::Rank::Elite)
         }) {
             Some('B')
         } else if r.objects.iter().any(|o| o.detected && o.hazard.is_some()) {
@@ -1335,8 +1335,8 @@ fn combat(
     book: &Book,
     game: &Game,
     run: &Expedition,
-    b: &engine::encounter::Encounter,
-    class: &engine::combat::Discipline,
+    b: &game_rules::encounter::Encounter,
+    class: &game_rules::combat::Discipline,
     h: &Hero,
     hard: bool,
 ) -> Result<wire::Combat, Error> {
@@ -1361,7 +1361,7 @@ fn combat(
         let d = &book.director;
         foes.push(wire::Opponent {
             species: e.id.clone(),
-            ranged: e.reach == engine::combat::Reach::Any,
+            ranged: e.reach == game_rules::combat::Reach::Any,
             mend: e.mend.unwrap_or(d.mend),
             cover: d.cover,
             brace: d.brace,
@@ -1463,7 +1463,7 @@ fn combat(
                 .as_ref()
                 .and_then(|t| {
                     t.active().nth(usize::from(
-                        member.0.checked_sub(engine::encounter::FIRST_ALLY)?,
+                        member.0.checked_sub(game_rules::encounter::FIRST_ALLY)?,
                     ))
                 })
                 .ok_or(Error::Unavailable)?
@@ -1500,7 +1500,7 @@ fn combat(
         boss: run.engaged.is_some_and(|i| {
             book.enemies
                 .iter()
-                .any(|e| e.id == run.groups[i].lead && e.rank == engine::combat::Rank::Elite)
+                .any(|e| e.id == run.groups[i].lead && e.rank == game_rules::combat::Rank::Elite)
         }),
         retreats: {
             let mut options = run.passages(run.position);
@@ -1662,7 +1662,7 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
                 species: e.id.clone(),
                 name: e.name.clone(),
                 role: e.role,
-                ranged: e.reach == engine::combat::Reach::Any,
+                ranged: e.reach == game_rules::combat::Reach::Any,
                 known: known.clone(),
             });
         }
@@ -1816,7 +1816,7 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
 #[cfg(test)]
 mod tests {
     use super::*;
-    use engine::creation::Draft;
+    use game_rules::creation::Draft;
     fn expedition_fixture() -> (Book, Hero) {
         let creation = game_content::load("../../content").unwrap();
         let data = creation.data();
@@ -2104,7 +2104,7 @@ mod tests {
         let before = game.clone();
         assert_eq!(
             game.apply(&book, command(Move::Take)),
-            Err(engine::combat::Error::Unavailable)
+            Err(game_rules::combat::Error::Unavailable)
         );
         assert_eq!(game, before);
         let Context::Dungeon(run) = &mut game.context else {
@@ -2325,7 +2325,7 @@ mod tests {
 
     #[test]
     fn combat_wire_budget() {
-        use engine::{combat::*, encounter::Encounter, resolution::Stream};
+        use game_rules::{combat::*, encounter::Encounter, resolution::Stream};
         use protocol::roster::CharacterReply;
         let data = game_content::load("../../content").unwrap();
         let book = game_content::load_play("../../content", data.data()).unwrap();
@@ -2470,7 +2470,7 @@ mod tests {
     }
 
     fn party_combat_budget(book: &Book, mut game: Game) {
-        use engine::combat::{Fact, Record, Skill};
+        use game_rules::combat::{Fact, Record, Skill};
         let Context::Dungeon(run) = &mut game.context else {
             panic!()
         };
@@ -2626,7 +2626,7 @@ mod tests {
         for seed in 0..32 {
             let mut game = Game::new(hero.clone(), seed, &book);
             if seed % 2 == 1 {
-                game.initialize_company(&book, engine::CharacterId(1.try_into().unwrap()))
+                game.initialize_company(&book, game_rules::CharacterId(1.try_into().unwrap()))
                     .unwrap();
                 game.gold = 30;
                 for _ in 0..3 {
@@ -2711,11 +2711,11 @@ mod tests {
                 assert!(!objective(&survey).contains("walk back to E"));
                 survey.position = 0;
                 assert!(!survey.quest_complete());
-                let engine::adventure::Destination::Generated(c) = &mut survey.spec else {
+                let game_rules::adventure::Destination::Generated(c) = &mut survey.spec else {
                     panic!()
                 };
                 let q = c.quest.as_mut().unwrap();
-                q.all = vec![engine::adventure::Condition::Survey(1)];
+                q.all = vec![game_rules::adventure::Condition::Survey(1)];
                 q.any.clear();
                 assert!(survey.quest_complete());
                 assert!(objective(&survey).contains(&format!("{} gold due", survey.spec.bounty())));

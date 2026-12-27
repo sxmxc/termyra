@@ -6,7 +6,7 @@ use dramaturge::{
     syntax::{self, Cx, ParseError, Text},
 };
 use dramaturge_authoring::{GraphValidator, ValidationIssueKind, ValidationSeverity};
-use engine::adventure::{dialogue::*, quest::StoryEffect};
+use game_rules::adventure::{dialogue::*, quest::StoryEffect};
 
 struct Host;
 impl syntax::Lower<String, Text, StoryEffect> for Host {
@@ -110,7 +110,7 @@ pub fn load_dialogue(source: &str) -> Result<Script, String> {
         symbols,
     })
 }
-use engine::adventure::{Book, quest::Fact};
+use game_rules::adventure::{Book, quest::Fact};
 
 fn verify_condition(
     c: &Condition,
@@ -265,7 +265,7 @@ pub(super) fn validate(
                 return Err(format!("{key}: unknown speaker {who}"));
             }
             let prose =
-                |t: &DialogText| matches!(t,DialogText::Inline(v) if engine::combat::prose(v,4096));
+                |t: &DialogText| matches!(t,DialogText::Inline(v) if game_rules::combat::prose(v,4096));
             match t {
                 DialogText::Inline(v)
                     if v.is_empty() && (n.next.is_some() || !n.options.is_empty()) => {}
@@ -291,7 +291,7 @@ pub(super) fn validate(
             let id = s.symbols.option_key(o.id).ok_or("missing option id")?;
             let error = || format!("{key}: invalid response {id}");
             if !valid_key(id)
-                || !matches!(&o.text,DialogText::Inline(label) if engine::combat::prose(label,120)&&!label.contains('\n'))
+                || !matches!(&o.text,DialogText::Inline(label) if game_rules::combat::prose(label,120)&&!label.contains('\n'))
                 || effects(o)
                     .filter(|e| !matches!(e, StoryEffect::Check { .. }))
                     .count()

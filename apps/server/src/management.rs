@@ -1,7 +1,7 @@
 //! Only the admitted socket supplies the owner. Never deserialize owner or realm.
 mod creation;
 use super::*;
-use engine::creation::{Build, Draft};
+use game_rules::creation::{Build, Draft};
 enum Pending<'a> {
     Lifecycle(Review<'a>),
     Create(Box<Draft>),
@@ -93,7 +93,7 @@ pub(super) async fn handle<'a>(
             _ => return fail(CharacterError::Invalid),
         };
         return match session
-            .play(world, engine::CharacterId(key), decision, request)
+            .play(world, game_rules::CharacterId(key), decision, request)
             .await
         {
             Ok((scene, text)) => {
@@ -136,7 +136,7 @@ pub(super) async fn handle<'a>(
             return fail(CharacterError::Invalid);
         };
         return match session
-            .company(world, engine::CharacterId(key), revision, *offset)
+            .company(world, game_rules::CharacterId(key), revision, *offset)
             .await
         {
             Ok(data) if data.valid() => {
@@ -168,7 +168,7 @@ pub(super) async fn handle<'a>(
                 return fail(CharacterError::Invalid);
             }
             session
-                .receipt(world, engine::CharacterId(key), revision, *offset, *n)
+                .receipt(world, game_rules::CharacterId(key), revision, *offset, *n)
                 .await
         } else {
             match member {
@@ -176,7 +176,7 @@ pub(super) async fn handle<'a>(
                     session
                         .member_bag(
                             world,
-                            engine::CharacterId(key),
+                            game_rules::CharacterId(key),
                             revision,
                             *offset,
                             *m,
@@ -186,7 +186,7 @@ pub(super) async fn handle<'a>(
                 }
                 None => {
                     session
-                        .bag(world, engine::CharacterId(key), revision, *offset, *market)
+                        .bag(world, game_rules::CharacterId(key), revision, *offset, *market)
                         .await
                 }
             }
@@ -224,7 +224,7 @@ pub(super) async fn handle<'a>(
                 *member,
                 *plan,
                 world,
-                engine::CharacterId(key),
+                game_rules::CharacterId(key),
                 connection.active.as_ref(),
                 revision.as_deref(),
             )
@@ -377,7 +377,7 @@ pub(super) async fn handle<'a>(
             return accepted(text);
         }
         CharacterCommand::Inspect { id, select } => {
-            let Some(key) = character_key(&id).map(engine::CharacterId) else {
+            let Some(key) = character_key(&id).map(game_rules::CharacterId) else {
                 return fail(CharacterError::Invalid);
             };
             let data = match roster.inspect(key).await {
@@ -441,7 +441,7 @@ pub(super) async fn handle<'a>(
             }
         }
         CharacterCommand::Prepare { id, change } => {
-            let Some(key) = character_key(&id).map(engine::CharacterId) else {
+            let Some(key) = character_key(&id).map(game_rules::CharacterId) else {
                 return fail(CharacterError::Invalid);
             };
             let action = match change {
@@ -484,7 +484,7 @@ pub(super) async fn handle<'a>(
             let cursor = if after.is_empty() {
                 None
             } else if let Some(key) = character_key(&after) {
-                Some(engine::CharacterId(key))
+                Some(game_rules::CharacterId(key))
             } else {
                 return fail(CharacterError::Invalid);
             };

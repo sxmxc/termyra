@@ -1,9 +1,9 @@
-//! Pure character rules. All entropy, time, ownership and I/O live outside the engine.
+//! Termyra gameplay, campaign policy and authoritative command resolution.
 pub mod adventure;
 pub mod combat;
 pub mod content;
 pub mod creation;
-pub mod resolution;
+pub use rpg::resolution;
 use serde::{Deserialize, Serialize};
 
 pub const LEVEL_CAP: u8 = 20;

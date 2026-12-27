@@ -7,7 +7,7 @@ mod inventory;
 pub use inventory::{bag, project_bag, project_company};
 mod scene;
 use super::*;
-use engine::{adventure::*, combat::Hero};
+use game_rules::{adventure::*, combat::Hero};
 #[cfg(feature = "preview")]
 pub use inspection::report;
 use protocol::play::{Move, Scene};
@@ -26,7 +26,7 @@ fn decode<T: serde::de::DeserializeOwned>(v: &str) -> Result<T, Error> {
     serde_json::from_str(v).map_err(|_| Error::Unavailable)
 }
 impl World {
-    pub fn discipline(&self, id: &str) -> Option<&engine::combat::Discipline> {
+    pub fn discipline(&self, id: &str) -> Option<&game_rules::combat::Discipline> {
         self.book.classes.iter().find(|c| c.id == id)
     }
     pub async fn load(tx: &mut Tx<'_>, realm: &str, book: Book) -> Result<Self, Error> {

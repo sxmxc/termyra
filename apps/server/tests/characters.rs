@@ -1,4 +1,4 @@
-use engine::creation::Draft;
+use game_rules::creation::Draft;
 use sqlx::PgPool;
 use std::num::NonZeroU128;
 use termyra_server::characters::{Change::*, Error, Store};
@@ -6,7 +6,7 @@ use termyra_server::characters::{Change::*, Error, Store};
 async fn play(
     session: &termyra_server::characters::Session<'_>,
     world: &termyra_server::characters::play::World,
-    id: engine::CharacterId,
+    id: game_rules::CharacterId,
     decision: Option<(i64, protocol::play::Move)>,
 ) -> Result<protocol::play::Scene, Error> {
     let (scene, reply) = session.play(world, id, decision, u32::MAX).await?;
@@ -48,7 +48,7 @@ async fn store_with_slots(pool: &PgPool, realm: &str, slots: u8) -> Store {
 async fn load_world(
     pool: &PgPool,
     realm: &str,
-    book: engine::adventure::Book,
+    book: game_rules::adventure::Book,
 ) -> Result<termyra_server::characters::play::World, Error> {
     let mut tx = pool.begin().await?;
     let world = termyra_server::characters::play::World::load(&mut tx, realm, book).await?;
@@ -502,10 +502,10 @@ async fn expedition_resume(pool: PgPool) {
     );
     // Place a guard on the selected legal exit to isolate combat rollback.
     let mut game = load_expedition(&pool).await;
-    let engine::adventure::Context::Dungeon(run) = &mut game.context else {
+    let game_rules::adventure::Context::Dungeon(run) = &mut game.context else {
         panic!()
     };
-    use engine::adventure::Direction;
+    use game_rules::adventure::Direction;
     let dir = match choices[0].action {
         Move::North => Direction::North,
         Move::South => Direction::South,
@@ -534,7 +534,7 @@ async fn expedition_resume(pool: PgPool) {
     run.place_group(&book, room, guard).unwrap();
     let group = run.groups.last_mut().unwrap();
     group.population = None;
-    group.attitude = engine::adventure::Attitude::Hostile;
+    group.attitude = game_rules::adventure::Attitude::Hostile;
     save_expedition(&pool, &game).await;
     // Each corruption still decodes. None may be silently repaired, accepted
     // by another reader or allowed to become the next committed revision.
@@ -702,7 +702,7 @@ async fn expedition_resume(pool: PgPool) {
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn expedition_settlement(pool: PgPool) {
-    use engine::adventure::{Command, Context, Event, Fate, Game};
+    use game_rules::adventure::{Command, Context, Event, Fate, Game};
     use protocol::play::Move;
     use termyra_server::characters::Status;
     for realm in ["west", "iron"] {
@@ -760,7 +760,7 @@ async fn expedition_settlement(pool: PgPool) {
                 .iter_mut()
                 .find(|g| run.spec.generated().unwrap().requires_group(&g.lead))
                 .unwrap();
-            defeated.resolution = engine::adventure::GroupResolution::Victory;
+            defeated.resolution = game_rules::adventure::GroupResolution::Victory;
             defeated.members.clear();
             assert!(run.quest_complete());
             run.gold = 7;
@@ -873,7 +873,7 @@ async fn expedition_settlement(pool: PgPool) {
     }
 }
 
-async fn load_expedition(pool: &PgPool) -> engine::adventure::Game {
+async fn load_expedition(pool: &PgPool) -> game_rules::adventure::Game {
     let json: String =
         sqlx::query_scalar("SELECT state::text FROM play_states WHERE realm='west' AND owner=1")
             .fetch_one(pool)
@@ -881,12 +881,12 @@ async fn load_expedition(pool: &PgPool) -> engine::adventure::Game {
             .unwrap();
     serde_json::from_str(&json).unwrap()
 }
-async fn save_expedition(pool: &PgPool, game: &engine::adventure::Game) {
+async fn save_expedition(pool: &PgPool, game: &game_rules::adventure::Game) {
     stage_expedition(pool, "west", game).await;
 }
 
 // Fixtures that substitute a whole expedition must stage its departure too.
-async fn stage_expedition(pool: &PgPool, realm: &str, game: &engine::adventure::Game) {
+async fn stage_expedition(pool: &PgPool, realm: &str, game: &game_rules::adventure::Game) {
     sqlx::query(
         "WITH changed AS (
              UPDATE play_states SET state=$1::text::jsonb WHERE realm=$2 AND owner=1
@@ -926,13 +926,13 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
     // Pick a generated site deterministically. Never replace an existing room's objects.
     let (context, i, n) = (0..512)
         .find_map(|seed| {
-            let mut fixture = engine::adventure::Game::new(game.hero.clone(), seed, &book);
+            let mut fixture = game_rules::adventure::Game::new(game.hero.clone(), seed, &book);
             fixture.company = game.company.clone();
             fixture.inventory = game.inventory.clone();
             fixture
-                .apply(&book, engine::adventure::Command::Depart(0))
+                .apply(&book, game_rules::adventure::Command::Depart(0))
                 .unwrap();
-            let engine::adventure::Context::Dungeon(run) = &fixture.context else {
+            let game_rules::adventure::Context::Dungeon(run) = &fixture.context else {
                 panic!()
             };
             // Isolate discovery from patrols that could start combat after Search.
@@ -955,7 +955,7 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
         })
         .unwrap();
     game.context = context;
-    let engine::adventure::Context::Dungeon(run) = &mut game.context else {
+    let game_rules::adventure::Context::Dungeon(run) = &mut game.context else {
         panic!()
     };
     run.position = i;
@@ -1163,7 +1163,7 @@ async fn expedition_merchant(pool: PgPool) {
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn expedition_company(pool: PgPool) {
-    use engine::adventure::{Context, Direction};
+    use game_rules::adventure::{Context, Direction};
     use protocol::play::{CompanyAction::*, Decision, Move, PlayState, Skill};
     let s = store(&pool, "west").await;
     let book = game_content::load_play("../../content", s.catalog()).unwrap();
@@ -1181,7 +1181,7 @@ async fn expedition_company(pool: PgPool) {
     // Reproduce initiative as well as the roster. A random tier-three keeper
     // can incapacitate a level-one member before their first defensive turn.
     let saved = load_expedition(&pool).await;
-    let mut state = engine::adventure::Game::new(saved.hero, 13, &book);
+    let mut state = game_rules::adventure::Game::new(saved.hero, 13, &book);
     state.inventory = saved.inventory;
     state.initialize_company(&book, id).unwrap();
     state.pack.push("rowan".into());
@@ -1719,7 +1719,7 @@ async fn promised_contract_survives_concurrent_departure_and_catalogue_addition(
     assert_eq!(a.unwrap().revision, (revision + 1).to_string());
     assert_eq!(b.unwrap().revision, (revision + 1).to_string());
     let saved = load_expedition(&pool).await;
-    let engine::adventure::Context::Dungeon(run) = &saved.context else {
+    let game_rules::adventure::Context::Dungeon(run) = &saved.context else {
         panic!()
     };
     assert_eq!(
@@ -1835,7 +1835,7 @@ async fn roster_tracks_applied_growth_across_pages(pool: PgPool) {
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn harvest_gate_and_additive_upgrade_preserve_saved_decisions(pool: PgPool) {
-    use engine::adventure::Verb;
+    use game_rules::adventure::Verb;
     use protocol::play::Move::*;
     let s = store_with_slots(&pool, "west", 5).await;
     let catalogue = |requirement: &str, expanded: bool| {
@@ -2165,7 +2165,7 @@ async fn forged_stock_survives_restart_and_concurrent_purchase(pool: PgPool) {
     let a = roster.enter(id).await.unwrap();
     play(&a, &world, id, None).await.unwrap();
     let mut g = load_expedition(&pool).await;
-    let mut seeded = engine::adventure::Game::new(g.hero, 13, &load());
+    let mut seeded = game_rules::adventure::Game::new(g.hero, 13, &load());
     seeded.company = g.company;
     seeded.inventory = g.inventory;
     g = seeded;
@@ -2227,10 +2227,10 @@ async fn current_save_validation_covers_every_actor_and_reader(pool: PgPool) {
     play(&session, &world, id, Some((0, hire))).await.unwrap();
 
     let original = load_expedition(&pool).await;
-    let invalid_version = engine::adventure::Game::SAVE_VERSION - 1;
+    let invalid_version = game_rules::adventure::Game::SAVE_VERSION - 1;
     let mut prior = serde_json::to_value(&original).unwrap();
     prior["version"] = invalid_version.into();
-    assert!(serde_json::from_value::<engine::adventure::Game>(prior.clone()).is_err());
+    assert!(serde_json::from_value::<game_rules::adventure::Game>(prior.clone()).is_err());
     let rejected = sqlx::query("UPDATE play_states SET state=$1 WHERE realm='west'")
         .bind(prior)
         .execute(&pool)

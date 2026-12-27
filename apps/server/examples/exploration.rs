@@ -1,7 +1,7 @@
 //! Produce public scenes, without linking simulation or storage into either client.
 //! Use a synthetic cleared trail for deep views. All topology, interactions and
 //! discovery rolls use the actual release and the normal realm projection.
-use engine::{adventure::*, combat::Hero, creation::Draft};
+use game_rules::{adventure::*, combat::Hero, creation::Draft};
 use std::collections::{BTreeMap, BTreeSet};
 use termyra_server::characters::play::project;
 

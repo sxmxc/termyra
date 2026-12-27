@@ -85,7 +85,7 @@ impl Tree {
 }
 #[test]
 fn standard_field_checks_follow_the_catalogue_attribute() {
-    use engine::{Attribute, adventure::Verb};
+    use game_rules::{Attribute, adventure::Verb};
     let tree = Tree::new();
     tree.edit("skills/core.json", |skills| {
         for skill in skills.as_array_mut().unwrap() {
@@ -520,7 +520,7 @@ fn invalid_family_references_and_sizes() {
 
 #[test]
 fn site_dependencies_change_available_actions() {
-    use engine::{adventure::*, combat::Hero};
+    use game_rules::{adventure::*, combat::Hero};
     let tree = Tree::new();
     let creation = load(&tree.0).unwrap();
     let data = creation.data();
@@ -575,7 +575,7 @@ fn site_dependencies_change_available_actions() {
 
 #[test]
 fn authored_condition_treatment_training_and_enemy_overrides() {
-    use engine::{
+    use game_rules::{
         combat::{Hero, Reach},
         encounter::Choice,
     };
@@ -725,7 +725,7 @@ fn reject_incompatible_dependencies_and_unbound_narration() {
 
 #[test]
 fn author_without_new_dispatch() {
-    use engine::{adventure::*, combat::Hero};
+    use game_rules::{adventure::*, combat::Hero};
     use std::collections::BTreeSet;
     let tree = Tree::new();
     let creation = load(&tree.0).unwrap();
@@ -1029,7 +1029,7 @@ fn author_without_new_dispatch() {
 
 #[test]
 fn private_conversation_replay_and_editorial_limits() {
-    use engine::{
+    use game_rules::{
         adventure::{Command::*, Game},
         combat::Hero,
         creation::Draft,
@@ -1135,7 +1135,7 @@ fn private_conversation_replay_and_editorial_limits() {
         assert_eq!(g.board().unwrap(), board);
         let progress = g.story.clone();
         g.apply(&book, Depart(board[0].id)).unwrap();
-        let engine::adventure::Context::Dungeon(run) = &g.context else {
+        let game_rules::adventure::Context::Dungeon(run) = &g.context else {
             panic!()
         };
         let Some(path) = run.passages(0).into_iter().find(|p| {
@@ -1175,7 +1175,7 @@ fn private_conversation_replay_and_editorial_limits() {
 
 #[test]
 fn explicit_layout_dialogue_custody_and_settlement() {
-    use engine::{
+    use game_rules::{
         adventure::{Command::*, Context, Direction::*, Game},
         combat::Hero,
         creation::Draft,
@@ -1211,7 +1211,7 @@ fn explicit_layout_dialogue_custody_and_settlement() {
         assert!(game.story.conversation.is_none());
     }
     game.apply(&book, Story(550)).unwrap();
-    use engine::combat::{InventoryAction as Op, Trade, Verb};
+    use game_rules::combat::{InventoryAction as Op, Trade, Verb};
     let mut retry = game.clone();
     for cmd in [Walk(East), Take] {
         retry.apply(&book, cmd).unwrap();
@@ -1433,11 +1433,11 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     let wearable = read().unwrap();
     let mut wearer = Game::new(other.hero.clone(), 75, &wearable);
     wearer
-        .initialize_company(&wearable, engine::CharacterId(5.try_into().unwrap()))
+        .initialize_company(&wearable, game_rules::CharacterId(5.try_into().unwrap()))
         .unwrap();
     let member = wearer.company.as_ref().unwrap().candidates[0].key();
     for cmd in [
-        Company(engine::combat::CompanyAction::Hire(member, 0)),
+        Company(game_rules::combat::CompanyAction::Hire(member, 0)),
         Story(550),
         Walk(East),
         Take,
@@ -1460,7 +1460,7 @@ fn explicit_layout_dialogue_custody_and_settlement() {
         Inventory(Op::Outfit(member, key, Some(false))),
         Walk(West),
         Extract,
-        Company(engine::combat::CompanyAction::Reserve(member)),
+        Company(game_rules::combat::CompanyAction::Reserve(member)),
         Story(550),
         Walk(East),
     ] {
@@ -1469,7 +1469,7 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     }
     let class = &wearer.company.as_ref().unwrap().members[0].hero.class;
     let requires = |role: &str| {
-        engine::adventure::dialogue::requirement(&format!("{role}_{class}"))
+        game_rules::adventure::dialogue::requirement(&format!("{role}_{class}"))
             .unwrap()
             .holds(&wearer)
     };
@@ -1544,7 +1544,7 @@ fn explicit_layout_dialogue_custody_and_settlement() {
 
 #[test]
 fn independent_lesson_and_rearranged_expedition() {
-    use engine::{
+    use game_rules::{
         adventure::{Command::*, Direction::*, Game},
         combat::Hero,
         creation::Draft,
@@ -1711,7 +1711,7 @@ fn independent_lesson_and_rearranged_expedition() {
 
 #[test]
 fn tin_bell_meetings_and_new_replies() {
-    use engine::{
+    use game_rules::{
         adventure::{Command::*, Game},
         combat::Hero,
     };
@@ -1841,7 +1841,7 @@ fn tin_bell_meetings_and_new_replies() {
 
 #[test]
 fn exchanges_reserve_every_copy_and_check_capacity_before_rolling() {
-    use engine::{
+    use game_rules::{
         adventure::{Command::*, Game},
         combat::Hero,
     };
@@ -1901,7 +1901,7 @@ fn exchanges_reserve_every_copy_and_check_capacity_before_rolling() {
 
 #[test]
 fn authored_help_leaves_unrelated_failed_move_closed() {
-    use engine::{
+    use game_rules::{
         adventure::{Command::*, Event, Game, Verb},
         combat::Hero,
     };
@@ -1935,7 +1935,7 @@ fn authored_help_leaves_unrelated_failed_move_closed() {
             rolled(2, Verb::Move).1,
             b.entity("grille").unwrap().shift.as_ref().unwrap().dc
         );
-        let engine::adventure::Context::Dungeon(site) = &g.context else {
+        let game_rules::adventure::Context::Dungeon(site) = &g.context else {
             panic!()
         };
         assert!(!site.note(&b).iter().any(|s| s.contains("Local help")));
@@ -2027,7 +2027,7 @@ fn independent_catalogue_additions_pin_new_references_only() {
 
 #[test]
 fn independent_requests_share_a_site_without_changing_prior_offers() {
-    use engine::{
+    use game_rules::{
         adventure::{Command::*, Game},
         combat::Hero,
     };
@@ -2179,7 +2179,7 @@ fn chapters_extend_only_with_new_quests() {
 
 #[test]
 fn opening_is_complete_and_editorial() {
-    use engine::combat::Hero;
+    use game_rules::combat::Hero;
     let tree = Tree::new();
     let creation = load(&tree.0).unwrap();
     let d = creation.data();
@@ -2229,7 +2229,7 @@ fn opening_is_complete_and_editorial() {
 
 #[test]
 fn author_controls_training_mastery_resources_and_guild_price() {
-    use engine::combat::{Development, Hero};
+    use game_rules::combat::{Development, Hero};
     let tree = Tree::new();
     tree.edit("play/progression.json", |v| {
         v["mastery"] = json!([7, 9, 14, 18]);
@@ -2248,7 +2248,7 @@ fn author_controls_training_mastery_resources_and_guild_price() {
     let (actor, grants) = d.resolve(&build).unwrap();
     let c = b.classes.iter().find(|c| c.id == "warrior").unwrap();
     let h = Hero::initialize(&actor, &grants, 1, c, &b.gear).unwrap();
-    let kit = engine::adventure::Inventory::starting(
+    let kit = game_rules::adventure::Inventory::starting(
         &b,
         &grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>(),
     )
@@ -2288,7 +2288,7 @@ fn author_controls_training_mastery_resources_and_guild_price() {
 
 #[test]
 fn memories_follow_the_speaker_across_edits_and_reload() {
-    use engine::{
+    use game_rules::{
         adventure::{Command::*, Game},
         combat::Hero,
     };

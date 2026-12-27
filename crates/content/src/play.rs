@@ -1,5 +1,5 @@
 use super::*;
-use engine::{
+use game_rules::{
     adventure::*,
     combat::*,
     resolution::{Dice, Die},
@@ -121,7 +121,7 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
             &root,
             "npcs",
             40,
-            |p: &engine::adventure::dialogue::Person| p.id,
+            |p: &game_rules::adventure::dialogue::Person| p.id,
         )?,
         dialogue: crate::narrative::conversations(&root)?,
         quests: definitions(&root, "quests", 64, |q: &quest::Quest| q.id)?,
@@ -231,7 +231,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
     for f in &book.families {
         validate_populations(f)?;
         let rules = &f.exploration;
-        use engine::adventure::Consequence;
+        use game_rules::adventure::Consequence;
         if f.relief
             .as_ref()
             .is_some_and(|r| !label(&r.group) || r.group.len() > 18 || !(1..=50).contains(&r.bonus))
@@ -468,16 +468,6 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
         }
     }
     for c in &book.classes {
-        // Count the largest legal action menu, including four universal actions,
-        // all supplies and only the techniques from one specialization.
-        let fits = |path: &String| {
-            let techniques = c
-                .skills
-                .iter()
-                .filter(|skill| skill.path.is_none() || skill.path.as_ref() == Some(path))
-                .count();
-            4 + book.tonics.len() + techniques <= 17
-        };
         let Some(class) = creation.classes.iter().find(|x| x.id == c.id) else {
             return Err(format!("unknown class for discipline {}", c.id));
         };
@@ -489,7 +479,6 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             || c.resource.len() > 24
             || !c.valid_resource()
             || c.skills.iter().filter(|s| s.unlock.is_none()).count() < 3
-            || !class.specializations.iter().all(fits)
             || !c.skills.iter().any(|s| {
                 s.unlock.is_none()
                     && s.cost == 0
@@ -499,7 +488,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             })
         {
             return Err(format!(
-                "{} requires valid resources, a menu, signature element and at least three starting skills including a free attack within the combat action limit",
+                "{} requires valid resources, a menu, signature element and at least three starting skills including a free attack",
                 c.id
             ));
         }

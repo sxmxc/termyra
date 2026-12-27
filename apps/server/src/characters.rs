@@ -3,7 +3,7 @@ mod read;
 pub use read::{Inspection, Page, Status, Summary};
 pub mod play;
 mod session;
-use engine::{
+use game_rules::{
     CharacterId,
     content::Definitions,
     creation::{Draft, Invalid},

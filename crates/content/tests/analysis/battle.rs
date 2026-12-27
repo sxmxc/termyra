@@ -1,5 +1,5 @@
 use super::*;
-use engine::combat::Condition;
+use game_rules::combat::Condition;
 use std::collections::BTreeSet;
 
 fn tactical(g: &Game, b: &Book) -> Option<(Command, u8, bool)> {
@@ -65,7 +65,7 @@ fn tactical(g: &Game, b: &Book) -> Option<(Command, u8, bool)> {
                 })
                 .sum::<i32>();
             (
-                foe.intent.channel() && a.effect == engine::combat::Effect::Interrupt,
+                foe.intent.channel() && a.effect == game_rules::combat::Effect::Interrupt,
                 score,
             )
         })?;

@@ -1,5 +1,5 @@
 use super::*;
-use engine::combat::InventoryAction::{Equip, Remove};
+use game_rules::combat::InventoryAction::{Equip, Remove};
 use protocol::inventory::*;
 
 impl Session<'_> {
@@ -87,7 +87,7 @@ impl Session<'_> {
     }
 }
 fn stats(book: &Book, h: &Hero, off: String, current: &Hero) -> Stats {
-    use engine::combat::Trigger::*;
+    use game_rules::combat::Trigger::*;
     let changes = current
         .skills
         .keys()
@@ -125,7 +125,7 @@ fn stats(book: &Book, h: &Hero, off: String, current: &Hero) -> Stats {
                     let ability = s.effective(h).ok()?;
                     ability.damage.as_ref()?;
                     let power = |hero: &Hero| {
-                        engine::encounter::damage_power(ability.aim, hero.ability_modifier)
+                        game_rules::encounter::damage_power(ability.aim, hero.ability_modifier)
                     };
                     let (before, after) = (power(current), power(h));
                     (before != after).then(|| (format!("{} power", ability.name), before, after))
@@ -206,7 +206,7 @@ fn project_page(
             if source.is_some() {
                 g.loan_fitting(b, m.key(), s, second)
             } else if market && removing {
-                Err(engine::combat::Error::Unavailable)
+                Err(game_rules::combat::Error::Unavailable)
             } else {
                 g.outfit_preview(b, m.key(), s.key, (!removing).then_some(second))
             }
@@ -624,7 +624,7 @@ fn project_page(
 }
 
 pub(super) fn properties(b: &Book, d: &Good) -> String {
-    use engine::combat::Equipment::*;
+    use game_rules::combat::Equipment::*;
     let mut details = vec![];
     if let Some(g) = b.gear.iter().find(|x| x.id == d.id) {
         details.push(match g.effect {
@@ -711,7 +711,7 @@ pub fn project_company(
                 && (matches!(g.context, Context::Home) || g.field_management())
         })
         .ok_or(Error::Unavailable)?;
-    let growth = |h: &engine::combat::Hero, xp: u64| -> Result<protocol::company::Growth, Error> {
+    let growth = |h: &game_rules::combat::Hero, xp: u64| -> Result<protocol::company::Growth, Error> {
         let policy = &b.progression;
         Ok(protocol::company::Growth {
             level: h.level,

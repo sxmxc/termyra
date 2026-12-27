@@ -1,5 +1,5 @@
 use super::*;
-use engine::name_key;
+use game_rules::name_key;
 
 struct Definition<'a> {
     sources: &'a Origins,

@@ -1,5 +1,5 @@
 //! Exercise only shipped definitions and the authoritative command path.
-use engine::{
+use game_rules::{
     CharacterId,
     adventure::{Command::*, Direction::*, *},
     combat::{Aim, CompanyAction, Decision, Hero, InventoryAction, Skill, Trade},
@@ -2094,7 +2094,7 @@ fn permission_and_investigation_open_noncombat_routes() {
 /// Run with --nocapture to read the three routes in player order.
 #[test]
 fn lastbridge_visits_and_interruptions() {
-    use engine::combat::Utterance::*;
+    use game_rules::combat::Utterance::*;
     let registry = termyra_content::load(ROOT).unwrap();
     let data = registry.data();
     let b = termyra_content::load_play(ROOT, data).unwrap();

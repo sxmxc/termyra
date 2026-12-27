@@ -1,5 +1,5 @@
 //! Offline diagnostics. Run through just analyze so the inputs are recorded first.
-use engine::{adventure::*, combat::*, encounter::Choice};
+use game_rules::{adventure::*, combat::*, encounter::Choice};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
@@ -78,7 +78,7 @@ fn analyze() {
             let mut g = Game::new(hero.clone(), seed, b);
             g.initialize_inventory(b, &items)?;
             g.hero.origin = b.guide.background(&build);
-            g.initialize_company(b, engine::CharacterId(1.try_into().unwrap()))?;
+            g.initialize_company(b, game_rules::CharacterId(1.try_into().unwrap()))?;
             let path = if p.mode == "combat" {
                 (seed % 3) as u8
             } else {
@@ -281,7 +281,7 @@ fn train(
     }
     if level > 1 {
         for id in ids {
-            let mut plan = engine::combat::Development::default();
+            let mut plan = game_rules::combat::Development::default();
             let path = b.progression.path_levels[0];
             if !alternate && level >= path {
                 plan.picks[usize::from(path - 2)] = path_index

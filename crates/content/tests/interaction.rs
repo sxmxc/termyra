@@ -1,7 +1,7 @@
 //! Isolate generated interaction decisions from travel and encounter timing.
 //! Each fixture starts on a production board and moves directly to the test subject.
 use Verb::*;
-use engine::{adventure::*, combat::Hero};
+use game_rules::{adventure::*, combat::Hero};
 
 fn setup() -> (Book, Hero) {
     let registry = termyra_content::load("../../content").unwrap();

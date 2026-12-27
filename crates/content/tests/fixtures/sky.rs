@@ -2,7 +2,7 @@
 //! circumstances. Reuse ordinary equipment and class progression to test the
 //! shipped loader and rules rather than constructing a book inside the engine.
 use super::{Tree, Value, fs, json, load};
-use engine::{
+use game_rules::{
     adventure::{Command, Context, Direction, Expedition, Game},
     combat::{Decision, Hero, Skill},
 };
@@ -99,7 +99,7 @@ fn run(game: &Game) -> &Expedition {
     run
 }
 
-fn walk_to(game: &mut Game, book: &engine::adventure::Book, goal: usize) {
+fn walk_to(game: &mut Game, book: &game_rules::adventure::Book, goal: usize) {
     let r = run(game);
     let mut visited = vec![false; r.rooms.len()];
     let mut paths = VecDeque::from([(r.position, vec![])]);
@@ -186,7 +186,7 @@ fn interrupt_a_storm_spirit_and_return_without_a_quest() {
 }
 
 fn flight(
-    book: &engine::adventure::Book,
+    book: &game_rules::adventure::Book,
     hero: &Hero,
     items: &[String],
     seed: u64,
@@ -206,7 +206,7 @@ fn flight(
 
 #[test]
 fn separate_kites_and_content_only_resolution() {
-    use engine::adventure::Verb;
+    use game_rules::adventure::Verb;
     let tree = sky_isles();
     let registry = load(&tree.0).unwrap();
     let data = registry.data();
@@ -288,7 +288,7 @@ proptest::proptest! {
         dc in 5i16..=18,
         steps in proptest::collection::vec((0u8..7,0usize..10),5..24),
     ){
-        use engine::{adventure::Verb, combat::InventoryAction};
+        use game_rules::{adventure::Verb, combat::InventoryAction};
         use proptest::prelude::*;
         let tree=sky_isles();
         tree.edit("play/families/cloister.json",|v|{
@@ -492,7 +492,7 @@ fn one_class_can_run_without_recruitment_or_offer_a_single_candidate() {
         assert_eq!(b.classes.len(), 1);
         let h = Hero::initialize(&actor, &grants, 1, &b.classes[0], &b.gear).unwrap();
         let mut g = Game::new(h, 13, &b);
-        g.initialize_company(&b, engine::CharacterId(1.try_into().unwrap()))
+        g.initialize_company(&b, game_rules::CharacterId(1.try_into().unwrap()))
             .unwrap();
         assert_eq!(g.company.as_ref().unwrap().candidates.len(), count);
         let visit = g.destinations(&b)[0].id;

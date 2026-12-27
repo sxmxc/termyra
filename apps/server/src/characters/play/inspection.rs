@@ -1,6 +1,6 @@
 //! Read both releases and ownership at one snapshot. Never initialize a game on inspection.
 use super::*;
-use engine::{
+use game_rules::{
     ATTRIBUTES,
     combat::{Discipline, Equipment, Skill},
     encounter::Choice,
@@ -270,9 +270,9 @@ fn subject_report(
                 {
                     use protocol::inspection::TrainingRank as R;
                     match hero.training.get(&k.id) {
-                        Some(engine::Rank::Expert) => R::Expert,
-                        Some(engine::Rank::Master) => R::Master,
-                        Some(engine::Rank::Trained) => R::Trained,
+                        Some(game_rules::Rank::Expert) => R::Expert,
+                        Some(game_rules::Rank::Master) => R::Master,
+                        Some(game_rules::Rank::Trained) => R::Trained,
                         _ => R::Untrained,
                     }
                 },

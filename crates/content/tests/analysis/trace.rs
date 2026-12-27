@@ -28,7 +28,7 @@ fn choose(d: &Expedition, b: &Book, force: bool) -> Option<Command> {
     if d.quest_complete() {
         return Some(Command::Extract);
     }
-    use engine::adventure::Condition as GoalFact;
+    use game_rules::adventure::Condition as GoalFact;
     let spec = d.spec.generated()?;
     let Some(quest) = spec.quest.as_ref() else {
         if !force {

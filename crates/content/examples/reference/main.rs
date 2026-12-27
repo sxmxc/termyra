@@ -1,7 +1,7 @@
 //! Build public catalogue pages. Story passages are reviewed Markdown, never dialogue exports.
 mod classes;
 mod equipment;
-use engine::{
+use game_rules::{
     adventure::{Book, Consequence},
     content::Definitions,
 };
@@ -473,7 +473,7 @@ impl Catalogue<'_> {
 
     fn encounters(&self, p: &mut Pages) -> Result {
         let b = self.b;
-        use engine::combat::Intent;
+        use game_rules::combat::Intent;
         let mut locations = BTreeMap::new();
         for f in &b.families {
             // Only leads select escorts. A later wave uses the same
@@ -610,7 +610,7 @@ impl Catalogue<'_> {
                     e.attack,
                     e.damage,
                     match e.reach {
-                        engine::combat::Reach::Any => "either rank",
+                        game_rules::combat::Reach::Any => "either rank",
                         _ => "front rank first",
                     }
                 ),
@@ -630,10 +630,10 @@ impl Catalogue<'_> {
                     &mut t,
                     "Possible variant from level 5",
                     match v {
-                        engine::combat::Variant::Armored => {
+                        game_rules::combat::Variant::Armored => {
                             format!("Armored (+{} AC)", b.director.armored)
                         }
-                        engine::combat::Variant::Frenzied => format!(
+                        game_rules::combat::Variant::Frenzied => format!(
                             "Frenzied (+{} strike damage at {}% HP or below)",
                             b.director.frenzy, b.director.frenzy_percent
                         ),

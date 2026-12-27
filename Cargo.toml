@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/credentials", "crates/game-types", "crates/transport", "apps/accounts", "apps/server", "apps/client", "crates/protocol", "crates/engine", "crates/content"]
+members = ["crates/credentials", "crates/game-types", "crates/transport", "apps/accounts", "apps/server", "apps/client", "crates/protocol", "crates/game", "crates/rpg", "crates/dungeon-master", "crates/content"]
 resolver = "3"
 
 [workspace.package]
@@ -18,7 +18,9 @@ service-transport = { package = "termyra-transport", path = "crates/transport" }
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
 tactics = { package = "termyra-game-types", path = "crates/game-types" }
 game-content = { package = "termyra-content", path = "crates/content" }
-engine = { package = "termyra-engine", path = "crates/engine" }
+game-rules = { package = "termyra-game", path = "crates/game" }
+rpg = { path = "crates/rpg" }
+dungeon-master = { path = "crates/dungeon-master" }
 protocol = { package = "termyra-protocol", path = "crates/protocol" }
 anyhow = "1"
 futures-util = "0.3"

@@ -1,5 +1,5 @@
-use engine::{adventure::Condition as Objective, combat::Condition};
-use engine::{adventure::*, combat::*, creation::Draft};
+use game_rules::{adventure::Condition as Objective, combat::Condition};
+use game_rules::{adventure::*, combat::*, creation::Draft};
 use std::collections::{BTreeSet, VecDeque};
 const ROOT: &str = "../../content";
 
@@ -406,7 +406,7 @@ fn every_kit_enters_combat() {
                 Hero::initialize(player.actor(), player.grants(), 1, class, &book.gear).unwrap();
             assert_eq!(
                 hero.hp,
-                class.hit_die as i16 + engine::modifier(player.actor().attributes[2])
+                class.hit_die as i16 + game_rules::modifier(player.actor().attributes[2])
             );
             let mut game = Game::new(hero, 13, &book);
             let ids = player
@@ -932,7 +932,7 @@ fn tactical_catalogue_replays_and_rejects_stale_targets() {
                 encounter: room,
             })
         };
-        for a in engine::encounter::Choice::list(&g.hero, c, &book, &g.pack).unwrap() {
+        for a in game_rules::encounter::Choice::list(&g.hero, c, &book, &g.pack).unwrap() {
             let mut game = g.clone();
             rejected(&mut game, &book, cmd(a.skill, [1, 1]));
             rejected(&mut game, &book, cmd(a.skill, [99, 0]));
@@ -1067,7 +1067,7 @@ fn escape_keeps_the_pending_round_and_never_grants_a_second_opening() {
 
 #[test]
 fn bell_echoes_wait_for_next_round_and_obey_cap() {
-    use engine::{encounter::Encounter, resolution::Stream};
+    use game_rules::{encounter::Encounter, resolution::Stream};
     let (book, hero) = setup();
     let mut g = Game::new(hero, 13, &book);
     g.apply(&book, Command::Depart(0)).unwrap();
@@ -1154,7 +1154,7 @@ fn bell_echoes_wait_for_next_round_and_obey_cap() {
 
 #[test]
 fn support_respects_disclosure_and_heals_injuries() {
-    use engine::{encounter::Encounter, resolution::Stream};
+    use game_rules::{encounter::Encounter, resolution::Stream};
     let (mut book, hero) = setup();
     // Give all three support patterns enough budget for two escorts.
     book.enemies
@@ -1250,7 +1250,7 @@ fn support_respects_disclosure_and_heals_injuries() {
 
 #[test]
 fn depleted_kits_can_damage_echoes_and_face_the_widow() {
-    use engine::{
+    use game_rules::{
         encounter::{Choice, Encounter},
         resolution::Stream,
     };
@@ -1611,7 +1611,7 @@ fn mine_blade_distinguishes_assassin_from_other_rogues() {
     g.apply(&b, Command::Extract).unwrap();
     g.apply(
         &b,
-        Command::Inventory(Trade(engine::combat::Trade::Deposit, key, 1, 0)),
+        Command::Inventory(Trade(game_rules::combat::Trade::Deposit, key, 1, 0)),
     )
     .unwrap();
     let mut g: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
@@ -1619,7 +1619,7 @@ fn mine_blade_distinguishes_assassin_from_other_rogues() {
     assert_eq!(stored.roll, stack.roll);
     g.apply(
         &b,
-        Command::Inventory(Trade(engine::combat::Trade::Withdraw, stored.key, 1, 0)),
+        Command::Inventory(Trade(game_rules::combat::Trade::Withdraw, stored.key, 1, 0)),
     )
     .unwrap();
     let key = g
@@ -1857,11 +1857,11 @@ fn private_company_recruitment_and_formation() {
     use CompanyAction::*;
     let (b, h) = setup();
     let mut g = Game::new(h, 33, &b);
-    let founder = engine::CharacterId(1.try_into().unwrap());
+    let founder = game_rules::CharacterId(1.try_into().unwrap());
     let mut other = g.clone();
     g.initialize_company(&b, founder).unwrap();
     other
-        .initialize_company(&b, engine::CharacterId(2.try_into().unwrap()))
+        .initialize_company(&b, game_rules::CharacterId(2.try_into().unwrap()))
         .unwrap();
     let team = g.company.as_ref().unwrap().clone();
     let mut invalid = serde_json::to_value(&g).unwrap();
@@ -1908,7 +1908,7 @@ fn hard_crypt_patrols_vary_escort_and_telegraph_blockable_pressure() {
     let mut defended = false;
     for seed in 1..=12 {
         let mut game = Game::new(hero.clone(), seed, &book);
-        game.initialize_company(&book, engine::CharacterId(3.try_into().unwrap()))
+        game.initialize_company(&book, game_rules::CharacterId(3.try_into().unwrap()))
             .unwrap();
         game.gold = 30;
         for _ in 0..3 {
@@ -2040,7 +2040,7 @@ fn company_manual_turns_rescue_and_reconnect() {
     use CompanyAction::*;
     let (b, h) = setup();
     let mut g = Game::new(h, 13, &b);
-    g.initialize_company(&b, engine::CharacterId(3.try_into().unwrap()))
+    g.initialize_company(&b, game_rules::CharacterId(3.try_into().unwrap()))
         .unwrap();
     g.gold = 30;
     for _ in 0..3 {
@@ -2215,7 +2215,7 @@ fn company_manual_turns_rescue_and_reconnect() {
 fn loan_is_unique_and_returns_on_dismissal() {
     let (b, h) = setup();
     let mut g = Game::new(h, 75, &b);
-    g.initialize_company(&b, engine::CharacterId(5.try_into().unwrap()))
+    g.initialize_company(&b, game_rules::CharacterId(5.try_into().unwrap()))
         .unwrap();
     let id = g.company.as_ref().unwrap().candidates[0].key();
     g.apply(&b, Command::Company(CompanyAction::Hire(id, 0)))
@@ -2276,14 +2276,14 @@ fn promotion_choices_resume_and_cap_every_path() {
             Command::Company(CompanyAction::Advance(
                 0,
                 level,
-                engine::combat::Development::at(level, choice),
+                game_rules::combat::Development::at(level, choice),
             ))
         };
         rejected(&mut game, &book, advance(2, 0));
-        game.initialize_company(&book, engine::CharacterId(9.try_into().unwrap()))
+        game.initialize_company(&book, game_rules::CharacterId(9.try_into().unwrap()))
             .unwrap();
         game.xp = 4000;
-        let old = engine::combat::Development::at(15, 1);
+        let old = game_rules::combat::Development::at(15, 1);
         let (new, replaced) = policy
             .revise(&game.hero, &book, game.xp, old, 5, 1)
             .unwrap();
@@ -2345,7 +2345,7 @@ fn promotion_choices_resume_and_cap_every_path() {
                 )
                 .unwrap();
             assert_eq!(preview.steps.len(), 15);
-            let actions = engine::encounter::Choice::list(&g.hero, class, &book, &[]).unwrap();
+            let actions = game_rules::encounter::Choice::list(&g.hero, class, &book, &[]).unwrap();
             for step in &preview.steps {
                 for technique in step.techniques.iter().skip(usize::from(step.mastery)) {
                     let action = actions.iter().find(|a| a.name == technique.name).unwrap();
@@ -2385,18 +2385,18 @@ fn promotion_choices_resume_and_cap_every_path() {
                     .hero
                     .training
                     .values()
-                    .filter(|&&r| r == engine::Rank::Master)
+                    .filter(|&&r| r == game_rules::Rank::Master)
                     .count(),
                 1
             );
             for (key, rank) in &batch.hero.training {
-                if matches!(rank, engine::Rank::Expert | engine::Rank::Master) {
+                if matches!(rank, game_rules::Rank::Expert | game_rules::Rank::Master) {
                     let mut ordinary = batch.hero.clone();
-                    ordinary.training.insert(key.clone(), engine::Rank::Trained);
+                    ordinary.training.insert(key.clone(), game_rules::Rank::Trained);
                     batch.inventory.apply(&book, &mut ordinary).unwrap();
                     assert_eq!(
                         batch.hero.check_bonus(key, 12) - ordinary.check_bonus(key, 12),
-                        if *rank == engine::Rank::Master { 6 } else { 3 }
+                        if *rank == game_rules::Rank::Master { 6 } else { 3 }
                     );
                 }
             }
@@ -2464,7 +2464,7 @@ fn earned_experience_survives_rescue_and_pays_reserves_once() {
     use CompanyAction::*;
     let (b, h) = setup();
     let mut g = Game::new(h, 13, &b);
-    g.initialize_company(&b, engine::CharacterId(3.try_into().unwrap()))
+    g.initialize_company(&b, game_rules::CharacterId(3.try_into().unwrap()))
         .unwrap();
     g.gold = 24;
     for _ in 0..4 {
@@ -2686,7 +2686,7 @@ fn resource_supply_caps_and_spends_quick_once() {
 fn untreated_wounds_follow_rules_and_loans_survive() {
     let (b, h) = setup();
     let mut g = Game::new(h, 37, &b);
-    g.initialize_company(&b, engine::CharacterId(3.try_into().unwrap()))
+    g.initialize_company(&b, game_rules::CharacterId(3.try_into().unwrap()))
         .unwrap();
     let id = g.company.as_ref().unwrap().candidates[0].key();
     g.apply(&b, Command::Company(CompanyAction::Hire(id, 0)))
@@ -2918,7 +2918,7 @@ fn patrol_pacing() {
 }
 
 fn measure_encounters(size: usize, level: u8, tier: u32, elite: bool) {
-    use engine::encounter::Choice;
+    use game_rules::encounter::Choice;
     let creation = termyra_content::load(ROOT).unwrap();
     let data = creation.data();
     let book = termyra_content::load_play(ROOT, data).unwrap();
@@ -2951,7 +2951,7 @@ fn measure_encounters(size: usize, level: u8, tier: u32, elite: bool) {
                     break;
                 }
                 let mut g = Game::new(hero.clone(), seed, &book);
-                g.initialize_company(&book, engine::CharacterId(1.try_into().unwrap()))
+                g.initialize_company(&book, game_rules::CharacterId(1.try_into().unwrap()))
                     .unwrap();
                 g.gold = 30;
                 for _ in 1..size {
@@ -3295,7 +3295,7 @@ fn elite_encounter_campaign() {
     let (actor, grants) = data.resolve(&build).unwrap();
     let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
     let mut g = Game::new(hero, 37, &b);
-    g.initialize_company(&b, engine::CharacterId(1.try_into().unwrap()))
+    g.initialize_company(&b, game_rules::CharacterId(1.try_into().unwrap()))
         .unwrap();
     g.initialize_inventory(
         &b,
@@ -3610,7 +3610,7 @@ fn elite_encounter_campaign() {
 
 #[test]
 fn injured_sentry_honors_forecast_then_changes_one_attack() {
-    use engine::{encounter::Encounter, resolution::Stream};
+    use game_rules::{encounter::Encounter, resolution::Stream};
     let (book, hero) = setup();
     let mut game = Game::new(hero, 13, &book);
     game.apply(&book, Command::Depart(0)).unwrap();
@@ -3736,7 +3736,7 @@ fn treatment_tools_and_training_are_distinct() {
 fn companion_treatment_is_scoped_and_cannot_bypass_combat() {
     let (b, h) = setup();
     let mut g = Game::new(h, 13, &b);
-    g.initialize_company(&b, engine::CharacterId(3.try_into().unwrap()))
+    g.initialize_company(&b, game_rules::CharacterId(3.try_into().unwrap()))
         .unwrap();
     let team = g.company.as_ref().unwrap();
     let key = team.candidates[0].key();
@@ -3777,7 +3777,7 @@ fn companion_treatment_is_scoped_and_cannot_bypass_combat() {
 fn root_waits_for_heavy_strike_across_company_actions() {
     let (book, h) = setup();
     let mut game = Game::new(h, 13, &book);
-    game.initialize_company(&book, engine::CharacterId(3.try_into().unwrap()))
+    game.initialize_company(&book, game_rules::CharacterId(3.try_into().unwrap()))
         .unwrap();
     let team = game.company.as_ref().unwrap();
     game.apply(
@@ -3839,14 +3839,14 @@ fn full_health_support_has_real_targets() {
             .clone();
         h.class = c.id.clone();
         h.points = c.capacity;
-        let choice = engine::encounter::Choice::list(&h, c, &book, &[])
+        let choice = game_rules::encounter::Choice::list(&h, c, &book, &[])
             .unwrap()
             .into_iter()
             .find(|a| a.name == name)
             .unwrap();
         assert!(choice.availability(None, &h).is_none());
         let mut game = Game::new(h.clone(), 13, &book);
-        game.initialize_company(&book, engine::CharacterId(3.try_into().unwrap()))
+        game.initialize_company(&book, game_rules::CharacterId(3.try_into().unwrap()))
             .unwrap();
         let t = game.company.as_ref().unwrap();
         game.apply(
@@ -3899,7 +3899,7 @@ fn forced_and_secured_air_hazards_report_final_lead_health() {
     let mut covered = BTreeSet::new();
     for seed in 0..512 {
         let mut g = Game::new(h.clone(), seed, &b);
-        g.initialize_company(&b, engine::CharacterId(3.try_into().unwrap()))
+        g.initialize_company(&b, game_rules::CharacterId(3.try_into().unwrap()))
             .unwrap();
         let t = g.company.as_ref().unwrap();
         g.apply(
@@ -3921,7 +3921,7 @@ fn forced_and_secured_air_hazards_report_final_lead_health() {
         }
         for ally in [false, true] {
             if ally {
-                g.apply(&b, Command::Lead(engine::encounter::FIRST_ALLY))
+                g.apply(&b, Command::Lead(game_rules::encounter::FIRST_ALLY))
                     .unwrap();
             }
             for sick in [false, true] {
@@ -4051,7 +4051,7 @@ fn generated_patrols_pin_levels_variants_and_company_at_departure() {
             assert_eq!(offers[1].spec.level, level);
             let offer = offers.last().unwrap().clone();
             assert_eq!(offer.spec.level, (level + 2).min(20));
-            g.initialize_company(&book, engine::CharacterId(1.try_into().unwrap()))
+            g.initialize_company(&book, game_rules::CharacterId(1.try_into().unwrap()))
                 .unwrap();
             let recruit = g.company.as_ref().unwrap().candidates[0].key();
             g.apply(&book, Command::Company(CompanyAction::Hire(recruit, 0)))
@@ -4183,7 +4183,7 @@ fn independent_force_costs_and_pure_treatments() {
 
 #[test]
 fn escort_coverage_and_summon_floor() {
-    use engine::{encounter::Encounter, resolution::Stream};
+    use game_rules::{encounter::Encounter, resolution::Stream};
     let (b, mut hero) = setup();
     for e in &b.enemies {
         for level in e.levels[0]..=e.levels[1] {
@@ -4228,7 +4228,7 @@ fn melee_screens_the_rear_but_ranged_attacks_can_reach_it() {
             e.pattern = vec![Intent::Distract];
         }
         let mut g = Game::new(h, 13, &b);
-        g.initialize_company(&b, engine::CharacterId(1.try_into().unwrap()))
+        g.initialize_company(&b, game_rules::CharacterId(1.try_into().unwrap()))
             .unwrap();
         let team = g.company.as_ref().unwrap();
         g.apply(
@@ -4262,7 +4262,7 @@ fn melee_screens_the_rear_but_ranged_attacks_can_reach_it() {
             .collect::<BTreeSet<_>>();
         assert!(targets.contains(&0));
         assert_eq!(
-            targets.contains(&engine::encounter::FIRST_ALLY),
+            targets.contains(&game_rules::encounter::FIRST_ALLY),
             reach == Reach::Any
         );
     }
@@ -4836,7 +4836,7 @@ fn optional_assistance_reactions_and_revisit() {
 /// No rest, tonics, healing between fights, generated gear or forced rolls.
 #[test]
 fn consecutive_elementalist_openings() {
-    use engine::encounter::Choice;
+    use game_rules::encounter::Choice;
     let creation = termyra_content::load(ROOT).unwrap();
     let data = creation.data();
     let b = termyra_content::load_play(ROOT, data).unwrap();
@@ -4856,8 +4856,8 @@ fn consecutive_elementalist_openings() {
             .find(|a| a.name == "Hail")
             .unwrap();
         match change {
-            "no slow" => spell.effect = engine::combat::Effect::None,
-            "attune one" => spell.rider = Some(engine::combat::Rider::Attune(1)),
+            "no slow" => spell.effect = game_rules::combat::Effect::None,
+            "attune one" => spell.rider = Some(game_rules::combat::Rider::Attune(1)),
             _ => spell.cost -= 1,
         }
         assert!(spell.valid_shape());
@@ -4878,7 +4878,7 @@ fn consecutive_elementalist_openings() {
         let mut template = (0..256)
             .find_map(|seed| {
                 let mut g = Game::new(hero.clone(), seed, &b);
-                g.initialize_company(&b, engine::CharacterId(1.try_into().unwrap()))
+                g.initialize_company(&b, game_rules::CharacterId(1.try_into().unwrap()))
                     .unwrap();
                 ["warrior", "cleric", "mage", "bard"]
                     .iter()
@@ -5311,7 +5311,7 @@ fn instance_facts_and_outcomes_vary_independently() {
 fn field_loans_follow_the_find_through_displacement_and_settlement() {
     let (b, h) = setup();
     let mut g = Game::new(h, 75, &b);
-    g.initialize_company(&b, engine::CharacterId(5.try_into().unwrap()))
+    g.initialize_company(&b, game_rules::CharacterId(5.try_into().unwrap()))
         .unwrap();
     let id = g.company.as_ref().unwrap().candidates[0].key();
     g.apply(&b, Command::Company(CompanyAction::Hire(id, 0)))
@@ -5427,11 +5427,11 @@ fn companion_curse_returns_pact_charge_to_its_source_after_reload() {
     let brand = warlock
         .skills
         .iter()
-        .find(|a| a.effect == engine::combat::Effect::Curse)
+        .find(|a| a.effect == game_rules::combat::Effect::Curse)
         .unwrap();
     for seed in 0..128 {
         let mut g = Game::new(h.clone(), seed, &b);
-        g.initialize_company(&b, engine::CharacterId(5.try_into().unwrap()))
+        g.initialize_company(&b, game_rules::CharacterId(5.try_into().unwrap()))
             .unwrap();
         let Some(id) = g
             .company
@@ -5536,7 +5536,7 @@ fn companion_curse_returns_pact_charge_to_its_source_after_reload() {
 fn guild_rebuilds_each_member_once_without_restoring_or_losing_ownership() {
     let (b, h) = setup();
     let mut g = Game::new(h, 79, &b);
-    g.initialize_company(&b, engine::CharacterId(1.try_into().unwrap()))
+    g.initialize_company(&b, game_rules::CharacterId(1.try_into().unwrap()))
         .unwrap();
     let id = g.company.as_ref().unwrap().candidates[0].key();
     g.apply(&b, Command::Company(CompanyAction::Hire(id, 0)))
@@ -5599,7 +5599,7 @@ fn guild_rebuilds_each_member_once_without_restoring_or_losing_ownership() {
 fn unspent_xp_limits_reserve_gap_and_recruitment() {
     let (b, h) = setup();
     let mut g = Game::new(h, 37, &b);
-    g.initialize_company(&b, engine::CharacterId(3.try_into().unwrap()))
+    g.initialize_company(&b, game_rules::CharacterId(3.try_into().unwrap()))
         .unwrap();
     g.gold = 24;
     for _ in 0..4 {

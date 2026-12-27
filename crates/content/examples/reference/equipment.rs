@@ -1,5 +1,5 @@
 use super::*;
-use engine::{
+use game_rules::{
     adventure::{Slot, Stock, forge::Effect},
     combat::{Equipment, Trigger},
 };
@@ -7,7 +7,7 @@ use engine::{
 fn route(category: &str, name: &str) -> String {
     format!("{category}/{}", name.to_lowercase().replace(' ', "-"))
 }
-pub(super) fn relic_link(r: &engine::adventure::Relic) -> String {
+pub(super) fn relic_link(r: &game_rules::adventure::Relic) -> String {
     link(&route("unique", &r.name), &r.name)
 }
 fn slot(s: Slot) -> String {
@@ -119,7 +119,7 @@ impl Catalogue<'_> {
             )?;
             line(&mut sources, "Background", &backgrounds);
             if b.treasures.iter().any(|table| {
-                engine::adventure::Forge::consignment_bases(b, table).any(|base| base.id == g.id)
+                game_rules::adventure::Forge::consignment_bases(b, table).any(|base| base.id == g.id)
             }) {
                 line(
                     &mut sources,

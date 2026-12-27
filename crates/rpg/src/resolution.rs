@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Stream(u64);
 impl Stream {
-    pub(crate) fn seed(self) -> u64 {
+    pub fn seed(self) -> u64 {
         self.0
     }
     pub fn new(seed: u64) -> Self {
@@ -20,12 +20,12 @@ impl Stream {
     pub fn fork(&mut self) -> Self {
         Self(self.next())
     }
-    pub(crate) fn index(&mut self, count: usize) -> usize {
+    pub fn index(&mut self, count: usize) -> usize {
         // Multiply high maps a full word to the requested range in one draw.
         ((u128::from(self.next()) * count as u128) >> 64) as usize
     }
     /// Consume exactly one draw for a nonempty, positive weight total.
-    pub(crate) fn weighted<'a, T>(
+    pub fn weighted<'a, T>(
         &mut self,
         pool: &'a [T],
         weight: impl Fn(&T) -> usize,
@@ -136,7 +136,7 @@ impl Dice {
                 [lo + i16::from(n), hi + i16::from(n) * die as i16]
             })
     }
-    pub(crate) fn single(die: Die) -> Self {
+    pub fn single(die: Die) -> Self {
         Self {
             components: vec![(1, die)],
             flat: 0,

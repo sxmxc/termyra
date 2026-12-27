@@ -1,6 +1,6 @@
 //! Draft indices are resolved only against this process's pinned release.
 use Category::*;
-use engine::{
+use game_rules::{
     ATTRIBUTES,
     content::Definitions,
     creation::{Build, Invalid},
@@ -81,7 +81,7 @@ fn context(
                     .allocation()
                     .starting()
                     .map_err(|_| Fault::Unavailable)?,
-                specialization_level: engine::SPECIALIZATION_LEVEL,
+                specialization_level: game_rules::SPECIALIZATION_LEVEL,
             }
         }
         Background => {
@@ -198,7 +198,7 @@ pub(super) fn options(
                 )
             }
             Purchase => {
-                let Some(cost) = engine::PURCHASE_COSTS.get(i).copied() else {
+                let Some(cost) = game_rules::PURCHASE_COSTS.get(i).copied() else {
                     break;
                 };
                 ((i + 8).to_string(), cost.to_string(), vec![])
@@ -320,11 +320,11 @@ pub(super) fn preview(d: &Definitions, b: &Build) -> Result<Preview> {
 pub(super) fn profile(
     d: &Definitions,
     b: &Build,
-    actor: &engine::creation::Actor,
-    grants: &[engine::creation::Grant],
+    actor: &game_rules::creation::Actor,
+    grants: &[game_rules::creation::Grant],
     inventory: &[String],
 ) -> Result<Preview> {
-    use engine::creation::Source;
+    use game_rules::creation::Source;
     if b.allocation.starting().map_err(|_| Fault::Unavailable)? != actor.attributes {
         return Err(Fault::Unavailable);
     }
@@ -431,11 +431,11 @@ pub(super) fn profile(
         package: label!(d.packages, b.package),
         attributes: actor.attributes,
         bonuses: std::array::from_fn(|i| actor.attributes[i] - b.allocation.purchased[i]),
-        modifiers: actor.attributes.map(engine::modifier),
+        modifiers: actor.attributes.map(game_rules::modifier),
         costs: b
             .allocation
             .purchased
-            .map(|v| engine::PURCHASE_COSTS[usize::from(v - 8)]),
+            .map(|v| game_rules::PURCHASE_COSTS[usize::from(v - 8)]),
         purchased: b.allocation.purchased,
         remaining: b.allocation.remaining().map_err(|_| Fault::Invalid)?,
         skills,

@@ -1,5 +1,5 @@
 //! Export production comparisons for the shared preview fixtures.
-use engine::{CharacterId, adventure::*, combat::*, creation::Draft};
+use game_rules::{CharacterId, adventure::*, combat::*, creation::Draft};
 use termyra_server::characters::{
     Inspection, Status,
     play::{bag, report},

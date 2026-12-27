@@ -1,5 +1,5 @@
 //! Export the same private projection consumed by both preview targets.
-use engine::{CharacterId, adventure::*, combat::*, creation::Draft};
+use game_rules::{CharacterId, adventure::*, combat::*, creation::Draft};
 use termyra_server::characters::{Inspection, Status, play::report};
 fn main() {
     let catalog = game_content::load("content").unwrap();
@@ -61,17 +61,17 @@ fn main() {
                 panic!()
             };
             let enemy = book.enemies.iter().find(|e| e.id == "moth").unwrap();
-            let mut b = engine::encounter::Encounter::begin(
+            let mut b = game_rules::encounter::Encounter::begin(
                 1,
                 0,
                 enemy,
                 1,
                 &mut game.hero,
                 &book,
-                &mut engine::resolution::Stream::new(4),
+                &mut game_rules::resolution::Stream::new(4),
             )
             .unwrap();
-            b.effects.0 = vec![(engine::combat::Condition::Burn, 2)];
+            b.effects.0 = vec![(game_rules::combat::Condition::Burn, 2)];
             r.encounter = Some(Box::new(b));
             game.hero.hp = 3;
             game.hero.points = 0;

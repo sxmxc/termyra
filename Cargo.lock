@@ -994,6 +994,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
 
 [[package]]
+name = "dungeon-master"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "rpg",
+ "serde",
+]
+
+[[package]]
 name = "either"
 version = "1.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2958,6 +2967,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "rpg"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "serde",
+]
+
+[[package]]
 name = "rustc-hash"
 version = "2.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3832,7 +3849,7 @@ dependencies = [
  "serde",
  "serde-saphyr",
  "serde_json",
- "termyra-engine",
+ "termyra-game",
 ]
 
 [[package]]
@@ -3849,11 +3866,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "termyra-engine"
+name = "termyra-game"
 version = "0.1.0"
 dependencies = [
  "dramaturge",
+ "dungeon-master",
  "proptest",
+ "rpg",
  "serde",
  "termyra-game-types",
 ]
@@ -3888,7 +3907,7 @@ dependencies = [
  "sqlx",
  "termyra-content",
  "termyra-credentials",
- "termyra-engine",
+ "termyra-game",
  "termyra-protocol",
  "termyra-transport",
  "tokio",

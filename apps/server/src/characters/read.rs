@@ -1,7 +1,7 @@
 //! Reads are scoped to a redeemed owner and realm, including archived characters.
 use super::{CharacterId, Draft, Error, Roster, character_id};
-use engine::combat::Discipline;
-use engine::creation::{Actor, Grant};
+use game_rules::combat::Discipline;
+use game_rules::creation::{Actor, Grant};
 use serde::Deserialize;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

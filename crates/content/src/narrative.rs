@@ -1,6 +1,6 @@
 //! Load independent definitions, then validate links against the whole book.
 use super::*;
-use engine::adventure::{Book, dialogue::*, quest::*};
+use game_rules::adventure::{Book, dialogue::*, quest::*};
 
 fn files(root: &Path, category: &str) -> Result<Vec<PathBuf>, String> {
     let ext = if category == "dialogue" {
@@ -204,13 +204,13 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
             && w.all.iter().all(|f| !excluded(f))
             && (w.any.is_empty() || w.any.iter().any(|f| !excluded(f)))
     };
-    let passages = |lines: &[engine::adventure::ConditionalText],
+    let passages = |lines: &[game_rules::adventure::ConditionalText],
                     limit,
                     valid: &dyn Fn(&Requirements) -> bool| {
         lines.len() <= 12
             && lines
                 .iter()
-                .all(|l| valid(&l.when) && engine::combat::prose(&l.text, limit))
+                .all(|l| valid(&l.when) && game_rules::combat::prose(&l.text, limit))
     };
     if !passages(&b.home.descriptions, 120, &ok) {
         return Err("invalid home descriptions".into());
@@ -282,7 +282,7 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
         }) || a
             .return_lines
             .iter()
-            .any(|l| !ok(&l.when) || !engine::combat::prose(&l.text, 2048))
+            .any(|l| !ok(&l.when) || !game_rules::combat::prose(&l.text, 2048))
             || !a.return_lines.is_empty()
                 && (a.endings.is_empty()
                     || a.return_lines.len() < 2
@@ -301,29 +301,29 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
             || a.endings.iter().any(|e| {
                 !local(&e.when)
                     || !outcome(e.quest, e.outcome)
-                    || !engine::combat::prose(&e.text, 2048)
+                    || !game_rules::combat::prose(&e.text, 2048)
                     || a.assignment != Some(e.quest) && !a.when.all.contains(&Fact::Active(e.quest))
             })
             || a.rooms.iter().any(|r| {
                 !local(&r.access)
                     || !passages(&r.descriptions, 8192, &local)
-                    || r.at == engine::adventure::Place(0, 0) && !r.access.unconditional()
+                    || r.at == game_rules::adventure::Place(0, 0) && !r.access.unconditional()
                     || r.victory
                         .as_ref()
                         .is_some_and(|key| r.enemy.is_none() || shared(key))
                     || r.work.iter().any(|w| {
-                        use engine::adventure::Verb;
+                        use game_rules::adventure::Verb;
                         shared(&w.id)
                             || w.check.as_ref().is_some_and(|c| {
                                 shared(&c.failed)
                                     || !skill(&c.skill)
                                     || !(5..=30).contains(&c.dc)
-                                    || !engine::combat::prose(&c.failure, 2048)
+                                    || !game_rules::combat::prose(&c.failure, 2048)
                             })
                             || !local(&w.when)
                             || !text(&w.name, 40)
-                            || !engine::combat::prose(&w.result, 2048)
-                            || !engine::combat::prose(&w.hint, 1024)
+                            || !game_rules::combat::prose(&w.result, 2048)
+                            || !game_rules::combat::prose(&w.hint, 1024)
                             || matches!(
                                 w.verb,
                                 Verb::Examine | Verb::Talk | Verb::Force | Verb::Pray
@@ -345,8 +345,8 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
             })
             || a.when.all.contains(&Fact::Completed(a.id))
             || !text(&a.name, 60)
-            || !engine::combat::prose(&a.description, 4096)
-            || !engine::combat::prose(&a.objective, 1024)
+            || !game_rules::combat::prose(&a.description, 4096)
+            || !game_rules::combat::prose(&a.objective, 1024)
             || !(1..=20).contains(&a.level)
             || a.threat > 5
             || !a.rooms.iter().all(|r| {
@@ -355,10 +355,10 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
                     .is_none_or(|n| r.unique.is_some() && discovery(n))
                     && valid_key(&r.id)
                     && text(&r.name, 48)
-                    && engine::combat::prose(&r.description, 8192)
+                    && game_rules::combat::prose(&r.description, 8192)
                     && r.discovery
                         .as_ref()
-                        .is_none_or(|n| r.at != engine::adventure::Place(0, 0) && discovery(n))
+                        .is_none_or(|n| r.at != game_rules::adventure::Place(0, 0) && discovery(n))
             })
             || a.rooms.iter().any(|r| {
                 r.people.iter().any(|id| person(*id).is_none())
@@ -395,14 +395,14 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
                 .any(|f| matches!(f,Fact::Resolved(id) | Fact::Active(id)|Fact::Outcome(id,_) if *id==q.id))
             || q.outcomes.is_empty()
             || unique(q.outcomes.iter().map(|o| o.id), 16).is_err()
-            || !q.outcomes.iter().all(|o| engine::combat::prose(&o.text, 2048))
+            || !q.outcomes.iter().all(|o| game_rules::combat::prose(&o.text, 2048))
         {
             return Err(format!("invalid quest {}", q.id));
         }
     }
     quest_dependencies(b)?;
     for x in b.discoveries() {
-        if !engine::combat::prose(&x.text, 2048) {
+        if !game_rules::combat::prose(&x.text, 2048) {
             return Err(format!("invalid discovery {}", x.id));
         }
     }
@@ -421,13 +421,13 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
                     || !match &n.source {
                         NoteSource::Discovery(id) => discovery(id),
                         NoteSource::Outcome(id, n) => outcome(*id, *n),
-                        NoteSource::Text(s) => engine::combat::prose(s, 1024),
+                        NoteSource::Text(s) => game_rules::combat::prose(s, 1024),
                     }
             })
             || !ok(&p.when)
             || p.entity.as_ref().is_some_and(|id| !linked.insert(id))
             || !text(&p.name, 48)
-            || !engine::combat::prose(&p.description, 2048)
+            || !game_rules::combat::prose(&p.description, 2048)
             || p.title.as_ref().is_some_and(|v| !text(v, 48))
             || p.introduction.as_ref().is_some_and(|v| !text(v, 48))
             || !p.home && !placed(p)
