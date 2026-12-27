@@ -900,6 +900,6 @@ fn expedition_xp(earned: u32, completion: u32, bonus: u32) -> String {
     summary
 }
 
-fn tonics(count: u8) -> String {
-    format!("{count} tonic{}", if count == 1 { "" } else { "s" })
+fn supplies(count: u16) -> String {
+    format!("{count} {}", if count == 1 { "supply" } else { "supplies" })
 }

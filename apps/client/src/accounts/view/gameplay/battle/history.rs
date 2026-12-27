@@ -49,13 +49,13 @@ pub(super) fn result(
             (format!("{who} uses {label}"), t.title)
         }
         Used(Skill::Aid) => (format!("{who} attempts a rescue"), t.title),
-        Used(Skill::Drink(index)) => {
+        Used(Skill::Use(index)) => {
             let item = b
                 .consumed
                 .iter()
                 .find(|(i, _)| *i == index)
-                .map_or("tonic", |(_, name)| name.as_str());
-            (format!("{who} drinks {item}"), t.title)
+                .map_or("item", |(_, name)| name.as_str());
+            (format!("{who} uses {item}"), t.title)
         }
         Used(skill) => (
             format!(

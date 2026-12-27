@@ -16,8 +16,8 @@ impl Play {
         }
         let s = &self.scene;
         let vitals = format!(
-            "HP {}/{}    {} {}/{}    Tonics {}",
-            s.hp, s.max_hp, s.resource, s.points, s.capacity, s.tonics
+            "HP {}/{}    {} {}/{}    Supplies {}",
+            s.hp, s.max_hp, s.resource, s.points, s.capacity, s.supplies
         );
         let saves = || {
             let [fail, pass] = b.saves.unwrap_or_default();
@@ -169,7 +169,7 @@ impl Play {
                         vec![
                             "Target   Self".into(),
                             preview(a, foe, &self.scene.resource),
-                            a.tonic
+                            a.item_effect
                                 .clone()
                                 .unwrap_or_else(|| effect(a.effect, a.strength, a.regrowth_hp)),
                         ],

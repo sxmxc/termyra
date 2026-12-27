@@ -35,6 +35,8 @@ fn classes() -> Vec<Choice> {
     fn definitions(data: &str) -> Vec<serde_json::Value> {
         serde_json::from_str(data).expect("preview definitions")
     }
+    let progression: serde_json::Value =
+        serde_json::from_str(include_str!("../../../../content/play/progression.json")).unwrap();
     let skills = definitions(include_str!("../../../../content/skills/core.json"));
     let proficiencies = definitions(include_str!(
         "../../../../content/proficiencies/equipment.json"
@@ -91,17 +93,22 @@ fn classes() -> Vec<Choice> {
                     "charisma",
                 ]
                 .map(|k| a[k].as_u64().unwrap() as u8),
-                specialization_level: 5,
-                ability: disciplines
-                    .iter()
-                    .find(|d| d["id"] == v["id"])
-                    .map(|d| StartingAbility {
-                        name: d["ability"].as_str().unwrap().into(),
+                specialization_level: progression["path_levels"][0].as_u64().unwrap() as u8,
+                ability: disciplines.iter().find(|d| d["id"] == v["id"]).map(|d| {
+                    let signature = d["skills"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .find(|skill| skill["id"] == 0)
+                        .unwrap();
+                    StartingAbility {
+                        name: signature["name"].as_str().unwrap().into(),
                         resource: d["resource"].as_str().unwrap().into(),
-                        damage: d["damage"].as_str().unwrap().into(),
-                        cost: d["cost"].as_u64().unwrap() as u8,
-                        healing: d["healing"].as_u64().unwrap() as u8,
-                    }),
+                        damage: signature["damage"].as_str().unwrap().into(),
+                        cost: signature["cost"].as_u64().unwrap() as u8,
+                        healing: signature["healing"].as_u64().unwrap() as u8,
+                    }
+                }),
             }),
         }
     })
@@ -758,20 +765,20 @@ fn battle_fixture(name: &str, sheet: Sheet) -> Play {
         let mut tea = b
             .actions
             .iter()
-            .find(|a| matches!(a.skill, Skill::Drink(_)))
+            .find(|a| matches!(a.skill, Skill::Use(_)))
             .unwrap()
             .clone();
         tea.name = "Ember tea +2 Mana".into();
-        tea.tonic = Some("Restores up to 2 HP. Restores up to 2 resource points.".into());
-        tea.skill = Skill::Drink(1);
+        tea.item_effect = Some("Restores up to 2 HP. Restores up to 2 resource points.".into());
+        tea.skill = Skill::Use(3);
         tea.stock = 2;
         tea.heal = 0;
         s.hp = s.max_hp;
-        s.tonics = 4;
+        s.supplies = 4;
         for action in b
             .actions
             .iter_mut()
-            .filter(|a| matches!(a.skill, Skill::Drink(_)))
+            .filter(|a| matches!(a.skill, Skill::Use(_)))
         {
             action.heal = 0;
             action.reason = Some(Reason::Full);
@@ -781,16 +788,16 @@ fn battle_fixture(name: &str, sheet: Sheet) -> Play {
     if name == "fight-06" {
         b.quick = false;
         s.hp = s.max_hp;
-        s.tonics = 1;
-        b.consumed.push((2, "Rowan cordial".into()));
-        b.actions.retain(|a| a.skill != Skill::Drink(2));
+        s.supplies = 1;
+        b.consumed.push((1, "Rowan cordial".into()));
+        b.actions.retain(|a| a.skill != Skill::Use(1));
         for a in &mut b.actions {
             if a.quick {
                 a.reason = Some(Reason::Spent)
             }
         }
         b.records.extend([
-            Record(2, 0, 0, Fact::Used(Skill::Drink(2))),
+            Record(2, 0, 0, Fact::Used(Skill::Use(1))),
             Record(2, 0, 0, Fact::Heal(2)),
         ])
     }
@@ -829,7 +836,7 @@ fn battle_fixture(name: &str, sheet: Sheet) -> Play {
     let keys = match name {
         "abilities" | "fight-03" => "2j",
         "fight-04" => "2j!",
-        "fight-05" => "3j",
+        "fight-05" => "3",
         "items" => "3jj",
         "fight-09" => "2",
         "fight-10" => "4",
@@ -884,7 +891,7 @@ fn battle_fixture(name: &str, sheet: Sheet) -> Play {
         } else {
             b.escape.0.clone()
         };
-        out.scene.tonics = if death { 0 } else { 2 };
+        out.scene.supplies = if death { 0 } else { 2 };
         out.scene.armor = p.scene.armor;
         out.scene.log.clear();
         if death {
@@ -1445,7 +1452,7 @@ mod tests {
         }
     }
     #[test]
-    fn tonic_history_is_independent_of_current_resource() {
+    fn item_history_is_independent_of_current_resource() {
         let mut f = fixture("items");
         let text = render(&f, 80, 24);
         assert!(text.contains("2 left  Ember tea +2 Mana") && !text.contains("Heal 0"));
@@ -1453,15 +1460,15 @@ mod tests {
         let PlayState::Combat(b) = &mut p.scene.state else {
             panic!()
         };
-        b.consumed.push((1, "Ember tea".into()));
-        b.records.push(Record(1, 0, 0, Fact::Used(Skill::Drink(1))));
+        b.consumed.push((3, "Ember tea".into()));
+        b.records.push(Record(1, 0, 0, Fact::Used(Skill::Use(3))));
         for a in &mut b.actions {
-            if a.skill == Skill::Drink(1) {
+            if a.skill == Skill::Use(3) {
                 a.name = "Ember tea +2 Focus".into();
             }
         }
         let text = render(&f, 80, 24);
-        assert!(text.contains("drinks Ember tea") && !text.contains("drinks Ember tea +2 Focus"));
+        assert!(text.contains("uses Ember tea") && !text.contains("uses Ember tea +2 Focus"));
     }
     #[test]
     fn directional_retreat_uses_the_chosen_exit() {
@@ -1534,7 +1541,7 @@ mod tests {
             f.dispatch(Enter),
             Action::Send(CharacterCommand::Play {
                 action: Some(Move::Decide(Decision {
-                    skill: Skill::Drink(2),
+                    skill: Skill::Use(1),
                     ..
                 })),
                 ..
@@ -1667,7 +1674,7 @@ mod tests {
                 "Armor class",
                 "Experience",
                 "24 g",
-                "Tonics",
+                "Supplies",
                 "1/2",
                 "6/10",
             ] {

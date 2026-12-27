@@ -111,15 +111,16 @@ CREATE TABLE play_states (
     release bytea NOT NULL,
     revision bigint NOT NULL CHECK (revision >= 0),
     state jsonb NOT NULL CHECK (
-        state->'version' IS NOT DISTINCT FROM '18'::jsonb AND
-        state->'release' IS NOT DISTINCT FROM '32'::jsonb AND
+        state->'version' IS NOT DISTINCT FROM '19'::jsonb AND
+        state->'release' IS NOT DISTINCT FROM '33'::jsonb AND
         jsonb_typeof(state#>'{hero,training}') IS NOT DISTINCT FROM 'object' AND
         jsonb_typeof(state#>'{hero,mastery}') IS NOT DISTINCT FROM 'object' AND
         jsonb_typeof(state#>'{hero,initial}') IS NOT DISTINCT FROM 'array' AND
         jsonb_typeof(state#>'{story,opening}') IS NOT DISTINCT FROM 'boolean' AND
         jsonb_typeof(state#>'{story,claims}') IS NOT DISTINCT FROM 'array' AND
         jsonb_typeof(state#>'{story,credits}') IS NOT DISTINCT FROM 'array' AND
-        NOT (state ? 'home') AND
+        NOT (state ? 'home') AND NOT (state ? 'pack') AND
+        jsonb_typeof(state#>'{inventory,stacks}') IS NOT DISTINCT FROM 'array' AND
         jsonb_typeof(state->'record') IS NOT DISTINCT FROM 'object' AND
         jsonb_typeof(state->'story') IS NOT DISTINCT FROM 'object' AND
         jsonb_typeof(state->'inventory') IS NOT DISTINCT FROM 'object' AND

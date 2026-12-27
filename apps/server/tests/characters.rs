@@ -516,7 +516,7 @@ async fn expedition_resume(pool: PgPool) {
     let dest = run.rooms[0].at.step(dir);
     let book = game_content::load_play("../../content", s.catalog()).unwrap();
     game.hero.hp = game.hero.max_hp - 1;
-    game.pack = vec!["rowan".into()];
+    game.inventory.grant(&book, "rowan", 1, false).unwrap();
     // A family may list high-level specialists before its opening patrol.
     let guard = run
         .spec
@@ -543,9 +543,10 @@ async fn expedition_resume(pool: PgPool) {
     for defect in [
         "missing group",
         "extra gold",
-        "extra tonic",
+        "oversized stack",
         "extra key",
         "altered attack",
+        "unearned weapon bonus",
         "orphaned lock",
         "floor",
         "visibility",
@@ -555,11 +556,12 @@ async fn expedition_resume(pool: PgPool) {
         let run = &mut damaged["context"]["Dungeon"];
         match defect {
             "extra gold" => run["rooms"][0]["gold"] = u16::MAX.into(),
-            "extra tonic" => run["rooms"][0]["tonic"] = "rowan".into(),
+            "oversized stack" => damaged["inventory"]["stacks"][0]["count"] = u8::MAX.into(),
             "extra key" => run["keys"] = serde_json::json!(["Iron"]),
             "missing group" => {
                 run["groups"].as_array_mut().unwrap().pop();
             }
+            "unearned weapon bonus" => damaged["hero"]["weapon_modifier"] = 99.into(),
             "altered attack" => {
                 let group = run["groups"].as_array_mut().unwrap().last_mut().unwrap();
                 group["members"][0]["attack"] = 99.into();
@@ -623,7 +625,7 @@ async fn expedition_resume(pool: PgPool) {
     assert!(inspected.valid());
     let stats = inspected.combat.unwrap();
     assert!(stats.fighting);
-    assert_eq!(stats.tonics, 1);
+    assert_eq!(stats.supplies, 1);
     assert_eq!(stats.hp, battle.hp as i16);
     assert_eq!(stats.points, battle.points);
     assert_eq!(
@@ -661,30 +663,34 @@ async fn expedition_resume(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(b.foes.len(), 2);
-    let tonic = b
+    let supply = b
         .actions
         .iter()
-        .find(|a| matches!(a.skill, Skill::Drink(_)))
+        .find(|a| matches!(a.skill, Skill::Use(_)))
         .unwrap();
-    let drink = Some((
+    let use_item = Some((
         2,
         Move::Decide(Decision {
-            skill: tonic.skill,
+            skill: supply.skill,
             encounter: b.encounter,
             targets: [0, 0],
         }),
     ));
     let (a, b) = tokio::join!(
-        play(&replacement, &world, id, drink.clone()),
-        play(&replacement, &world, id, drink)
+        play(&replacement, &world, id, use_item.clone()),
+        play(&replacement, &world, id, use_item)
     );
     let after = a.unwrap();
     assert_eq!(after.revision, "3");
-    assert_eq!(after.tonics, 0);
+    assert_eq!(after.supplies, 0);
     let protocol::play::PlayState::Combat(turn) = &after.state else {
         panic!()
     };
     assert!(!turn.quick);
+    let Skill::Use(key) = supply.skill else {
+        unreachable!()
+    };
+    assert_eq!(turn.consumed, [(key, "Rowan cordial".into())]);
     assert!(
         turn.actions
             .iter()
@@ -764,7 +770,7 @@ async fn expedition_settlement(pool: PgPool) {
             defeated.members.clear();
             assert!(run.quest_complete());
             run.gold = 7;
-            game.pack.push("rowan".into());
+            game.inventory.grant(&book, "rowan", 1, true).unwrap();
             Move::Extract
         } else {
             let book = game_content::load_play("../../content", s.catalog()).unwrap();
@@ -1158,7 +1164,15 @@ async fn expedition_merchant(pool: PgPool) {
     assert_eq!(play(&b, &world, id, buy).await.unwrap().revision, "1");
     let saved = load_expedition(&pool).await;
     assert_eq!(saved.gold, 0);
-    assert_eq!(saved.pack.len(), g.pack.len() + 2);
+    let count = |game: &game_rules::adventure::Game| {
+        game.inventory
+            .stacks
+            .iter()
+            .filter(|s| s.item == "rowan" && s.room.is_none())
+            .map(|s| u16::from(s.count))
+            .sum::<u16>()
+    };
+    assert_eq!(count(&saved), count(&g) + 2);
 }
 
 #[sqlx::test(migrations = "../../migrations")]
@@ -1184,7 +1198,7 @@ async fn expedition_company(pool: PgPool) {
     let mut state = game_rules::adventure::Game::new(saved.hero, 13, &book);
     state.inventory = saved.inventory;
     state.initialize_company(&book, id).unwrap();
-    state.pack.push("rowan".into());
+    state.inventory.grant(&book, "rowan", 1, false).unwrap();
     state.gold = 16;
     save_expedition(&pool, &state).await;
     for rev in 0..3 {
@@ -1220,11 +1234,11 @@ async fn expedition_company(pool: PgPool) {
             .unwrap();
         assert!(bag.valid());
         assert_eq!(bag.member, Some((member.key(), member.name.clone())));
-        let tonic = bag.rows.iter().find(|r| r.tonic.is_some()).unwrap();
-        assert_eq!(tonic.treatments.len(), 4);
-        assert_eq!(tonic.treatments[0].id, None);
-        assert!(tonic.treatments.iter().any(|v| v.id == Some(member.key())));
-        assert_eq!(bag.rows.iter().filter(|v| v.key == tonic.key).count(), 1);
+        let supply = bag.rows.iter().find(|r| !r.treatments.is_empty()).unwrap();
+        assert_eq!(supply.treatments.len(), 4);
+        assert_eq!(supply.treatments[0].id, None);
+        assert!(supply.treatments.iter().any(|v| v.id == Some(member.key())));
+        assert_eq!(bag.rows.iter().filter(|v| v.key == supply.key).count(), 1);
         let prices = a
             .member_bag(&world, id, "3", 0, member.key(), true)
             .await
@@ -1379,7 +1393,14 @@ async fn expedition_incompatible_release_preserves_active_and_settled_states(poo
     play(&session, &world, id, None).await.unwrap();
     let game = load_expedition(&pool).await;
     // Exercise catalogue rejection independently of the save-format constraint.
-    for (release, active) in [(12, true), (12, false), (13, true), (13, false)] {
+    for (release, active) in [
+        (12, true),
+        (12, false),
+        (13, true),
+        (13, false),
+        (32, true),
+        (32, false),
+    ] {
         let mut prior = serde_json::to_value(&game).unwrap();
         // The schema rejects an inconsistent save identity even before
         // the catalogue check. Keep that independent guard in the test.

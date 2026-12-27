@@ -43,7 +43,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
         Compare => (format!("COMPARE / {}", SLOTS[slot].to_uppercase()), 84, 19),
         Take => ("TAKE ITEMS?".into(), 56, 13),
         Drop => ("DROP ITEMS?".into(), 56, 14),
-        Drink => ("DRINK TONIC?".into(), 56, 14),
+        Use => ("USE ITEM?".into(), 56, 14),
         Full => ("PACK FULL".into(), 56, 13),
         Choose => ("WHICH ITEM?".into(), 52, 13),
         Extract => ("RETURN TO THE TAVERN?".into(), 70, 18),
@@ -476,7 +476,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                 for (n, (label, kind)) in u.actions().iter().enumerate() {
                     options.push((lines.len(), n, *label));
                     let locked = b.combat && matches!(kind, Drop | Compare) && *label != "Compare"
-                        || *kind == Drink && b.spent;
+                        || *kind == Use && r.quick_use && b.spent;
                     lines.push(Line::styled(
                         format!(
                             "{} {label:<16}{}",
@@ -494,7 +494,12 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     Line::default(),
                     Line::styled(
                         if b.combat {
-                            "Gear locked. Tonics use a quick action.".into()
+                            match (r.treatments.is_empty(), r.quick_use) {
+                                (true, _) => "Gear locked during combat.",
+                                (false, true) => "Gear locked. Use costs one quick action.",
+                                (false, false) => "Gear locked. Use costs one main action.",
+                            }
+                            .into()
                         } else {
                             risk(r)
                         },
@@ -768,7 +773,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     }
                 }
             }
-            Take | Drop | Full | Drink => {
+            Take | Drop | Full | Use => {
                 let weight = u16::from(r.weight) * u16::from(u.quantity);
                 lines.extend([
                     Line::styled(name, t.title),
@@ -790,7 +795,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                         Line::styled("Item left in the room.", t.muted),
                     ]);
                     action = "Open pack"
-                } else if d == Drink {
+                } else if d == Use {
                     let Some(target) = r.treatments.get(u.choice) else {
                         return;
                     };
@@ -832,21 +837,25 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                         t.ink,
                     ));
                     lines.push(Line::styled(
-                        if b.spent {
+                        if b.spent && r.quick_use {
                             "Quick action spent."
                         } else if target.hp == 0 {
                             "Cannot revive."
                         } else if !target.useful() {
                             "No benefit for this recipient."
-                        } else if b.combat {
+                        } else if r.quick_use {
                             "Self / One quick action."
+                        } else if b.combat {
+                            "Self / One main action."
+                        } else if r.risk > 0 {
+                            "Use one from the stack at risk."
                         } else {
-                            "Use one from the stack. Finds first."
+                            "Use one from the secured stack."
                         },
                         t.title,
                     ));
-                    if !b.spent && target.useful() {
-                        action = "Drink"
+                    if (!r.quick_use || !b.spent) && target.useful() {
+                        action = "Use"
                     }
                 } else {
                     lines.extend([

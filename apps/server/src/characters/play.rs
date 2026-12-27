@@ -26,8 +26,9 @@ fn decode<T: serde::de::DeserializeOwned>(v: &str) -> Result<T, Error> {
     serde_json::from_str(v).map_err(|_| Error::Unavailable)
 }
 impl World {
-    pub fn discipline(&self, id: &str) -> Option<&game_rules::combat::Discipline> {
-        self.book.classes.iter().find(|c| c.id == id)
+    /// The validated play definitions pinned to this realm session.
+    pub fn book(&self) -> &Book {
+        &self.book
     }
     pub async fn load(tx: &mut Tx<'_>, realm: &str, book: Book) -> Result<Self, Error> {
         let digest = catalogue::register(tx, realm, &book).await?;
@@ -97,10 +98,8 @@ impl World {
         if row.release != self.digest
             || !checkpoint
             || !game.valid_world(&self.book)
-            || game
-                .company
-                .as_ref()
-                .is_none_or(|t| t.company.founder() != founder)
+            || !game.valid_loadouts(&self.book)
+            || game.company.as_ref().is_none_or(|t| t.founder != founder)
         {
             return Err(incompatible());
         }
@@ -133,7 +132,7 @@ impl Session<'_> {
             &record.grants,
             record.level,
             class,
-            &world.book.gear,
+            &world.book,
         )
         .map_err(|_| Error::Unavailable)?;
         let mut game = Game::new(hero, seed as u64, &world.book);

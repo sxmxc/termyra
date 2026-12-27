@@ -293,7 +293,7 @@ async fn load_pages(
                 && revision == data.revision
                 && data.valid()
                 && members.len() == usize::from(offset)
-                && members.len() + data.rows.len() <= 17 =>
+                && members.len() + data.rows.len() <= protocol::company::MAX_COMPANY_ROWS =>
             {
                 members.append(&mut data.rows);
                 if data.more {

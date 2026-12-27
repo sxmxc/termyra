@@ -1,7 +1,7 @@
 //! Private revision-scoped pages, never included in combat pushes.
 use serde::{Deserialize, Serialize};
 pub use tactics::{InventoryAction, Trade};
-pub const VERSION: u16 = 25;
+pub const VERSION: u16 = 26;
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Custody {
@@ -52,7 +52,7 @@ pub struct Settlement {
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Stats {
-    /// Signed skill, conditional trigger and mastered ability power changes outside the standard rows.
+    /// Signed skill, conditional trigger and technique power changes outside the standard rows.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub changes: Vec<(String, i16, i16)>,
     pub attack: i16,
@@ -90,6 +90,8 @@ pub struct Row {
     pub custody: Option<Custody>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub treatments: Vec<Treatment>,
+    /// Only a quick item competes with the acting character's quick action.
+    pub quick_use: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recipient_load: Option<u16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -111,7 +113,6 @@ pub struct Row {
     pub proposed: Option<Stats>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub second: Option<Stats>,
-    pub tonic: Option<u8>,
     pub receipt: bool,
 }
 #[derive(Clone, Serialize, Deserialize)]
@@ -191,7 +192,9 @@ impl Bag {
                                 Custody::Pack => r.worn.is_none(),
                             }
                     })
-                    && (r.treatments.is_empty() || r.tonic.is_some())
+                    && (!r.quick_use || self.combat && !r.treatments.is_empty())
+                    && (r.treatments.is_empty()
+                        || (r.key != 0 && !r.loose && !r.receipt && self.shop.is_none()))
                     && r.treatments.len() <= if self.combat { 1 } else { 4 }
                     && r.treatments.iter().enumerate().all(|(i, t)| {
                         safe(&t.name)

@@ -242,7 +242,7 @@ impl Play {
                 format!(
                     "{} gold  /  {}",
                     s.gold,
-                    crate::accounts::view::tonics(s.tonics)
+                    crate::accounts::view::supplies(s.supplies)
                 ),
                 t.warning,
             )];
@@ -295,7 +295,7 @@ impl Play {
                         format!(
                             "{}   {}",
                             deployment(s),
-                            crate::accounts::view::tonics(s.tonics)
+                            crate::accounts::view::supplies(s.supplies)
                         ),
                         t.muted,
                     ),

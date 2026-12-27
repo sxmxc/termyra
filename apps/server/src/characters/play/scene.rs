@@ -30,7 +30,6 @@ pub(super) fn command(action: Move) -> Command {
         Decide(d) => Command::Decide(d),
         Take => Command::Take,
         TakeGold => Command::TakeGold,
-        Drink => Command::Drink,
         Extract => Command::Extract,
         Abandon => Command::Abandon,
         Arrive => Command::Arrive,
@@ -147,22 +146,19 @@ pub(super) fn history(events: &[Event], hard: bool, book: &Book) -> Vec<String> 
                     log.push("Pack full. Type loot to inspect what remains.".into())
                 }
             }
-            Event::Taken(n, tonic) => {
+            Event::Taken(n) => {
                 if *n > 0 {
                     log.push(format!("Took {n} gold."))
-                }
-                if tonic.is_some() {
-                    log.push("Took a tonic.".into())
                 }
             }
             Event::Restored(hp, n) => {
                 if *hp > 0 {
                     log.push(format!("Recovered {hp} HP."));
                 }
-                log.push(format!("Recovered {n} class points."));
+                if *n > 0 {
+                    log.push(format!("Recovered {n} class points."));
+                }
             }
-            Event::Drank(n) if *n > 0 => log.push(format!("Recovered {n} HP.")),
-            Event::Drank(_) => {}
             Event::Rested => {}
             Event::Downed => log.push(
                 "Incapacitated. Three saves stabilize you. Three failures mean death.".into(),
@@ -290,7 +286,8 @@ pub(super) fn project_after(
         .ok_or(Error::Unavailable)?;
     let mut details = vec![];
     let mut choices = vec![];
-    details.push(format!("Tonics {}", game.pack.len()));
+    let supplies = inventory::supplies(&game.inventory, book)?;
+    details.push(format!("Supplies {supplies}"));
     let mut offer = |action, label: String| choices.push(ChoiceView { action, label });
     let story = story_view(game, book, events);
     let mut resolved = Vec::new();
@@ -487,7 +484,14 @@ pub(super) fn project_after(
                     .ok_or(Error::Unavailable)?
                     .hero
             };
-            let mut exploration = known(book, run, lead, game.complete(book), events, &run.opened)?;
+            let mut exploration = known(
+                book,
+                run,
+                lead,
+                game.complete(book),
+                events,
+                &game.inventory,
+            )?;
             if !game.complete(book)
                 && let Some(remaining) = run.spec.adventure(book).and_then(|a| a.remaining(game))
             {
@@ -683,8 +687,8 @@ pub(super) fn project_after(
                     .stacks
                     .iter()
                     .any(|x| x.room == Some(run.position));
-                let description = if loose || room.tonic.is_some() || room.gold > 0 {
-                    let what = match (room.gold, loose || room.tonic.is_some()) {
+                let description = if loose || room.gold > 0 {
+                    let what = match (room.gold, loose) {
                         (0, _) => "Belongings lie on the ground.".to_owned(),
                         (g, true) => format!("{g} gold and other belongings lie here."),
                         (g, false) => format!("{g} gold lies here."),
@@ -747,28 +751,8 @@ pub(super) fn project_after(
                                 "Loose items / loot to inspect".into()
                             },
                         )
-                    } else if let Some(t) = book
-                        .tonics
-                        .iter()
-                        .find(|t| room.tonic.as_ref() == Some(&t.id))
-                        && game.load(book).is_ok_and(|n| n < game.capacity())
-                    {
-                        offer(
-                            Take,
-                            if room.gold == 0 {
-                                format!("Take {}", t.name)
-                            } else {
-                                format!("Take {} gold + {}", room.gold, t.name)
-                            },
-                        )
                     } else if room.gold > 0 {
                         offer(Take, format!("Take {} gold", room.gold))
-                    }
-                    if let Some(t) = game.available_tonic(book) {
-                        offer(
-                            Drink,
-                            format!("Drink {} · {}", t.name, t.description(&book.guide)),
-                        )
                     }
                     if run.rooms.iter().skip(1).any(|r| r.visited) {
                         offer(Abandon, "Abandon and lose field loot".into())
@@ -934,13 +918,13 @@ pub(super) fn project_after(
         let foes = b
             .foes
             .iter()
-            .map(|f| wire::FinalFoe(f.id, f.hp, f.ac(), f.effects.0.clone()))
+            .map(|f| wire::FinalFoe(f.id, f.hp, f.ac(), f.effects.values().collect()))
             .collect();
         Ok(wire::Ending::Battle {
             result,
             round: b.round,
             foes,
-            effects: b.current_effects().0.clone(),
+            effects: b.current_effects().values().collect(),
             records,
         })
     };
@@ -1024,7 +1008,7 @@ pub(super) fn project_after(
         gold: game.gold.to_string(),
         xp: game.xp.to_string(),
         state,
-        tonics: game.pack.len().try_into().map_err(|_| Error::Unavailable)?,
+        supplies,
         log,
     };
     Ok(scene)
@@ -1037,7 +1021,7 @@ fn known(
     lead: &Hero,
     complete: bool,
     events: &[Event],
-    opened: &[(usize, u8)],
+    inventory: &Inventory,
 ) -> Result<Exploration, Error> {
     let here = &run.rooms[run.position];
     let relative = |p: Place| [p.0 - here.at.0, p.1 - here.at.1];
@@ -1062,10 +1046,10 @@ fn known(
                         .find(|h| Some(&h.id) == o.hazard.as_ref())
                         .map(|h| h.name.clone());
                 }
-                if o.locked {
+                if o.locked() {
                     return Some(format!("Locked {}", d.name));
                 }
-                (!o.collected && !o.open && d.passage != Some(Barrier::Locked))
+                (!o.collected() && !o.open && d.passage != Some(Barrier::Locked))
                     .then(|| d.name.clone())
             })
         });
@@ -1084,7 +1068,7 @@ fn known(
         } else if r.objects.iter().any(|o| o.detected && o.hazard.is_some()) {
             Some('!')
         } else if r.gold > 0
-            || r.tonic.is_some()
+            || inventory.stacks.iter().any(|s| s.room == Some(i))
             || r.objects.iter().any(|o| {
                 family.is_some_and(|f| {
                     f.objects
@@ -1148,10 +1132,10 @@ fn known(
         let mut aliases = d.aliases.clone();
         let mut available = run.actions(book, slot).ok_or(Error::Unavailable)?;
         let technique = d.technique.as_ref().filter(|t| o.tried.contains(&t.verb));
-        let mut state = if o.locked {
+        let mut state = if o.locked() {
             aliases.push("lock".into());
             format!("The {} is locked.", d.name.to_lowercase())
-        } else if o.collected {
+        } else if o.collected() {
             if d.cache.is_some() {
                 format!("{} · emptied.", d.name)
             } else {
@@ -1198,10 +1182,10 @@ fn known(
             }
         }
         if !o.open
-            && !o.collected
+            && !o.collected()
             && d.salvage
             && (here.lower || o.requires.is_some())
-            && !opened.contains(&(run.position, slot as u8))
+            && !run.opened.contains(&(run.position, slot as u8))
         {
             state.push_str(" Better odds of rare salvage here.");
         }
@@ -1223,7 +1207,7 @@ fn known(
             key: o
                 .requires
                 .as_ref()
-                .filter(|_| o.locked)
+                .filter(|_| o.locked())
                 .map(|k| format!("{k} key")),
             name: d.name.clone(),
             aliases,
@@ -1231,7 +1215,7 @@ fn known(
             detail: if o.tried.contains(&Verb::Read) {
                 d.inscription.clone()
             } else {
-                (o.examined && !o.open && !o.collected).then(|| o.detail(d))
+                (o.examined && !o.open && !o.collected()).then(|| o.detail(d))
             },
             read: o.tried.contains(&Verb::Read),
             document: None,
@@ -1246,7 +1230,7 @@ fn known(
                         v,
                         if v == Verb::Read {
                             d.inscription.clone().unwrap_or_else(|| d.detail.clone())
-                        } else if o.open || o.collected {
+                        } else if o.open || o.collected() {
                             "Already done.".into()
                         } else {
                             "Attempt spent.".into()
@@ -1344,7 +1328,7 @@ fn combat(
     let mut foes = vec![];
     let mut actions = vec![];
     let choices = b
-        .choices(h, class, book, &game.pack)
+        .choices(h, class, book, &game.inventory)
         .map_err(|_| Error::Unavailable)?;
     let definition = |kind: &str| {
         book.enemies
@@ -1382,7 +1366,7 @@ fn combat(
             intent: f.intent,
             target: f.target,
             initiative: f.initiative,
-            effects: f.effects.0.clone(),
+            effects: f.effects.values().collect(),
             known: run
                 .knowledge
                 .iter()
@@ -1409,11 +1393,13 @@ fn combat(
         actions.push(wire::OptionView {
             strength: a.strength,
             regrowth_hp: book.progression.regrowth_hp,
-            tonic: match a.skill {
-                wire::Skill::Drink(n) => Some(
-                    book.tonics
-                        .get(usize::from(n))
+            item_effect: match a.skill {
+                wire::Skill::Use(key) => Some(
+                    game.inventory
+                        .usable(book)
+                        .find(|(s, _, _)| s.key == key)
                         .ok_or(Error::Unavailable)?
+                        .2
                         .description(&book.guide),
                 ),
                 _ => None,
@@ -1469,7 +1455,11 @@ fn combat(
                 .ok_or(Error::Unavailable)?
                 .hero
         };
-        let mut effects = b.effects_for(member.0).ok_or(Error::Unavailable)?.0.clone();
+        let mut effects = b
+            .effects_for(member.0)
+            .ok_or(Error::Unavailable)?
+            .values()
+            .collect::<Vec<_>>();
         effects.extend(subject.health.effects(subject.hp));
         if !effects.is_empty() {
             conditions.push((member.0, effects));
@@ -1479,9 +1469,7 @@ fn combat(
             .iter()
             .find(|c| c.id == member.2)
             .ok_or(Error::Unavailable)?;
-        for (index, label) in
-            std::iter::once((0, &c.ability)).chain(c.skills.iter().map(|a| (a.id, &a.name)))
-        {
+        for (index, label) in c.skills.iter().map(|a| (a.id, &a.name)) {
             if b.log
                 .iter()
                 .any(|r| r.1 == member.0 && r.3 == wire::Fact::Used(wire::Skill::Ability(index)))
@@ -1543,18 +1531,16 @@ fn combat(
             .map(|f| f.id)
             .collect(),
         serial: b.sequence,
-        consumed: book
-            .tonics
+        consumed: b
+            .consumed
             .iter()
-            .enumerate()
-            .filter_map(|(i, t)| {
-                let skill = wire::Skill::Drink(i as u8);
-                b.log
-                    .iter()
-                    .any(|r| r.3 == wire::Fact::Used(skill))
-                    .then(|| (i as u8, t.name.clone()))
+            .map(|(&key, id)| {
+                Ok((
+                    key,
+                    book.good(id).map_err(|_| Error::Unavailable)?.name.clone(),
+                ))
             })
-            .collect(),
+            .collect::<Result<_, Error>>()?,
         hardcore: hard,
         retired: b
             .retired
@@ -1564,9 +1550,7 @@ fn combat(
         foes,
         effects: b
             .current_effects()
-            .0
-            .iter()
-            .copied()
+            .values()
             .chain(h.health.effects(h.hp))
             .collect(),
         actions,
@@ -1824,7 +1808,7 @@ mod tests {
         let class = book.classes.iter().find(|c| c.id == "warrior").unwrap();
         let build = data.recommend("human", &class.id, None).unwrap();
         let (actor, grants) = data.resolve(&build).unwrap();
-        let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+        let hero = Hero::initialize(&actor, &grants, 1, class, &book).unwrap();
         (book, hero)
     }
 
@@ -2114,7 +2098,7 @@ mod tests {
         assert_eq!(desk(&game, true), target);
         assert!(matches!(
             game.apply(&book, command(Move::Take)).unwrap().as_slice(),
-            [Event::Taken(7, None)]
+            [Event::Taken(7)]
         ));
         assert_eq!(game.story, before.story);
         assert_eq!(desk(&game, false), target);
@@ -2145,7 +2129,7 @@ mod tests {
         let class = &book.classes[0];
         let build = data.recommend("human", &class.id, None).unwrap();
         let (actor, grants) = data.resolve(&build).unwrap();
-        let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+        let hero = Hero::initialize(&actor, &grants, 1, class, &book).unwrap();
         let mut game = Game::new(hero, 0, &book);
         let play = |game: &mut Game, cmd| {
             let events = game.apply(&book, cmd).unwrap();
@@ -2185,7 +2169,7 @@ mod tests {
         let class = &book.classes[0];
         let build = data.recommend("human", &class.id, None).unwrap();
         let (actor, grants) = data.resolve(&build).unwrap();
-        let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+        let hero = Hero::initialize(&actor, &grants, 1, class, &book).unwrap();
         let mut game = Game::new(hero, 0, &book);
         let q = book
             .quests
@@ -2339,10 +2323,11 @@ mod tests {
                     build: data.data().recommend("human", &class.id, None).unwrap(),
                 })
                 .unwrap();
-            let hero =
-                Hero::initialize(player.actor(), player.grants(), 1, class, &book.gear).unwrap();
+            let hero = Hero::initialize(player.actor(), player.grants(), 1, class, &book).unwrap();
             let mut game = Game::new(hero, 13, &book);
-            game.pack = vec!["brine".into(), "rowan".into()];
+            for item in ["brine", "rowan"] {
+                game.inventory.grant(&book, item, 1, false).unwrap();
+            }
             game.apply(&book, Command::Depart(3)).unwrap();
             let Context::Dungeon(run) = &mut game.context else {
                 panic!()
@@ -2361,10 +2346,9 @@ mod tests {
             b.foes.push(echo);
             b.foes[0].delayed = Some(b.round + 1);
             b.retired.push((7, "moth".into()));
-            b.effects.0 = vec![
-                (protocol::play::Condition::Burn, 2),
-                (protocol::play::Condition::Weaken, 1),
-            ];
+            b.effects = Default::default();
+            b.effects.set(protocol::play::Condition::Burn, 2);
+            b.effects.set(protocol::play::Condition::Weaken, 1);
             for f in &b.foes {
                 run.knowledge
                     .push((f.kind.clone(), Element::Radiant, Affinity::Weak));
@@ -2398,12 +2382,16 @@ mod tests {
             largest = largest.max(bytes.len());
             // A veteran has two more class actions and two path actions.
             // Project every path against the same full room and history.
-            for skill in class.skills.iter().filter(|s| s.unlock == Some(5)) {
+            for skill in class
+                .skills
+                .iter()
+                .filter(|s| s.unlock == Some(book.progression.path_levels[0]))
+            {
                 let mut veteran = game.clone();
                 veteran.hero.level = 20;
                 veteran.hero.proficiency = 6;
                 veteran.hero.path.clone_from(&skill.path);
-                veteran.pack.push("ember".into());
+                veteran.inventory.grant(&book, "ember", 1, false).unwrap();
                 let view = project(&book, &veteran, i64::MAX, &[], false).unwrap();
                 assert!(view.valid());
                 let PlayState::Combat(ref combat) = view.state else {
@@ -2427,7 +2415,7 @@ mod tests {
                 panic!()
             };
             let b = run.encounter.as_mut().unwrap();
-            b.effects.0.clear();
+            b.effects = Default::default();
             for foe in &mut b.foes {
                 foe.hp = i16::from(foe.id == 1)
             }
@@ -2500,7 +2488,7 @@ mod tests {
             };
             let b = run.encounter.as_mut().unwrap();
             let class = book.classes.iter().find(|c| c.id == actor.2).unwrap();
-            for index in std::iter::once(0).chain(class.skills.iter().map(|s| s.id)) {
+            for index in class.skills.iter().map(|s| s.id) {
                 // Match the engine's retained history when arranging a full party.
                 if b.log.len() == 48 {
                     b.log.pop_front();
@@ -2526,7 +2514,7 @@ mod tests {
         let class = &book.classes[0];
         let build = data.recommend("human", &class.id, None).unwrap();
         let (actor, grants) = data.resolve(&build).unwrap();
-        let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+        let hero = Hero::initialize(&actor, &grants, 1, class, &book).unwrap();
         let mut game = (0..2048)
             .find_map(|seed| {
                 let mut game = Game::new(hero.clone(), seed, &book);
@@ -2621,7 +2609,7 @@ mod tests {
                 build: data.recommend(&data.races[0].id, &class.id, None).unwrap(),
             })
             .unwrap();
-        let hero = Hero::initialize(player.actor(), player.grants(), 1, class, &book.gear).unwrap();
+        let hero = Hero::initialize(player.actor(), player.grants(), 1, class, &book).unwrap();
         let mut largest = 0;
         for seed in 0..32 {
             let mut game = Game::new(hero.clone(), seed, &book);
@@ -2700,9 +2688,16 @@ mod tests {
                 survey.rooms[n - 2].visited = false;
                 survey.trail = (0..n - 2).collect();
                 let objective = |r: &Expedition| {
-                    known(&book, r, &hero, r.quest_complete(), &[], &[])
-                        .unwrap()
-                        .objective
+                    known(
+                        &book,
+                        r,
+                        &hero,
+                        r.quest_complete(),
+                        &[],
+                        &Inventory::default(),
+                    )
+                    .unwrap()
+                    .objective
                 };
                 assert!(!objective(&survey).contains("guardian"));
                 survey.rooms[n - 2].visited = true;

@@ -54,7 +54,7 @@ fn status(p: &mut Pane<'_>, t: &Theme, row: &CharacterRow, s: &Scene) {
         format!(
             "{}   {}",
             deployment(s),
-            crate::accounts::view::tonics(s.tonics)
+            crate::accounts::view::supplies(s.supplies)
         ),
         t.ink,
     );

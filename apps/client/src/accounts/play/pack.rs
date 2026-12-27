@@ -19,7 +19,7 @@ pub enum Dialog {
     Actions,
     Inspect,
     Compare,
-    Drink,
+    Use,
     Drop,
     Take,
     Full,
@@ -109,7 +109,7 @@ impl Pack {
     /// from the selection whose key the realm just accepted.
     pub fn accepted(&self, action: Op) -> Option<String> {
         let (verb, key, quantity) = match action {
-            Op::Drink(..) => return None, // Treatment has its own outcome.
+            Op::Use(..) => return None, // Treatment has its own outcome.
             Op::Trade(kind, key, n, _) => {
                 let verb = match kind {
                     Trade::Buy => "Bought",
@@ -171,8 +171,8 @@ impl Pack {
                 if r.slot.is_some() {
                     actions.push((if r.worn.is_some() { "Unequip" } else { "Equip" }, Compare))
                 }
-                if r.tonic.is_some() {
-                    actions.push(("Drink", Drink))
+                if !r.treatments.is_empty() {
+                    actions.push(("Use", Use))
                 }
                 if r.worn.is_none() && r.category != 4 && self.data.carried.is_some() {
                     actions.push(("Drop", Drop))
@@ -207,12 +207,12 @@ impl Pack {
             .count();
         self.dialog = Some(match self.pending.as_str() {
             "equip" | "wear" | "wield" | "remove" | "unequip" | "compare" => Dialog::Compare,
-            "use" | "drink" => Dialog::Drink,
+            "use" | "drink" => Dialog::Use,
             "get" | "take" => Dialog::Take,
             "drop" => Dialog::Drop,
             _ => Dialog::Inspect,
         });
-        if self.dialog == Some(Dialog::Drink)
+        if self.dialog == Some(Dialog::Use)
             && let Some(name) = self.recipient.take()
         {
             let mut matches = r
@@ -255,6 +255,10 @@ impl Pack {
             match line {
                 "equipment" | "eq" => {
                     self.tab = 5;
+                    return;
+                }
+                "use" | "drink" => {
+                    self.tab = 2;
                     return;
                 }
                 "loot" | "cache" => {
@@ -300,6 +304,10 @@ impl Pack {
                 self.message = "Choose at least one.".into();
                 return;
             }
+            if n > 1 && matches!(verb, "use" | "drink") {
+                self.message = "Use one item at a time.".into();
+                return;
+            }
             self.quantity = n;
             name
         } else {
@@ -323,7 +331,7 @@ impl Pack {
                 } else {
                     match verb {
                         "take" | "get" => r.loose,
-                        "use" | "drink" => !r.loose && r.tonic.is_some(),
+                        "use" | "drink" => !r.loose && !r.treatments.is_empty(),
                         "drop" => !r.loose && r.worn.is_none() && r.category != 4,
                         "remove" | "unequip" => r.worn.is_some(),
                         "equip" | "wear" | "wield" => {
@@ -336,7 +344,6 @@ impl Pack {
                 ok && !r.receipt
                     && !arg.is_empty()
                     && (r.name.to_ascii_lowercase().contains(arg)
-                        || r.tonic.is_some() && matches!(arg, "healing tonic" | "tonic" | "tonics")
                         || r.worn
                             .is_some_and(|s| SLOTS[s as usize].eq_ignore_ascii_case(arg)))
             })
@@ -418,7 +425,7 @@ impl Pack {
                         self.quantity.saturating_add(1).min(max)
                     }
                 }
-                if d == Drink {
+                if d == Use {
                     let n = self.selected()?.treatments.len().max(1);
                     self.choice = (self.choice + if key == Left { n - 1 } else { 1 }) % n;
                 }
@@ -449,7 +456,7 @@ impl Pack {
                         return None;
                     }
                     self.dialog = Some(self.actions().get(self.choice)?.1);
-                    self.choice = if self.dialog == Some(Drink) {
+                    self.choice = if self.dialog == Some(Use) {
                         self.default_recipient()
                     } else {
                         0
@@ -491,12 +498,12 @@ impl Pack {
                         Op::Equip(r.key, self.second)
                     }
                 }
-                Drink if !self.data.spent => {
+                Use if !r.quick_use || !self.data.spent => {
                     let target = r.treatments.get(self.choice)?;
                     if !target.useful() {
                         return None;
                     }
-                    Op::Drink(r.tonic?, target.id)
+                    Op::Use(r.key, target.id)
                 }
                 Drop if !self.data.combat && self.data.carried.is_some() => {
                     Op::Drop(r.key, self.quantity)
@@ -555,9 +562,9 @@ impl Pack {
             Enter if self.tab == 5 => self.replacements(),
             Char('c') if self.selected()?.slot.is_some() => self.dialog = Some(Compare),
             Char('t') if self.selected()?.loose => self.dialog = Some(Take),
-            Char('u') if self.selected()?.tonic.is_some() && !self.selected()?.loose => {
+            Char('u') if !self.selected()?.treatments.is_empty() && !self.selected()?.loose => {
                 self.choice = self.default_recipient();
-                self.dialog = Some(Drink)
+                self.dialog = Some(Use)
             }
             _ => {}
         }
@@ -636,7 +643,7 @@ impl Pack {
             return kind == q.kind;
         }
         if kind == Trade::Favorite {
-            return r.tonic.is_none();
+            return true;
         }
         !q.favorite
             && r.worn.is_none()

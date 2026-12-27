@@ -37,7 +37,7 @@ fn context(
     c: Category,
     i: usize,
     slot: u16,
-    world: Option<&termyra_server::characters::play::World>,
+    book: Option<&game_rules::adventure::Book>,
 ) -> Result<Option<Context>> {
     let skills = |ids: &[String]| -> Result<Vec<String>> {
         ids.iter().map(|id| Ok(label!(d.skills, *id))).collect()
@@ -53,16 +53,21 @@ fn context(
         }
         Class => {
             let c = &d.classes[i];
+            let book = book.ok_or(Fault::Unavailable)?;
+            let discipline = book
+                .classes
+                .iter()
+                .find(|class| class.id == c.id)
+                .ok_or(Fault::Unavailable)?;
+            let signature = discipline.skills.first().ok_or(Fault::Unavailable)?;
             Context::Class {
                 class_id: c.id.clone(),
-                ability: world.and_then(|w| w.discipline(&c.id)).map(|d| {
-                    protocol::creation::StartingAbility {
-                        name: d.ability.clone(),
-                        resource: format!("{:?}", d.resource),
-                        cost: d.cost,
-                        damage: d.damage.clone(),
-                        healing: d.healing,
-                    }
+                ability: Some(protocol::creation::StartingAbility {
+                    name: signature.name.clone(),
+                    resource: discipline.resource.clone(),
+                    cost: signature.cost,
+                    damage: signature.damage.clone().ok_or(Fault::Unavailable)?,
+                    healing: signature.healing,
                 }),
                 training: skills(&c.trained_skills)?,
                 options: skills(&c.skill_options)?,
@@ -81,7 +86,7 @@ fn context(
                     .allocation()
                     .starting()
                     .map_err(|_| Fault::Unavailable)?,
-                specialization_level: game_rules::SPECIALIZATION_LEVEL,
+                specialization_level: book.progression.path_levels[0],
             }
         }
         Background => {
@@ -131,7 +136,7 @@ pub(super) fn options(
     offset: u16,
     request: u32,
     slot: Option<u16>,
-    world: Option<&termyra_server::characters::play::World>,
+    book: Option<&game_rules::adventure::Book>,
 ) -> Result<Reply> {
     let mut choices = vec![];
     for i in usize::from(offset).. {
@@ -214,7 +219,7 @@ pub(super) fn options(
         };
         let choice = Choice {
             context: match slot {
-                Some(s) => context(d, build, category, i, s, world)?,
+                Some(s) => context(d, build, category, i, s, book)?,
                 None => None,
             },
             index: u16::try_from(i).map_err(|_| Fault::Invalid)?,
@@ -451,9 +456,24 @@ pub(super) fn profile(
 mod tests {
     use super::*;
     #[test]
+    fn creation_reports_the_pinned_path_level() {
+        let content = game_content::load("../../content").unwrap();
+        let d = content.data();
+        let mut book = game_content::load_play("../../content", d).unwrap();
+        book.progression.path_levels[0] = 6;
+        assert!(matches!(
+            context(d, None, Class, 0, 0, Some(&book)),
+            Ok(Some(Context::Class {
+                specialization_level: 6,
+                ..
+            }))
+        ));
+    }
+    #[test]
     fn catalog_and_editor_match_engine() {
         let content = game_content::load("../../content").unwrap();
         let d = content.data();
+        let book = game_content::load_play("../../content", d).unwrap();
         for race in &d.races {
             for class in &d.classes {
                 let base = d.recommend(&race.id, &class.id, None).unwrap();
@@ -462,9 +482,16 @@ mod tests {
                 ] {
                     let mut offset = 0;
                     loop {
-                        let page =
-                            options(d, Some(&base), category, offset, u32::MAX, Some(0), None)
-                                .unwrap();
+                        let page = options(
+                            d,
+                            Some(&base),
+                            category,
+                            offset,
+                            u32::MAX,
+                            Some(0),
+                            Some(&book),
+                        )
+                        .unwrap();
                         assert!(
                             serde_json::to_vec(&page).unwrap().len()
                                 <= protocol::MAX_SERVER_MESSAGE_BYTES

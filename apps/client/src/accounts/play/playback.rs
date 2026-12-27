@@ -27,21 +27,21 @@ impl Play {
         if self.scene.revision == old.scene.revision {
             return;
         }
-        let mut drink = None;
+        let mut used_item = None;
         if let Some(pack) = &old.pack
-            && pack.dialog == Some(pack::Dialog::Drink)
+            && pack.dialog == Some(pack::Dialog::Use)
             && let Some(item) = pack.selected()
             && let Some(target) = item.treatments.get(pack.choice)
         {
-            drink = Some(&item.name);
-            let name = if target.id.is_none() {
+            used_item = Some(&item.name);
+            let name = if target.id.is_none() && pack.data.acting.is_none() {
                 &self.player
             } else {
                 &target.name
             };
             self.scene
                 .log
-                .insert(0, format!("{name} drinks {}.", item.name));
+                .insert(0, format!("{name} uses {}.", item.name));
             if target.points > 0
                 && let Some(last) = self
                     .scene
@@ -66,8 +66,8 @@ impl Play {
             && self.scene.log.len() > 1
         {
             // The backpack has one status line. Keep the actor on the outcome
-            // and leave the full drinking narration in playback.
-            pack.message = match drink {
+            // and leave the full item narration in playback.
+            pack.message = match used_item {
                 Some(item) => format!("{item} · {}", self.scene.log[1..].join(" ")),
                 None => self.scene.log.join(" "),
             };
@@ -395,7 +395,7 @@ fn reveal_vitals(visible: &mut Scene, end: &Scene, i: usize, treatment: bool) {
         // saves, prayer, exhaustion and recovery.
         Some(_) => (false, false),
         None => {
-            // A treatment menu adds a drinking line before HP, points and cure.
+            // A treatment menu adds an item line before HP, points and cure.
             let first = usize::from(treatment);
             let healing = visible.hp < end.hp
                 || before

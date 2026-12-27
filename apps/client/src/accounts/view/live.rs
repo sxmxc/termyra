@@ -498,7 +498,7 @@ fn status(f: &mut Frame<'_>, area: Rect, t: &Theme, l: &Live) {
         pair("Armor class", c.ac.to_string(), t.ink),
         pair("Experience", format!("{} XP", c.xp), t.ink),
         pair("Saved gold", format!("{} g", c.gold), t.warning),
-        pair("Tonics", c.tonics.to_string(), t.ink),
+        pair("Supplies", c.supplies.to_string(), t.ink),
     ]);
     if let Some(ref health) = c.health {
         lines.push(Line::styled(health.clone(), t.warning))

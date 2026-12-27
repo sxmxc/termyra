@@ -2,7 +2,7 @@
 use crate::play::{Condition, OptionView};
 use serde::{Deserialize, Serialize};
 
-pub const VERSION: u16 = 21;
+pub const VERSION: u16 = 22;
 /// A revision-bound preview. Only the resulting validated plan can be applied.
 #[derive(Clone, Copy, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -68,7 +68,7 @@ pub enum Gear {
     Weapon(String),
     Armor(String, i16, i16),
     Shield(i16),
-    Tonic(String, u8),
+    Usable(String, u8),
     Key,
 }
 #[derive(Clone, Serialize, Deserialize)]
@@ -102,7 +102,7 @@ pub struct Statistics {
     pub resource: String,
     pub points: u8,
     pub capacity: u8,
-    pub tonics: u8,
+    pub supplies: u16,
     pub ac: i16,
     pub proficiency: i16,
     pub attack: i16,
@@ -116,8 +116,13 @@ pub struct Statistics {
     pub reclaimed: bool,
 }
 /// Base damage before target-specific effects, affinities or critical hits.
+/// The final field is this technique's attack bonus before situational effects.
 #[derive(Clone, Serialize, Deserialize)]
-pub struct Technique(pub OptionView, pub Option<(String, i16, [i16; 2])>);
+pub struct Technique(
+    pub OptionView,
+    pub Option<(String, i16, [i16; 2])>,
+    pub Option<i16>,
+);
 impl Report {
     pub fn valid(&self) -> bool {
         let safe =
@@ -149,7 +154,7 @@ impl Report {
                                     && t.damage.as_ref().is_none_or(|(v, _)| safe(v))
                                     && t.rider.is_none_or(tactics::Rider::valid)
                             })
-                            && s.options.len() <= 64
+                            && s.options.len() <= tactics::MAX_OPTIONS
                             && usize::from(a.plan.picks[usize::from(s.level - 2)])
                                 < s.options.len().max(1)
                             && s.gains.len() <= 16
@@ -201,7 +206,8 @@ impl Report {
                     && safe(&i.1)
                     && i.2.iter().all(|s| safe(s))
                     && match &i.3 {
-                        Some(Gear::Tonic(s, _) | Gear::Weapon(s) | Gear::Armor(s, ..)) => safe(s),
+                        Some(Gear::Usable(s, count)) => safe(s) && *count > 0,
+                        Some(Gear::Weapon(s) | Gear::Armor(s, ..)) => safe(s),
                         _ => true,
                     }
             })
@@ -221,7 +227,6 @@ impl Report {
                     && (0..=c.max_hp).contains(&c.hp)
                     && c.points <= c.capacity
                     && c.capacity > 0
-                    && c.tonics <= 60
                     && c.proficiency == 2 + i16::from((self.level - 1) / 4)
                     && c.adjustments.iter().all(|v| (-64..=64).contains(v))
                     && (-32..=32).contains(&c.initiative)
@@ -232,14 +237,16 @@ impl Report {
                     && c.situational
                         .iter()
                         .all(|(i, n)| usize::from(*i) < self.skills.len() && (-15..=15).contains(n))
-                    && c.actions.len() <= 16
+                    && c.actions.len() <= tactics::MAX_TECHNIQUES + 1
                     && c.actions.iter().all(|a| {
-                        a.0.tonic.is_none()
+                        a.0.item_effect.is_none()
                             && a.0.rider.is_none_or(|r| r.valid())
                             && a.0.strength <= 10
                             && (1..=10).contains(&a.0.regrowth_hp)
                             && safe(&a.0.name)
                             && a.0.previews.is_empty()
+                            && a.1.is_some() == a.2.is_some()
+                            && a.2.is_none_or(|bonus| (-100..=100).contains(&bonus))
                             && a.1.as_ref().is_none_or(|(d, _, [l, h])| safe(d) && l <= h)
                     })
             })
@@ -280,7 +287,7 @@ mod tests {
         let mut wire = serde_json::to_value(req).unwrap();
         assert_eq!(
             wire,
-            json!({"version":21,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
+            json!({"version":22,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
         );
         let mut invalid = wire.clone();
         invalid["command"]["plan"] = json!({"retrain":true,"picks":vec![0;20]});
@@ -305,13 +312,12 @@ mod tests {
         data.level = 20;
         let combat = data.combat.as_mut().unwrap();
         combat.proficiency = 6;
-        combat.tonics = 60;
         for value in [18, 19, 20, 21] {
             data.attributes[0].1 = value;
             assert_eq!(data.valid(), value <= 20);
         }
         data.attributes[0].1 = 20;
-        data.combat.as_mut().unwrap().tonics = 61;
+        data.items[0].3 = Some(Gear::Usable("Effect".into(), 0));
         assert!(!data.valid());
         let mut data = examples["sheet"].clone();
         data.skills[0].2 = 6;

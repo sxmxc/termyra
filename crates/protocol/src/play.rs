@@ -1,4 +1,4 @@
-//! Gameplay v36 adds exploration, local activity and retreat routes.
+//! Gameplay v37 addresses usable items by revision-bound inventory stack key.
 fn initial_level() -> u8 {
     1
 }
@@ -21,7 +21,7 @@ fn reply_key<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Error>
     }
 }
 
-pub const PLAY_VERSION: u16 = 36;
+pub const PLAY_VERSION: u16 = 37;
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
@@ -47,7 +47,6 @@ pub enum Move {
 
     Take,
     TakeGold,
-    Drink,
     Extract,
     Abandon,
     Rest,
@@ -179,7 +178,7 @@ pub struct Scene {
     pub capacity: u8,
     pub gold: String,
     pub xp: String,
-    pub tonics: u8,
+    pub supplies: u16,
     pub log: Vec<String>,
     pub state: PlayState,
 }
@@ -509,7 +508,7 @@ pub struct Combat {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub retired: Vec<(u16, String)>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub consumed: Vec<(u8, String)>,
+    pub consumed: Vec<(u32, String)>,
     pub serial: u64,
     pub hardcore: bool,
     pub foes: Vec<Opponent>,
@@ -554,7 +553,7 @@ pub struct OptionView {
     pub regrowth_hp: u8,
     /// General item effects, independent of the current actor's projected benefit.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub tonic: Option<String>,
+    pub item_effect: Option<String>,
     #[serde(rename = "x", default, skip_serializing_if = "Option::is_none")]
     pub rider: Option<Rider>,
     #[serde(rename = "s")]
@@ -659,7 +658,10 @@ impl Combat {
                         .all(|(id, _)| self.party.iter().any(|m| m.0 == *id))
             })
             && self.next.len() == count + self.foes.iter().filter(|f| f.hp > 0).count()
-            && self.consumed.iter().all(|(_, name)| safe(name))
+            && self.consumed.len() <= 48
+            && self.consumed.iter().enumerate().all(|(i, (key, name))| {
+                *key != 0 && safe(name) && !self.consumed[..i].iter().any(|(k, _)| k == key)
+            })
             && self
                 .next
                 .iter()
@@ -702,15 +704,34 @@ impl Combat {
                 .enumerate()
                 .all(|(i, &id)| (player(id) || living(id)) && !self.order[..i].contains(&id))
             && (self.saves.is_some() || self.order.first().is_some_and(|id| player(*id)))
-            && (7..=17).contains(&self.actions.len())
+            && (4..=4 + tactics::MAX_TECHNIQUES + tactics::MAX_COMBAT_ITEMS)
+                .contains(&self.actions.len())
+            && self
+                .actions
+                .iter()
+                .filter(|a| matches!(a.skill, Skill::Use(_)))
+                .count()
+                <= tactics::MAX_COMBAT_ITEMS
+            && self
+                .actions
+                .iter()
+                .filter(|a| matches!(a.skill, Skill::Ability(_)))
+                .count()
+                <= tactics::MAX_TECHNIQUES
             && self.actions.iter().enumerate().all(|(i, a)| {
                 a.rider.is_none_or(|r| r.valid())
                     && a.strength <= 10
                     && (1..=10).contains(&a.regrowth_hp)
                     && safe(&a.name)
-                    && match (&a.tonic, a.skill) {
-                        (Some(text), Skill::Drink(_)) => safe(text),
-                        (None, Skill::Drink(_)) => false,
+                    && match (&a.item_effect, a.skill) {
+                        (Some(text), Skill::Use(key)) => {
+                            key > 0
+                                && a.stock > 0
+                                && !text.trim().is_empty()
+                                && text.len() <= 320
+                                && !text.chars().any(char::is_control)
+                        }
+                        (None, Skill::Use(_)) => false,
                         (text, _) => text.is_none(),
                     }
                     && !self.actions[..i].iter().any(|x| x.skill == a.skill)
@@ -882,11 +903,26 @@ mod tests {
         }
     }
     #[test]
+    fn item_use_selects_a_stack_and_rejects_retired_shortcuts() {
+        let request = Move::Inventory(tactics::InventoryAction::Use(70000, Some(2)));
+        let encoded = serde_json::to_string(&request).unwrap();
+        assert_eq!(encoded, r#"{"inventory":{"Use":[70000,2]}}"#);
+        assert_eq!(serde_json::from_str::<Move>(&encoded).unwrap(), request);
+        for invalid in [
+            r#""drink""#,
+            r#"{"inventory":{"Drink":[1,2]}}"#,
+            r#"{"inventory":{"Use":[4294967296,2]}}"#,
+        ] {
+            assert!(serde_json::from_str::<Move>(invalid).is_err());
+        }
+        assert!(serde_json::from_str::<Skill>(r#"{"Drink":1}"#).is_err());
+    }
+    #[test]
     fn explicit_ids_reject_ambiguous_data() {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 36);
+        assert_eq!(PLAY_VERSION, 37);
         let reply = Move::Reply("join_supper".into());
         assert_eq!(
             serde_json::to_string(&reply).unwrap(),

@@ -47,8 +47,7 @@ impl BattleUi {
             .filter(|a| {
                 matches!(
                     (self.panel, a.skill),
-                    (Panel::Skills, Skill::Ability(_))
-                        | (Panel::Items, Skill::Drink(_) | Skill::Aid)
+                    (Panel::Skills, Skill::Ability(_)) | (Panel::Items, Skill::Use(_) | Skill::Aid)
                 )
             })
             .collect()

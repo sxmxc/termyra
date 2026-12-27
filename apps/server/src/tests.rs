@@ -239,7 +239,7 @@ async fn current_schema_reopens_and_rejects_unrecognized_bookkeeping(pool: PgPoo
     cfg.register(&pool).await.unwrap();
     initialize_schema(&pool).await.unwrap();
     // Model an unsupported development database without shipping its schema.
-    sqlx::query("UPDATE _sqlx_migrations SET version=0 WHERE version=22")
+    sqlx::query("UPDATE _sqlx_migrations SET version=22 WHERE version=23")
         .execute(&pool)
         .await
         .unwrap();
@@ -250,5 +250,5 @@ async fn current_schema_reopens_and_rejects_unrecognized_bookkeeping(pool: PgPoo
             .fetch_all(&pool)
             .await
             .unwrap();
-    assert_eq!(rows, [(0, cfg.realm, cfg.ruleset.key().to_owned())]);
+    assert_eq!(rows, [(22, cfg.realm, cfg.ruleset.key().to_owned())]);
 }

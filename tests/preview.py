@@ -41,7 +41,7 @@ COMPANY_LABELS = [
     "Sell valuables", "Storage", "Journal", "Combat retreat", "Normal recovery",
     "Hardcore memorial", "Dismissal", "Solo departure", "Assisted search",
 ]
-PACK_NAMES = ["The sexton's cache","Backpack","Item actions","Inspect a rare blade","Compare weapons","Equipped blade","Equipment slots","Two-handed trade","Missing proficiency","Consumable stacks","Use a tonic","Materials","Drop quantity","Expedition key","Capacity reached","Resolve a name","Updated character sheet","Combat restrictions","Extract with loot","Secured at the tavern","Rescue and loss","Empty category","Compare armor","Typed exploration"]
+PACK_NAMES = ["The sexton's cache","Backpack","Item actions","Inspect a rare blade","Compare weapons","Equipped blade","Equipment slots","Two-handed trade","Missing proficiency","Consumable stacks","Use a supply","Materials","Drop quantity","Expedition key","Capacity reached","Resolve a name","Updated character sheet","Combat restrictions","Extract with loot","Secured at the tavern","Rescue and loss","Empty category","Compare armor","Typed exploration"]
 SIZES = {"inventory-mono":("inventory-08",(80,24),None),"inventory-compact":("inventory-02",(48,20),(48,24)),"inventory-zoom":("inventory-05",None,(112,30)),"inventory-wide":("inventory-07",(100,30),(130,38)),"sheet-compact":("sheet-15",(40,16),(48,24)), "sheet-wide":("sheet-warrior",(100,30),(130,38)), "sheet-zoom":("sheet-mage",None,(112,30)), "sheet-default":("sheet-01",(80,24),None),"sheet-mono":("sheet-08",(80,24),None),"login-file":("login-file",(80,24),None),"login-consent":("login-consent",(80,24),None),"fight-default":("fight-02",(80,24),None),
          "fight-mono":("fight-04",(80,24),None),
          "fight-zoom":("fight-04",None,(112,30)),
@@ -123,7 +123,7 @@ def check(scene, rows, width, height, reference):
         "class-equipment": ["[Equipment]", "Mage Dirk"],
         "class-progression": ["[Progression]", "Elementalist"],
         "review-training": ["[Training]", "Arcana"],
-        "sheet": ["[Overview]", "Armor class", "Experience", "Tonics"],
+        "sheet": ["[Overview]", "Armor class", "Experience", "Supplies"],
         "sheet-attributes": ["[Attributes]", "Charisma", "SAVE"],
         "sheet-skills": ["[Skills]", "Investigation"],
         "sheet-equipment": ["[Equipment]", "Dirk"],
@@ -164,7 +164,7 @@ def check(scene, rows, width, height, reference):
             assert "(advantage)" in text, (scene, rows)
         return
     if scene in PACKS:
-        marker = ["ROOM CACHE","BACKPACK","GRAVEBOUND BLADE","INSPECT /","PROPOSED","Still at risk","EQUIPPED","Two hands","Requires bows","Rowan","DRINK TONIC","Iron Salvage","DROP ITEMS","BRASS KEY","PACK FULL","WHICH ITEM","Gravebound","Gear locked","RETURN TO","EXTRACTED","RECOVERED","No items","COMPARE / BODY","take gravebound"][PACKS.index(scene)]
+        marker = ["ROOM CACHE","BACKPACK","GRAVEBOUND BLADE","INSPECT /","PROPOSED","Still at risk","EQUIPPED","Two hands","Requires bows","Rowan","USE ITEM","Iron Salvage","DROP ITEMS","BRASS KEY","PACK FULL","WHICH ITEM","Gravebound","Gear locked","RETURN TO","EXTRACTED","RECOVERED","No items","COMPARE / BODY","take gravebound"][PACKS.index(scene)]
         assert marker in text, (scene, marker, rows)
         return
     if scene=="sheet-initiative":
@@ -206,7 +206,7 @@ def check(scene, rows, width, height, reference):
             assert ("CONDITIONS" in text if scene=="fight-19" else "COMBAT L" in text if scene in ("chat","fight-15") else "COMBAT LOG" in text) and "[1] Attack" in text, (scene,rows)
             assert ("COMPANY" if scene in ("fight-cover","fight-company") else "HERO") in rows[4] and "ORDER" in rows[12 if height==24 else 15], (scene,rows)
             expected={"fight-01":"YOUR TURN","fight-03":"SPELLBOOK","fight-04":"CHOOSE TARGET",
-                      "fight-05":"QUICK ITEMS","fight-06":"Quick spent","fight-07":"INSPECT",
+                      "fight-05":"COMBAT ITEMS","fight-06":"Quick spent","fight-07":"INSPECT",
                       "fight-08":"miss","fight-09":"Depleted","fight-10":"DEFEND",
                       "fight-11":"MORE","fight-12":"FLEE TO","fight-13":"Toll",
                       "fight-14":"HISTORY","fight-15":"[Realm]","fight-16":"VICTORY",

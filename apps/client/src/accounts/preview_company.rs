@@ -158,7 +158,7 @@ pub(super) fn fixture(n: u8) -> Form {
                     .position(|r| r.is_some_and(|item| item.name == "Shortbow"))
                     .unwrap()
             }
-            32 => pack.resolve("sell silver"),
+            32 => pack.resolve("sell silver grave goods"),
             33 => pack.tab = 3,
             34 => pack.dialog = Some(Dialog::Journal),
             _ => {}

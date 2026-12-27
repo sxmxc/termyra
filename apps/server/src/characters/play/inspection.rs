@@ -80,7 +80,7 @@ impl Roster<'_> {
             let m = g
                 .company
                 .as_ref()
-                .filter(|t| t.company.founder() == id)
+                .filter(|t| t.founder == id)
                 .and_then(|t| {
                     t.members
                         .iter()
@@ -93,12 +93,17 @@ impl Roster<'_> {
             snapshot.draft.pronouns = None;
             snapshot.actor = m.actor.clone();
             snapshot.level = 1;
-            g.inventory = m.kit.clone();
+            let mut kit = m.kit.clone();
+            if acting == Some(key) {
+                kit.stacks.extend(
+                    g.inventory
+                        .usable(&world.book)
+                        .map(|(stack, _, _)| stack.clone()),
+                );
+            }
+            g.inventory = kit;
             player = Some(std::mem::replace(&mut g.hero, m.hero.clone()));
             g.xp = m.xp;
-            if acting.is_none() {
-                g.pack.clear();
-            }
         }
         let mut data =
             subject_report(&snapshot, defs, &world.book, game.as_ref(), player.as_ref())?;
@@ -168,10 +173,11 @@ fn subject_report(
         }
         &g.hero
     } else {
-        initial = Hero::initialize(&s.actor, &s.grants, s.level, class, &book.gear)
+        initial = Hero::initialize(&s.actor, &s.grants, s.level, class, book)
             .map_err(|_| Error::Unavailable)?;
         {
-            let kit = Inventory::starting(book, &s.inventory).map_err(|_| Error::Unavailable)?;
+            let kit = Inventory::starting(book, &s.inventory, &initial)
+                .map_err(|_| Error::Unavailable)?;
             kit.apply(book, &mut initial)
                 .map_err(|_| Error::Unavailable)?;
             starting = Some(kit);
@@ -365,37 +371,29 @@ fn subject_report(
             x.title(good),
             source,
             needs,
-            gear.or_else(|| worn.then_some(Gear::Accessory)),
+            gear.or_else(|| worn.then_some(Gear::Accessory))
+                .or_else(|| {
+                    good.usage
+                        .as_ref()
+                        .map(|u| Gear::Usable(u.description(&book.guide), x.count))
+                }),
         );
         r.items.push(entry);
     }
-    if let Some(g) = game {
-        if let Context::Dungeon(run) = &g.context {
-            for key in &run.keys {
-                r.items.push(Item(
-                    format!("{key:?} key"),
-                    "Expedition".into(),
-                    vec![],
-                    Some(Gear::Key),
-                ))
-            }
-        }
-        for (i, id) in g.pack.iter().enumerate() {
-            if g.pack[..i].contains(id) {
-                continue;
-            }
-            let count = g.pack.iter().filter(|v| *v == id).count() as u8;
-            let tonic = book
-                .tonics
-                .iter()
-                .find(|x| x.id == *id)
-                .ok_or(Error::Unavailable)?;
+    if let Some(g) = game
+        && let Context::Dungeon(run) = &g.context
+    {
+        r.items.extend(
+            run.possessions(book)
+                .map(|d| Item(d.name.clone(), "Expedition".into(), vec![], None)),
+        );
+        for key in &run.keys {
             r.items.push(Item(
-                tonic.name.clone(),
-                "Pack".into(),
+                format!("{key:?} key"),
+                "Expedition".into(),
                 vec![],
-                Some(Gear::Tonic(tonic.description(&book.guide), count)),
-            ));
+                Some(Gear::Key),
+            ))
         }
     }
     let origin = book.guide.background(build);
@@ -406,6 +404,7 @@ fn subject_report(
         })
         .unwrap_or_default();
     let mut stats = statistics(hero, class, book, game, weapon_stat, player)?;
+    stats.supplies = inventory::supplies(inventory, book)?;
     stats.initiative = modifier(scores[1]) + origin.initiative();
     let mut armor = 10 + modifier(scores[1]);
     let mut shield = 0;
@@ -419,7 +418,7 @@ fn subject_report(
     stats.adjustments = [
         stats.ac - armor - shield,
         hero.weapon_modifier - modifier(scores[weapon_stat as usize]),
-        hero.ability_modifier - modifier(scores[class.attribute as usize]),
+        stats.ability_attack - hero.accuracy() - modifier(scores[class.attribute as usize]),
     ];
     stats.situational = r
         .skills
@@ -433,7 +432,8 @@ fn subject_report(
     r.combat = Some(stats);
     if r.items.len() > 64 {
         let total = r.items.len();
-        r.items.retain(|i| i.3.is_some());
+        r.items
+            .retain(|i| i.3.is_some() && !matches!(i.3, Some(Gear::Usable(..))));
         let n = total - r.items.len();
         if n > 0 {
             r.items.push(Item(
@@ -472,15 +472,15 @@ fn statistics(
         None => "Before first play".into(),
     };
     let mut actions = vec![];
+    let empty = Inventory::default();
     let choices = match battle {
-        Some(b) => b.choices(h, c, book, &[]),
-        None => Choice::list(h, c, book, &[]),
+        Some(b) => b.choices(h, c, book, &empty),
+        None => Choice::list(h, c, book, &empty),
     }
     .map_err(|_| Error::Unavailable)?;
     for a in choices {
         let dice = match a.skill {
             Skill::Weapon => format!("1d{}", h.weapon as u8),
-            Skill::Ability(0) => c.damage.clone(),
             Skill::Ability(n) => c
                 .skills
                 .iter()
@@ -496,7 +496,7 @@ fn statistics(
             OptionView {
                 strength: a.strength,
                 regrowth_hp: book.progression.regrowth_hp,
-                tonic: None,
+                item_effect: None,
                 rider: a.rider,
                 skill: a.skill,
                 reason: a.availability(battle, h).filter(|reason| {
@@ -521,6 +521,7 @@ fn statistics(
                 previews: vec![],
             },
             damage,
+            a.dice.as_ref().map(|_| h.accuracy() + a.modifier),
         ));
     }
     Ok(Statistics {
@@ -529,7 +530,11 @@ fn statistics(
         fatal_wounds: book.progression.fatal_wounds,
         condition: h.health.active(book).map(|v| {
             let mut text = format!("{} Rest at the tavern.", v.description);
-            for t in book.tonics.iter().filter(|t| t.cures(h)) {
+            for t in book
+                .goods
+                .iter()
+                .filter(|t| t.usage.as_ref().is_some_and(|u| u.cures(h)))
+            {
                 text.push_str(&format!(" Or use {}.", t.name));
             }
             (v.name.clone(), v.attack, text)
@@ -556,12 +561,13 @@ fn statistics(
         resource: c.resource.clone(),
         points: h.points,
         capacity: h.capacity(c),
-        tonics: game.map_or(0, |g| g.pack.len() as u8),
+        supplies: 0,
         ac: h.ac,
         proficiency: h.proficiency,
         attack: h.attack_bonus() + battle.map_or(0, |b| b.formation_modifier(h)),
         weapon_stat,
-        ability_attack: h.ability_bonus(),
+        ability_attack: h.accuracy()
+            + h.technique_modifier(c.skills.first().and_then(|s| s.element)),
         ability_stat: c.attribute as u8,
         menu: if c.menu.is_empty() {
             "Ability".into()
@@ -571,7 +577,7 @@ fn statistics(
         actions,
         effects: battle
             .into_iter()
-            .flat_map(|b| b.current_effects().0.iter().copied())
+            .flat_map(|b| b.current_effects().values())
             .chain(
                 h.health
                     .effects(h.hp)
@@ -607,7 +613,7 @@ mod tests {
                 build.package = package.clone();
                 build.traits = vec!["iron_memory".into(), "restless".into()];
                 let (actor, grants) = d.resolve(&build).unwrap();
-                let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+                let hero = Hero::initialize(&actor, &grants, 1, class, &book).unwrap();
                 let s = Inspection {
                     id: CharacterId((i64::MAX as u64).try_into().unwrap()),
                     status: Status::Active,
@@ -625,15 +631,19 @@ mod tests {
                 game.initialize_inventory(&book, &s.inventory).unwrap();
                 game.apply(&book, Command::Depart(3)).unwrap();
                 game.hero.points = 0;
-                game.pack = (0..8)
-                    .map(|i| book.tonics[i % book.tonics.len()].id.clone())
-                    .collect();
-                for action in class.skills.iter().filter(|a| a.unlock == Some(5)) {
+                for item in book.goods.iter().filter(|d| d.usage.is_some()) {
+                    game.inventory.grant(&book, &item.id, 2, false).unwrap();
+                }
+                for action in class
+                    .skills
+                    .iter()
+                    .filter(|a| a.unlock == Some(book.progression.path_levels[0]))
+                {
                     let mut veteran = game.clone();
                     veteran.hero.level = 20;
                     veteran.hero.proficiency = 6;
                     veteran.hero.path.clone_from(&action.path);
-                    let kit = Inventory::starting(&book, &s.inventory).unwrap();
+                    let kit = Inventory::starting(&book, &s.inventory, &veteran.hero).unwrap();
                     kit.apply(&book, &mut veteran.hero).unwrap();
                     veteran.inventory = kit;
                     let mut sheet = report(&s, d, &book, Some(&veteran)).unwrap();

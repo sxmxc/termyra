@@ -53,7 +53,7 @@ impl Session<'_> {
         let member = g
             .company
             .as_ref()
-            .filter(|team| team.company.founder() == id && g.can_outfit(key))
+            .filter(|team| team.founder == id && g.can_outfit(key))
             .and_then(|team| team.members.iter().find(|m| m.key() == key))
             .ok_or(Error::Unavailable)?;
         project_bag(
@@ -88,6 +88,7 @@ impl Session<'_> {
 }
 fn stats(book: &Book, h: &Hero, off: String, current: &Hero) -> Stats {
     use game_rules::combat::Trigger::*;
+    let discipline = book.classes.iter().find(|c| c.id == h.class);
     let changes = current
         .skills
         .keys()
@@ -115,17 +116,20 @@ fn stats(book: &Book, h: &Hero, off: String, current: &Hero) -> Stats {
             }),
         )
         .chain(
-            book.classes
-                .iter()
-                .find(|c| c.id == h.class)
+            discipline
                 .into_iter()
                 .flat_map(|c| &c.skills)
-                .filter(|s| h.mastery.contains_key(&s.id))
+                .filter(|s| {
+                    h.level >= s.unlock.unwrap_or(1) && (s.path.is_none() || s.path == h.path)
+                })
                 .filter_map(|s| {
                     let ability = s.effective(h).ok()?;
                     ability.damage.as_ref()?;
                     let power = |hero: &Hero| {
-                        game_rules::encounter::damage_power(ability.aim, hero.ability_modifier)
+                        game_rules::encounter::damage_power(
+                            ability.aim,
+                            hero.technique_modifier(ability.element),
+                        )
                     };
                     let (before, after) = (power(current), power(h));
                     (before != after).then(|| (format!("{} power", ability.name), before, after))
@@ -141,12 +145,25 @@ fn stats(book: &Book, h: &Hero, off: String, current: &Hero) -> Stats {
         range: h.weapon_damage(),
         skills: ["athletics", "stealth", "perception"]
             .map(|k| h.skills.get(k).copied().unwrap_or_default()),
-        ability: h.ability_bonus(),
+        ability: h.accuracy()
+            + h.technique_modifier(
+                discipline
+                    .and_then(|c| c.skills.first())
+                    .and_then(|a| a.element),
+            ),
         off,
         element: h
             .element
             .map_or_else(|| "Bludgeoning".into(), |e| format!("{e:?}")),
     }
+}
+pub(super) fn supplies(inventory: &Inventory, book: &Book) -> Result<u16, Error> {
+    inventory
+        .usable(book)
+        .try_fold(0u16, |sum, (stack, _, _)| {
+            sum.checked_add(u16::from(stack.count))
+        })
+        .ok_or(Error::Unavailable)
 }
 pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize, market: bool) -> Result<Bag, Error> {
     project_bag(g, b, revision, offset, market, None)
@@ -200,7 +217,13 @@ fn project_page(
             return Ok(());
         }
         let d = b.good(&s.item).map_err(|_| Error::Unavailable)?;
-        let tonic = b.tonics.iter().position(|t| t.id == s.item);
+        let combat = run.is_some_and(|r| r.encounter.is_some());
+        let usage = d.usage.as_ref().filter(|u| {
+            !market
+                && !receipt
+                && (!combat || u.combat.is_some())
+                && founder.usable(b).any(|(item, _, _)| item.key == s.key)
+        });
         let removing = s.worn.is_some();
         let loan = |m: &Member, second| {
             if source.is_some() {
@@ -235,23 +258,10 @@ fn project_page(
             };
             fit(op, false).ok().map(|h| stats(b, &h, hand, hero))
         });
-        let risk = if s.found {
-            s.count
-        } else if s.room.is_none() && tonic.is_some() {
-            g.pack
-                .iter()
-                .skip(g.secured())
-                .filter(|id| **id == s.item)
-                .count() as u8
-        } else {
-            0
-        };
         rows.push(Row {
             custody: member.filter(|_| !market && !receipt).map(|_| {
                 use protocol::inventory::Custody;
-                if tonic.is_some() {
-                    Custody::Pack
-                } else if s.key >= TONIC_KEY {
+                if s.personal() {
                     Custody::Personal
                 } else if s.worn.is_some() {
                     Custody::Loan
@@ -305,12 +315,12 @@ fn project_page(
             },
             weight: s.weight(b).map_err(|_| Error::Unavailable)?,
             quantity: s.count,
-            risk,
+            risk: if s.found { s.count } else { 0 },
             loose: s.room.is_some(),
             worn: s.worn.map(|x| x as u8),
             slot: d.slot.map(|x| x as u8),
             two: d.two,
-            category: if tonic.is_some() {
+            category: if d.usage.is_some() {
                 2
             } else if d.slot.is_some() {
                 1
@@ -326,20 +336,15 @@ fn project_page(
             } else {
                 None
             },
-            tonic: tonic.map(|n| n as u8),
-            treatments: if let Some(n) = tonic
-                && !market
-                && !receipt
-                && s.room.is_none()
-            {
-                let tonic = &b.tonics[n];
+            quick_use: combat && usage.is_some_and(|u| matches!(u.combat, Some(Timing::Quick))),
+            treatments: if let Some(usage) = usage {
                 let project = |id, name: String, h: &Hero| -> Result<Treatment, Error> {
                     let class = b
                         .classes
                         .iter()
                         .find(|c| c.id == h.class)
                         .ok_or(Error::Unavailable)?;
-                    let result = tonic.outcome(h, class);
+                    let result = usage.outcome(h, class);
                     Ok(Treatment {
                         id,
                         name,
@@ -382,40 +387,17 @@ fn project_page(
                 add(s, false, None)?
             }
         }
-        if member.is_some() && !market {
+        // Equipment belongs to the selected member. Usable stacks stay
+        // in the founder's shared inventory even on a companion's turn.
+        if recipient.is_some() && !market {
             for item in &founder.stacks {
                 if item.worn.is_none()
                     && item.room.is_none()
-                    && b.good(&item.item).is_ok_and(|d| d.slot.is_some())
+                    && b.good(&item.item)
+                        .is_ok_and(|d| d.usage.is_some() || member.is_some() && d.slot.is_some())
                 {
                     add(item, false, None)?
                 }
-            }
-        }
-        for (n, t) in b.tonics.iter().enumerate() {
-            let count = g.pack.iter().filter(|id| **id == t.id).count() as u8;
-            if count > 0 {
-                add(
-                    &Stack {
-                        unique: None,
-                        roll: None,
-                        // Personal equipment also uses the high bit. In the
-                        // member view drinking targets the tonic index, never a
-                        // market key. Keep the market's canonical sale keys.
-                        key: if member.is_some() && !market {
-                            u32::MAX - n as u32
-                        } else {
-                            TONIC_KEY + n as u32
-                        },
-                        item: t.id.clone(),
-                        room: None,
-                        count,
-                        worn: None,
-                        found: false,
-                    },
-                    false,
-                    None,
-                )?
             }
         }
     }
@@ -463,7 +445,19 @@ fn project_page(
         }
     }
     if let Some(r) = run.filter(|_| history.is_none()) {
-        for k in &r.keys {
+        let keys = r.keys.iter().map(|k| {
+            (
+                format!("{k} key"),
+                "Opens a matching lock. Expires on return.",
+            )
+        });
+        let possessions = r.possessions(b).map(|d| {
+            (
+                d.name.clone(),
+                "Secured for this expedition. Handed in on return.",
+            )
+        });
+        for (name, description) in keys.chain(possessions) {
             index += 1;
             if index <= offset || index > offset + PAGE {
                 continue;
@@ -473,9 +467,9 @@ fn project_page(
                 recipient_load: None,
                 quote: None,
                 key: 0,
-                name: format!("{k} key"),
+                name,
                 properties: String::new(),
-                description: "Opens a matching lock. Expires on return.".into(),
+                description: description.into(),
                 quality: "Expedition".into(),
                 category: 4,
                 weight: 0,
@@ -488,7 +482,7 @@ fn project_page(
                 requirement: String::new(),
                 proposed: None,
                 second: None,
-                tonic: None,
+                quick_use: false,
                 treatments: vec![],
                 receipt: false,
             })
@@ -504,7 +498,7 @@ fn project_page(
     } else if !market && member.is_none() {
         if let Some(r) = run {
             journal.push(format!(
-                "{} / {} / {} XP earned / {} doses used",
+                "{} / {} / {} XP earned / {} items used",
                 r.spec.name(b).ok_or(Error::Unavailable)?,
                 if complete { "Complete" } else { "Open" },
                 r.earned,
@@ -646,7 +640,7 @@ pub(super) fn properties(b: &Book, d: &Good) -> String {
         details.push(format!("{:+} attack and damage", d.power));
     }
     if d.magic != 0 {
-        details.push(format!("{:+} ability attack and damage", d.magic));
+        details.push(format!("{:+} magic attack and damage", d.magic));
     }
     if d.defense != 0 {
         details.push(format!("{:+} AC", d.defense));
@@ -706,20 +700,18 @@ pub fn project_company(
     let team = g
         .company
         .as_ref()
-        .filter(|t| {
-            t.company.founder() == id
-                && (matches!(g.context, Context::Home) || g.field_management())
-        })
+        .filter(|t| t.founder == id && (matches!(g.context, Context::Home) || g.field_management()))
         .ok_or(Error::Unavailable)?;
-    let growth = |h: &game_rules::combat::Hero, xp: u64| -> Result<protocol::company::Growth, Error> {
-        let policy = &b.progression;
-        Ok(protocol::company::Growth {
-            level: h.level,
-            path: h.path.clone(),
-            next: policy.next(h),
-            earned: policy.earned(xp),
-        })
-    };
+    let growth =
+        |h: &game_rules::combat::Hero, xp: u64| -> Result<protocol::company::Growth, Error> {
+            let policy = &b.progression;
+            Ok(protocol::company::Growth {
+                level: h.level,
+                path: h.path.clone(),
+                next: policy.next(h),
+                earned: policy.earned(xp),
+            })
+        };
     let mut page = Directory {
         founder: growth(&g.hero, g.xp)?,
         revision: revision.into(),
@@ -774,7 +766,7 @@ pub fn project_company(
                 .map(|s| {
                     b.good(&s.item)
                         .map(|d| {
-                            if s.key < TONIC_KEY {
+                            if !s.personal() {
                                 format!("{} (loan)", s.title(d))
                             } else {
                                 s.title(d)

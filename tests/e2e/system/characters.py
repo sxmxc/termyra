@@ -607,11 +607,15 @@ def expedition(page, term, character, capture, output):
     term.expect("1/5 active")
     button(page,character).press("Enter")
     visible(page, "about to attack")
-    # Arrange a wounded hero carrying a tonic in this disposable journey.
+    # Add a carried stack with a fresh key at the start of the item menu.
     from .private import sql
     assert re.fullmatch("[A-Za-z]+",character)
-    assert sql(f"""UPDATE play_states s SET state=jsonb_set(jsonb_set(state,'{{pack}}','["rowan"]'),
-      '{{hero,hp}}',to_jsonb((state->'hero'->>'max_hp')::int-1))
+    assert sql(f"""UPDATE play_states s SET state=jsonb_set(jsonb_set(jsonb_set(
+      s.state, '{{inventory,stacks}}', jsonb_build_array(jsonb_build_object(
+          'key',(s.state#>>'{{inventory,next}}')::int+1,'item','rowan','count',1,
+          'found',false,'worn',null,'room',null)) || (s.state#>'{{inventory,stacks}}')),
+      '{{inventory,next}}',to_jsonb((s.state#>>'{{inventory,next}}')::int+1)),
+      '{{hero,hp}}',to_jsonb((s.state->'hero'->>'max_hp')::int-1))
       FROM characters c WHERE s.character_id=c.id AND s.realm=c.realm AND s.owner=c.owner
       AND c.creation->'draft'->>'name'='{character}' RETURNING 1""",normal=True)=="1"
     command("wait")
@@ -652,7 +656,7 @@ def expedition(page, term, character, capture, output):
     os.write(term.master, b"\r")
     capture(term, "battle", "ROUND 01", "Attack", "Defend","Quick spent")
     os.write(term.master,b"5\x1b[A\r")
-    term.expect("Character sheet", "Armor class", "Tonics")
+    term.expect("Character sheet", "Armor class", "Supplies")
     os.write(term.master,b"\x1b")
     term.expect("MORE","Character Sheet","Quick spent")
     os.write(term.master, b"1")
@@ -936,8 +940,12 @@ def focused(stack, journey, restart):
         trade("deposit helmet")
         trade("withdraw helmet")
         assert helmet in state()["inventory"]["stacks"]
+        def brine(snapshot):
+            return sum(s["count"] for s in snapshot["inventory"]["stacks"]
+                       if s["item"]=="brine" and s["room"] is None)
+        initial=brine(state())
         trade("buy pearl brine")
-        assert "brine" in state()["pack"]
+        assert brine(state())==initial+1
         press(page,"Escape")
         time.sleep(1.05)
         press(page,"b")
@@ -1086,8 +1094,12 @@ def focused(stack, journey, restart):
             '{company,members,0,hero,hp}','1'),'{company,members,0,hero,health}','{"wounds":1,"condition":null,"exhausted":false}') RETURNING 1""",normal=True)=="1"
         # A second dose and a full-health, feverish companion leave the
         # encounter setup unchanged after treatment.
-        assert sql("""UPDATE play_states SET state=jsonb_set(jsonb_set(state,'{pack}',(state->'pack') || '["brine"]'::jsonb),
-            '{company,members,1,hero,health}','{"wounds":0,"condition":[1,-1],"exhausted":false}') RETURNING 1""",normal=True)=="1"
+        stacks=state()["inventory"]["stacks"]
+        slot=next(i for i,s in enumerate(stacks) if s["item"]=="brine" and s["room"] is None)
+        amount=stacks[slot]["count"]+1
+        assert sql(f"""UPDATE play_states SET state=jsonb_set(jsonb_set(state,
+            '{{inventory,stacks,{slot},count}}','{amount}'),
+            '{{company,members,1,hero,health}}','{{"wounds":0,"condition":[1,-1],"exhausted":false}}') RETURNING 1""",normal=True)=="1"
         press(page,"d")
         visible(page,"Speak to the crew")
         before=state()
@@ -1139,7 +1151,7 @@ def focused(stack, journey, restart):
         press(page,"Enter")
         visible(page,recipient["name"]+" recovers from Fever.")
         after=state()
-        assert after["pack"].count("brine")==before["pack"].count("brine")-1
+        assert brine(after)==brine(before)-1
         assert "health" not in after["company"]["members"][1]["hero"]
         assert after["hero"]==before["hero"]
         press(page,"Escape")
@@ -1203,7 +1215,7 @@ def focused(stack, journey, restart):
         visible(page,"Salt altar")
         command("secure the alarm wire")
         dm("Nearby foes lose 1 initiative")
-        assert any(o["id"]=="alarm_wire" and o["state"]["disabled"] is True for r in state()["context"]["Dungeon"]["rooms"] for o in r["objects"])
+        assert any(o["id"]=="alarm_wire" and o["state"]["disabled"]=={"Resolved":"disarm"} for r in state()["context"]["Dungeon"]["rooms"] for o in r["objects"])
         time.sleep(1.05)
         command("pray altar")
         visible(page,"vs DC")

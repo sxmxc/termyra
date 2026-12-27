@@ -84,7 +84,7 @@ impl Play {
                         s.points,
                         s.capacity,
                         e.carried,
-                        crate::accounts::view::tonics(s.tonics),
+                        crate::accounts::view::supplies(s.supplies),
                         s.earned,
                         e.keys.join(" / ")
                     ))
@@ -218,7 +218,7 @@ impl Play {
                     Paragraph::new(format!(
                         "{} g · {} · +{} XP\n{}",
                         e.carried,
-                        crate::accounts::view::tonics(s.tonics),
+                        crate::accounts::view::supplies(s.supplies),
                         s.earned,
                         e.keys.join(" / ")
                     ))

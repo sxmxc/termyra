@@ -162,6 +162,7 @@ const INFO: &[&str] = &[
     "equip",
     "unequip",
     "drop",
+    "use",
     "loot",
     "wear",
     "wield",
@@ -215,7 +216,6 @@ fn choice_name(m: &Move) -> Option<&'static str> {
         Move::Wait => "wait",
         Move::Take => "take all",
         Move::TakeGold => "take gold",
-        Move::Drink => "drink",
         Move::Extract => "return",
         Move::Parley => "parley",
         Move::Abandon => "abandon",
@@ -247,7 +247,19 @@ fn approaches(e: &Exploration, choices: &[ChoiceView], i: usize) -> String {
     let o = &e.objects[i];
     let mut available = vec![];
     for &v in &o.actions {
-        let label = verb_name(v);
+        let label = match v {
+            Verb::Disarm | Verb::Secure
+                if o.actions.contains(&Verb::Disarm) && o.actions.contains(&Verb::Secure) =>
+            {
+                "disarm/secure (one attempt)"
+            }
+            Verb::Calm | Verb::Help
+                if o.actions.contains(&Verb::Calm) && o.actions.contains(&Verb::Help) =>
+            {
+                "calm/help (one attempt)"
+            }
+            _ => verb_name(v),
+        };
         if v != Verb::Examine && !available.contains(&label) {
             available.push(label)
         }
@@ -585,7 +597,8 @@ impl Play {
                         && match verb {
                             "take" | "get" => r.loose,
                             "inspect" | "examine" | "compare" => true,
-                            "equip" | "wear" | "wield" | "drop" | "drink" | "use" => !r.loose,
+                            "equip" | "wear" | "wield" | "drop" => !r.loose,
+                            "drink" | "use" => !r.loose && !r.treatments.is_empty(),
                             "remove" | "unequip" => r.worn.is_some(),
                             _ => false,
                         }
@@ -954,11 +967,11 @@ impl Play {
         }
         if matches!(
             line,
-            "inventory" | "i" | "equipment" | "eq" | "loot" | "cache"
+            "inventory" | "i" | "equipment" | "eq" | "loot" | "cache" | "drink"
         ) || matches!(
             verb,
             "compare" | "wear" | "wield" | "equip" | "remove" | "unequip" | "drop"
-        ) || verb == "use" && !arg.contains("key")
+        ) || verb == "use" && !arg.split_whitespace().any(|word| word == "key")
             || matches!(verb, "get" | "take" | "inspect" | "examine" | "drink")
                 && !arg.is_empty()
                 && !matches!(arg, "gold" | "all" | "key")
@@ -1026,7 +1039,6 @@ impl Play {
             "w" | "west" => Some(Move::West),
             "s" | "south" => Some(Move::South),
             "wait" => Some(Move::Wait),
-            "drink" | "drink tonic" => Some(Move::Drink),
             "take gold" | "get gold" => Some(Move::TakeGold),
             "take all" | "get all" => Some(Move::Take),
             "return" | "extract" | "withdraw" => Some(Move::Extract),
@@ -1236,9 +1248,8 @@ fn help(arg: &str) -> &'static str {
         "return" | "extract" | "withdraw" => {
             "Return at the entrance to keep your finds. Completing a quest may let you return earlier."
         }
-        "unlock" | "pick" | "use" => {
-            "Unlock <target> with <key>, use <key> on <target>, or pick <lock>."
-        }
+        "use" => "Use <item> on <name> to review treatment or use <key> on <lock>.",
+        "unlock" | "pick" => "Unlock <target> with <key>, use <key> on <target>, or pick <lock>.",
         "actions" => "Actions <target> lists available approaches, risks and requirements.",
         "search" => {
             "Search <target> for hidden features with Perception. Each approach gets one attempt."
@@ -1265,9 +1276,7 @@ fn help(arg: &str) -> &'static str {
         "pull" | "push" => "Pull lever to operate a mechanism.",
         "move" => "Move <obstacle> to try to clear it.",
         "pray" => "Pray at <target> to attempt a religious rite.",
-        "drink" => {
-            "Drink the last packed tonic if useful. Use a matching treatment even at full HP."
-        }
+        "drink" => "Choose a supply or type use <item> on <name> to review its effects.",
         "effects" | "conditions" => {
             "Inspect conditions with effects or effects <name>. Enter for treatment."
         }
@@ -1291,7 +1300,7 @@ fn help(arg: &str) -> &'static str {
             "Force <target> risks traps or injury. Check the consequences before forcing a site."
         }
         _ => {
-            "N S E W · look · examine <object> · search <object> · map · take all · drink · i · score · effects · objective · return · / for chat. Tab completes commands."
+            "N S E W · look · examine <object> · search <object> · map · take all · use <item> · i · score · effects · objective · return · / for chat. Tab completes commands."
         }
     }
 }

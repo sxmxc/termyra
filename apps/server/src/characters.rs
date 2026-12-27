@@ -3,12 +3,12 @@ mod read;
 pub use read::{Inspection, Page, Status, Summary};
 pub mod play;
 mod session;
+use game_content::Registry;
 use game_rules::{
     CharacterId,
     content::Definitions,
     creation::{Draft, Invalid},
 };
-use game_content::Registry;
 use serde::Serialize;
 pub use session::Session;
 use sqlx::{PgPool, Postgres, Transaction};

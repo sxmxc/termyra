@@ -75,12 +75,11 @@ fn intent(b: &Combat, f: &Opponent) -> String {
         Mend => format!("Heal {target} up to {} HP", f.mend),
         Banner if f.target == 0 => "Overextend: exposed next".into(),
         Banner | Rally => format!("Queue Crush for {target}"),
-        Burrow => format!("+{} AC, then surface", f.brace),
         Crush | Surface => "Heavy strike / Defend to block".into(),
         Toll | Alarm => "Channel: summon reinforcement".into(),
         Sing => format!("Channel: burn {} HP for {} turns", f.burn_hp, f.burn_turns),
         Distract => "Hinder your next attack".into(),
-        Brace => format!("Armor +{} until next turn", f.brace),
+        Brace | Burrow => format!("Armor +{} until next turn", f.brace),
         Attack if f.ranged => "Ranged attack / either rank".into(),
         Attack => "Melee attack".into(),
         Prepare => "Acts next round".into(),
@@ -368,8 +367,9 @@ impl Play {
                 let mut lines = vec![
                     Line::styled(
                         format!(
-                            "Quick {quick}  /  {}",
-                            crate::accounts::view::tonics(s.tonics)
+                            "Quick {quick} / {} item{}",
+                            s.supplies,
+                            if s.supplies == 1 { "" } else { "s" }
                         ),
                         if b.quick { t.success } else { t.warning },
                     ),
@@ -598,7 +598,7 @@ impl Play {
         let title = match ui.panel {
             Enemies => "ENEMIES".into(),
             Skills => b.menu.to_uppercase(),
-            Items => "QUICK ITEMS".into(),
+            Items => "COMBAT ITEMS".into(),
             More => "MORE".into(),
             Targets => "CHOOSE TARGET".into(),
         };
@@ -746,16 +746,18 @@ impl Play {
                 if let Some(a) = ui.choice(b) {
                     let target = if a.skill == Skill::Aid {
                         "Main / downed ally"
-                    } else {
+                    } else if a.quick {
                         "Quick / self"
+                    } else {
+                        "Main / self"
                     };
                     summary = format!("{target} / {}", reason(a));
                     hint = a
-                        .tonic
+                        .item_effect
                         .clone()
                         .unwrap_or_else(|| preview(a, foe, &self.scene.resource));
                 } else {
-                    hint = "No combat tonics in your pack".into();
+                    hint = "No usable combat items in your pack".into();
                 }
             }
             Skills => {

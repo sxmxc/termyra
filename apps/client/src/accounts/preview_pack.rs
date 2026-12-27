@@ -37,7 +37,13 @@ pub(super) fn fixture(n: usize) -> Form {
     p.scene.capacity = 3;
     p.scene.points = 0;
     p.scene.resource = "Rage".into();
-    u.rows[0] = 2;
+    if !matches!(n, 20 | 21) {
+        u.rows[0] = u
+            .list()
+            .iter()
+            .position(|r| r.is_some_and(|r| r.name == "Gravebound Blade"))
+            .expect("preview blade");
+    }
     match n {
         1 | 24 => {
             u.tab = 6;
@@ -65,9 +71,9 @@ pub(super) fn fixture(n: usize) -> Form {
         }
         10 | 11 => {
             u.tab = 2;
-            u.rows[2] = 1;
+            u.rows[2] = 0;
             if n == 11 {
-                u.dialog = Some(Drink)
+                u.dialog = Some(Use)
             }
         }
         12 | 13 => {
@@ -93,10 +99,7 @@ pub(super) fn fixture(n: usize) -> Form {
             roster.live = Some(Box::new(l))
         }
         19 => u.dialog = Some(Extract),
-        20 | 21 => {
-            u.rows[0] = 0;
-            u.dialog = Some(Receipt)
-        }
+        20 | 21 => u.dialog = Some(Receipt),
         22 => {
             u.tab = 3;
             u.data.rows.retain(|r| r.category != 3);
@@ -118,6 +121,32 @@ pub(super) fn fixture(n: usize) -> Form {
 mod tests {
     use super::*;
     use protocol::{inventory::InventoryAction as Op, play::Move, roster::CharacterCommand};
+    #[test]
+    fn use_selects_one_stack_and_obeys_its_timing() {
+        use KeyCode::*;
+        let mut form = fixture(11);
+        let ui = form.play_mut().unwrap().pack.as_mut().unwrap();
+        ui.input(Esc);
+        ui.resolve("use 2 rowan");
+        assert!(ui.dialog.is_none());
+        ui.resolve("use rowan");
+        assert!(matches!(ui.dialog, Some(Choose)));
+        ui.input(Down);
+        ui.input(Enter);
+        assert!(matches!(ui.dialog, Some(Use)));
+        let stack = ui.selected().unwrap();
+        assert!(stack.risk > 0);
+        let key = stack.key;
+        ui.data.combat = true;
+        ui.data.spent = true;
+        let index = ui.data.rows.iter().position(|row| row.key == key).unwrap();
+        ui.data.rows[index].quick_use = true;
+        assert!(ui.input(Enter).is_none());
+        ui.data.rows[index].quick_use = false;
+        ui.input(Char('u'));
+        assert!(matches!(ui.input(Enter), Some(Move::Inventory(Op::Use(k, None))) if k == key));
+    }
+
     #[test]
     fn inspection_and_confirmations() {
         use KeyCode::*;

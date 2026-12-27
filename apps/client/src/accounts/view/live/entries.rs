@@ -271,7 +271,7 @@ fn overview(d: &Report, c: &Statistics) -> Vec<Entry> {
                 .as_ref()
                 .map_or_else(|| c.location.clone(), |d| format!("{d} / {}", c.location)),
             c.gold,
-            crate::accounts::view::tonics(c.tonics),
+            crate::accounts::view::supplies(c.supplies),
             journey(c)
         ),
     ));
@@ -506,7 +506,7 @@ fn recovery(c: &Statistics) -> String {
 }
 fn abilities(c: &Statistics) -> Vec<Entry> {
     let mut rows = vec![];
-    for Technique(a, damage) in &c.actions {
+    for Technique(a, damage, attack) in &c.actions {
         if !matches!(a.skill, Skill::Ability(_)) {
             continue;
         }
@@ -538,10 +538,10 @@ fn abilities(c: &Statistics) -> Vec<Entry> {
             |e| format!("{e:?}"),
         );
         let mut body = String::new();
-        if let Some((dice, m, [lo, hi])) = damage {
+        if let (Some((dice, m, [lo, hi])), Some(bonus)) = (damage, attack) {
             body = format!(
                 "{dice} {m:+} damage ({lo} to {hi}). {} attack {:+}. ",
-                ATTRS[c.ability_stat as usize], c.ability_attack
+                ATTRS[c.ability_stat as usize], bonus
             )
         }
         if a.heal > 0 {
@@ -591,7 +591,7 @@ fn equipment(d: &Report) -> Vec<Entry> {
                 Some(Gear::Armor(..)) => ("Armor", "Equipped"),
                 Some(Gear::Shield(_)) => ("Shield", "Equipped"),
                 Some(Gear::Key) => ("Key", "Carried"),
-                Some(Gear::Tonic(..)) => ("Tonic", "Packed"),
+                Some(Gear::Usable(..)) => ("Supply", "Packed"),
                 Some(Gear::Accessory) => ("Accessory", "Equipped"),
                 None => ("Possession", "Carried"),
             };
@@ -605,7 +605,7 @@ fn equipment(d: &Report) -> Vec<Entry> {
                     "Use with a matching lock.",
                     "",
                 ),
-                (Some(Gear::Tonic(n, count)), _) => Entry::new(
+                (Some(Gear::Usable(n, count)), _) => Entry::new(
                     [""],
                     "Consumable",
                     "Packed",

@@ -11,7 +11,7 @@
   "capacity": 8,
   "gold": "24",
   "xp": "50",
-  "tonics": 0,
+  "supplies": 0,
   "log": [],
   "state": {
     "kind": "tavern",

@@ -1,6 +1,6 @@
 //! Private, revision-bound member details. No account identifiers.
 use serde::{Deserialize, Serialize};
-pub use tactics::{Advancement, CompanyAction, Development, TechniquePreview};
+pub use tactics::{Advancement, CompanyAction, Development, MAX_COMPANY_ROWS, TechniquePreview};
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -39,7 +39,7 @@ impl Directory {
     pub fn valid(&self) -> bool {
         let safe = |s: &String| !s.is_empty() && s.len() <= 80 && !s.chars().any(char::is_control);
         self.founder.valid()
-            && self.rows.len() <= 17
+            && self.rows.len() <= MAX_COMPANY_ROWS
             && (!self.more || !self.rows.is_empty())
             && self.rows.iter().enumerate().all(|(n, m)| {
                 m.growth.valid()

@@ -186,7 +186,13 @@ pub(super) async fn handle<'a>(
                 }
                 None => {
                     session
-                        .bag(world, game_rules::CharacterId(key), revision, *offset, *market)
+                        .bag(
+                            world,
+                            game_rules::CharacterId(key),
+                            revision,
+                            *offset,
+                            *market,
+                        )
                         .await
                 }
             }
@@ -280,7 +286,7 @@ pub(super) async fn handle<'a>(
                 offset,
                 request,
                 Some(slot),
-                app.play.as_ref(),
+                app.play.as_ref().map(|world| world.book()),
             ) {
                 Ok(page) => page,
                 Err(e) => return fail(e),

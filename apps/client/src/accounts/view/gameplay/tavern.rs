@@ -260,7 +260,7 @@ impl Play {
             Line::styled(
                 format!(
                     "{} AC {}  {}/{} wt",
-                    crate::accounts::view::tonics(s.tonics),
+                    crate::accounts::view::supplies(s.supplies),
                     s.armor,
                     home.load[0],
                     home.load[1]
