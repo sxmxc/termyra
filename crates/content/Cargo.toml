@@ -17,5 +17,5 @@ dramaturge = { workspace = true, features = ["yaml", "syntax"] }
 dramaturge-authoring.workspace = true
 
 [dev-dependencies]
-serde-saphyr = "=2.2.0"
+serde-saphyr = "=3.1.0"
 proptest.workspace = true
